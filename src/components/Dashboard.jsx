@@ -6,7 +6,7 @@ import { classWord, compGroup, findRival, groupName, leagueFlag, leagueLabel, pe
 import { deploymentLabel, isDefence } from '../utils/production';
 import { formOf, stretchLine } from '../utils/form';
 import { bonusCeiling, bonusLabels, salaryParts } from '../utils/bonuses';
-import { COACH_SYSTEMS, depthAhead, goaliePartner, lineFor, roomFor } from '../utils/roster';
+import { COACH_SYSTEMS, coachFor, depthAhead, goaliePartner, lineFor, roomFor } from '../utils/roster';
 import { STAT_TEXT, leagueHue, statCode } from '../utils/statColors';
 import TeamLogo from './TeamLogo';
 import LeagueTag from './LeagueTag';
@@ -50,16 +50,8 @@ const Cell = ({ value, label, tone = 'text-white', hint, children }) => (
   </div>
 );
 
-// The heading over a group: a name, and nothing else.
-//
-// Three attempts went into the thing that used to sit beside it. Bare text at
-// the far right read as a subtitle torn off its own sentence; a bordered chip
-// fixed the reading and added another outlined box to a crowded card; a dim
-// word after a middot was quiet enough but still there. None of them were
-// worth the room, because none of them said anything the card did not already
-// say somewhere better. The contract's end year is the clearest case: it was
-// printed over the money block while "3 yrs left" sat in the identity row six
-// inches above it.
+// The heading over a group: a name, and nothing else. Anything beside it would
+// repeat something the card already says better.
 const Heading = ({ children }) => (
   <p className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-500 mb-1.5 px-0.5">{children}</p>
 );
@@ -123,12 +115,8 @@ const Dashboard = ({ player, tier, statChanges, isJunior, isAHL, onOpenShop, onR
   if (player.ovr >= 90) frameColor = '#F59E0B';
 
   // How the deal reads against what the club thinks you are worth.
-  // The contract verdict line that used to sit under this block is gone. It
-  // was a sentence of commentary restating what the three numbers above it
-  // already said, and it said it every single season.
 
-  // Only the text colour now. These used to carry a background and a border
-  // as well, because the label was rendered as a pill.
+  // Only the text colour.
   const intlStatus = (() => {
     if (player.age <= 19) {
       if (player.ovr >= 68) return { label: 'U20 star', text: 'text-[#22E748]' };
@@ -144,12 +132,11 @@ const Dashboard = ({ player, tier, statChanges, isJunior, isAHL, onOpenShop, onR
 
   // HIS LETTER FOR HIS COUNTRY.
   //
-  // The national team names its captain and alternates for each tournament,
-  // and that letter used to show only on the tournament screen and at
-  // retirement. It's the letter from his most recent tournament at his level
-  // (the junior ones while he's a junior, the senior ones after), so it stays
-  // on the card between tournaments and goes if the next one gives it to
-  // somebody else.
+  // The national team names its captain and alternates for each tournament.
+  // This is the letter from his most recent tournament at his level (the
+  // junior ones while he's a junior, the senior ones after), so it stays on
+  // the card between tournaments and goes if the next one gives it to somebody
+  // else.
   const natLetter = (() => {
     const junior = (player.age || 0) <= 19;
     const isJuniorEvent = (t) => /junior|u20|u18/i.test(String(t?.tournamentName || ''));
@@ -172,8 +159,8 @@ const Dashboard = ({ player, tier, statChanges, isJunior, isAHL, onOpenShop, onR
         : f < 900 ? 'linear-gradient(90deg, color-mix(in srgb, #F59E0B 55%, #78350f), #fbbf24)'
           : 'linear-gradient(90deg, color-mix(in srgb, #22E748 55%, #14532d), #4ade80)';
 
-  // The same four buckets the season is banked into (see statBucketOf). A
-  // KHL or ECHL player was shown his NHL totals under an NHL heading.
+  // The same four buckets the season is banked into (see statBucketOf), so a
+  // KHL or ECHL player sees his own league's totals under its own heading.
   const activeBucket = statBucketOf(player.league, player.age);
   const bName = activeBucket === 'nhl' ? 'NHL' : activeBucket === 'ahl' ? 'AHL' : activeBucket === 'pro' ? 'OTHER PRO' : 'PRE-NHL';
 
@@ -190,9 +177,8 @@ const Dashboard = ({ player, tier, statChanges, isJunior, isAHL, onOpenShop, onR
   const cFOW = player.stats?.[activeBucket]?.fow || 0;
   // The sign lives in the label, not in the value. Six cells across a phone
   // leave about fifty pixels of room and a five-character number at this size
-  // needs sixty-eight, so "54.7%" was pushing itself out of its own box. The
-  // goalie's save percentage has read ".912" under an SV% label since the card
-  // was written, which is the same answer.
+  // needs sixty-eight, so "54.7%" wouldn't fit. The goalie's save percentage
+  // reads ".912" under an SV% label, which is the same answer.
   const cShPct = cSOG > 0 ? ((cG / cSOG) * 100).toFixed(1) : '--';
   const cFOPct = cFOT > 0 ? ((cFOW / cFOT) * 100).toFixed(1) : '--';
   const cShots = player.stats?.[activeBucket]?.shots || 0;
@@ -205,11 +191,8 @@ const Dashboard = ({ player, tier, statChanges, isJunior, isAHL, onOpenShop, onR
   const cSV = cShots > 0 ? (cSaves / cShots).toFixed(3).replace('0.', '.') : '.000';
   const cGAA = cGP > 0 ? ((cShots - cSaves) / cGP).toFixed(2) : '0.00';
 
-  // What the career has actually won. This cell read player.stats.titles,
-  // which nothing in the game ever writes, so a player with a Stanley Cup and
-  // two Olympic golds was shown a career trophy count of zero. It then counted
-  // its own way while the saved career record counted another, so the two
-  // numbers for the same career disagreed; both read careerTrophies now.
+  // What the career has actually won, from careerTrophies, the same count the
+  // saved career record uses.
   const trophies = careerTrophies(player).total;
 
   // The role the engine will actually play him in, named.
@@ -222,11 +205,10 @@ const Dashboard = ({ player, tier, statChanges, isJunior, isAHL, onOpenShop, onR
     depth: depthAhead(roomFor(player.rooms, player.team, player.league), player.pos, player.ovr)
   });
 
-  // The one from your draft class whose career is the measuring stick.
-  // Goalies used to get nothing here, because every peer function filtered
-  // them out. They are ranked on shutouts rather than points.
-  // Counting the half of the job the scoresheet does not: a defenceman is
-  // ranked against his classmates on his points and his goal difference.
+  // The one from your draft class whose career is the measuring stick. Goalies
+  // are ranked on shutouts rather than points. A defenceman is ranked against
+  // his classmates on his points and his goal difference, which counts the
+  // half of the job the scoresheet does not.
   const myCareerValue = playerCareerValue(player);
   const rival = findRival(player.peers, myCareerValue, player.pos);
   const rivalValue = rival ? peerValue(rival, player.pos) : 0;
@@ -249,14 +231,10 @@ const Dashboard = ({ player, tier, statChanges, isJunior, isAHL, onOpenShop, onR
 
   const earnings = player.stats?.earnings || 0;
 
-  // The milestone bars that used to live here are gone. They chased the next
-  // round number, which is a thing the player can work out from the career
-  // totals printed two inches above them.
 
   // The season being played, if one is under way, otherwise the last one
-  // finished. This panel only ever read seasonHistory, which is not written
-  // until a season ENDS, so all the way through a year it was showing last
-  // season's finished line. The nine-game look and the NHL debut are played
+  // finished. seasonHistory isn't written until a season ends, so the season
+  // in progress is read too. The nine-game look and the NHL debut are played
   // before a season object exists and are parked on the player while the event
   // is on screen, so they are read here too.
   const live = summariseStints(
@@ -298,7 +276,7 @@ const Dashboard = ({ player, tier, statChanges, isJunior, isAHL, onOpenShop, onR
   // chart, and the captain. A goaltender's first name is always the other
   // goaltender, because that is the relationship his season turns on.
   const myRoom = roomFor(player.rooms, player.team, player.league);
-  const coachHere = (player.coaches || {})[player.team] || null;
+  const coachHere = coachFor(player.coaches, player.team, player.league);
   const roomMen = (() => {
     if (!myRoom) return [];
     const out = [];
@@ -338,8 +316,7 @@ const Dashboard = ({ player, tier, statChanges, isJunior, isAHL, onOpenShop, onR
   ];
 
   // What the contract looks like in one cell: the years left on it, and under
-  // them the kind of deal. It used to be a line in the facts grid under his
-  // name and now sits with the money it describes.
+  // them the kind of deal, next to the money it describes.
   const deal = (() => {
     const junior = juniorLeagues.includes(player.league);
     const years = player.contract?.years;
@@ -395,12 +372,10 @@ const Dashboard = ({ player, tier, statChanges, isJunior, isAHL, onOpenShop, onR
 
           {/* WHO YOU ARE.
               The rating, then three lines of text: the name, the club, and the
-              position and age. The captain's letter and the league used to sit
-              at the end of the name and the club, so a long name or club pushed
-              them about or onto a line of their own. They belong to the crest
-              now, which never changes size, and the text column holds nothing
-              but text. Role, contract and international standing moved down to
-              the sections they belong to. */}
+              position and age. The captain's letter and the league belong to
+              the crest, which never changes size, so a long name or club can't
+              push them about. Role, contract and international standing are in
+              their own sections below. */}
           <div className="flex items-center justify-between gap-3 w-full min-w-0 shrink-0">
             <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
               <div className="flex flex-col items-center shrink-0">
@@ -507,13 +482,9 @@ const Dashboard = ({ player, tier, statChanges, isJunior, isAHL, onOpenShop, onR
               Labelled, which it never was: the same five numbers sat under the
               card with nothing saying whether they were this season, last
               season or a career. */}
-          {/* The fifth column used to be time on ice when the season had it
-              and plus-minus when it did not, so the same slot meant two
-              different stats depending on which year you were looking at. A
-              skater gets six fixed columns and a goalie four; neither moves.
-              "GP" became "Games" to match the career strip below, which was
-              labelling the identical quantity differently forty pixels
-              away. */}
+          {/* A skater gets six fixed columns and a goalie four, and neither
+              moves, so a slot always means the same stat. "Games" matches the
+              career strip below. */}
           <Strip title={inProgress ? 'This season' : 'Last season'} cols={isGoalie ? 4 : isDman ? 5 : 6} footer={(() => {
             // How well he shoots, how he does on the draw and how often he
             // scores. S% and FO% sat on the line above and crowded it; they
@@ -547,17 +518,12 @@ const Dashboard = ({ player, tier, statChanges, isJunior, isAHL, onOpenShop, onR
                 <Cell tone="text-sky-400" value={ls.shutouts || 0} label="SHO" />
               </>
             ) : isDman ? (
-              /* A defenceman's own five.
-                 A goalie has had a strip built for the way he is judged since
-                 the card was written, and a defenceman was reading the
-                 forwards': goals, assists, points, and the two numbers his job
-                 is actually made of tacked on at the end. These are five
-                 counting stats a reader can check against a real stat sheet.
-                 There was a sixth cell here with a mark out of ten on it, and
-                 a grade the game works out for itself is not a stat: it tells
-                 him what to think of his season instead of telling him what
-                 happened in it. The engine still computes it, where it decides
-                 the awards and where his career lands. He reads the numbers. */
+              /* A defenceman's own five: counting stats a reader can check
+                 against a real stat sheet. There's no mark out of ten: a grade
+                 the game works out for itself tells him what to think of his
+                 season instead of what happened in it. The engine still
+                 computes it, where it decides the awards and where his career
+                 lands. */
               <>
                 <Cell value={ls.games || 0} label="Games" />
                 <Cell tone="text-[#22E748]" value={ls.goals || 0} label="Goals" />
@@ -603,9 +569,8 @@ const Dashboard = ({ player, tier, statChanges, isJunior, isAHL, onOpenShop, onR
           })()}
 
           {/* WHAT YOU ARE PAID.
-              A sixteen-year-old in the OHL has no salary, no market value and
-              nothing in the bank, so this was three zeroes and the word
-              AMATEUR taking up an inch of the card until his first contract. */}
+              Not shown before his first contract: a sixteen-year-old in the
+              OHL has no salary, no market value and nothing in the bank. */}
           {(earnings > 0 || player.contract?.salary || player.stats?.value > 0) && (
           <div>
             <Heading>Contract &amp; earnings</Heading>
@@ -1087,9 +1052,8 @@ const Dashboard = ({ player, tier, statChanges, isJunior, isAHL, onOpenShop, onR
             )}
           </div>
 
-          {/* Retiring ends the save. It was a full-width red button sitting
-              directly under the shop, which made a permanent decision look like
-              one of two routine ones. */}
+          {/* Retiring ends the save, so it sits apart from the routine buttons
+              around it. */}
           <button
             type="button"
             onClick={() => {

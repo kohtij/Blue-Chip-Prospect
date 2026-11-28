@@ -5,11 +5,10 @@ import { staffName } from './staffNames';
 
 // THE FRONT OFFICES.
 //
-// The draft used to be one shared board read by thirty-two identical clubs,
-// each taking whoever was left at the top of it. Real clubs don't draft like
-// that. Each has a general manager with his own habits, a prospect pool that
-// is deep in some places and bare in others, and a pick that may not even be
-// his any more, because a club chasing a Cup trades its future for help now.
+// Real clubs don't all draft off one board. Each has a general manager with
+// his own habits, a prospect pool that is deep in some places and bare in
+// others, and a pick that may not even be his any more, because a club chasing
+// a Cup trades its future for help now.
 //
 // So every NHL club gets a front office: an owner, the general manager who
 // answers to him, and a prospect pool by position. All three are kept for the

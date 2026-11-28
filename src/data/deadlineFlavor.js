@@ -1,13 +1,9 @@
 // What the deadline screen says, and why it does not say it twice.
 //
-// Every line on that screen used to be a constant. Play three seasons and you
-// read "The trade deadline is 24 hours away. The media is swarming." three
-// times, word for word, which made March feel like a form to fill in rather
-// than a day in a career. Each slot now draws from a pool.
-//
-// The pick is seeded rather than random so a line does not change under you
-// between renders: the same season on the same club reads the same way all the
-// way through, and the next season reads differently.
+// Each slot draws from a pool, so three seasons don't read the same line word
+// for word. The pick is seeded rather than random so a line does not change
+// under you between renders: the same season on the same club reads the same
+// way all the way through, and the next season reads differently.
 //
 // Three rules these lines have to follow, because the screen renders them in
 // places that break them easily:
@@ -294,16 +290,10 @@ export const ACTION = {
 
 // Being traded.
 //
-// Every trade used to read the same two ways. A seller's deadline said the club
-// "cashed in on your value", a buyer's said "you were what the other side asked
-// for", and that was the whole range: the same sentence whether you were the
-// best player on the roster or the contract that balanced the money, whether
-// you had carried the team for three years or arrived in October.
-//
 // A trade is three facts, and a player learns them in this order: how the GM
-// told him, what the club got for him, and where he is going. Each one is drawn
-// from a pool keyed on how much he was worth to that club, so a franchise
-// player and a fourth-liner get different phone calls.
+// told him, what the club got for him, and where he is going. Each one is
+// drawn from a pool keyed on how much he was worth to that club, so a
+// franchise player and a fourth-liner get different phone calls.
 //
 // Two things the pools have to respect:
 //

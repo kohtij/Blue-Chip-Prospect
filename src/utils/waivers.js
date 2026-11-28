@@ -1,4 +1,5 @@
 import { isElc } from './season';
+import { nhlFarmLeagues } from '../data/teams';
 // WHO HAS TO GO THROUGH WAIVERS.
 //
 // There were three answers to this question in three files, and none of them
@@ -21,7 +22,7 @@ const SKATER = { 18: [5, 160], 19: [4, 160], 20: [3, 160], 21: [3, 80], 22: [2, 
 const GOALIE = { 18: [6, 80], 19: [5, 80], 20: [4, 80], 21: [4, 60], 22: [3, 60], 23: [3, 60], 24: [2, 60] };
 const OLDER = [1, Infinity];
 
-const PRO = ['NHL', 'AHL', 'ECHL'];
+const PRO = ['NHL', ...nhlFarmLeagues];
 
 // Pro games in one season of the history. A season split between junior and
 // the NHL only counts its pro half.

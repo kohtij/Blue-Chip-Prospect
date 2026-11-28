@@ -8,12 +8,7 @@ import { useZoneKeys, ZONE_KEY_HINT } from '../utils/a11y';
 
 // The shootout, from the shooter's end.
 //
-// This was five circles on a pale grey field with a dotted background, one of
-// which lit up green, and the game was to click the green one. That is a
-// reaction test wearing a hockey costume: the goalie was an emoji and nothing
-// you knew about the sport helped you.
-//
-// Now you are looking at a goal mouth with a goalie in it, and the read is the
+// You are looking at a goal mouth with a goalie in it, and the read is the
 // real one. A goalie down in the butterfly seals the ice and opens the top
 // corners. A goalie standing tall covers high and leaves the five hole. A
 // goalie who has pushed across to his glove side cannot get back to the

@@ -6,16 +6,9 @@ import { NEUTRAL_PILL, NEUTRAL_PILL_DIM, statCode, statPillClass } from '../util
 
 // The store.
 //
-// This was a left-hand drawer holding three stacked sections, each item a tall
-// card with its own full-width BUY button underneath it. Four items filled the
-// screen, fourteen meant scrolling past a dozen identical blue buttons, and the
-// only way to find what you could afford was to read every price on the way
-// down. It also called itself SHOP and showed a number with no label, which
-// happens to be career earnings doubling as the balance.
-//
-// Now: the balance is stated and named, the three kinds of thing are tabs
-// rather than a scroll, and each item is one row. Affordable rows are live and
-// say what they cost; the rest say how much short you are. Rows are sorted by
+// The balance is stated and named, the three kinds of thing are tabs rather
+// than a scroll, and each item is one row. Affordable rows are live and say
+// what they cost; the rest say how much short you are. Rows are sorted by
 // price so the ones within reach sit at the top.
 
 const SHELVES = [
@@ -59,12 +52,9 @@ export default function Store({ player, onBuy, onClose }) {
   const owned = (item) =>
     (player.inventory || []).includes(item.id) || (player.buffs || []).some(b => b.id === item.id);
 
-  // Cheapest first, and that is the whole rule.
-  //
-  // Owned items used to sink to the bottom, which sounded tidy and was not:
-  // buying something made the row you had just pressed jump somewhere else
-  // and shoved every row below it up a place, so the next thing you wanted
-  // was no longer where you had been looking. The list holds still now.
+  // Cheapest first, and that is the whole rule. Owned items stay where they
+  // are, so buying something never moves the row you just pressed or shoves
+  // the rows below it up a place.
   const items = (shopItems || [])
     .filter(i => i.type === shelf)
     .sort((a, b) => a.cost - b.cost);

@@ -106,18 +106,10 @@ export const interactiveMinigames = [
   // ONE ROSTER SPOT, THREE DIFFERENT AUDITIONS.
   //
   // These three are camp-only (contexts), so the camp event is the one place
-  // they turn up. Before that they sat in the general pool and a Stanley Cup
-  // Final could hand you a fight for the last roster spot.
-  //
-  // This was a single event called TRAINING CAMP BATTLE, tagged for every
-  // position in the game and built on the faceoff mechanic, so a goalie
-  // fighting for the starting net was sent out to take a draw against a
-  // centre, under a title that told him nothing about what he was doing or
-  // why. A camp battle is real and worth keeping; what a man does to win one
-  // depends entirely on what he plays.
-  //
-  // Same stakes and the same reward in all three. The title says what is being
-  // decided and the mechanic is one he would actually be judged on.
+  // they turn up. What a man does to win a camp battle depends entirely on
+  // what he plays, so each position gets its own. Same stakes and the same
+  // reward in all three. The title says what is being decided and the mechanic
+  // is one he would actually be judged on.
   {
     id: 'camp_battle',
     title: 'CAMP BATTLE: THE LAST FORWARD SPOT',

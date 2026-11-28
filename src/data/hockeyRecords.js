@@ -501,10 +501,9 @@ export const LEAGUE_RECORDS = {
   // not take it.
   OHL: { points: [192, 'Bobby Smith', '1977-78'], goals: [87, 'Ernie Godden', '1980-81'], assists: [123, 'Bobby Smith', '1977-78'], wins: [46, 'Andrew Engelage', '2008-09'], shutouts: [10, 'Mark Visentin', '2011-12'] },
   QMJHL: { points: [282, 'Mario Lemieux', '1983-84'], goals: [133, 'Mario Lemieux', '1983-84'], assists: [149, 'Mario Lemieux', '1983-84'], wins: [58, 'Jacques Cloutier', '1978-79'], shutouts: [8, 'William Rousseau', '2023-24'] },
-  // The goals record here was wrong until now: it said seventy-six, which is
-  // Rob Brown's total in his two-hundred-and-twelve-point season and the most
-  // anyone has scored while also setting the points record. Ray Ferraro scored
-  // a hundred and eight three years earlier. The WHL's own record book says so.
+  // The goals record is Ray Ferraro's hundred and eight, not the seventy-six
+  // Rob Brown scored in his two-hundred-and-twelve-point season. The WHL's own
+  // record book says so.
   WHL: { points: [212, 'Rob Brown', '1986-87'], goals: [108, 'Ray Ferraro', '1983-84'], assists: [136, 'Rob Brown', '1986-87'], wins: [49, 'Glen Hanlon', '1976-77'], shutouts: [13, 'Kelly Guard', '2003-04'] },
   // The rest are from QuantHockey's league record pages, read in November 2026.
   // Its tables for these leagues reach back to the mid-1990s at the latest

@@ -79,6 +79,9 @@ export default function PlayoffsScreen() {
             <span className="text-[7px] font-black text-slate-500">{label.substring(0, 2)}</span>
           ) : null}
         </div>
+        {/* The NCAA seeds its field one to sixteen, and the seed is how a
+            college bracket is read. */}
+        {!tbd && team?.seed && <span className="text-slate-500 font-bold tabular-nums mr-1">{team.seed}</span>}
         <span className={`font-bold whitespace-nowrap text-left ${tbd ? 'text-slate-500 italic' : ''}`}>
           {label}
         </span>
@@ -263,15 +266,16 @@ export default function PlayoffsScreen() {
     }
   }, [activeMatch, grudge, isBadBlood, isRivalMatchup, playerMatchIndex, playoffs.activeRoundIndex, setPlayer, setPlayoffs]);
 
-  // THE SCOREBOARD over the cards. His club sits on the left and the
-  // opponent on the right, each with a pip per win the round needs, and the
-  // series sits between them. It used to be the opponent alone with a "vs."
-  // over the name, and nothing on screen said where the series stood while
-  // the cards were being turned over.
+  // THE SCOREBOARD over the cards. His club sits on the left and the opponent
+  // on the right, each with a pip per win the round needs, and the series sits
+  // between them, so the screen shows where the series stands while the cards
+  // are being turned over.
   const isLastRound = playoffs.activeRoundIndex === playoffs.bracket.length - 1;
+  const baseRoundName = getPlayoffRounds(playoffs.currentLg)[playoffs.activeRoundIndex]?.name || `Round ${playoffs.activeRoundIndex + 1}`;
+  // An NCAA regional names itself: "East Regional Final".
   const roundName = isLastRound
     ? titles.final
-    : (getPlayoffRounds(playoffs.currentLg)[playoffs.activeRoundIndex]?.name || `Round ${playoffs.activeRoundIndex + 1}`);
+    : activeMatch?.regional ? `${activeMatch.regional} ${baseRoundName.replace(/^Regional /, '')}` : baseRoundName;
   const roundWinsNeeded = getWinsNeeded(playoffs.currentLg, playoffs.activeRoundIndex);
   const myTeamId = activeMatch?.team1?.id || activeMatch?.team1 || player.team;
   const myWins = activeMatch?.wins1 || 0;
@@ -296,10 +300,13 @@ export default function PlayoffsScreen() {
       ? 'One game, winner advances. Pick a card.'
       : `Pick a card to play Game ${myWins + oppWins + 1}. First to ${numberWord(roundWinsNeeded)} wins.`;
 
+  // Each name gets two lines of room whether it needs them or not, so one
+  // that wraps (Blainville-Boisbriand Armada) sits beside a short one
+  // without pushing the cards down.
   const renderSide = (teamId, wins, pipClass) => (
     <div className="flex flex-col items-center gap-2 min-w-0 h-full">
       <TeamLogo teamId={teamId} league={playoffs.currentLg} isAHL={playoffs.currentLg === 'AHL'} size="medium" />
-      <p className="text-[12px] sm:text-sm font-black text-white uppercase sports-font leading-tight text-center break-words">
+      <p className="min-h-[2.5em] flex items-center justify-center text-[12px] sm:text-sm font-black text-white uppercase sports-font leading-tight text-center break-words">
         {getFullTeamName(teamId, playoffs.currentLg)}
       </p>
       {!isSingleGame && (
@@ -328,10 +335,8 @@ export default function PlayoffsScreen() {
   return (
     <div className="game-panel p-3 sm:p-6 mt-2 flex flex-col items-center relative">
       
-      {/* CARD MINIGAME GRID & NEXT ROUND PROCEED BUTTON.
-          It sits straight on the panel, the same as the bracket below it. It
-          used to have a box of its own in a different shade, which read as a
-          second card dropped on top of the panel. */}
+      {/* CARD MINIGAME GRID & NEXT ROUND PROCEED BUTTON. It sits straight on
+          the panel, the same as the bracket below it. */}
       {activeMatch && (
           <div className="max-w-md sm:max-w-lg md:max-w-xl w-full text-center mx-auto mb-6 sm:mb-8 shrink-0">
 
@@ -340,8 +345,10 @@ export default function PlayoffsScreen() {
               {/* The league's logo and what's being played for. The final's
                   name already says the trophy, so it isn't said twice. */}
               <LeagueLogo league={playoffs.currentLg || player.league} className="w-11 h-11 mb-2" fallback={false} />
-              {!isLastRound && titles.cupName && (
-                <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-[0.16em] text-amber-400 mb-1 text-center">{titles.cupName}</span>
+              {/* In the final the line is kept but hidden, so the header is
+                  the same height in every round. */}
+              {titles.cupName && (
+                <span className={`text-[10px] sm:text-[11px] font-black uppercase tracking-[0.16em] text-amber-400 mb-1 text-center ${isLastRound ? 'invisible' : ''}`} aria-hidden={isLastRound}>{titles.cupName}</span>
               )}
               <span className={`${kickerClass('neutral')} mb-4`}>{roundName}</span>
               {/* The middle column has a fixed width, wide enough for its longest
@@ -358,18 +365,16 @@ export default function PlayoffsScreen() {
                 {renderSide(activeOpponentId, oppWins, 'bg-[#ef4444]')}
               </div>
 
-              {/* Off the card grid (the press box and the final) there is no
-                  button row below to carry the result line, so it goes here. */}
-              {/* The slot is held open the whole round so the bracket below
-                  doesn't move when the line appears. */}
-              {(isSidelined || isLastRound) && (
+              {/* In the press box there is no button row below to carry the
+                  result line, so it goes here. The slot is held open the
+                  whole round so the bracket below doesn't move when the line
+                  appears. The final carries it in its own block below. */}
+              {isSidelined && (
                 <div className="w-full min-h-[40px] sm:min-h-[48px] flex items-center justify-center mt-3 px-2">{resultLine}</div>
               )}
 
-              {/* THE FINAL, DECIDED.
-                  Winning it used to get the same one grey line as winning a first
-                  round series. It gets the trophy now, rising into a gold panel,
-                  and losing it gets a panel too, in red. */}
+              {/* THE FINAL, DECIDED. Winning it gets the trophy, rising into a
+                  gold panel, and losing it gets a panel too, in red. */}
               {finalResult && !activeMatch.badBloodFeedback && (
                 <div className={`relative w-full overflow-hidden rounded-2xl border mt-2 ${finalResult.won ? 'border-[#F59E0B]/50' : 'border-[#ef4444]/35'}`}
                      style={{ background: finalResult.won
@@ -433,10 +438,10 @@ export default function PlayoffsScreen() {
             ) : playoffs.activeRoundIndex === playoffs.bracket.length - 1 ? (
               <div className="grid w-full">
                 {/* The Bad Blood question shares this space with what comes
-                    after it, stacked in one grid cell. It used to replace it,
-                    and the cards are taller than the question, so answering
-                    it pushed the bracket down. The cell is as tall as the
-                    taller of the two for the whole round. */}
+                    after it, stacked in one grid cell. The cards are taller
+                    than the question, so the cell is as tall as the taller of
+                    the two for the whole round and answering it doesn't push
+                    the bracket down. */}
                 {isBadBlood && (
                <div className={`[grid-area:1/1] w-full flex flex-col items-center pb-2 ${badBloodPending ? 'animate-fade-in' : 'invisible pointer-events-none'}`} aria-hidden={!badBloodPending}>
                   <span className={`${kickerClass('red')} mb-2`}>{badBloodWho.kicker}</span>
@@ -464,6 +469,18 @@ export default function PlayoffsScreen() {
                   </div>
                </div>
                 )}
+              {/* The final has no cards, only the last shift, so an empty
+                  copy of a round's card grid and action area holds the same
+                  space here. Going from the semifinal to the final, and from
+                  the shift to the result, leaves the bracket where it was. */}
+              <div className="[grid-area:1/1] w-full invisible pointer-events-none" aria-hidden="true">
+                <div className={isSingleGame ? 'grid grid-cols-4 gap-1.5 sm:gap-2' : 'grid grid-cols-3 gap-2 sm:gap-3'}>
+                  {Array.from({ length: isSingleGame ? 16 : 9 }, (_, k) => (
+                    <div key={k} className={isSingleGame ? 'h-14 sm:h-16' : 'h-16 sm:h-20'} />
+                  ))}
+                </div>
+                <div className="mt-4 min-h-[132px] sm:min-h-[124px]" />
+              </div>
               <div className={`[grid-area:1/1] w-full ${badBloodPending ? 'invisible pointer-events-none' : ''}`} aria-hidden={badBloodPending}>
               <div className="w-full flex flex-col items-center pb-3 animate-fade-in">
                  {activeMatch.status === 'playing' ? (
@@ -483,6 +500,7 @@ export default function PlayoffsScreen() {
                    </>
                  ) : (
                    <div className="w-full max-w-xs mx-auto animate-fade-in mt-4">
+                     {resultLine && <div className="mb-4">{resultLine}</div>}
                      <button 
                         onClick={proceedFromPlayoffs} 
                         className={`py-3 px-6 rounded-xl cursor-pointer sports-font tracking-widest w-full font-black text-sm uppercase transition-transform hover:scale-105 ${
@@ -501,10 +519,10 @@ export default function PlayoffsScreen() {
             ) : (
               <div className="grid w-full">
                 {/* The Bad Blood question shares this space with what comes
-                    after it, stacked in one grid cell. It used to replace it,
-                    and the cards are taller than the question, so answering
-                    it pushed the bracket down. The cell is as tall as the
-                    taller of the two for the whole round. */}
+                    after it, stacked in one grid cell. The cards are taller
+                    than the question, so the cell is as tall as the taller of
+                    the two for the whole round and answering it doesn't push
+                    the bracket down. */}
                 {isBadBlood && (
                <div className={`[grid-area:1/1] w-full flex flex-col items-center pb-2 ${badBloodPending ? 'animate-fade-in' : 'invisible pointer-events-none'}`} aria-hidden={!badBloodPending}>
                   <span className={`${kickerClass('red')} mb-2`}>{badBloodWho.kicker}</span>
@@ -583,17 +601,15 @@ export default function PlayoffsScreen() {
 
                 {/* BOTTOM ACTION AREA. All the text about the series lives
                     here, under the cards: what to do while it's on, and the
-                    result once it's over. The instruction used to sit over the
-                    cards and the result under them. Its height is reserved for
-                    the tallest thing it ever holds, so the bracket below stays
-                    put when a series ends. */}
+                    result once it's over. Its height is reserved for the
+                    tallest thing it ever holds, so the bracket below stays put
+                    when a series ends. */}
                 <div className="mt-4 flex flex-col justify-start items-center w-full min-h-[132px] sm:min-h-[124px]">
                   {activeMatch.status === 'playing' ? (
                     <div className="w-full flex flex-col items-center">
                       <p className="text-xs sm:text-sm text-slate-400 font-sans text-center w-full px-2 mb-3">{pickLine}</p>
                       {/* CAPTAINCY ACTION */}
-                      {/* Only the captain gives it. It used to follow a storyline flag,
-                          which stayed set after he'd left the club that named him. */}
+                      {/* Only the captain of the club he's at gives it. */}
                       {player.isCaptain && !speechUsed && (
                         <div className="w-full mt-1">
                             <button 

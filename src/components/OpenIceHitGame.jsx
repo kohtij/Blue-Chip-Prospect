@@ -207,9 +207,8 @@ export default function OpenIceHitGame({ player, onComplete, difficulty = 0 }) {
                 strokeWidth="0.7" strokeDasharray="2.4 2.4" />
 
         {/* Where he's looking. Head down, a short line to the puck at his
-            feet; head up, a red line straight at you. It used to be a thin
-            amber ring and a word at the top of the ice, which was easy to miss
-            while watching the gap close. */}
+            feet; head up, a red line straight at you, hard to miss while
+            watching the gap close. */}
         {phase === 'coming' && at && (headUp ? (
           <line x1={at[0]} y1={at[1]} x2={ME[0]} y2={ME[1]} stroke="#ef4444" strokeWidth="0.9" strokeDasharray="1.8 1.6" opacity="0.9" />
         ) : (

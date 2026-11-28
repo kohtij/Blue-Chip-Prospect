@@ -1,6 +1,7 @@
 import { staffFor, staffName } from './staffNames';
 import { gaussianNoise, isDefence } from './production';
 import { juniorLeagues, EXTRA_LEAGUES, LEAGUE_COUNTRY } from '../data/teams';
+import { clubKey, clubOf } from './clubs';
 
 // HOW OLD A ROOM CAN BE.
 //
@@ -255,19 +256,16 @@ export function advanceRoom(room, { strength = 0.5, league = 'NHL' } = {}) {
 
   // The captaincy follows the room. If the captain left, the longest-serving
   // man with something left takes it. Never a goaltender: the league does not
-  // let one wear the C, and older saves gave it to one.
+  // let one wear the C, and older saves can have one.
   //
   // A captain who has aged out of being one of the club's real players hands
-  // it on. He used to keep it for as long as he stayed, which is how an NHL
-  // club came to be captained by a 53.
+  // it on.
   for (const m of men) if (m.pos === 'G') m.captain = false;
   for (const m of men) if (m.captain && !keepsLetter(m, league)) m.captain = false;
   if (!men.some(m => m.captain)) {
     const skaters = men.filter(m => m.pos !== 'G');
     const eligible = skaters.filter(m => m.age >= 25 && m.ovr >= captainFloorOf(league));
-    // With nobody old and good enough, the best player takes it. This used to
-    // fall back to the longest-serving man whatever his rating, which is how a
-    // 41 OVR ended up wearing the C.
+    // With nobody old and good enough, the best player takes it.
     const next = eligible.length
       ? [...eligible].sort((a, b) => (b.years - a.years) || (b.ovr - a.ovr))[0]
       : [...skaters].sort((a, b) => b.ovr - a.ovr)[0];
@@ -340,17 +338,24 @@ export function makeRoom({ teamId, league = 'NHL', playerPos = 'C', playerAge = 
   return { teamId, league, men, seed: size };
 }
 
-/** Every room the save knows about, keyed by club. */
-//
-// Rooms are kept by club id, and a few ids are shared across leagues: VAN is
-// the Canucks and the WHL's Vancouver Giants. A player who'd been a Giant
-// walked into the Canucks' dressing room and found his junior room in it,
-// sixteen-year-olds and all, introduced as the Canucks' new signings. Given a
-// league, a room that belongs to another league's club isn't his.
+// Rooms and coaches are kept by league and club together (see utils/clubs),
+// because a club id alone is shared across leagues: VAN is the Canucks and
+// the WHL's Vancouver Giants. A European club that's gone up or down keeps
+// its key, so its room can belong to the league it's just left; that room
+// isn't his until the season rebuilds it for the new one.
+
+/** His room at this club, in this league, or null. */
 export const roomFor = (rooms, teamId, league = null) => {
-  const room = teamId ? (rooms || {})[teamId] || null : null;
-  if (room && league && room.league && room.league !== league) return null;
-  return room;
+  if (!teamId || !league) return null;
+  const room = (rooms || {})[clubKey(teamId, league)] || null;
+  return room && room.league && room.league !== league ? null : room;
+};
+
+/** The coach at this club, in this league, or null. */
+export const coachFor = (coaches, teamId, league = null) => {
+  if (!teamId || !league) return null;
+  const coach = (coaches || {})[clubKey(teamId, league)] || null;
+  return coach && coach.league && coach.league !== league ? null : coach;
 };
 
 /**
@@ -445,27 +450,10 @@ export function roomTrust(room) {
   return Math.round(men.reduce((a, m) => a + (m.trust ?? 50), 0) / men.length);
 }
 
-/** The man he has played the most games alongside. The retirement screen's. */
-// It carries the room's own league, because a club id alone is ambiguous: an
-// NHL id read as an AHL one names that club's farm team, which is how the
-// retirement screen credited him with ten years at a club he never played for.
-export const closest = (rooms) => {
-  let best = null;
-  for (const t of Object.keys(rooms || {})) {
-    const room = rooms[t] || {};
-    for (const m of [...(room.men || []), ...(room.alumni || [])]) {
-      if (!best || (m.gp || 0) > (best.gp || 0)) best = { ...m, teamId: t, league: room.league };
-    }
-  }
-  return best && best.gp > 0 ? best : null;
-};
-
 // ───────────────────────────────── COACHES ─────────────────────────────────
 //
-// There was no coach. Coach trust existed, moved, and decided a third of his
-// ice time, and it belonged to nobody: it could not be lost by a man leaving
-// or won by a new one arriving. A career could run twenty years under the same
-// invisible staff.
+// Coach trust decides a third of his ice time, so it belongs to someone: it
+// can be lost by a man leaving or won by a new one arriving.
 //
 // A coach has a name, a system that suits a player or does not, and a job he
 // can lose. Losing it is the point. The fan-souring arc ends with a front
@@ -538,9 +526,8 @@ export function coachSurvives(coach, { barrenYears = 0, roomTrust: trust = 50, f
   if (!coach) return false;
   if ((coach.years || 0) < 1) return true;
   // Nobody fires the man who just won it. With a title in the last three
-  // seasons he stays, unless he decides to go himself (the caller reports
-  // that as leaving, not as a firing). Three Cups in five years used to be
-  // followed by the coach being let go that summer.
+  // seasons he stays, unless he decides to go himself (the caller reports that
+  // as leaving, not as a firing).
   if (recentTitles > 0) return Math.random() > 0.05;
   // A voice goes stale. Even a good coach at a good club is usually gone
   // inside half a dozen years, which is what the real numbers say: the base
@@ -566,20 +553,21 @@ export function ensureClub(player, { teamId, league = 'NHL', strength = 0.5, cla
   if (!teamId) return null;
   const rooms = { ...(player?.rooms || {}) };
   const coaches = { ...(player?.coaches || {}) };
+  const key = clubKey(teamId, league);
   let fresh = false;
 
-  // A room or a coach kept under this id for a club in another league (the
-  // WHL's Giants and the Canucks are both VAN) is replaced, not reused.
-  const stale = !!rooms[teamId]?.league && rooms[teamId].league !== league;
-  if (!rooms[teamId] || stale) {
-    rooms[teamId] = makeRoom({
+  // A club that's been promoted or relegated keeps its key but changes league:
+  // its room and coach are rebuilt for the league it now plays in.
+  const stale = !!rooms[key]?.league && rooms[key].league !== league;
+  if (!rooms[key] || stale) {
+    rooms[key] = makeRoom({
       teamId, league, playerPos: player?.pos || 'C',
       playerAge: player?.age || 20, strength, classmates
     });
     fresh = true;
   }
-  if (!coaches[teamId] || stale || (coaches[teamId].league && coaches[teamId].league !== league)) {
-    coaches[teamId] = makeCoach({ strength, league, avoid: Object.values(coaches).map(x => x?.name) });
+  if (!coaches[key] || stale || (coaches[key].league && coaches[key].league !== league)) {
+    coaches[key] = makeCoach({ strength, league, avoid: Object.values(coaches).map(x => x?.name) });
     fresh = true;
   }
   return { rooms, coaches, fresh };
@@ -659,35 +647,35 @@ export function summerAtClubs(player, { strengthOf = () => 0.5, barrenYears = 0,
   const fired = [];
 
   // What the summer did to his own room, before and after, so it can be told.
-  // His own, in his own league: a room kept under the same id for another
-  // league's club isn't his (see roomFor).
   const lg = player?.league || null;
+  const myKey = here && lg ? clubKey(here, lg) : null;
   const before = here ? roomFor(rooms, here, lg) : null;
-  for (const id of Object.keys(rooms)) {
-    rooms[id] = advanceRoom(rooms[id], { strength: strengthOf(id), league: rooms[id].league });
+  for (const key of Object.keys(rooms)) {
+    rooms[key] = advanceRoom(rooms[key], { strength: strengthOf(clubOf(key).team), league: rooms[key].league });
   }
   const news = roomNews(before, here && before ? roomFor(rooms, here, lg) : null, player);
 
-  for (const id of Object.keys(coaches)) {
-    const c = coaches[id];
+  for (const key of Object.keys(coaches)) {
+    const c = coaches[key];
+    const id = clubOf(key).team;
     // Only the player's own club is under real scrutiny: the rest of the
     // league turns its staff over quietly and he would never hear about it.
-    const mine = id === here && !(lg && c?.league && c.league !== lg);
+    const mine = key === myKey && !(c?.league && c.league !== lg);
     const survived = coachSurvives(c, {
       barrenYears: mine ? barrenYears : 0,
-      roomTrust: mine ? (roomTrust(rooms[id]) ?? 50) : 50,
+      roomTrust: mine ? (roomTrust(rooms[key]) ?? 50) : 50,
       fanPressure: mine && fanPressure,
       recentTitles: mine ? recentTitles : 0
     });
-    if (survived) coaches[id] = { ...c, years: (c.years || 0) + 1 };
+    if (survived) coaches[key] = { ...c, years: (c.years || 0) + 1 };
     else {
-      coaches[id] = makeCoach({
+      coaches[key] = makeCoach({
         strength: strengthOf(id),
-        league: rooms[id]?.league || 'NHL',
+        league: c?.league || rooms[key]?.league || clubOf(key).league,
         avoid: Object.values(coaches).map(x => x?.name)
       });
       // A coach who'd just won is never fired; if he's gone, he chose to go.
-      fired.push({ teamId: id, out: c.name, in: coaches[id].name, mine, left: mine && recentTitles > 0 });
+      fired.push({ teamId: id, out: c.name, in: coaches[key].name, mine, left: mine && recentTitles > 0 });
     }
   }
 

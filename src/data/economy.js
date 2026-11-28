@@ -2,10 +2,8 @@
 
 // What you can spend career earnings on.
 //
-// The desc fields used to restate the numbers ("+2 STM. Faster recovery."),
-// which meant the store printed every effect twice once the rows got their own
-// effect chips. They now say what the thing actually is, and the chips carry
-// the numbers.
+// The desc fields say what the thing actually is; the store's effect chips
+// carry the numbers, so the desc doesn't repeat them.
 export const shopItems = [
   // Affordable Fatigue & Training (Consumables)
   { id: 'cryo', type: 'consumable', name: 'Cryotherapy Sessions', cost: 15000, desc: 'Three minutes at minus 140 after every game. You stop feeling the back-to-backs.', duration: 1, effect: { stamina: 2 } },
@@ -84,15 +82,13 @@ export const goalieTrainingPool = [
   { id: 'tg24', name: 'Olympic Goalie Program', desc: '+5 POS, +3 AGI', effect: { skating: 5, physicality: 3 }, rarity: 'Epic', tag: 'PRO', flavor: 'Six weeks as the national program’s project, cameras on every movement.' }
 ];
 
-// NOTE on the "ovr" field below: unlike the original file, this is no longer
-// applied directly to player.ovr (which is recomputed from the five
-// attributes every season and would silently erase it). App.jsx now
-// distributes it evenly across all five attributes so it persists.
+// NOTE on the "ovr" field below: it isn't applied to player.ovr directly
+// (which is recomputed from the five attributes every season and would erase
+// it). App.jsx spreads it evenly across all five attributes so it lasts.
 export const eventDeck = [
   {
-    // It used to be one line ("You play the local rivals tonight. The media
-    // asks for a quote.") and two answers. When the club has a rival on file,
-    // runPostSeasonFlow puts its name in the first sentence.
+    // When the club has a rival on file, runPostSeasonFlow puts its name in
+    // the first sentence.
     title: 'The Derby',
     desc: "It's derby night. The game sold out in an hour, your family wants four more tickets, and the visiting fans have had the bar across the street since noon. A reporter stops you on the way into the room and asks if this one means more.",
     choices: [

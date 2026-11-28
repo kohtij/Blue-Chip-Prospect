@@ -8,14 +8,10 @@ import { useZoneKeys, ZONE_KEY_HINT } from '../utils/a11y';
 
 // Rapid fire in the crease.
 //
-// This was whack-a-mole: a three-by-three grid of grey squares with black
-// circles popping out of them. Nothing about it was hockey, and the pucks
-// arrived nowhere in particular.
-//
-// Same mechanic, honest picture. You are in your own goal mouth and they are
-// teeing up from the slot. Each puck comes in at one of the five holes with the
-// shot drawn behind it, and you have to get to it. Five saves and the barrage
-// is over; three past you and it isn't.
+// You are in your own goal mouth and they are teeing up from the slot. Each
+// puck comes in at one of the five holes with the shot drawn behind it, and
+// you have to get to it. Five saves and the barrage is over; three past you
+// and it isn't.
 
 const NEEDED = 5;
 const ALLOWED = 3;

@@ -2,21 +2,13 @@ import { gaussianNoise } from './production';
 
 // WHAT ACTUALLY HAPPENS TO A HOCKEY PLAYER'S BODY.
 //
-// There were two injuries in the game. A nagging one, five per cent a year,
-// costing fifteen games. And the devastating one, four per cent, costing sixty.
-// Nothing else. A career could run fifteen seasons and miss no games at all,
-// which has never happened to anybody, and the two that did exist were events
-// with scripts attached rather than hockey happening to him.
-//
 // This is the ordinary attrition: the six-game upper body, the blocked shot
 // that costs him a week, the high ankle sprain in November that quietly costs
 // him the scoring race. Most seasons have something in them. Most of those
 // somethings are small.
 //
-// And a body remembers. Nothing accumulated before, so a thirty-three-year-old
-// who had been through three of these was exactly as durable as one who had
-// never been hurt, which is the opposite of true. Every injury he has had
-// makes the next one likelier and a little worse.
+// And a body remembers. Every injury he has had makes the next one likelier
+// and a little worse.
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -53,10 +45,8 @@ const HOW = {
   head:     'you took an elbow to the head and don\'t remember the rest of the shift'
 };
 
-// What it actually is, after the how. "It is an upper-body injury" read like
-// the club's press release, because it was the club's press release. The
-// vague ones say so and then tell him what it really is; the rest describe
-// the injury the way a teammate would.
+// What it actually is, after the how. The vague ones say so and then tell him
+// what it really is; the rest describe the injury the way a teammate would.
 const WHAT = {
   upper:    "The club's calling it an upper-body injury. It's your wrist, and it's swollen to twice the size.",
   lower:    "The club's calling it a lower-body injury, which is what clubs call a knee they don't want to talk about.",
@@ -81,8 +71,7 @@ export const withArticle = (label) => `${/^[aeiou]/i.test(label || '') ? 'an' : 
  * Read off the league's own schedule: every league here plays its regular
  * season over about twenty-six weeks, so an 82-game season is three games a
  * week and a 68-game junior season is fewer. Forty-one NHL games is half the
- * season and about three months, which is right, but "about 3 months" on its
- * own hid that it was half the year.
+ * season and about three months, and both are worth saying.
  */
 const SEASON_WEEKS = 26;
 export function timeOut(games, seasonGames = 82) {
@@ -244,8 +233,7 @@ export function injuryLine(inj, seasonGames = 82) {
 export function injuryEvent(inj) {
   if (!inj) return null;
   // A week out with a bruised foot is a line in the recap, not a stop in the
-  // middle of the season. Every injury used to get one, which is a lot of
-  // what made getting hurt feel like it happened every year.
+  // middle of the season.
   if (inj.games < 6 && inj.key !== 'head') return null;
   const month = MONTHS[Math.floor(Math.random() * MONTHS.length)];
   const how = HOW[inj.key] || 'you got hurt';

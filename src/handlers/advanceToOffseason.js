@@ -5,7 +5,7 @@ import { rollOfferPerks } from '../data/offerPerks';
 import { ATTR_FLOOR, formatMoney, formatMoney3, gamesInLeague, nhlSeasonsOf, recomputeOvr, isNhlFreeAgentEligible, hasProContract, leagueWithArticle, onNhlContract, withTeamArticle, rightsExpiryYear, lastDraftAge } from '../utils/gameHelpers';
 import { agentMultiOf, capFor, leagueMinimumFor, majorCount, nhlMarketValue, priceOf, recentForm } from '../utils/contracts';
 import { bonusCeiling, buyoutTerms, salaryParts, veteranBonuses } from '../utils/bonuses';
-import { coachOpening, ensureClub, goaliePartner, inTopOfLineup, playerArchetype, roomFor, summerAtClubs } from '../utils/roster';
+import { coachFor, coachOpening, ensureClub, goaliePartner, inTopOfLineup, playerArchetype, roomFor, summerAtClubs } from '../utils/roster';
 import { teammatesFrom } from '../utils/peers';
 import { arrivalIntro, arrivalKind, coachBackground, coachIntro } from '../utils/lore';
 import { isCorePlayer } from '../utils/rosterMoves';
@@ -22,25 +22,22 @@ export function advanceToOffseason(ctx) {
   const { player, seasonRecap, setActiveEvent, setPlayer, setScreen, safeEuroLeagues, safeJuniorLeagues, setSeasonEvents } = ctx;
 
   // A real offseason runs as a sequence of events. Free agency OPENS it on
-  // July 1 and training camp CLOSES it in September. This used to be one chain in
-  // which every branch returned straight to preseason, and worse, the camp section
-  // sat INSIDE the "already has a contract" branch, so a player whose deal expired
-  // went to free agency, signed, and began the season having never been to camp.
+  // July 1 and training camp CLOSES it in September.
   // SUMMER is everything from the final whistle to September: the parade, the
   // draft, free agency, endorsements. CAMP always follows it, and camp is what
-  // hands the player to the season.
+  // hands the player to the season, whatever happened to his contract.
   // Four beats, in calendar order. A title is celebrated on its own beat so it
   // can never pre-empt the business of the summer: a Cup winner whose contract
-  // has expired gets the parade AND his free agency, not one instead of the other.
-  // The letter gets a beat of its own. It used to mark itself TRAINED, the beat
-  // that hands out the training cards, so in any year the coach offered an A the
-  // player was never shown a card at all: the stage was already spent by the
-  // time the machine came back round to it.
+  // has expired gets the parade AND his free agency, not one instead of the
+  // other.
+  // The letter gets a beat of its own, separate from TRAINED (the beat that
+  // hands out the training cards), so a year the coach offers an A still shows
+  // the cards.
   const FRESH = 0, CELEBRATED = 1, SUMMER_DONE = 2, LETTER = 3, TRAINED = 4, CAMP_DONE = 5;
 
-  // Carried on the player so it survives the round trip through the event screen.
-  // The recap is snapshotted because the caller clears it as the new year begins,
-  // so stages after the first can no longer read it off ctx.
+  // Carried on the player so it survives the round trip through the event
+  // screen. The recap is snapshotted because the caller clears it as the new
+  // year begins, so stages after the first can't read it off ctx.
   const off = player.offseason || {
     stage: FRESH,
     rating: seasonRecap?.rating || 5,
@@ -140,12 +137,10 @@ export function advanceToOffseason(ctx) {
 
   // The final is over. A title is celebrated before anything else happens.
   // 0. CHAMPIONSHIP CELEBRATION
-  // This used to read only memCupStatus, so a 19-year-old's Memorial Cup got a
-  // parade while winning the Stanley Cup passed in complete silence. Nothing in
-  // the whole chain read titleWon. A title is the biggest thing that happens to
-  // a player, so it now fires at every level, and the celebration matches the
-  // level: the NHL has a tradition nothing else does, where every man on the
-  // winning roster gets the Cup to himself for 24 hours over the summer.
+  // A title is the biggest thing that happens to a player, so it fires at
+  // every level, and the celebration matches the level: the NHL has a
+  // tradition nothing else does, where every man on the winning roster gets
+  // the Cup to himself for 24 hours over the summer.
   const wonMemCup = seasonRecap?.memCupStatus === 'won';
   const wonTitle = seasonRecap?.titleWon === 1;
 
@@ -284,12 +279,11 @@ export function advanceToOffseason(ctx) {
 
   // THE REHABILITATION.
   //
-  // The first beat of the summer for a man whose year ended on a stretcher.
-  // It used to fire in the post-season flow, which runs before the playoff
-  // bracket, so the injury, the surgery and a whole offseason of recovery all
-  // arrived in the same breath as the hit, and the playoffs came after them.
-  // The arc advances itself, so coming back into the summer for the next beat
-  // cannot show it twice and no stage of its own is needed.
+  // The first beat of the summer for a man whose year ended on a stretcher. It
+  // sits here, after the playoffs, so the surgery and the recovery come in the
+  // summer and not in the same breath as the hit. The arc advances itself, so
+  // coming back into the summer for the next beat cannot show it twice and no
+  // stage of its own is needed.
   if ((player.storylines?.injury || 0) === 1) {
       setPlayer(p => ({ ...p, storylines: { ...p.storylines, injury: 2 } }));
       setActiveEvent({
@@ -349,11 +343,9 @@ export function advanceToOffseason(ctx) {
       && (player.contract?.salary || 0) >= capFor(sourYearNum) * 0.055;
 
   // THE PATIENCE RUNNING OUT, A SUMMER AT A TIME.
-  // The two events below used to arrive out of a clear sky: fans fine one
-  // year, the city calling for a trade the next. Every barren spring from the
-  // second on now costs him with the fans, a little more each time, and the
-  // recap says so, so by the time the radio has his name the slide is already
-  // there in his numbers.
+  // Every barren spring from the second on costs him with the fans, a little
+  // more each time, and the recap says so, so by the time the radio has his
+  // name (the two events below) the slide is already there in his numbers.
   if (isTheGuy && barrenYears >= 2 && sourStage < 2 && !marks.sourDrip) {
       const drop = Math.min(45, 10 * (barrenYears - 1));
       setPlayer(p => ({ ...p, fanStatus: Math.max(0, (p.fanStatus || 0) - drop) }));
@@ -621,19 +613,19 @@ export function advanceToOffseason(ctx) {
     const next = { ...p, rooms: summer.rooms, coaches: summer.coaches };
     if (myFiring) {
       // Introduced here, so camp doesn't introduce him a second time.
-      next.storylines = { ...(p.storylines || {}), metCoaches: [...(p.storylines?.metCoaches || []), `${clubKey(p.team, p.league)}:${summer.coaches[p.team]?.name}`] };
+      next.storylines = { ...(p.storylines || {}), metCoaches: [...(p.storylines?.metCoaches || []), `${clubKey(p.team, p.league)}:${coachFor(summer.coaches, p.team, p.league)?.name}`] };
       // A new voice, and a new opinion of him formed from scratch. The system
       // he plays decides most of where it starts.
       next.relationships = {
         ...(p.relationships || {}),
-        coach: coachOpening(summer.coaches[p.team], playerArchetype(p))
+        coach: coachOpening(coachFor(summer.coaches, p.team, p.league), playerArchetype(p))
       };
     }
     return next;
   });
 
   if (myFiring && !boughtOut) {
-    const incoming = summer.coaches[player.team];
+    const incoming = coachFor(summer.coaches, player.team, player.league);
     const mine = playerArchetype(player);
     setActiveEvent({
       title: '📋 A NEW VOICE BEHIND THE BENCH',
@@ -662,9 +654,8 @@ export function advanceToOffseason(ctx) {
 
        const hasContract = (player.contract?.years || 0) > 0;
 
-       // WHEN THE GAME DECIDES. Nothing used to stop a career: a 44-year-old
-       // rated 1 could play out his deal, and Europe would always sign him.
-       // Out of contract and under 52, nobody calls, Europe included. Under
+       // WHEN THE GAME DECIDES. A career ends on its own when nobody wants it:
+       // out of contract and under 52, nobody calls, Europe included. Under
        // contract and under 48, the club ends the deal. And at 46 it's over
        // whatever the numbers say.
        const clubName = getFullTeamName(player.team, player.league);
@@ -677,11 +668,10 @@ export function advanceToOffseason(ctx) {
            choices.push({ label: 'Play out current contract', subLabel: 'Honour the deal and give it one more year.', isRisky: false, feedback: 'You\'ll play out the last year of your contract.', effect: { fanStatus: 10, ovr: -2, money: 0 } });
        } else {
            if (player.ovr >= 76 && player.league === 'NHL') {
-               // What the year is worth. It was the league minimum for
-               // everybody, so an 81 coming off a $22M deal was offered
-               // $850,000 to stay. A one-year deal for a veteran is priced on
-               // what he still does, the way free agency prices him (see
-               // nhlMarketValue), a little under it because he's the one asking.
+               // What the year is worth. A one-year deal for a veteran is
+               // priced on what he still does, the way free agency prices him
+               // (see nhlMarketValue), a little under it because he's the one
+               // asking.
                const vetYear = seasonYear(player);
                const vetMin = leagueMinimumFor(vetYear);
                const vetValue = nhlMarketValue(player, vetYear, { agentMulti: agentMultiOf(player), minimum: vetMin }).salary;
@@ -702,22 +692,18 @@ export function advanceToOffseason(ctx) {
 
        // Europe is for a player who is free to go. A man with years left on an
        // NHL contract cannot take a farewell tour in Finland: the club holds
-       // him, and this used to be offered to him anyway, next to the option of
-       // honouring the very deal it ignored.
+       // him.
        //
-       // The floor used to be 60 OVR as well, which told a thirty-four-year-old
-       // who had slipped to 58 that nowhere on the continent would have him.
-       // Eight leagues over there sign former NHL players every summer and the
-       // bottom few are not fussy. Any professional out of contract gets the
-       // option; how good he still is decides which leagues ring, not whether
-       // any of them do.
+       // There's no rating floor. Eight leagues over there sign former NHL
+       // players every summer and the bottom few are not fussy. Any
+       // professional out of contract gets the option; how good he still is
+       // decides which leagues ring, not whether any of them do.
        const isPro = !isAmateurLeague(player.league);
        if (isPro && !hasContract && !forced) {
            choices.push({ label: 'Sign a twilight contract in Europe', subLabel: 'Wind down your career overseas on a bigger ice surface.', isRisky: false, feedback: 'You signed in Europe for one last stretch. Less travel, bigger ice, and nobody asking about your cap hit.', effect: { fanStatus: 15, ovr: 0, money: 0 }, action: 'SIGN_TWILIGHT_EUROPE' });
        }
 
-       // Only the one way out. This used to go straight to the retirement
-       // screen without a word about why.
+       // Only the one way out, and the event says why.
        if (forced || choices.length === 1) {
            const why = forced === 'RELEASED'
              ? `The ${clubName} told your agent they're ending the last of your contract. They paid you to stay home, and nobody else has asked about you.`
@@ -756,8 +742,7 @@ export function advanceToOffseason(ctx) {
     const isImportEligible = !['CAN', 'USA'].includes(player.nat);
 
     // Where he went in the import draft. It's two rounds, one pick a club a
-    // round, so about 120 picks; a better prospect goes earlier. The event
-    // used to say only that a club "took you".
+    // round, so about 120 picks; a better prospect goes earlier.
     const importPickNo = () => Math.max(1, Math.min(120, Math.round((84 - (player.ovr || 60)) * 3 + Math.random() * 24)));
     const ordinal = (n) => {
       const tail = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
@@ -766,12 +751,10 @@ export function advanceToOffseason(ctx) {
 
     // THE CHL IMPORT DRAFT.
     //
-    // There used to be two of these, one for a European in a men's league and
-    // one for a seventeen-year-old in J20 or U20. The second only ever came
-    // from the OHL, had no perks or flaws, and could fire after the first had
-    // already given his rights away. It's one event now, drawn the way the
-    // college recruitment is: the club that picked him as a card with what it
-    // offers and what it costs, and staying home as the other choice.
+    // One event for a European in a men's league and a seventeen-year-old in
+    // J20 or U20 alike, drawn the way the college recruitment is: the club
+    // that picked him as a card with what it offers and what it costs, and
+    // staying home as the other choice.
     const importDraftEvent = () => {
       const lg = chlLeagues[Math.floor(Math.random() * chlLeagues.length)];
       let pool = getOpponentPool(lg) || [];
@@ -779,7 +762,7 @@ export function advanceToOffseason(ctx) {
       const team = pool[Math.floor(Math.random() * pool.length)];
       const fullName = getFullTeamName(team.id, lg);
       const pick = importPickNo();
-      const { perks, flaws } = rollOfferPerks(lg, { maxPerks: 2, maxFlaws: 2 });
+      const { perks, flaws } = rollOfferPerks(lg, { maxPerks: 2, maxFlaws: 2, pos: player.pos });
       const tot = [...perks, ...flaws].reduce((acc, x) => ({
         ovr: acc.ovr + (x.ovr || 0), fans: acc.fans + (x.fanStatus || 0), money: acc.money + (x.money || 0)
       }), { ovr: 0, fans: 0, money: 0 });
@@ -825,12 +808,11 @@ export function advanceToOffseason(ctx) {
     const newBuffs = (player.buffs || []).map(b => ({ ...b, duration: b.duration - 1 })).filter(b => b.duration > 0);
 
 
-    // Always report to NHL Training Camp if you are on an NHL contract
+    // Always report to NHL Training Camp if you are on an NHL contract.
     // In the minors that means the parent of the club he plays for, which is
-    // the one holding his contract. The club that drafted him used to be
-    // assumed, and he could have signed somewhere else since. An AHL deal
-    // signed with the AHL club is not an NHL contract at all, and its holder
-    // goes to the AHL club's camp. See onNhlContract.
+    // the one holding his contract, not necessarily the club that drafted him.
+    // An AHL deal signed with the AHL club is not an NHL contract at all, and
+    // its holder goes to the AHL club's camp. See onNhlContract.
     const minors = nhlFarmLeagues.includes(currentLeague);
     if (minors && onNhlContract({ ...player, league: currentLeague })) {
         const parent = (nhlTeams || []).find(t => t.ahlId === currentTeam || t.echlId === currentTeam);
@@ -839,7 +821,7 @@ export function advanceToOffseason(ctx) {
             currentTeam = club;
             currentLeague = 'NHL';
         }
-    } else if (!minors && ['OHL', 'WHL', 'QMJHL', 'USHL', 'NCAA', 'SHL', 'LIIGA'].includes(currentLeague) && (player.contract?.salary || 0) >= 500000 && player.rights) {
+    } else if (!minors && [...chlLeagues, 'USHL', 'NCAA', 'SHL', 'LIIGA'].includes(currentLeague) && (player.contract?.salary || 0) >= 500000 && player.rights) {
         currentTeam = player.rights;
         currentLeague = 'NHL';
     }
@@ -847,9 +829,7 @@ export function advanceToOffseason(ctx) {
     // 1. ELC SLIDE RULE
     // The real rule: an entry-level deal slides a year when the player was 18
     // or 19 that season and played fewer than ten NHL games, wherever he
-    // played the rest. It used to slide for anyone in junior, and for anyone
-    // under 24 in the AHL in his first two seasons of any kind, which the CBA
-    // has never allowed. We restore the year that simulateSeason decremented.
+    // played the rest. We restore the year that simulateSeason decremented.
     const lastSeason = (player.seasonHistory || []).slice(-1)[0];
     const onElc = isElc(updatedContract);
     const slides = onElc && player.age <= 20 && gamesInLeague(lastSeason, 'NHL') < 10;
@@ -1042,8 +1022,8 @@ export function advanceToOffseason(ctx) {
           choices: [
             {
               label: `Go up to ${seniorName}`,
-              // The terms, which he signs here and never used to see: the
-              // same two years at $120K that NORDIC_STEP_UP writes.
+              // The terms, which he signs here: the same two years at $120K
+              // that NORDIC_STEP_UP writes.
               subLabel: player.pos === 'G'
                 ? `A two-year contract at $120K a season, and a fight for starts in ${leagueWithArticle(stepLeague)}.`
                 : `A two-year contract at $120K a season, and a fight for minutes in ${leagueWithArticle(stepLeague)}.`,
@@ -1092,9 +1072,9 @@ export function advanceToOffseason(ctx) {
 
          const offeredTeams = pool.slice(0, numOffers).map(t => {
              // The shared pools, so a scholarship card reads the same as every
-             // other offer card in the game. This used to be a second copy.
+             // other offer card in the game.
              const { perks: selectedPerks, flaws: selectedFlaws } =
-                 rollOfferPerks('NCAA', { maxPerks: 3, maxFlaws: 3 });
+                 rollOfferPerks('NCAA', { maxPerks: 3, maxFlaws: 3, pos: player.pos });
 
              let totalOvr = 0;
              let totalFans = 0;
@@ -1131,15 +1111,12 @@ export function advanceToOffseason(ctx) {
            // A seventeen-year-old in the USHL is being recruited by college
            // programmes and major junior clubs at the same time, and that is
            // the actual decision of his career: four years and a degree, or
-           // sixty-eight games a year and a bus. He was only ever shown one
-           // side of it, so the choice was between college and nothing.
+           // sixty-eight games a year and a bus.
            //
-           // Only one CHL club can make that offer: the one holding his rights,
-           // which is the club that took him in its league's draft. This used to
-           // draw up to two clubs at random from all three leagues, so a player
-           // could be "offered" by two WHL teams at once. If his rights were
-           // recorded (an import pick, say), it's that club; otherwise it's the
-           // club that drafted him, chosen here.
+           // Only one CHL club can make that offer: the one holding his
+           // rights, which is the club that took him in its league's draft. If
+           // his rights were recorded (an import pick, say), it's that club;
+           // otherwise it's the club that drafted him, chosen here.
            if (currentLeague === 'USHL' && Math.random() < 0.6) {
              const allChl = [
                ...(ohlTeams || []).map(t => ({ ...t, lg: 'OHL' })),
@@ -1150,7 +1127,7 @@ export function advanceToOffseason(ctx) {
              const chlPool = holder ? [holder] : [allChl[Math.floor(Math.random() * allChl.length)]].filter(Boolean);
 
              chlPool.forEach(t => {
-               const { perks: cPerks, flaws: cFlaws } = rollOfferPerks(t.lg, { maxPerks: 2, maxFlaws: 2 });
+               const { perks: cPerks, flaws: cFlaws } = rollOfferPerks(t.lg, { maxPerks: 2, maxFlaws: 2, pos: player.pos });
                const tot = [...cPerks, ...cFlaws].reduce((acc, x) => ({
                  ovr: acc.ovr + (x.ovr || 0), fans: acc.fans + (x.fanStatus || 0), money: acc.money + (x.money || 0)
                }), { ovr: 0, fans: 0, money: 0 });
@@ -1198,22 +1175,19 @@ export function advanceToOffseason(ctx) {
     // Euro Leagues are PRO leagues, not amateurs!
     isCurrentlyAmateur = safeJuniorLeagues.includes(currentLeague) || currentLeague === 'NCAA';
 
-    // A career starts with contract: { salary: 0, years: 0 }, meaning "has never
-    // signed anything". Every check below read years <= 0 as "his deal ran out",
-    // so an unsigned teenager counted as a free agent. A drafted 18-year-old
-    // playing in Sweden was being handed NHL free-agent offers after one season,
-    // because the European leagues are not on the junior list either, so he did
-    // not even register as an amateur. Nobody is a UFA before he has ever signed.
-    // A scholarship is not a signed deal. Reading it as one closed the entry
-    // level branch below to every college player, so a drafted skater could
-    // spend four years in the NCAA and never be offered the contract his NHL
+    // A career starts with contract: { salary: 0, years: 0 }, meaning "has
+    // never signed anything", which is not the same as a deal that ran out.
+    // Nobody is a UFA before he has ever signed, and that includes a drafted
+    // teenager in Europe. A scholarship is not a signed deal either, so a
+    // drafted college player is still offered the entry-level contract his NHL
     // club holds his rights for. hasProContract draws that line in one place.
     const hasSignedDeal = hasProContract(player);
     const isUnsignedProspect = !hasSignedDeal && player.age < 21;
 
-    // Calculate age-out limits before the draft check so we can use them to define the eligible window
+    // Calculate age-out limits before the draft check so we can use them to
+    // define the eligible window.
     // You cannot play J20 or U20 past twenty either, and the USHL and the BCHL
-    // are twenty-and-under leagues too: they had been given college's limit.
+    // are twenty-and-under leagues too.
     const amateurAgeOut = juniorLeagues.includes(currentLeague) ? 21 : 22;
     const ncaaSeasons = (player.seasonHistory || []).filter(s => s.league === 'NCAA').length;
     const isNcaaAgedOut = currentLeague === 'NCAA' && ncaaSeasons >= 4;
@@ -1230,30 +1204,22 @@ export function advanceToOffseason(ctx) {
 
     // A SIGNED PROFESSIONAL IS NOT IN THE DRAFT.
     //
-    // A player whose club declined to sign him, who aged out of junior and
-    // then signed in the Slovak Extraliga, walked out of the signing screen
-    // and straight back into the draft, in the same summer, without having
-    // played a game. The gate only asked whether anybody held his rights,
-    // and nobody did any more, so a European league counted as an amateur
-    // route all over again. Having a professional contract now ends it.
+    // A player who has been through a draft and is now on a professional
+    // contract (a pick his club declined to sign, who aged out of junior and
+    // signed in the Slovak Extraliga, say) stays out of it.
     //
-    // A European club contract is different. Most European prospects are
-    // drafted while under contract at home, so a never-drafted player signed
-    // in Liiga or the SHL is in his draft like anyone else. He used to be
-    // skipped at eighteen for having one, and only reached the draft at
-    // twenty, as an over-ager, once it ran out. The Slovak case above was a
-    // player who had already been drafted, so a player who has been through a
-    // draft and been taken stays out.
+    // A European club contract on its own is different. Most European
+    // prospects are drafted while under contract at home, so a never-drafted
+    // player signed in Liiga or the SHL is in his draft at eighteen like
+    // anyone else.
     const euroProspect = safeEuroLeagues.includes(currentLeague) && !player.draftPick && !player.draftTeam;
     if (isDraftEligibleAge && (!hasSignedDeal || euroProspect)
         && (isCurrentlyAmateur || safeEuroLeagues.includes(currentLeague)) && !player.rights) {
       // THE RUSSIAN FACTOR.
       //
-      // Asked here, before the combine and the draft. It used to be a dialog
-      // on the draft screen, which only appears once the draft has been run, so
-      // the answer moved a pick that had already been made and did nothing.
-      // The check also read player.nationality, which the player doesn't have,
-      // so a Russian was only ever asked if he happened to be playing in the KHL.
+      // Asked here, before the combine and the draft, so the answer can still
+      // move the pick. It reads the player's nation, so a Russian is asked
+      // wherever he plays.
       if ((player.nat === 'RUS' || currentLeague === 'KHL') && !player.storylines?.russianFactorHandled) {
         setActiveEvent({
           title: '🇷🇺 THE RUSSIAN FACTOR',
@@ -1275,12 +1241,10 @@ export function advanceToOffseason(ctx) {
       if (player.age === 18) {
           setScreen('combine');
       } else {
-          // Penalize draft stock for over-agers (approx 30 spots per year older).
-          // This used to set the penalty and jump straight to the draft screen
-          // without ever running the draft, so an over-ager arrived at a screen
-          // showing whatever pick was left over from before. He is drafted here,
-          // on the penalised player, since setPlayer has not landed yet. He skips
-          // the combine, so he tests at neutral.
+          // Penalize draft stock for over-agers (approx 30 spots per year
+          // older). He is drafted here, on the penalised player, since
+          // setPlayer has not landed yet. He skips the combine, so he tests at
+          // neutral.
           const agePenalty = (player.age - 18) * -30;
           const penalised = { ...player, frontOffice: officeNow, draftBonus: (player.draftBonus || 0) + agePenalty };
           setPlayer(p => ({ ...p, draftBonus: (p.draftBonus || 0) + agePenalty }));
@@ -1294,11 +1258,8 @@ export function advanceToOffseason(ctx) {
     //
     // The club that drafted him holds his rights until rightsExpiryYear (four
     // summers for a player taken at eighteen, three for one taken older), and
-    // until then it's the only NHL club he can sign with. This used to be an
-    // age (twenty for a CHL player, twenty-two for everyone else) and only for
-    // amateurs, so a European pick whose club contract ran out was put on the
-    // open market as an unrestricted free agent, with the drafting club and
-    // an AHL club both bidding.
+    // until then it's the only NHL club he can sign with, European picks
+    // included.
     const unsignedPick = !!player.rights && !onNhlContract(player);
     const rightsEnd = unsignedPick ? rightsExpiryYear(player) : null;
     const inCollege = currentLeague === 'NCAA' && !isNcaaAgedOut;
@@ -1408,14 +1369,13 @@ export function advanceToOffseason(ctx) {
     } else {
       const fanStatus = player.fanStatus || 0;
 
-      // Thresholds measured against what a career actually produces. Over sixteen
-      // NHL seasons the fan number peaks near 210 for a journeyman, 290 for a
-      // regular, 395 for a star and 515 for a superstar, so the old 600 and 1000
-      // gates sat above the ceiling and those two events could never fire at all.
-      // These land where the real equivalents do: a local commercial is something
-      // any established pro gets, a national campaign belongs to genuine stars,
-      // and a signature line goes to the handful of players who carry the sport.
-      // A local spot does not need the NHL, a brand launch does.
+      // Thresholds measured against what a career actually produces. Over
+      // sixteen NHL seasons the fan number peaks near 210 for a journeyman,
+      // 290 for a regular, 395 for a star and 515 for a superstar. These land
+      // where the real equivalents do: a local commercial is something any
+      // established pro gets, a national campaign belongs to genuine stars,
+      // and a signature line goes to the handful of players who carry the
+      // sport. A local spot does not need the NHL, a brand launch does.
       const isProLeague = !isCurrentlyAmateur;
 
       if (fanStatus >= 200 && !player.storylines?.endLocal && isProLeague) {
@@ -1424,10 +1384,9 @@ export function advanceToOffseason(ctx) {
               title: '🤝 LOCAL SPONSORSHIP',
               desc: `A local car dealership wants you for a TV commercial. It's easy money, and your teammates will never let you hear the end of it.`,
               choices: [
-                  // The money used to live inside the label text. Every other
-                  // event in the game shows what a choice is worth as a chip,
-                  // and a number buried in a button is easy to miss and
-                  // impossible to compare.
+                  // The money is a chip, the way every other event in the game
+                  // shows what a choice is worth, so it can be compared at a
+                  // glance.
                   { label: 'Do the commercial', subLabel: 'Easy money, but expect some ribbing in the room.', isRisky: false,
                     perks: [{ name: 'Appearance fee', effect: '+$50K' }, { name: 'Fans', effect: '+5' }],
                     flaws: [{ name: 'Teammates', effect: '-10' }],
@@ -1512,35 +1471,29 @@ export function advanceToOffseason(ctx) {
   } // closes: if (done < SUMMER_DONE)
 
   // ==========================================================================
-  // CAMP (September): the last thing before the season, for everybody, including
-  // the player who signed somewhere new in July. This used to sit inside the
-  // "already has a contract" branch, so a free-agency year skipped it.
+  // CAMP (September): the last thing before the season, for everybody,
+  // including the player who signed somewhere new in July.
   // ==========================================================================
   // PRE-SEASON (late August): you pick your training before camp opens.
   //
-  // Camp used to come first and the training card after it, which is backwards:
-  // you were fighting for a roster spot before you had done any of the summer's
-  // work, and the upgrade you chose landed after the battle it should have helped
-  // you win. The cards are dealt here, and the camp battle waits until you have
-  // picked one.
+  // The cards are dealt here, and the camp battle waits until you have picked
+  // one, so the summer's work is done before the fight for a roster spot it
+  // should help you win.
   // ==========================================
   // THE LEADERSHIP GROUP (Alternate Captain)
   // ==========================================
-  // A letter is handed out in September, not in June. This used to fire from
-  // runPostSeasonFlow at the end of a year while telling the player the coach
-  // wanted to stitch an A on his sweater "this season", which had just ended.
+  // A letter is handed out in September, for the season about to start.
   //
-  // It also ignored whether the room is yours, which is what decides it. A
-  // player who was traded, claimed or signed somewhere new in the summer does
-  // not walk into a strange dressing room wearing a letter, however good he is,
-  // so the club has to be one he actually played a season for.
+  // Whether the room is yours decides it. A player who was traded, claimed or
+  // signed somewhere new in the summer does not walk into a strange dressing
+  // room wearing a letter, however good he is, so the club has to be one he
+  // actually played a season for.
   // A LETTER IN JUNIOR.
   //
-  // Junior and college clubs never handed out letters at all, so a seventeen
-  // year old rated 78 watched a 60-something teammate wear the C. A junior C
-  // goes to the best player in the room once he's been there a season and is
-  // eighteen, or sooner for a generational talent; an A to anyone among its
-  // best three. He has to have played most of last season with this club.
+  // A junior C goes to the best player in the room once he's been there a
+  // season and is eighteen, or sooner for a generational talent; an A to
+  // anyone among its best three. He has to have played most of last season
+  // with this club.
   const JUNIOR_LETTERS = [...juniorLeagues, 'NCAA'];
   if (done < LETTER && JUNIOR_LETTERS.includes(player.league) && !player.isCaptain && player.pos !== 'G') {
     const hist = player.seasonHistory || [];
@@ -1585,8 +1538,8 @@ export function advanceToOffseason(ctx) {
     const lastSeason = hist[hist.length - 1];
     const sameRoom = lastSeason?.team === player.team && (lastSeason?.games || 0) >= 30;
     const trust = player.relationships?.coach ?? 50;
-    // NHL seasons, not seasons of any kind: four junior years had been
-    // counting toward the three a letter needs.
+    // NHL seasons, not seasons of any kind: junior years don't count toward
+    // the three a letter needs.
     const proSeasons = nhlSeasonsOf(player);
 
     // A good year in front of the people voting on it helps; a bad one does not
@@ -1599,10 +1552,8 @@ export function advanceToOffseason(ctx) {
     // two-year head start is what the status is worth.
     const gen = !!player.isGenerational;
     // A first-round pick the club drafted and has built around. Clubs put a
-    // letter on that player early (mid-twenties, often sooner), and this rule
-    // used to wait for 82 OVR and three pro seasons whoever he was, so most
-    // players got their first letter after thirty. Two seasons in the room
-    // and a core player's rating is enough for him.
+    // letter on that player early (mid-twenties, often sooner), so two seasons
+    // in the room and a core player's rating are enough for him.
     const core = isCorePlayer(player);
     const base = trust >= 80 ? 0.45 : trust >= 70 ? 0.30 : 0.18;
     const odds = gen ? Math.min(0.80, base * 1.75) : core ? Math.min(0.65, base * 1.5) : base;
@@ -1656,15 +1607,14 @@ export function advanceToOffseason(ctx) {
     let rooms = player.rooms || {};
     let coaches = player.coaches || {};
     let openingCoach = null;
-    const otherLeague = (x) => !!x?.league && x.league !== lg;
-    if (team && (!rooms[team] || !coaches[team] || otherLeague(rooms[team]) || otherLeague(coaches[team]))) {
+    if (team && (!roomFor(rooms, team, lg) || !coachFor(coaches, team, lg))) {
       const club = ensureClub(player, { teamId: team, league: lg, strength: teamStrengthOf(player.leagueState, team), classmates: teammatesFrom(player.peers, team) });
       if (club?.fresh) {
         rooms = club.rooms; coaches = club.coaches;
-        openingCoach = coachOpening(coaches[team], playerArchetype(player));
+        openingCoach = coachOpening(coachFor(coaches, team, lg), playerArchetype(player));
       }
     }
-    const coach = coaches[team];
+    const coach = coachFor(coaches, team, lg);
     const lastYear = player.seasonHistory?.[player.seasonHistory.length - 1];
     // The same club, in the same league: the WHL's Giants and the Canucks
     // are both VAN, and a Giant who joined the Canucks had 'stayed'.
@@ -1681,7 +1631,7 @@ export function advanceToOffseason(ctx) {
     if (newMet.length && !stayed && Math.random() < 0.55) {
       lore = coachIntro(coach, { clubName, archetype, league: lg });
     } else if (stayed) {
-      const room = rooms[team];
+      const room = roomFor(rooms, team, lg);
       const arrivals = (room?.men || []).filter(m => (m.years || 0) === 0 && (m.gp || 0) === 0 && !metMen.includes(m.id));
       newMen = arrivals.map(m => m.id);
       const order = ['star', 'problem', 'veteran', 'kid'];
@@ -1905,9 +1855,8 @@ export function advanceToOffseason(ctx) {
         return;
     }
 
-    // A veteran of the league: ten seasons in it. This used to be anyone rated
-    // 85 or more, so a 22-year-old star was getting "veteran" camp and being
-    // watched by rookies older than him. A young star gets the ordinary camp.
+    // A veteran of the league: ten seasons in it. A young star gets the
+    // ordinary camp, however good he is.
     const seasonsInLeague = (player.seasonHistory || []).filter(s => s.league === player.league && (s.games || 0) > 0).length;
     const isVeteran = seasonsInLeague >= 10;
     // A star who isn't a veteran yet still isn't fighting for a roster spot, so

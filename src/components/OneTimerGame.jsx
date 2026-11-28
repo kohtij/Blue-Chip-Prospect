@@ -7,15 +7,12 @@ import { Stage, Hud, Verdict } from './minigame/Shell';
 
 // The one-timer.
 //
-// This was a black dot sliding along a grey capsule towards an amber band, with
-// a button underneath. The timing test is right, but a one-timer is a specific
-// thing: a pass arrives across the seam and you hit it without stopping it, and
-// the window is your own stick blade.
-//
-// So the pass is drawn across the slot from the far circle to mine, and the
-// window is the reach of my stick, which I can see, because a man can see his
-// own stick. That is the difference between this and the deflection, where the
-// puck is coming through traffic you have your back to and the lane is hidden.
+// A pass arrives across the seam and you hit it without stopping it, and the
+// window is your own stick blade. The pass is drawn across the slot from the
+// far circle to mine, and the window is the reach of my stick, which I can
+// see, because a man can see his own stick. That is the difference between
+// this and the deflection, where the puck is coming through traffic you have
+// your back to and the lane is hidden.
 
 // WHICH SIDE HE PLAYS.
 //
@@ -58,9 +55,9 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
     setTimeout(() => onComplete(win), delay);
   }, [onComplete]);
 
-  // The set-up pause has its own effect. It used to share the one below, which
-  // restarts whenever the screen around it redraws, so a busy screen kept
-  // pushing the pass back and it never came.
+  // The set-up pause has its own effect. The one below restarts whenever the
+  // screen around it redraws, and sharing it would keep pushing the pass back
+  // on a busy screen.
   useEffect(() => {
     if (status !== 'waiting') return;
     const t = setTimeout(() => setStatus('live'), 600 + Math.random() * 1700);

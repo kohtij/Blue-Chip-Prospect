@@ -46,6 +46,7 @@ async function playCareer({ maxSteps, deadline }) {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const teams = await import('/src/data/teams.js');
   const contracts = await import('/src/utils/contracts.js');
+  const clubs = await import('/src/utils/clubs.js');
   const { LEAGUE_CONFIG, juniorLeagues, u18Leagues, getTeamData } = teams;
 
   const problems = [];
@@ -119,7 +120,7 @@ async function playCareer({ maxSteps, deadline }) {
     if (typeof c.years === 'number' && c.years < 0) flag('Contract has negative years', `${c.years} years left`, 'years');
 
     // The captain of his own room should be a real player for that league.
-    const room = (p.rooms || {})[p.team];
+    const room = p.team && lg ? (p.rooms || {})[clubs.clubKey(p.team, lg)] : null;
     // A room is rebuilt when the season starts, so this is asked during one.
     if (p.season && room && room.league && lg && room.league !== lg) {
       flag('Dressing room from another league', `${p.team} room belongs to the ${room.league}, he plays in the ${lg}`, `${p.team}${lg}`);

@@ -1,11 +1,8 @@
 // International duty, played as one run on one screen.
 //
-// The old version moved you between four views (standings, bracket, a prep
-// scenario, a minigame) for every round, and the prep scenario was the same
-// handful of questions about buffet dinners whatever position you played. This
-// screen never leaves: the ladder across the top fills in as you climb, the
-// matchup sits under it, and the only thing you ever do is pick a play out of
-// your own book while the pool gets smaller.
+// The screen never leaves: the ladder across the top fills in as you climb,
+// the matchup sits under it, and the only thing you ever do is pick a play out
+// of your own book while the pool gets smaller.
 
 import { useState, useMemo, useRef, useCallback, useEffect, useLayoutEffect } from 'react';
 import { useAppContext } from '../AppContext';
@@ -92,13 +89,11 @@ function Flag({ nation, className = 'w-5 h-3.5' }) {
 
 // THE GROUP TABLE.
 //
-// The tournament used to show one line of his own results and nothing about
-// anybody else, so a group stage was three games with no table to finish in.
-// Now it's the group as it stands, everybody's games included, in the order
-// the IIHF ranks it, with a line where going through stops.
+// The group as it stands, everybody's games included, in the order the IIHF
+// ranks it, with a line where going through stops.
 // The group table's places that go through, and the one that goes down, are
-// shaded rows, explained by a legend under the table. Your own row is a
-// deeper shade of whatever zone it's in, or blue when it's in none.
+// shaded rows, explained by a legend under the table. Your own row is a deeper
+// shade of whatever zone it's in, or blue when it's in none.
 const ZONE_ROW = { through: 'bg-[#22E748]/[0.07]', promo: 'bg-[#22E748]/[0.07]', bye: 'bg-[#22E748]/[0.07]', releg: 'bg-[#ef4444]/[0.08]' };
 const ZONE_ME = { through: 'bg-[#22E748]/[0.16]', promo: 'bg-[#22E748]/[0.16]', bye: 'bg-[#22E748]/[0.16]', releg: 'bg-[#ef4444]/[0.18]' };
 const ZONE_KEY = { through: 'bg-[#22E748]/40', promo: 'bg-[#22E748]/40', bye: 'bg-[#22E748]/40', releg: 'bg-[#ef4444]/45' };
@@ -422,10 +417,9 @@ export default function IntlTournamentScreen() {
       ) : (
         <>
           {/* THE MATCHUP */}
-          {/* NAMED CAPTAIN.
-              The badge beside the tournament title said he wore a letter and
-              nothing ever said he had been given one, so the single moment a
-              federation picks you out of the room passed without a word. */}
+          {/* NAMED CAPTAIN. The moment a federation picks you out of the room
+              gets its own line, not just the badge beside the tournament
+              title. */}
           {run.letterIsNew && (
             <div className={`rounded-xl border px-4 py-3 mt-3 fade-up ${
               run.letter === 'C'

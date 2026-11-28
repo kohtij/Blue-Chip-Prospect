@@ -130,9 +130,8 @@ export default function BreakoutGame({ player, onComplete, difficulty = 0 }) {
         ))}
 
         {/* The winger, working his wall. He is only a target once he is open.
-            Covered, he used to stand at 38, which put his marker squarely on
-            top of the faceoff dot painted at 40 in the wall lanes. He sits on
-            highRow now and steps up to openRow when he comes open. */}
+            Covered, he sits on highRow, clear of the faceoff dot painted at 40
+            in the wall lanes, and steps up to openRow when he comes open. */}
         {(
           <g opacity={isOpen || phase === 'result' ? 1 : 0.42}
              style={{ transition: 'opacity 140ms linear' }}>

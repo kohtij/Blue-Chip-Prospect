@@ -1,6 +1,6 @@
 // Extracted from App.jsx.
 // Takes an `ctx` object with the state, setters, and other handlers it needs.
-import { getOpponentPool, getPrimaryRival, inIihfEvents, isAmateurLeague } from '../data/teams';
+import { getOpponentPool, getPrimaryRival, inIihfEvents, isAmateurLeague, nhlAndAhl } from '../data/teams';
 import { lastTitle } from '../utils/titles';
 import { eventDeck } from '../data/economy';
 import { getJournalistsForLeague, getFullTeamName } from '../utils/appHelpers';
@@ -180,9 +180,8 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
     }
     
        
-    // The leadership group moved to the start of the season, in
-    // advanceToOffseason, where a letter is actually handed out. It used to fire
-    // here at the end of a year while saying "this season".
+    // The leadership group is handed out at the start of the season, in
+    // advanceToOffseason, where a letter actually is.
     
     // ==========================================
     // STORYLINE 2: LOCKER ROOM POLITICS
@@ -319,8 +318,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         setPlayer(p => ({ ...p, storylines: { ...p.storylines, hometown: 3 } })); // End arc
         
         // A warm, low-pressure market, as the story says: the Sun Belt and the
-        // West Coast, not another hockey capital. It used to be any club at
-        // all, and the event never said which until the button did.
+        // West Coast, not another hockey capital, named in the event.
         const WARM = ['CAR', 'FLA', 'TBL', 'DAL', 'NSH', 'ANA', 'LAK', 'SJS', 'VGK', 'UTA'];
         const others = (getOpponentPool('NHL') || []).filter(t => t.id !== currentTeam);
         let pool = others.filter(t => WARM.includes(t.id));
@@ -352,20 +350,13 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
     // ==========================================
     const injuryStage = player.storylines?.injury || 0;
 
-    // STAGE 2: THE REHAB used to sit here, and here is before the playoffs.
-    // The injury fires in December now, so this fired in the same handful of
-    // seconds: stretchered off, then a summer of rehabilitation, then a
-    // bracket. It lives in advanceToOffseason, which is the actual summer and
-    // runs after the post-season has been played out.
+    // The rehab is part of the summer, so it lives in advanceToOffseason,
+    // which runs after the post-season has been played out.
 
     // STAGE 3: THE COMEBACK / REVENGE
     //
-    // This used to be a coin flip with no deadline on it: lose the flip and
-    // the arc sat at stage two indefinitely, trying again every summer until
-    // it landed. The player could be three years and two leagues removed and
-    // still be told it was his first game back against the man who did it.
-    // The grudge now has a shelf life, and it has to be played out in the
-    // league it happened in. Miss the window and the arc simply closes.
+    // The grudge has a shelf life, and it has to be played out in the league
+    // it happened in. Miss the window and the arc simply closes.
     const seasonsSince = (player.stats?.seasonsPlayed || 0) - (player.storylines?.injurySeason ?? -99);
     const sameWorld = !player.storylines?.injuryLeague || player.storylines.injuryLeague === currentLg;
     if (injuryStage === 2 && (seasonsSince > 2 || !sameWorld)) {
@@ -388,7 +379,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
 // ==========================================
     // STORYLINE 5: THE POSITIONAL LOGJAM (Centers Only)
     // ==========================================
-    if (!player.storylines?.positionChange && player.pos === 'C' && ['NHL', 'AHL', 'SHL', 'LIIGA'].includes(currentLg) && Math.random() < 0.15) {
+    if (!player.storylines?.positionChange && player.pos === 'C' && [...nhlAndAhl, 'SHL', 'LIIGA'].includes(currentLg) && Math.random() < 0.15) {
         setPlayer(p => ({ ...p, storylines: { ...p.storylines, positionChange: 1 } }));
         setActiveEvent({
             title: '🔄 ROSTER LOGJAM',
@@ -505,9 +496,8 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
 
     // THE WORLD CHAMPIONSHIP (May)
     // The only tournament that genuinely belongs after the season. The World
-    // Juniors are played in late December and the Olympics in February, and both
-    // now run inside the season where they happen; they used to be played here in
-    // the summer alongside this one, months out of place.
+    // Juniors in late December and the Olympics in February run inside the
+    // season where they happen.
     //
     // You go to the Worlds because your club season is already over. A player
     // still in the playoffs is unavailable, so the tournament fills up with
@@ -533,12 +523,10 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
     // THE NIGHT AGAINST THE CLUB THAT LET HIM GO.
     //
     // The club that traded him away, or the one that drafted him and that he
-    // never played for or left. Nothing marked those nights: they were a game
-    // like any other, and only the playoffs knew about an old club, and only
-    // one he'd played three seasons for. A trade this season is near certain
-    // to come up (he'll have played them by the spring); an older one, or a
-    // club that drafted him, comes up now and then, and no club more than
-    // twice in a career.
+    // never played for or left. A trade this season is near certain to come up
+    // (he'll have played them by the spring); an older one, or a club that
+    // drafted him, comes up now and then, and no club more than twice in a
+    // career.
     {
       const seasonNo = player.stats?.seasonsPlayed || 0;
       const seen = player.storylines?.returnGames || {};
@@ -616,21 +604,11 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
       const isGoalie = player.pos === 'G';
       const isDman = isDefence(player.pos);
 
-      // Rivalry night split two ways, goalie or not, so every one of these
-      // lines was written for a forward and handed to a defenceman: he was
-      // told to fly down the wing on his first shift, to toe-drag their
-      // defender, and to relentlessly chirp their defence, which is the half
-      // of the other team he spends the night playing against. say() picks the
-      // line for the position; where the forward's line is true of a
-      // defenceman too, the middle slot is left null and he gets it.
-      // A fourth slot, for a centre.
-      //
-      // This had three branches and the game has five field positions, so one
-      // forward line was doing for a centre, a left winger and a right winger
-      // alike: the man taking every draw against their best centre was told he
-      // had flown down the wing. A centre's night is a different night, so
-      // where the sentence changes he gets his own; where it does not, he
-      // falls through to the forward line the way he always did.
+      // Rivalry night, by position. say() picks the line for the position: a
+      // goalie, a defenceman, a forward, and a centre, whose night is spent
+      // taking every draw against their best centre. Where the forward's line
+      // is true of a defenceman or a centre too, their slot is left null and
+      // they get it.
       const isCentre = player.pos === 'C';
       const say = (g, d, f, c = null) =>
         isGoalie ? g
@@ -874,9 +852,8 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
             deck = deck.filter(e => !(e.choices || []).some(c => c.action === 'ACCEPT_TRADE_DEADLINE' || c.action === 'TRADE_HOLDOUT'));
         }
 
-        // The deck's own tags. minAge and proOnly were written on the cards
-        // and never read, so a sixteen-year-old could be offered a Vegas trip
-        // and a junior an endorsement deal.
+        // The deck's own tags: minAge and proOnly keep a sixteen-year-old off
+        // a Vegas trip and a junior off an endorsement deal.
         const pro = !isAmateurLeague(currentLg);
         deck = deck.filter(e => (!e.minAge || (player.age || 0) >= e.minAge) && (!e.proOnly || pro));
         // A captain isn't in a captaincy vote.

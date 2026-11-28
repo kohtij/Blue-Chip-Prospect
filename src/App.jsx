@@ -10,6 +10,7 @@ import {
 } from './utils/gameHelpers';
 import { createDraftClass, leagueLabel, scoutingBoard } from './utils/peers';
 import { runDraftNight } from './utils/draftNight';
+import { warmImages } from './utils/images';
 import { addToPool } from './utils/frontOffice';
 import { recordTitle } from './utils/titles';
 import { elcBonuses, salaryParts, SB_SHARE, veteranBonuses } from './utils/bonuses';
@@ -110,6 +111,7 @@ function App() {
     if (unlockedAchievements.length >= 40) setTimeout(() => unlockAchievement('the_idol'), 0);
   }, [unlockedAchievements, unlockAchievement]);
 
+
   const [isShopOpen, setIsShopOpen] = useState(false);
   // On a phone the player card sits collapsed above the game: who you are and
   // your attributes, with the rest a tap away. Desktop always shows it all.
@@ -135,11 +137,19 @@ function App() {
 
   const [combinePhase, setCombinePhase] = useState(1);
   const [combineScore, setCombineScore] = useState(0);
-  // The combine's old reaction test (a colour that turned green) lived here.
-  // CombineScreen runs its own tests and nothing read this any more.
   const minigameLockedRef = useRef(false);
 
   const [player, setPlayer] = useState(makeInitialPlayer);
+
+  // The crests he's about to see, fetched while nothing else is happening:
+  // every club in his league, and the NHL's. A standings line, a bracket or a
+  // draft board then draws its logos straight away instead of one by one.
+  useEffect(() => {
+    if (!player?.league) return;
+    const clubs = (getOpponentPool(player.league) || []).map(t => t.logo);
+    const nhl = (nhlTeams || []).map(t => `/img/nhl/logos/nhl/svg/${t.id}_dark.svg`);
+    warmImages([...clubs, ...nhl]);
+  }, [player?.league]);
   // Which clubs promotion and relegation have moved, for every pool the game
   // reads. Set during render rather than in an effect, so a loaded save never
   // draws a frame with last year's leagues. Cheap, and a no-op when unchanged.
@@ -169,17 +179,15 @@ function App() {
 
   // EVERY NEW SCREEN OPENS AT THE TOP.
   //
-  // The button that moves the game on sits at the bottom of a long page, so on
-  // a browser the next screen opened wherever the last one had been scrolled
-  // to: halfway down, past its own heading, and the player scrolled back up
-  // every single time. A change of screen, or a new event on the event screen
-  // (which is reused from one event to the next), puts the view back at the
-  // top before anything else is read.
+  // The button that moves the game on sits at the bottom of a long page, so a
+  // change of screen, or a new event on the event screen (which is reused from
+  // one event to the next), puts the view back at the top before anything else
+  // is read.
   //
   // Desktop only. On a phone the jump reads as the page being dragged up under
-  // your thumb, and a phone screen is short enough that it was never needed.
-  // A mouse and a hover state is the test, rather than a width, so a narrow
-  // desktop window still gets it and a large tablet does not.
+  // your thumb, and a phone screen is short enough not to need it. A mouse and
+  // a hover state is the test, rather than a width, so a narrow desktop window
+  // still gets it and a large tablet does not.
   useEffect(() => {
     const isDesktop = () => {
       try { return window.matchMedia('(hover: hover) and (pointer: fine)').matches; }
@@ -279,8 +287,7 @@ function App() {
   const safeNationalities = nationalities || [];
   const currentYear = seasonYear(player);
   const isJunior = safeJuniorLeagues.includes(player.league);
-  // The European men's leagues are professional. They were counted as
-  // amateur here, and filed under the junior stat bucket.
+  // The European men's leagues are professional, so they count as pro seasons.
   const isAmateur = isJunior || player.league === 'NCAA';
   const isAHL = player.league === 'AHL';
   const lgKey = statBucketOf(player.league, player.age);
@@ -376,8 +383,8 @@ function App() {
       return pool[Math.floor(Math.random() * pool.length)];
     };
 
-    // Built inside the setter so the hand that was on screen last season is known
-    // without extra state. A third of every hand used to carry over year to year.
+    // Built inside the setter so the hand that was on screen last season is
+    // known without extra state.
     setActiveTrainings(previousHand => {
       const previousIds = (previousHand || []).map(c => c.id);
       const hand = [];
@@ -507,13 +514,10 @@ function App() {
   // then drafts in the same tick, before setPlayer has landed.
   const handleDraftDay = (rawCombine = 0, overridePlayer = null) => {
     const who = overridePlayer || player;
-    // The combine belongs on the board, not beside it. It used to feed the
-    // draft projection and nothing else, so a prospect could test out of his
-    // skin in June and watch the board he had been reading all winter not move
-    // a place. Carrying it on the player puts it where the room can see it,
-    // and the last board of his draft year is redrawn with it before the pick
-    // is made, so "the final board had you third" is the board he was actually
-    // taken off.
+    // The combine belongs on the board. Carrying it on the player puts it
+    // where the room can see it, and the last board of his draft year is
+    // redrawn with it before the pick is made, so "the final board had you
+    // third" is the board he was actually taken off.
     const scouted = { ...who, combineRaw: rawCombine };
     // A class already drafted in an earlier year (he was passed over and is
     // back as an over-ager) has no board left to redraw: they have their
@@ -582,9 +586,8 @@ function App() {
 
     if (overallPick === 1) unlockAchievement('first_overall');
     if (overallPick <= 32) unlockAchievement('first_round_pick');
-    // Nothing here for the NCAA. This line used to hand out the National
-    // Champion achievement to anyone drafted out of college, whether or not
-    // his team had won anything. The title is awarded where it's won.
+    // Nothing here for the NCAA: the National Champion achievement is awarded
+    // where the title is won.
 
     setSeasonRecap(r => ({ ...r, draftPick: overallPick, draftRound: round, draftedBy: draftedBy, undrafted: false, draftYear, classDone, juniorTeam: who.team, juniorLeague: who.league }));
     setScreen('draft');
@@ -618,7 +621,7 @@ function App() {
        // wanted.
        setFreeAgencyOffers(
          offers
-           .map(o => withOfferPerks(o, o.league === 'NCAA' ? { minPerks: 1, maxPerks: 3, maxFlaws: 2 } : { maxPerks: 2, maxFlaws: 2 }))
+           .map(o => withOfferPerks(o, o.league === 'NCAA' ? { minPerks: 1, maxPerks: 3, maxFlaws: 2, pos: player.pos } : { maxPerks: 2, maxFlaws: 2, pos: player.pos }))
            .sort((a, b) => b.salary - a.salary)
        );
        setScreen('transfer');
@@ -659,13 +662,8 @@ function App() {
     if (hits === 3) unlockAchievement('press_master');
     if (hits === 0) unlockAchievement('press_disaster');
     
-    // What the room took away from it.
-    //
-    // The recap used to get four words for the whole thing, "Solid, measured
-    // press conference", filed under a generic news heading. Three questions
-    // were asked and answered and none of that reached the page: not how many
-    // landed, not what the room made of it, not what it cost. These say the
-    // count, the reaction and the consequence, in that order.
+    // What the room took away from it: how many answers landed, what the room
+    // made of it, and what it cost, in that order.
     let fanDelta, mediaDelta, resultText, ovrDelta = 0, coachDelta = 0;
     if (hits === 3) {
       fanDelta = 15; ovrDelta = 1; mediaDelta = 15; coachDelta = 5;
@@ -792,7 +790,7 @@ function App() {
       return; 
     }
 
-    // International duty does not come through here any more. The tournament
+    // International duty does not come through here. The tournament
     // screen runs its own last-chance minigames and commits the whole run
     // itself, so a result arriving here from one of them would be settled twice.
     if (['wjc', 'olympics', 'worlds'].includes(minigameContext)) return;
@@ -822,10 +820,8 @@ function App() {
       // THE INTRO EVENT IS NOT A THING THAT HAPPENED THIS SEASON.
       //
       // The chosen-one reveal fires at creation, before a game has been
-      // played, and its feedback was being appended to the season log like any
-      // other moment. So the first recap of a generational career opened with
-      // "You are ready to change a franchise forever" filed under In the news,
-      // which is the game telling him something he was told on the way in.
+      // played, so its feedback stays out of the season log and the first
+      // recap doesn't tell him what he was told on the way in.
       if (activeEvent?.isIntroEvent) return prev;
       if (prev.length > 0 && prev[prev.length - 1].feedback === msg) return prev;
       return [...prev, { feedback: msg, effect: { fanStatus: outcome.fanStatus || 0, ovr: outcome.ovr || 0, money: outcome.money || 0 } }];
@@ -837,8 +833,8 @@ function App() {
    if (minigameLockedRef.current) return;
    minigameLockedRef.current = true;
 
-    // What the moment was worth. A shootout in a gold medal game and a shootout
-    // in a meaningless February game used to pay out exactly the same.
+    // What the moment was worth: a shootout in a gold medal game pays more
+    // than one in a meaningless February game.
     const stakes = getStakes(minigameContext);
     const payout = applyStakesToReward(
       isWin ? (reward?.win || {}) : (reward?.loss || {}),
@@ -861,14 +857,11 @@ function App() {
         teammates: Math.min(100, Math.max(0, (withOvr.relationships?.teammates ?? 50) + (payout.rel?.teammates ?? 0))),
         media: Math.min(100, Math.max(0, (withOvr.relationships?.media ?? 50) + (payout.rel?.media ?? 0)))
       },
-      // WINNING A DRAW USED TO BE WORTH NOTHING AFTER THE SCREEN CLOSED.
+      // WINNING A DRAW IS WORTH SOMETHING AFTER THE SCREEN CLOSES.
       //
-      // The faceoff minigame paid an OVR point and a word from the coach, the
-      // same as every other minigame, and then the result was gone. A centre's
-      // defining skill was the one thing in the game you could practise and
-      // never get better at, because there was no faceoff number for it to
-      // move. There is one now, so it moves it: a sixth of a percentage point
-      // on his draws each time, permanently, up to the cap in production.js.
+      // The faceoff minigame moves a centre's faceoff number: a sixth of a
+      // percentage point on his draws each time, permanently, up to the cap in
+      // production.js.
       faceoffEdge: Math.min(
         FO_EDGE_CAP,
         (withOvr.faceoffEdge || 0) + (isWin && moment?.gameId === 'faceoff_draw' ? 1 : 0)
@@ -941,7 +934,7 @@ function App() {
         return; 
     }
 
-    // International duty does not come through here any more. The tournament
+    // International duty does not come through here. The tournament
     // screen runs its own last-chance minigames and commits the whole run
     // itself, so a result arriving here from one of them would be settled twice.
     if (['wjc', 'olympics', 'worlds'].includes(minigameContext)) return;
@@ -979,11 +972,9 @@ function App() {
   // actually belongs to now.
   const advanceToOffseason = (maybePlayer = null) => {
     // Both of these take an OPTIONAL player, which makes them look like event
-    // handlers, so `onClick={advanceToOffseason}` type-checks fine and quietly
-    // hands React's click event in as the player. The offseason then read
-    // event.team and event.league as undefined and wrote both onto the real
-    // player, which is how a Kitchener Ranger arrived at training camp playing
-    // for UNKNOWN with his career totals reset to an empty NHL column.
+    // handlers, so `onClick={advanceToOffseason}` type-checks fine and would
+    // hand React's click event in as the player. Call them with a player or
+    // with nothing.
     const overridePlayer = isPlayerObject(maybePlayer) ? maybePlayer : null;
     const p0 = overridePlayer || player;
     const offCtx = overridePlayer ? { ...ctx, player: overridePlayer } : ctx;
@@ -1068,12 +1059,11 @@ function App() {
 
     // CAMP DECIDES WHERE HE STARTS, AND IT'S THE ONLY THING THAT DOES.
     //
-    // This used to send a player down only. Promotion out of the AHL happened
-    // later, without a word, when the first stretch of the season re-rolled his
-    // placement. That re-roll is gone (see utils/rosterMoves.js), so camp
-    // makes the call both ways now, on one rule: whether he's good enough for
-    // an NHL job at his age and with his record, which is nhlBar. A young
-    // player usually needs a year or two in the AHL first, as in real life.
+    // Camp makes the call both ways, up to the NHL or down to the AHL, on one
+    // rule: whether he's good enough for an NHL job at his age and with his
+    // record, which is nhlBar. Nothing re-rolls his placement during the
+    // season (see utils/rosterMoves.js). A young player usually needs a year
+    // or two in the AHL first, as in real life.
     if (player.league === 'AHL') {
       const parent = parentOf(player.team);
       // Only an NHL contract can be promoted. An AHL deal is with the AHL club.
@@ -1116,9 +1106,9 @@ function App() {
          const parentNhlTeam = nhlTeams.find(t => t.id === player.team);
          const ahlTeamId = parentNhlTeam ? parentNhlTeam.ahlId : 'UNK';
 
-         // WAIVER EXEMPTION. See utils/waivers.js. This used to count every
-         // season he had ever played, junior included, so a player in the first
-         // year of his entry-level deal could be put on waivers and claimed.
+         // WAIVER EXEMPTION. See utils/waivers.js. Only pro seasons count, so
+         // a player in the first year of his entry-level deal can't be put on
+         // waivers.
          if (waiverExempt(player)) {
              return { team: ahlTeamId, lg: 'AHL', reason: 'DEVELOPMENT' };
          }
@@ -1287,15 +1277,14 @@ function App() {
     
     setPlayer(p => {
         const lg = playoffs.currentLg;
-        // Same rule as the regular season (see statBucketOf). A KHL or ECHL
-        // playoff run was being banked as NHL playoff games.
+        // Same rule as the regular season (see statBucketOf), so a KHL or ECHL
+        // playoff run isn't banked as NHL playoff games.
         const statBucket = statBucketOf(lg, p.age - 1);
         const poBucket = statBucket + 'Playoffs'; 
         
         const newHistory = [...(p.seasonHistory || [])];
         const currentYearString = `${seasonYear(p)}`;
-        // Saved under the league's own trophy. Everything past the NHL and AHL
-        // used to go in as a bare "Championship".
+        // Saved under the league's own trophy.
         const cupName = getPlayoffTitles(lg).cupName;
         // A cup is recorded once per season. The old guard compared against the
         // exact string `${year} ${cupName}` in the career list, which misses
@@ -1336,8 +1325,8 @@ function App() {
                 playoffShutouts: pSho,
                 isCaptain: p.isCaptain,
                 isAlternate: p.isAlternate,
-                // Deduped on the way out, which also cleans up any season that
-                // already collected two cups before this was fixed.
+                // Deduped on the way out, so a season never lists the same cup
+                // twice.
                 awards: Array.from(new Set([
                   ...histAwards,
                   ...(isCupWon && !alreadyAwarded ? [cupLabel] : []),
@@ -1388,10 +1377,9 @@ function App() {
   const signContract = (o) => {
     // AN OFFER SHEET GOES TO THE CLUB THAT HOLDS HIS RIGHTS.
     //
-    // Signing one used to move him to the new club on the spot, which is not
-    // what an offer sheet is: his club has the right to match it. Now they
-    // decide. Match, and he stays with them on exactly the sheet's terms;
-    // decline, and he goes, and they take draft picks for him.
+    // His club has the right to match it. Match, and he stays with them on
+    // exactly the sheet's terms; decline, and he goes, and they take draft
+    // picks for him.
     if (o.type === 'OFFER SHEET' && !o.matchDecided) {
       const parent = nhlFarmLeagues.includes(player.league)
         ? (nhlTeams || []).find(t => t.ahlId === player.team || t.echlId === player.team) : null;
@@ -1422,16 +1410,10 @@ function App() {
     }
     if (o.type === 'FREE AGENCY' && player.age >= 35) unlockAchievement('vet_contract');
 
-    // The signed player is built here, not inside the setPlayer updater.
-    //
-    // It used to be assigned from within that updater and then read on the very
-    // next line. React does not promise to run an updater synchronously, so
-    // about as often as not the variable was still undefined when the offseason
-    // was handed it, isPlayerObject rejected it, and the summer carried on with
-    // the player as he was before he signed. That is how committing to a
-    // college programme left a player skating for his old junior club: the
-    // contract was applied to state a moment later, and the thing that actually
-    // decided where he played next had already run with the stale copy.
+    // The signed player is built here, not inside the setPlayer updater. React
+    // does not promise to run an updater synchronously, so a value assigned
+    // inside one can still be undefined on the next line, and the summer would
+    // carry on with the player as he was before he signed.
     const p = player;
     const isNewTeam = p.team !== o.team;
     let newRelationships;
@@ -1683,17 +1665,13 @@ function App() {
       return;
     }
 
-    // SIDELINED: the club plays on without the player, decided by a background sim.
+    // SIDELINED: the club plays on without the player, decided by a background
+    // sim.
     //
-    // The year has to be closed out before the bracket, not instead of it. This
-    // used to go straight to the playoffs, so the tail of handleTrain never
-    // ran: no season was written to his career, no totals were committed, and
-    // the recap screen rendered whatever seasonRecap was still holding, which
-    // was nothing. A player stretchered off in December came out of the
-    // playoff screen and read that he had finished "#-" in the league with no
-    // goals in no games and had missed the playoffs. handleTrain finishes the
-    // season on the games he did play and routes on through the postseason
-    // itself, carrying the fact that he is not in it.
+    // The year is closed out before the bracket, not instead of it:
+    // handleTrain finishes the season on the games he did play, files it to
+    // his career, and routes on through the postseason itself, carrying the
+    // fact that he is not in it.
     if (currentEvent?.playerSidelined) {
       if (currentPlayer.season) { handleTrain(null, currentPlayer); return; }
       if (pendingPlayoffs) {
@@ -1872,9 +1850,9 @@ function App() {
 
       {achievementToast && (
         // Top of the screen on a phone, dropping in from above, where a
-        // notification is expected; the bottom put it under the player's thumb
-        // and on top of the buttons. On a wider screen it slides in at the top
-        // right, clear of the centred titles it used to cover.
+        // notification is expected and clear of the buttons under the player's
+        // thumb. On a wider screen it slides in at the top right, clear of the
+        // centred titles.
         <div data-nosnippet aria-hidden="true"
           className="achievement-toast fixed top-3 inset-x-3 mx-auto sm:top-6 sm:right-6 sm:left-auto sm:mx-0 z-50 max-w-sm sm:max-w-xs bg-[#101410] border border-[#F59E0B]/60 p-4 rounded-xl shadow-[0_18px_40px_-12px_rgba(0,0,0,0.8)] flex items-center gap-4 pointer-events-none"
         >
@@ -1949,21 +1927,14 @@ function App() {
           </ErrorBoundary>
         </main>
       </div> 
-      {/* The footer, and the one way out of the game.
-          This was a boxed button reading "Have Feedback? Reach out to me!",
-          inline on a phone and pinned to the top right corner on anything
-          wider, where it sat over whatever the screen had put there and used a
-          blue the rest of the game does not own. The strip it was declared in
-          stayed behind on desktop as an empty ruled line. It is one quiet line
-          now, in the same place at every width. */}
+      {/* The footer, and the one way out of the game: one quiet line, in the
+          same place at every width. */}
       <footer className="mt-auto w-full px-4 pt-5 pb-7">
         <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-600">
-          {/* The version used to sit here, derived from the git history at
-              build time. It is gone: the feedback link is the only thing in
-              this footer anybody needs, and a build number next to it was
-              asking a player to care about which commit he was on. The
-              constants are still defined in vite.config.js and still declared
-              in eslint.config.js, so putting it back is one line. */}
+          {/* No version number here: the feedback link is the only thing in
+              this footer a player needs. The constants are still defined in
+              vite.config.js and declared in eslint.config.js, so showing it is
+              one line. */}
           <span>Blue Chip Prospect</span>
           <span aria-hidden="true" className="h-3 w-px bg-[rgba(255,255,255,0.1)] max-[359px]:hidden" />
           <a

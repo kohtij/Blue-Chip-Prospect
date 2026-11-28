@@ -16,19 +16,13 @@ import { isDefence } from '../utils/production';
 
 // THE END OF A CAREER, ON ONE PAGE.
 //
-// The old screen grew a section at a time and every section was built its own
-// way: four coloured pills over the name, a score in a box inside a box, a
-// mantle with an emoji, tiles in five different border colours, headings at
-// three different indents, and a stat table where every column had its own
-// colour. Nothing on it agreed with anything else on it.
-//
-// It is built from three pieces now and nothing else: a section with one kind
-// of heading, a stat with one kind of label, and an honour with one kind of
-// tile. Colour means one thing each. Gold is a championship. Green is you.
-// Each league has its own colour, used on the skyline and as the band each
-// block of the table sits in, so the junior years, the minors and the NHL
-// read as separate chapters. The top of the page is lit in your club's
-// colours, because that is how a career is remembered in an arena.
+// It is built from three pieces and nothing else: a section with one kind of
+// heading, a stat with one kind of label, and an honour with one kind of tile.
+// Colour means one thing each. Gold is a championship. Green is you. Each
+// league has its own colour, used on the skyline and as the band each block of
+// the table sits in, so the junior years, the minors and the NHL read as
+// separate chapters. The top of the page is lit in your club's colours,
+// because that is how a career is remembered in an arena.
 
 const POS_NAME = { C: 'Centre', LW: 'Left Wing', RW: 'Right Wing', LD: 'Defence', RD: 'Defence', G: 'Goaltender' };
 
@@ -273,14 +267,11 @@ export default function RetirementScreen() {
     });
 
     // A tournament is not a season and has no playoffs, so it gets its own
-    // table. Older saves without tournament stats get dashes rather than the
-    // numbers the old screen used to invent for them.
+    // table. A save without tournament stats gets dashes.
     //
-    // One row per tournament, each with its own medal. A season with a winter
-    // tournament and the Worlds carried both medals but only one tournament's
-    // line (the Worlds wrote over the other), so the row showed two medals
-    // for one tournament. Each medal now goes to the tournament its name says
-    // it came from; one with no line of its own gets a row of dashes.
+    // One row per tournament, each with its own medal. Each medal goes to the
+    // tournament its name says it came from; one with no line of its own gets
+    // a row of dashes.
     const tourneys = Array.isArray(season.intl) && season.intl.length ? season.intl
       : season.intlData ? [season.intlData] : [];
     const medals = [...new Set(intlAwards)];
@@ -337,10 +328,25 @@ export default function RetirementScreen() {
           sog: season.sog || 0, fot: season.fot || 0, fow: season.fow || 0
         }];
 
+    // One row per club in a season, however many times he went back and
+    // forth: a conditioning loan in the middle of an NHL year reads as the NHL
+    // and the AHL, not NHL, AHL, NHL. A trade between two clubs still gets a
+    // row for each.
+    const SUMMED = ['games', 'wins', 'losses', 'otl', 'goals', 'assists', 'saves', 'shots', 'shutouts',
+      'plusMinus', 'blocks', 'sog', 'fot', 'fow'];
+    const merged = [];
+    legs.forEach(leg => {
+      const same = merged.find(m => m.team === leg.team && m.league === leg.league);
+      if (same) SUMMED.forEach(k => { same[k] = (same[k] || 0) + (leg[k] || 0); });
+      else merged.push({ ...leg });
+    });
+    const finalLeg = legs[legs.length - 1];
+    const lastIdx = merged.findIndex(m => m.team === finalLeg.team && m.league === finalLeg.league);
+
     // The playoffs, the letter and the hardware belong to the club he
-    // finished the year with, so they sit on the last leg only.
-    legs.forEach((leg, i) => {
-      const last = i === legs.length - 1;
+    // finished the year with, so they sit on that club's row only.
+    merged.forEach((leg, i) => {
+      const last = i === lastIdx;
       clubRows.push({
         ...leg, year: season.year,
         titleWon: last ? season.titleWon : 0,
@@ -565,13 +571,11 @@ export default function RetirementScreen() {
     <div className="min-h-svh px-3 py-4 sm:p-8 bg-[#040505] text-white font-sans" style={{ '--club': tone }}>
       <div className="w-full max-w-4xl mx-auto space-y-3 sm:space-y-4">
 
-        {/* THE SEND-OFF.
-            This is the last screen of a career and it was the quietest one in
-            the game: a dark panel, a small banner in the corner and grey
-            numbers. It's lit in the club's colours now, with the banner hanging
-            from the rafters, the club's crest behind everything, and the four things
-            people remember about a career in their own colours: the rating at
-            his best, the championships in gold, the trophies, and the money. */}
+        {/* THE SEND-OFF. The last screen of a career, lit in the club's
+            colours, with the banner hanging from the rafters, the club's crest
+            behind everything, and the four things people remember about a
+            career in their own colours: the rating at his best, the
+            championships in gold, the trophies, and the money. */}
         <section className="relative overflow-hidden rounded-2xl border"
                  style={{
                    borderColor: `color-mix(in srgb, ${tone} 60%, transparent)`,
@@ -719,10 +723,8 @@ export default function RetirementScreen() {
           </section>
         )}
 
-        {/* WHERE THE CAREER LANDS.
-            The score used to be a number in a box with a list of line items
-            beside it. It's a ladder now: every tier in its own colour, and a
-            marker where this career stopped. Under it, what got it there, as
+        {/* WHERE THE CAREER LANDS. A ladder: every tier in its own colour, and
+            a marker where this career stopped. Under it, what got it there, as
             bars, so the Hart reads bigger than the seasons in the minors. */}
         <Section title="Your Career">
           <div className="flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-8">
@@ -843,6 +845,11 @@ export default function RetirementScreen() {
               are championships, a white dot is a year with a trophy in it. */}
           {skyline.length > 1 && (
             <div className="mb-6">
+              {/* What the bars measure, said once, so the number over the best
+                  year isn't left to guesswork. */}
+              <p className="text-[11px] font-bold text-slate-400">
+                {isGoalie ? 'Wins' : 'Points'} each season
+              </p>
               <div className="flex items-end gap-[3px] sm:gap-1 h-36 sm:h-44 pt-6">
                 {skyline.map((b, i) => {
                   const h = 6 + (b.value / skyMax) * 100;
@@ -854,7 +861,7 @@ export default function RetirementScreen() {
                       {peak && (
                         <span className="absolute text-[10px] sm:text-[11px] font-black number-font text-white whitespace-nowrap"
                               style={{ bottom: `calc(${h}% + ${b.title || b.award ? 14 : 4}px)` }}>
-                          {b.value}
+                          {b.value} {isGoalie ? 'W' : 'PTS'}
                         </span>
                       )}
                       {(b.title || b.award) && (
@@ -934,10 +941,9 @@ export default function RetirementScreen() {
                     <th className="pl-2 pr-4 sm:pr-6 py-2 text-right font-bold">{isGoalie ? 'SO' : 'Pts'}</th>
                   </tr>
                 </thead>
-                {/* One run of seasons, each row in its league's colour, the way the
-                    national team table below does it. Every change of league
-                    used to open a banded header row, which in a career that
-                    went back and forth was most of the table. */}
+                {/* One run of seasons, each row in its league's colour, the
+                    way the national team table below does it, with no header
+                    row at each change of league. */}
                 <tbody className="divide-y divide-[rgba(255,255,255,0.04)]">
                   {clubRows.map((r, i) => {
                     const hue = hueOf(r.league);
@@ -1167,11 +1173,9 @@ export default function RetirementScreen() {
                       <th className="pl-4 sm:pl-6 pr-2 py-2 font-bold w-8">#</th>
                       <th className="px-2 py-2 font-bold">Player</th>
                       <th className="px-2 py-2 font-bold">Pos</th>
-                      {/* Drafted spans three real columns (pick, crest, club) and
-                          Honours two (titles, awards), each header centred over
-                          its group. They used to be one cell each with the parts
-                          laid out inside, and the header never sat over them
-                          properly. */}
+                      {/* Drafted spans three real columns (pick, crest, club)
+                          and Honours two (titles, awards), each header centred
+                          over its group. */}
                       <th colSpan={3} className="px-2 py-2 font-bold text-center">Drafted</th>
                       <th colSpan={2} className="px-2 py-2 font-bold text-center">Honours</th>
                       <th className="px-2 py-2 font-bold text-right">NHL GP</th>

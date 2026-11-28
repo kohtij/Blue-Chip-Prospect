@@ -1,5 +1,5 @@
 import { classPressQuestion } from '../utils/peers';
-import { euroLeagues, juniorLeagues, minorProLeagues } from './teams';
+import { euroLeagues, juniorLeagues, minorProLeagues, naJuniorLeagues } from './teams';
 import { isDefence } from '../utils/production';
 
 // What the press asks, and who it makes sense to ask it of.
@@ -51,12 +51,10 @@ const fitsLeague = (scope, tag) => !scope || scope.includes(tag);
 export const PRESS_QUESTIONS = [
   // ───────────────────────────── ANY LEAGUE, ANY POSITION ─────────────────
   {
-    // Everyone has a night where they come up big, so this was marked for
-    // everyone. Every answer under it is about scoring one: the lane opening,
-    // the linemates, finishing it, having the goalie beat before it left the
-    // stick. A goaltender was being handed those to say out loud, which left
-    // him telling the room he had beaten the goalie. Same question, split in
-    // two, because the question was never the problem.
+    // Everyone has a night where they come up big, but every answer under this
+    // one is about scoring: the lane opening, the linemates, finishing it,
+    // having the goalie beat before it left the stick. So the question is
+    // split in two, and a goaltender gets his own answers.
     q: "You came up big tonight. What was going through your mind on that play?",
     forPos: 'skater', tag: 'positive',
     answers: {
@@ -1044,7 +1042,7 @@ export function selectPressQuestions(player, league, count = 3) {
   // can't honestly give ("put anyone on my wing"). And a European junior
   // isn't billeted or traded, so the questions that assume he is are kept
   // for the CHL, the USHL and the BCHL.
-  const naJunior = ['OHL', 'WHL', 'QMJHL', 'USHL', 'BCHL'].includes(league);
+  const naJunior = naJuniorLeagues.includes(league);
   const eligible = PRESS_QUESTIONS
     .filter(q => fitsPosition(q.forPos, posTag) && fitsLeague(q.scope, lgTag) && (!q.naJuniorOnly || naJunior))
     .map(q => (posTag === 'goalie' && q.goalieAnswers ? { ...q, answers: { ...q.answers, ...q.goalieAnswers } } : q));

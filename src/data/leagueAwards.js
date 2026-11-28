@@ -1,13 +1,8 @@
 import { EXTRA_LEAGUES } from './euroLeagues';
 // Who hands out what, per league.
 //
-// This used to be a switch statement inside _computeAwards with a case for the
-// NHL, the OHL, the WHL, the QMJHL and the USHL. Those are five of the twenty
-// leagues in LEAGUE_CONFIG. The other fifteen gave out nothing at all, so a
-// decade in Sweden won no trophies, a Hobey Baker season in college won no
-// trophies, and the European twilight contract led straight into a league
-// where no award existed. A table rather than a switch, so adding a league is
-// adding a row.
+// A table, so every league in LEAGUE_CONFIG has its awards and adding a league
+// is adding a row.
 //
 // Where a league's real awards are well known they are named. Where they are
 // not, the entry uses the plain form the league itself uses in English, which

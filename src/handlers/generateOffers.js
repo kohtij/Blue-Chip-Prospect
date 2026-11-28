@@ -11,11 +11,8 @@ import { elcSalaryFor } from '../utils/season';
 import { playedInLeagues } from '../utils/clubs';
 
 // A club's projected finish, read out of one table for the whole league.
-//
-// This used to convert each club's strength into a position on its own, one
-// offer at a time, which is how a free agency sheet could show two different
-// clubs both projected to finish eleventh. Ranking every club against every
-// other club once makes that impossible: a position is a position.
+// Ranking every club against every other club once means two clubs can never
+// both be projected eleventh: a position is a position.
 const standingFromStrength = (leagueState, teamId) => {
   const table = projectedTable(leagueState, nhlTeams || []);
   return placeIn(table, teamId) ?? Math.round(((nhlTeams || []).length || 32) / 2);
@@ -24,19 +21,18 @@ const standingFromStrength = (leagueState, teamId) => {
 export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null, overrideLeague = null, opts = {}) {
   const { currentYear, player, setEventFeedback, setFreeAgencyOffers, setScreen } = ctx;
 
-    // The backstop. This function had no eligibility check of any kind, so every
-    // caller was trusted to have done the gating, and any that had not handed an
-    // amateur a page of NHL contract offers. A trade request is a different thing
-    // and is exempt. Returns false so the caller can carry on with the offseason
-    // instead of stalling on a screen that should never have opened.
+    // The backstop. Every caller is meant to have done the gating, and this
+    // stops any that hasn't from handing an amateur a page of NHL contract
+    // offers. A trade request is a different thing and is exempt. Returns
+    // false so the caller can carry on with the offseason instead of stalling
+    // on a screen that should never have opened.
     // AN UNSIGNED PICK BETWEEN CONTRACTS IN EUROPE.
     //
     // He isn't a free agent in the NHL sense. One club holds his NHL rights,
     // so it's the only NHL club that can offer him anything, and no AHL club
     // can sign him out from under it. His summer is a choice between a new
     // deal in Europe (his own club, or another) and that club's entry-level
-    // contract, if it offers one. He used to get the open market, labelled
-    // a UFA, with an AHL club bidding against the team that drafted him.
+    // contract, if it offers one.
     const rightsHeld = player.rights && !onNhlContract(player);
     if (!isTradeRequest && !opts.europeOnly && rightsHeld && euroLeagues.includes(overrideLeague || player.league)) {
       const lg = overrideLeague || player.league;
@@ -66,7 +62,7 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
           fanHit: 10, rightsSummer: true, rightsUntil: rightsExpiryYear(player)
         });
       }
-      setFreeAgencyOffers(rightsOffers.map(o => withOfferPerks(o, { maxPerks: 2, maxFlaws: 2 })));
+      setFreeAgencyOffers(rightsOffers.map(o => withOfferPerks(o, { maxPerks: 2, maxFlaws: 2, pos: player.pos })));
       setScreen('transfer');
       return true;
     }
@@ -77,10 +73,8 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
 
     // A farewell tour in Europe.
     //
-    // Signing a twilight contract overseas used to pick a club for you at
-    // random, out of two leagues, and tell you where you were going. It is the
-    // last decision of a career and it ought to be a decision, so it opens the
-    // market instead, with nothing on the board but European clubs.
+    // It is the last decision of a career and it ought to be a decision, so it
+    // opens the market, with nothing on the board but European clubs.
     if (opts.europeOnly) {
       // Ranked by how hard the league is to get into, hardest first. A faded
       // veteran is not signing in the KHL, but Slovakia, Austria and the Czech
@@ -148,7 +142,7 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
         };
       });
 
-      setFreeAgencyOffers(euroOffers.map(o => withOfferPerks(o)));
+      setFreeAgencyOffers(euroOffers.map(o => withOfferPerks(o, { pos: player.pos })));
       if (setEventFeedback) {
         setEventFeedback(opts.reason === 'relegation'
           ? 'Your agent made the calls. These are the clubs that want you.'
@@ -207,10 +201,9 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
     if (actingLeague === 'NHL') {
       // WHAT HE IS WORTH, AND WHO SAYS SO.
       //
-      // This was a formula on his own career averages with the term gated on
-      // player.ovr. It is now his recent form priced against the classmates
-      // who are actually playing in this league, so there are names and
-      // numbers behind the figure. See utils/contracts.js for the whole of it.
+      // His recent form priced against the classmates who are actually playing
+      // in this league, so there are names and numbers behind the figure. See
+      // utils/contracts.js for the whole of it.
       //
       // The agent takes his cut of the argument: multi is the club's appetite
       // and the player's reputation moves it too. The price itself, including
@@ -250,9 +243,7 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
     const coachTrust = player.relationships?.coach ?? 50; // B2: Front Office Consumer
     let teamDidNotExtend = false;
 
-    // The club that just bought him out isn't bidding to have him back. Its
-    // extension used to sit at the top of the market as if nothing had
-    // happened.
+    // The club that just bought him out isn't bidding to have him back.
     const cutBy = player.rightsLapsedBy && player.rightsLapsedBy === actingTeam;
     if (cutBy && !isTradeRequest) teamDidNotExtend = true;
 
@@ -288,12 +279,10 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
              else qoSalary = prev;
          }
 
-         // Generate the Current Club offer
+         // Generate the Current Club offer.
          // Your own club's standing, from the same source every other offer
-         // now reads. This was its own separate Math.random(), so an extension
-         // from the team you already play for could describe them as a
-         // contender in the same breath that a rival offer called them a
-         // rebuild.
+         // reads, so an extension and a rival offer can't describe the same
+         // club differently.
          const currentClubStanding = actingLeague === 'NHL' ? standingFromStrength(player.leagueState, actingTeam) : null;
          let ccState = 'Current Club';
          if (actingLeague === 'NHL') {
@@ -348,11 +337,10 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
          //
          // Taking less to stay is something a player does for a club that
          // means something to him: the one that drafted him, or the one he
-         // grew up cheering for (see utils/boyhood.js). It used to be offered
-         // by whatever club he was at, the moment his fans passed six hundred.
-         // The club that drafted him still has to be one whose fans love him;
-         // the boyhood club doesn't. RFAs can take it too, signing long-term
-         // for less to help the cap.
+         // grew up cheering for (see utils/boyhood.js). The club that drafted
+         // him still has to be one whose fans love him; the boyhood club
+         // doesn't. RFAs can take it too, signing long-term for less to help
+         // the cap.
          const discountReason = actingLeague !== 'NHL' ? null
            : actingTeam === player.boyhoodTeam ? 'boyhood'
              : actingTeam === player.draftTeam && (player.fanStatus || 0) >= 600 ? 'drafted'
@@ -403,9 +391,9 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
         
         const isUnder18 = player.age < 18;
 
-        // A weak seventeen-year-old was being offered the SHL and Liiga, the
-        // two strongest leagues in Europe, as the market's bottom rung. At
-        // that age and level the place for him is a junior team.
+        // A weak seventeen-year-old isn't offered the SHL and Liiga, the two
+        // strongest leagues in Europe, as the market's bottom rung. At that
+        // age and level the place for him is a junior team.
         if (player.ovr < 65) {
             if (player.ovr < 55) {
                pool = isUnder18 ? (j20Teams || []) : (sphlTeams || []);
@@ -465,14 +453,9 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
             let projectedStanding = null;
 
             if (targetLg === 'NHL') {
-                // Where the club actually is, not a fresh coin flip.
-                //
-                // This was Math.floor(Math.random() * 32) + 1, rolled per
-                // offer, which is how a sheet could call a club a Contender
-                // in July and the same club finish twenty-eighth in April:
-                // the label came from one random number and the season came
-                // from the club's persisted strength, and the two had nothing
-                // to do with each other.
+                // Where the club actually is: its persisted strength, the same
+                // thing the season is played from, so a club called a
+                // Contender in July is one in April too.
                 projectedStanding = standingFromStrength(player.leagueState, t);
                 
                 // One vocabulary for how good a club is. The offer sheet used
@@ -503,10 +486,9 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
             let offerYears = Math.floor(Math.random() * (maxYears - minYears + 1)) + minYears;
             offerYears = Math.min(7, offerYears);
 
-            // A player under 25 signing his first NHL contract signs an
-            // entry-level one, whoever he signs it with: the CBA sets the pay
-            // and the term by his age. These were being priced and termed like
-            // any veteran's deal, up to seven years.
+            // A player under 25 signing his first NHL contract signs an entry-
+            // level one, whoever he signs it with: the CBA sets the pay and
+            // the term by his age.
             const firstNhlDeal = targetLg === 'NHL' && !isTradeRequest && player.age < 25
               && !onNhlContract(player) && !(player.seasonHistory || []).some(s => gamesInLeague(s, 'NHL') > 0);
             if (firstNhlDeal) {
@@ -520,8 +502,8 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
               type: isTradeRequest ? 'TRADE' : 'FREE AGENCY',
               salary: offerSalary,
               years: offerYears,
-              // Named for the league he'd be joining, not the one he's leaving: an AHL
-              // player's NHL offer was being described on the AHL's scale.
+              // Named for the league he'd be joining, not the one he's
+              // leaving.
               role: targetLg === 'NHL' ? getRole(offerSalary, { ...player, league: 'NHL' }) : 'Pro Roster',
               fanHit: getTransferImpact(actingTeam, t),
               state: teamState,
@@ -599,7 +581,7 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
       // a smaller guarantee, paid up if he stays in the lineup.
       const veteranDeal = o.league === 'NHL' && (player.age || 0) >= 35 && o.years === 1
         && o.type !== 'QUALIFYING OFFER' && o.type !== 'OFFER SHEET';
-      const oWithPerks = withOfferPerks({ ...o, market, ...(veteranDeal ? { bonuses: veteranBonuses() } : {}) });
+      const oWithPerks = withOfferPerks({ ...o, market, ...(veteranDeal ? { bonuses: veteranBonuses() } : {}) }, { pos: player.pos });
       
       // Inject NMC / Trade Protection directly into the perk arrays
       if (o.nmc && !oWithPerks.perks?.some(p => p.name?.includes('No-Move'))) {

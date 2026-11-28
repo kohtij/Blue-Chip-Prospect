@@ -19,11 +19,10 @@ const MEN = ['The first forechecker', 'The man in the middle', 'The last defence
 
 // WHERE ON THE ICE EACH MAN IS.
 //
-// All three used to be beaten on the same patch of ice in front of their net,
-// so nothing said you'd carried it anywhere. Each man now stands in his own
-// part of the rink, drawn the same way up as the rest (you skate down the
-// screen): your own end with your net behind you, the neutral zone with the
-// red line, and their end with their net ahead.
+// Each man stands in his own part of the rink, so beating all three says you
+// carried it somewhere. They're drawn the same way up as the rest (you skate
+// down the screen): your own end with your net behind you, the neutral zone
+// with the red line, and their end with their net ahead.
 const ZONES = ['Your end', 'Neutral zone', 'Their end'];
 
 function OwnEndSheet() {

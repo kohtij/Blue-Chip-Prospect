@@ -70,10 +70,10 @@ export function handleTradeRequest(ctx, { res, playoffSpots }) {
         feedback,
         effect: { fanStatus: -20, ovr: 0, money: 0 },
         action: 'ACCEPT_TRADE_DEADLINE',
-        // showTeamCard switches EventScreen to the full team card: logo watermark,
-        // playoff/rank badges and the itemized perks and flaws. Without it these
-        // render as plain text choices. The rank and playoff status are shown by
-        // that card, so they no longer need a subLabel here.
+        // showTeamCard switches EventScreen to the full team card: logo
+        // watermark, playoff/rank badges and the itemized perks and flaws.
+        // Without it these render as plain text choices. The rank and playoff
+        // status are shown by that card, so they don't need a subLabel here.
         actionData: { teamObj: targetTeamObj, lg: targetLg, teamStandings, madePlayoffs: teamInPlayoffs, showTeamCard: true }
       };
     });

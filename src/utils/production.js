@@ -2,13 +2,8 @@ import { EXTRA_LEAGUES } from '../data/euroLeagues';
 
 // How a season's numbers come out, given a player who is this good.
 //
-// The engine used to answer that with `0.85 + Math.random() * 0.3`: a flat
-// band, fifteen per cent either side, rolled separately for goals and for
-// assists. Four thousand simulated seasons of one 92 OVR centre produced a
-// median of 130 points with a fifth percentile of 105 and a ninety-fifth of
-// 139. He never had a bad year and he never had a career year. He was a
-// metronome, and a career sim whose seasons are interchangeable has no story
-// in it.
+// A flat random band would make every season interchangeable: no bad years, no
+// career years, and a career sim with no story in it.
 //
 // Three things live here, and the engine calls all three.
 
@@ -26,9 +21,9 @@ const gaussian = () => {
 export const gaussianNoise = gaussian;
 
 // A multiplier whose median is 1 and whose tail runs to the upside. Scoring
-// cannot go below zero and has no ceiling, so its distribution is not the
-// symmetric band the old code assumed: there is a floor you approach and
-// never reach, and a long thin tail where the career years live.
+// cannot go below zero and has no ceiling, so its distribution is not a
+// symmetric band: there is a floor you approach and never reach, and a long
+// thin tail where the career years live.
 const logNormal = (sigma) => Math.exp(sigma * gaussian());
 
 // SHARED is the part of a season that moves goals and assists together: the
@@ -36,8 +31,8 @@ const logNormal = (sigma) => Math.exp(sigma * gaussian());
 // not the other, which for goals is mostly shooting percentage.
 //
 // Rolling these separately matters. Two independent rolls on goals and assists
-// partly cancel in the point total, so the old band came out tighter on points
-// than it looked on either half.
+// partly cancel in the point total, so a band rolled that way comes out
+// tighter on points than it looks on either half.
 const SIGMA_SHARED = 0.185;
 const SIGMA_IDIO = 0.125;
 
@@ -72,10 +67,8 @@ export function formReading(form, games) {
 //
 // The ratings already decay: skating, stamina and physicality from 31, and
 // shooting and hockey IQ only from 33, slowly. Those last two are the ones
-// scoring is built on, so a player who kept training produced at thirty-nine
-// exactly as he had at twenty-four. Measured over four thousand seasons at a
-// fixed 86 OVR, the medians at ages 20, 24, 28, 32, 36 and 39 were 110, 110,
-// 112, 111, 110 and 111. There was no career arc at all.
+// scoring is built on, so on ratings alone a player who kept training would
+// produce at thirty-nine exactly as he had at twenty-four.
 //
 // This curve is deliberately gentler than the real decline, because it is not
 // doing the job alone. The ratings carry the rest.
@@ -158,19 +151,17 @@ const CURVES = {
   minor: { goals: { soft: 28, hard: 52 }, assists: { soft: 38, hard: 70 } }
 };
 
-// The under-20 programmes outside Sweden and Finland are in here too now.
-// Before, a sixteen-year-old Czech or Russian was placed straight into his
-// country's men's league, so there was no junior environment for him to be
-// in and nothing to add to this list.
+// The under-20 programmes outside Sweden and Finland are in here too, since a
+// sixteen-year-old Czech or Russian starts in his country's junior programme.
 const JUNIOR_ENV = ['OHL', 'WHL', 'QMJHL', 'USHL', 'J20', 'U20', 'NCAA',
   'MHL', 'CZE20', 'SVK20', 'SUI20', 'DNL',
   ...Object.keys(EXTRA_LEAGUES).filter(id => EXTRA_LEAGUES[id].kind !== 'pro')];
 
 // The curves are season totals, set for the schedule each kind of league
 // usually plays: 82 games in the NHL, 68 in major junior, 72 in the AHL. A
-// league with a shorter season gets its curve shrunk to match. The SHL plays
-// 52 and was being handed the AHL's 72-game ceiling, so a good Swedish season
-// regularly went past Håkan Loob's 76 points, which has stood since 1983.
+// league with a shorter season gets its curve shrunk to match, so a good
+// Swedish season over 52 games doesn't regularly pass Håkan Loob's 76 points,
+// which has stood since 1983.
 const CURVE_SCHEDULE = { nhl: 82, junior: 68, minor: 72 };
 
 export function curvesFor(league, schedule = null) {
@@ -188,23 +179,14 @@ export function curvesFor(league, schedule = null) {
 // league notices, worth an 8.5. Everything else is drawn between and beyond
 // those two points.
 //
-// This table exists because the old rating formula was league-blind:
-// `5 + (g + a + pm * 0.5) / games * 5`, applied to the NHL and the OHL alike.
-// A point a game is a fine NHL season and an unremarkable one in junior, and
-// the formula scored both the same, then clipped at 10. Measured over two
-// thousand seasons, a 68 OVR seventeen-year-old in the OHL averaged 9.62 and
-// cleared the top progression tier in 93 per cent of years; a 72 OVR
-// nineteen-year-old averaged a flat 10.00 and cleared it in 100 per cent.
-// Development could not go badly.
-// svStar sat twenty-one points of save percentage above svPar, which made a
-// .925 the bar for a season the league notices. In this engine's own output an
-// 88 OVR starter's median year was a .934 and a 96 OVR's was a .944, with the
-// top decile clipped flat against the .945 ceiling: the best save percentage
-// ever recorded in an NHL season is a .937, so every elite goalie here was
-// posting a historic year, every year, and the Vezina bar was sitting in the
-// middle of that. The save percentage curve itself is fixed in gameHelpers;
-// these two move with it. A .904 is an ordinary starter's season and a .915 is
-// one the league notices, and those are the numbers set here.
+// The table exists because a point a game is a fine NHL season and an
+// unremarkable one in junior. A league-blind rating scores both the same, and
+// then development can't go badly.
+//
+// svPar and svStar: a .904 is an ordinary starter's season and
+// a .915 is one the league notices. The best save percentage ever recorded in
+// an NHL season is a .937, so the bar for a notable year sits well under that.
+// The save percentage curve itself is in gameHelpers; these two move with it.
 const PACE = {
   NHL: { par: 0.46, star: 1.00, svPar: 0.904, svStar: 0.915 },
   AHL: { par: 0.46, star: 0.95, svPar: 0.901, svStar: 0.912 },
@@ -213,9 +195,9 @@ const PACE = {
   QMJHL: { par: 0.82, star: 1.62, svPar: 0.893, svStar: 0.904 },
   USHL: { par: 0.70, star: 1.40, svPar: 0.898, svStar: 0.909 },
   NCAA: { par: 0.60, star: 1.25, svPar: 0.905, svStar: 0.916 },
-  // The under-20 leagues. J20 is Sweden's and U20 is Finland's; the rest were
-  // missing entirely, because prospects from those countries were being put
-  // in men's leagues at sixteen. Scoring climbs as the league weakens.
+  // The under-20 leagues. J20 is Sweden's and U20 is Finland's, and the rest
+  // are each country's own junior programme. Scoring climbs as the league
+  // weakens.
   J20: { par: 0.78, star: 1.52, svPar: 0.896, svStar: 0.907 },
   U20: { par: 0.76, star: 1.48, svPar: 0.896, svStar: 0.907 },
   MHL: { par: 0.74, star: 1.45, svPar: 0.897, svStar: 0.908 },
@@ -267,7 +249,7 @@ const NHLE = {
   NHL: 1.000, KHL: 0.772, CZECH: 0.583, SHL: 0.566, SWISS: 0.459, LIIGA: 0.441,
   AHL: 0.389, DEL: 0.352, SLOVAK: 0.295, NCAA: 0.194, ECHL: 0.147,
   OHL: 0.144, USHL: 0.143, MHL: 0.143, WHL: 0.141, QMJHL: 0.113,
-  // The under-20 leagues, where the gap the old board could not see is widest:
+  // The under-20 leagues, where the gap between leagues is widest:
   // Sweden's J20 is worth nearly four times Germany's DNL per point.
   J20: 0.091, U20: 0.083, CZE20: 0.074, SUI20: 0.049, SVK20: 0.044, DNL: 0.024,
   // The leagues in data/euroLeagues.js. These aren't measured the way the rest
@@ -287,8 +269,7 @@ export const nhleOf = (league) => (league && NHLE[league] != null ? NHLE[league]
 
 // What a season has to be worth in NHL points per game to count as a star one
 // on a scouting board. Set at a star OHL year, 1.55 points a game at 0.144, so
-// that the best major-junior prospects score what they scored before this
-// existed and the class is not re-based around the change. Everyone else moves
+// the best major-junior prospects anchor the scale. Everyone else moves
 // relative to them, which is the whole point.
 export const NHLE_STAR = 1.55 * NHLE.OHL;
 
@@ -298,21 +279,20 @@ export const nhlePerGame = (pts, gp, league) => (!gp ? 0 : ((pts || 0) / gp) * n
 export const isDefence = (pos) => pos === 'LD' || pos === 'RD';
 export const isWing = (pos) => pos === 'LW' || pos === 'RW';
 
-// A FORWARD HAD NO NUMBER OF HIS OWN.
+// A FORWARD'S OWN NUMBER.
 //
-// A goalie finished a year with saves, shots, a save percentage, a goals
-// average and shutouts. A defenceman now has blocks and his minutes. A forward
-// had goals, assists and points, which is the quantity every other position
-// was being measured against rather than a stat belonging to him, and the four
-// forward archetypes were therefore invisible: a Sniper and a Playmaker who
-// both finished on thirty goals were the same player on the page.
+// A goalie finishes a year with saves, shots, a save percentage, a goals
+// average and shutouts. A defenceman has blocks and his minutes. Points are
+// the quantity every position is measured against, not a stat belonging to a
+// forward, so on points alone a Sniper and a Playmaker who both finished on
+// thirty goals are the same player on the page.
 //
-// Shots on goal is the one that fixes it, because it is the mirror of the save
-// percentage the goalie has had since the beginning. Two men score thirty and
-// one of them needed a hundred and forty shots to do it.
+// Shots on goal is the forward's, because it is the mirror of the goalie's
+// save percentage. Two men score thirty and one of them needed a hundred and
+// forty shots to do it.
 //
-// Per game, before role and ice time. A winger shoots more than his centre:
-// he is the one being set up, which is the whole of the difference between the
+// Per game, before role and ice time. A winger shoots more than his centre: he
+// is the one being set up, which is the whole of the difference between the
 // two jobs and the only honest place to put it.
 const SOG_BASE = { W: 1.95, C: 1.70, D: 1.80 };
 const SOG_PER_SHOOTING = 0.012;   // an 85 shooting fires about a third more than a 55
@@ -471,13 +451,12 @@ const D_BLOCK_SPAN = 0.45;
 
 // What the three parts of the defensive half are worth against each other.
 //
-// Plus-minus used to be 62 per cent of it, and it is the one number here that
-// is not really his: the engine gives a defenceman twenty goals of swing for
-// the club he happens to play for against forty-three for how good he is, so
-// a third of what it reports is the four men on the ice with him. It still
-// counts, because it is the only part of this that records what actually
-// happened rather than what he did, but it is now the smallest of the three
-// rather than the largest.
+// Plus-minus is the one number here that is not really his: the engine gives a
+// defenceman twenty goals of swing for the club he happens to play for against
+// forty-three for how good he is, so a third of what it reports is the four
+// men on the ice with him. It still counts, because it is the only part of
+// this that records what actually happened rather than what he did, but it is
+// the smallest of the three.
 const D_DEF_PARTS = { block: 0.38, minutes: 0.35, shield: 0.27 };
 
 export function defensiveHalf(pmPerGame, toi, blkPerGame = null) {
@@ -569,8 +548,8 @@ const ICE_REF = {
  * Minutes, and what those minutes are worth.
  *
  * `even`, `pp` and `toi` are the real split, for the recap to print. `factor`
- * is the production multiplier, normalised so a first-tier player sits at the
- * 1.27 the old role multiplier gave him.
+ * is the production multiplier, normalised so a first-tier player sits at
+ * 1.27.
  */
 // THE CLIFF BETWEEN TWO LINES.
 //
@@ -693,11 +672,11 @@ export function iceTime({ roleMulti, pos, coachTrust = 50, stamina = 50 }) {
   const pp = tierPp * Math.max(0.35, Math.min(1.25, 0.55 + (coachTrust / 100) * 0.9));
   const weighted = even + pp * PP_WEIGHT;
 
-  // Capped at the 1.27 a first-tier player had before, so this change can only
-  // ever take production away from a lesser role and never hand any to a top
-  // one. Without the cap a high-stamina star gained minutes he had not been
-  // getting, and the league's scoring title went from 17.5 per cent of an 88
-  // OVR centre's seasons to 27.8, which is not what was being fixed here.
+  // Capped at 1.27 for a first-tier player, so minutes can only take
+  // production away from a lesser role and never hand any to a top one.
+  // Without the cap a high-stamina star gains minutes on top, and the league's
+  // scoring title goes from 17.5 per cent of an 88 OVR centre's seasons to
+  // 27.8.
   return { even, pp, toi: even + pp, factor: Math.min(1.27, (weighted / ICE_REF[group]) * 1.27) };
 }
 
@@ -716,21 +695,21 @@ export function drawLeagueBest(league) {
 }
 
 /**
+ *
  * What it took to lead this league in save percentage this year.
  *
- * The goalie half of drawLeagueBest, which did not exist. A forward's trophies
- * were a contest against a drawn bar that moves from season to season, and a
- * goalie's were a fixed threshold he either cleared or did not: the Vezina was
- * "a .925 in thirty-eight games", full stop, so an 88 OVR starter took it in
- * 84 per cent of his seasons and a 94 OVR in 97. There was no field to lose to.
+ * The goalie half of drawLeagueBest, so the Vezina is a contest against a
+ * drawn bar that moves from season to season, the same as a forward's
+ * trophies, and there's a field to lose to.
  * Nine points above the bar for a season the league notices, which puts the
  * NHL's leader in the mid twenties most years and occasionally past .930.
+ *
  */
 export function drawLeagueBestSv(league) {
   const pace = paceOf(league);
   // Fourteen points above a season the league notices, fitted so that an 88
   // OVR starter takes the Vezina at the rate an 88 OVR centre takes the Art
-  // Ross. At nine it was still 37 per cent against their 22.
+  // Ross.
   return pace.svStar + 0.014 + gaussian() * 0.004;
 }
 
@@ -814,13 +793,12 @@ export function forwardDefence({ pmPerGame = 0, toi = null, blkPerGame = null, f
 
 // WHAT THE BEST CASE IN THE LEAGUE LOOKED LIKE THIS YEAR.
 //
-// Three of the new trophies have no number to race against. The scoring title
-// has drawLeagueBest, the Vezina has drawLeagueBestSv and the Norris has
-// dmanBar, so each of those is won against a field that moves; the Masterton,
-// the Clancy and the Messier were written as plain conditions and every one of
-// them came out at a hundred per cent the moment a player met them, which is
-// not an award, it is a checkbox. These are the same device: the best case
-// somebody else in the league made this season, drawn fresh each year.
+// The scoring title has drawLeagueBest, the Vezina has drawLeagueBestSv and
+// the Norris has dmanBar, so each of those is won against a field that moves.
+// The Masterton, the Clancy and the Messier need the same, or they'd go to
+// everyone who met the conditions, which is a checkbox, not an award. These
+// are the same device: the best case somebody else in the league made this
+// season, drawn fresh each year.
 export const drawComebackBar = () => 7.4 + gaussian() * 0.8;    // a season rating
 export const drawCommunityBar = () => 980 + gaussian() * 300;   // standing in the city
 export const drawRoomBar = () => 88 + gaussian() * 7;           // what his room thinks

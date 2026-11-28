@@ -6,10 +6,7 @@ import { Brief } from '../components/minigame/Shell';
 
 // The frame a live-play moment happens in.
 //
-// This used to carry a coloured top border taken from each game's own accent, a
-// warning-triangle chip on everything from training camp to a gold medal game,
-// and a black inner box that every game then drew its own furniture inside. The
-// games now share one shell (components/minigame/Shell) and one ice
+// The games share one shell (components/minigame/Shell) and one ice
 // (components/rink/Ice), so this is only the brief and the handover.
 
 export default function MinigameScreen() {
@@ -30,10 +27,8 @@ export default function MinigameScreen() {
   // that moment, whatever context the event that sent you here was in.
   const stakes = getStakes(mg?.contexts?.length === 1 ? mg.contexts[0] : minigameContext, player.intlRound, player.intlOppTier);
 
-  // The moment travels with the result. Without it the season recap showed the
-  // outcome line on its own under a generic "In the news" heading, so "Clean
-  // win! You snapped it straight back to your defenseman" arrived with nothing
-  // saying what had been won, where, or what it was worth.
+  // The moment travels with the result, so the season recap says what was won,
+  // where, and what it was worth, not just the outcome line.
   const done = (win) => handleInteractiveResult(win, mg.reward, mg.successMsg, mg.failMsg, {
     // gameId rides along so a result can mean something specific to the event
     // that produced it, rather than only paying out the generic reward block.
@@ -41,10 +36,8 @@ export default function MinigameScreen() {
   });
   const common = { player, difficulty: stakes.difficulty, onComplete: done };
 
-  // When the game starts, scroll only as far as it takes to have the whole game
-  // on screen. If it's already in view, nothing moves. It used to pull the
-  // game to the very top every time, which on a desktop sent a short game like
-  // the camp battle further down the page than it needed to go.
+  // When the game starts, scroll only as far as it takes to have the whole
+  // game on screen. If it's already in view, nothing moves.
   const playRef = useRef(null);
   useEffect(() => {
     if (!minigameStarted || !playRef.current) return;

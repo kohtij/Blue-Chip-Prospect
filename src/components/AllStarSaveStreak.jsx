@@ -6,14 +6,10 @@ import { useZoneKeys, ZONE_KEY_HINT } from '../utils/a11y';
 
 // Save streak.
 //
-// The old one was the pale blue field again with a net emoji sitting on it and
-// five red circles that said SAVE on them. Ten shooters come down on you one at
-// a time, and now it looks like that: your own goal mouth, a puck arriving at a
-// real hole with the shot drawn behind it, and a count of how many you have kept
-// out.
-//
-// Ten shots, the thresholds untouched, and the captain's grit call still buys
-// you the extra reaction time.
+// Ten shooters come down on you one at a time: your own goal mouth, a puck
+// arriving at a real hole with the shot drawn behind it, and a count of how
+// many you have kept out. The captain's grit call buys you extra reaction
+// time.
 
 const TOTAL = 10;
 

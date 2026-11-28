@@ -3,14 +3,11 @@ import { draftOrder, teamStrengthOf } from './leagueState';
 import { gaussianNoise } from './production';
 import {
   boardOrderPicks, classSalt, DRAFT_DAY_NOISE, DRAFT_POS_MIX, peerBoardScore,
-  playerBoardScore, projectedPeak, roomProspect
+  playerBoardScore, projectedPeak, roomProspect, GOALIE_DRAFT_DISCOUNT
 } from './peers';
 import { addToPool, ensureFrontOffices, poolGroup, routeOf } from './frontOffice';
 
 // DRAFT NIGHT.
-//
-// The room used to be one shared board and thirty-two clubs taking whoever was
-// left at the top of it, in straight worst-to-first order. Now:
 //
 //   1. The lottery decides the top of the first round, the way the NHL has run
 //      it since 2022: the sixteen clubs out of the playoffs, two draws, and no
@@ -21,11 +18,11 @@ import { addToPool, ensureFrontOffices, poolGroup, routeOf } from './frontOffice
 //      prospect pool is short of and by its general manager's habits.
 //
 // Everything here runs once, on the night, and is kept on the player, so the
-// draft screen and the retirement screen read the same room twenty years apart.
+// draft screen and the retirement screen read the same room twenty years
+// apart.
 
 const ROUND = 32;
-// Every round, pick by pick. It was the first two, with everything after
-// that guessed from a curve.
+// Every round, pick by pick.
 const SIM_ROUNDS = 7;
 
 // The odds for the sixteen clubs that miss the playoffs, worst first, in
@@ -43,7 +40,7 @@ const NATION = 0.9;
 const ROUTE = 0.7;
 const RISK = 0.12;
 const TASTE_NOISE = 0.8;
-const GOALIE_PENALTY = { early: 3.5, normal: 5.5, late: 10 };
+const GOALIE_PENALTY = { early: 3.5, normal: GOALIE_DRAFT_DISCOUNT, late: 10 };
 
 const GROUP_PLURAL = { C: 'centres', W: 'wingers', D: 'defencemen', G: 'goalies' };
 const NATION_ADJ = { CAN: 'Canadian', USA: 'American', SWE: 'Swedish', FIN: 'Finnish', RUS: 'Russian', CZE: 'Czech' };
@@ -265,7 +262,7 @@ export function runDraftNight(player, { combine = 0, year = 2026, classDone = fa
     }
     // Nobody is taken with the last pick for being the last name left. A
     // player no club wants by then goes undrafted, as most of a birth year
-    // does, and the caller tells him so. He used to be handed pick 224.
+    // does, and the caller tells him so.
     if (!best) break;
     available = available.filter(c => c !== best.c);
     office = addToPool(office, slot.team, best.c.pos, slot.round);

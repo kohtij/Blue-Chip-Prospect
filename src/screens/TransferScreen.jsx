@@ -46,13 +46,13 @@ export default function TransferScreen() {
   // The Europe-only market: a farewell tour, or a way out of a relegated club.
   const europeBoard = freeAgencyOffers.length > 0 && freeAgencyOffers.every(o => o.state === 'Europe');
   // The farewell tour. He chose Europe over retiring, and seeing the offers
-  // shouldn't take retiring away: it was a one-way door until now.
+  // shouldn't take retiring away.
   const twilightBoard = europeBoard && freeAgencyOffers.some(o => o.twilight);
   // A player leaving amateur hockey with nobody holding his rights: aged out
   // of junior or done with college undrafted, or a pick whose club let the
-  // rights run out this summer. "The Flint Firebirds elected not to offer you
-  // a new contract" was wrong for all of them: a junior club can't sign a
-  // player to a pro deal, and nobody had passed on anything.
+  // rights run out this summer. A junior club can't sign a player to a pro
+  // deal, and nobody passed on anything, so the copy doesn't say a club
+  // elected not to offer one.
   const summerNow = seasonYear(player);
   const leavingAmateur = (() => {
     if (player.rightsLapsedBy && player.rightsLapsedIn === summerNow) {
@@ -93,9 +93,8 @@ export default function TransferScreen() {
                     ? "Every club on this board is in Europe. Pick where you play next season."
                   : freeAgencyOffers.some(o => o.type === 'QUALIFYING OFFER' || o.type === 'RFA EXTENSION')
                     ? (() => {
-                        // What a qualifying offer is, said once, here. The card
-                        // used to carry a small "ACCEPT Q.O." button with no
-                        // word on what taking it meant.
+                        // What a qualifying offer is, said once, here, so
+                        // taking it isn't a button with no explanation.
                         const qo = freeAgencyOffers.find(o => o.type === 'QUALIFYING OFFER');
                         return qo
                           ? `You're a restricted free agent. The ${owningTeamName} qualified you at ${formatMoney3(qo.salary)} for one year, which keeps your rights with them. Take their longer deal, sign the qualifying offer and be restricted again next summer${qo.arbitration ? ', or file for arbitration' : ''}. Other clubs can send you an offer sheet, and the ${owningTeamName} can match it.`
@@ -196,15 +195,12 @@ export default function TransferScreen() {
 
                   // Every card is built the same way: one neutral border, the
                   // club's own colour as the strip across the top, and nothing
-                  // else competing with it. The ribbons that used to sit above
-                  // the extension, arch-rival, returning-home and offer-sheet
-                  // cards added a band of height those cards' neighbours did
-                  // not have, so one card in a row started lower than the rest
-                  // and every line below it was out of step. What the ribbons
-                  // said is still on the card: an extension reads STAYING PUT
-                  // on the situation line, an offer sheet carries its
-                  // compensation line, and the rival and hometown deals say so
-                  // on the button you press to take them.
+                  // else competing with it, so every card in a row starts at
+                  // the same height and the lines below stay in step. What
+                  // kind of deal it is still shows on the card: an extension
+                  // reads STAYING PUT on the situation line, an offer sheet
+                  // carries its compensation line, and the rival and hometown
+                  // deals say so on the button you press to take them.
                   return (
                     <div key={i} className="bg-[#0a0d0a] border border-[rgba(255,255,255,0.065)] rounded-xl relative overflow-hidden flex flex-col transition-all hover:scale-[1.02] shadow-lg group">
 
@@ -212,9 +208,7 @@ export default function TransferScreen() {
 
                         {/* What kind of offer this is, on a line every card
                             has whether it has anything to say or not, so one
-                            card having a tag cannot shift the row below it.
-                            This is what the ribbons used to do, without the
-                            band of colour that threw the cards out of line. */}
+                            card having a tag cannot shift the row below it. */}
                         {(() => {
                           const tag = isExtension
                             ? { text: o.type === 'QUALIFYING OFFER' ? 'Your club · qualifying offer' : 'Extension', cls: 'text-[#22E748]' }
@@ -276,9 +270,8 @@ export default function TransferScreen() {
                            </div>
                         </div>
 
-                        {/* The money, in white. It used to be the same green as the
-                            perk chips and the sign button, so three different kinds
-                            of thing all shouted at once and none of them led. */}
+                        {/* The money, in white, so it doesn't compete with the
+                            green perk chips and the sign button. */}
                         <div className="flex flex-col z-10 relative mb-4">
                            <div className="flex items-baseline gap-1.5">
                              <span className="text-3xl sm:text-4xl font-black text-white sports-font tracking-tighter">
@@ -303,10 +296,7 @@ export default function TransferScreen() {
                             second line, right-aligned. Nothing on the card is
                             cut off with an ellipsis any more. */}
                         <div className="z-10 relative mb-4 border-t border-[rgba(255,255,255,0.07)] pt-3 flex flex-col gap-1.5 text-[11px] sm:text-xs font-sans">
-                           {/* The role and the club's outlook used to share one
-                               truncated line, so "Top 4 Defenseman · Staying Put"
-                               came out as "TOP 4 DEFENSEMAN · S..." on any card
-                               narrow enough to matter. They get a line each now
+                           {/* The role and the club's outlook get a line each,
                                and the role is allowed to wrap. */}
                            {/* Both of these were bare values with nothing saying
                                what they were, so a card read "TOP 4 DEFENSEMAN
@@ -403,11 +393,9 @@ export default function TransferScreen() {
 
                       <div className="mt-auto flex flex-col gap-2 z-10 relative">
                          
-                         {/* THE QUALIFYING OFFER AND ARBITRATION.
-                             Two actions with a line each on what they mean.
-                             They used to be a pair of small buttons, "ACCEPT
-                             Q.O." and "ARBITRATION", that said nothing about
-                             the one-year term or what came after it. */}
+                         {/* THE QUALIFYING OFFER AND ARBITRATION. Two actions
+                             with a line each on what they mean, including the
+                             one- year term and what comes after it. */}
                          {qoOffer && (
                            <button
                              onClick={() => signContract(qoOffer)}
@@ -494,17 +482,13 @@ export default function TransferScreen() {
 
             {/* THE OFFERS COME FIRST.
 
-                The comparables used to sit above them, so the thing the
-                screen exists for, the actual offers, started below the fold
-                and had to be scrolled to. The agent's reasoning is what you
-                read after seeing the numbers, not before. */}
-            {/* WHO YOU ARE BEING MEASURED AGAINST.
-                Every offer on this screen used to be a number with no argument
-                behind it, because the salary came out of a closed formula on
-                the player's own career averages. These are the classmates the
-                price was actually built from, priced on the same scale, so the
-                best offer on the board can be read as short or generous rather
-                than simply accepted. */}
+                The actual offers are what the screen exists for, so they start
+                above the fold. The agent's reasoning is what you read after
+                seeing the numbers, not before. */}
+            {/* WHO YOU ARE BEING MEASURED AGAINST. These are the classmates
+                the price was built from, priced on the same scale, so the best
+                offer on the board can be read as short or generous rather than
+                simply accepted. */}
             {(() => {
               const market = (freeAgencyOffers || []).find(o => o.market?.comps?.length)?.market;
               if (!market) return null;
@@ -535,7 +519,7 @@ export default function TransferScreen() {
                     </div>
                   ))}
                   {/* Says which offer and which figure it's measuring, so
-                      "above it" no longer has to be worked out. Close to the
+                      "above it" doesn't have to be worked out. Close to the
                       market isn't bad news, so it isn't red. */}
                   <p className={`px-4 py-2 text-[11px] font-bold border-t border-[rgba(255,255,255,0.06)] ${
                     short > market.anchor * 0.08 ? 'text-[#ef4444]' : short >= 0 ? 'text-slate-300' : 'text-[#22E748]'}`}>

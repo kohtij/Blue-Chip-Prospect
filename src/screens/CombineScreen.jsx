@@ -78,8 +78,7 @@ const getRandomTarget = (exclude = -1) => {
 };
 
 // The combine's shared furniture, laid out the way a minigame brief is: a
-// kicker, a white title, a line of explanation, one green button. Each screen
-// used to wear its own colour (blue, amber, purple) with its own glowing button.
+// kicker, a white title, a line of explanation, one green button.
 const PANEL = 'game-panel p-6 sm:p-10 mt-2 flex flex-col items-center text-center';
 const PLAY_BTN = 'mx-auto rounded-xl border-2 border-[rgba(255,255,255,0.16)] bg-[#101410] text-white font-black sports-font uppercase tracking-[0.16em] transition-colors cursor-pointer select-none hover:border-[#22E748]/70 active:bg-[#22E748]/15 active:border-[#22E748]';
 const START_BTN = 'btn-primary py-4 px-10 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-[0.18em]';
@@ -403,9 +402,8 @@ export default function CombineScreen() {
      }
   }, [combinePhase, interviewData, posGroup]);
 
-  // Answering goes straight to the verdict. There used to be a panel of its
-  // own between the two that said good fit or bad fit and nothing else, which
-  // the verdict now reports in its own breakdown.
+  // Answering goes straight to the verdict, which reports the fit in its own
+  // breakdown.
   const handleAnswer = (ans) => {
      const isMatch = ans.trait === interviewData.scout.trait;
      setCombineScore(s => s + (isMatch ? 2 : -1));
@@ -430,11 +428,9 @@ export default function CombineScreen() {
 
   // THE MARQUEE AND THE THREE STEPS.
   //
-  // The combine used to be seven screens in a row, each with one button: an
-  // intro, the test, its result, the interview, its result, the verdict and
-  // the draft. It's laid out the way the All-Star weekend is now, one header
-  // with the week's three steps under it and where he is in it lit up. The
-  // steps only say what each part is; how each went is in the verdict.
+  // Laid out the way the All-Star weekend is: one header with the week's three
+  // steps under it and where he is in it lit up. The steps only say what each
+  // part is; how each went is in the verdict.
   const steps = [
     { label: 'Testing', what: testName },
     { label: 'Interview', what: interviewData ? interviewData.scout.name : 'The GMs' },
@@ -582,10 +578,9 @@ export default function CombineScreen() {
 
           // STEP 3: THE VERDICT
           if (combinePhase === 3) {
-             // The combine used to collapse into a +3 / +1 / 0 / -2 nudge to OVR,
-             // which on the old draft scale was almost nothing. It now feeds the
-             // scouting file at its full -4..+8 resolution, and the projection
-             // below is the real one: the same call the draft itself makes.
+             // The combine feeds the scouting file at its full -4..+8
+             // resolution, and the projection below is the real one: the same
+             // call the draft itself makes.
              let verdict, boostColor;
              if (combineScore >= 6) { verdict = "You were the best player at the Combine. Teams are calling about trading up for you."; boostColor = "text-[#22E748]"; }
              else if (combineScore >= 3) { verdict = "An excellent week. Scouts are moving you up their boards."; boostColor = "text-[#22E748]"; }

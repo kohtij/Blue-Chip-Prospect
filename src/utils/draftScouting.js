@@ -1,21 +1,11 @@
 // What NHL clubs think of you on draft day.
 //
-// The old version sorted every prospect into one of four buckets and, for anyone
-// who missed the lowest cut, rolled a uniform random round between 2 and 7. That
-// had three consequences. A single point of OVR either side of a threshold swung
-// the median pick by a hundred places. Below the bottom cut there was no gradient
-// at all, so a 63-rated prospect with a good junior career and a 40-rated one who
-// never played drew from exactly the same lottery. And because a two-season junior
-// forward reaches about 58-60 OVR while the lowest cut sat at 64, almost every
-// career fell into that lottery: first-round picks fired under 3% of the time.
+// A continuous scouting score. Everything a scout would actually look at
+// contributes, nothing is a cliff, and two careers that differ slightly are
+// drafted slightly apart.
 //
-// This is a continuous scouting score instead. Everything a scout would actually
-// look at contributes, nothing is a cliff, and the draft slot follows from the
-// score. Two careers that differ slightly are drafted slightly apart.
-//
-// The slot itself now comes from the draft class rather than from the curve
-// below: see projectDraftPick. What survives here is the scouting file, which
-// is still what the combine screen shows him.
+// The slot itself comes from the draft class: see projectDraftPick. What lives
+// here is the scouting file, which is what the combine screen shows him.
 
 import { draftSlotFromBoard } from './peers';
 import { D_WEIGHT, defensiveHalf, isDefence, NHLE_STAR, nhleOf, POS_PACE } from './production';
@@ -35,12 +25,10 @@ const MAX_VOLUME     = 6;  // durability and a body of work to judge
 const MAX_HONOURS    = 12; // trophies, titles and international medals
 
 // The combine is four events worth -1 to +2 each, so a raw score of -4 to +8.
-// It used to collapse into +3 / +1 / 0 / -2 OVR, which on a scale where the first
-// cut was 64 meant it barely registered. It now carries real weight, around a
-// round and a half of movement for a mid-range prospect, without being able to
-// turn a fourth-liner into a first-overall pick: the curve below is steep at the
-// top, so the closer you already are to the top of the board, the less any single
-// week in June can move you.
+// It carries real weight, around a round and a half of movement for a mid-
+// range prospect, without being able to turn a fourth-liner into a first-
+// overall pick: the curve below is steep at the top, so the closer you already
+// are to the top of the board, the less any single week in June can move you.
 const COMBINE_BEST = 16;
 const COMBINE_WORST = -8;
 const COMBINE_MAX_RAW = 8;
@@ -103,15 +91,11 @@ function productionScore(player) {
   if (isDefence(player.pos)) {
     // The scouting file says the same thing the board does.
     //
-    // This was points per game against a lower bar, which is not a defenceman
-    // scouted on defence, it is a defenceman scouted as a forward and marked
-    // generously for it. A shutdown pair scored next to nothing on the one
-    // part of the file that is about what he did on the ice. The goal
-    // difference he was on the ice for and the minutes he was trusted with
-    // were both being banked every junior season and read by nothing.
-    //
-    // Weighted as rateSeason weights the two halves of his year, so the file,
-    // the board and the season grade cannot tell him three different stories.
+    // A defenceman is scouted on defence too: the goal difference he was on
+    // the ice for and the minutes he was trusted with, banked every junior
+    // season, count alongside his points. Weighted as rateSeason weights the
+    // two halves of his year, so the file, the board and the season grade
+    // cannot tell him three different stories.
     const toi = (s.toiGames || 0) > 0 ? s.toiGames / games : null;
     const off = nhle != null
       ? clamp01(nhle / (ELITE_NHLE * POS_PACE.star))

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAppContext } from '../AppContext';
 import { getFullTeamName } from '../utils/appHelpers';
-import { ordinal, rightsExpiryYear, withTeamArticle } from '../utils/gameHelpers';
+import { leagueWithArticle, ordinal, rightsExpiryYear, withTeamArticle } from '../utils/gameHelpers';
 import { classSalt, compGroup, draftBoard, flagFor, groupName, positionDraftSlot, roomProspect } from '../utils/peers';
 import LeagueTag from '../components/LeagueTag';
 import { euroLeagues, getTeamData, juniorLeagues, readableAccent, teamAccent } from '../data/teams';
@@ -14,7 +14,7 @@ export default function DraftScreen() {
   const isFirstRound = seasonRecap?.draftPick <= 32;
 
   // The night as it was run (see utils/draftNight.js). A save drafted before
-  // the room was simulated has none, and falls back to the old board.
+  // the room was simulated has none, and falls back to the class board.
   const night = player.draftNight && player.draftNight.myPick === seasonRecap?.draftPick ? player.draftNight : null;
 
   // Drawn once, so the room doesn't reshuffle while the player reads it.
@@ -118,9 +118,6 @@ export default function DraftScreen() {
 
   // How many players at his position the whole draft took before him. The
   // night is run pick by pick and kept, so this is a count, not an estimate.
-  // It used to be told only against the classmates the scouts followed, about
-  // one pick in eight, which made the 57th pick "the 2nd left winger taken"
-  // when a real draft has taken eight or nine by then.
   const draftSlot = (() => {
     if (!pick) return null;
     const group = compGroup(player.pos);
@@ -172,17 +169,16 @@ export default function DraftScreen() {
 
         {seasonRecap?.juniorTeam && (
           <p className="flex items-center justify-center flex-wrap gap-1.5 mt-2 text-xs sm:text-sm text-slate-400">
-            <span>From {withTeamArticle(getFullTeamName(seasonRecap.juniorTeam, seasonRecap.juniorLeague), seasonRecap.juniorLeague)}</span>
-            {seasonRecap.juniorLeague && <LeagueTag league={seasonRecap.juniorLeague} flagClass="w-[14px] h-[10px]" />}
+            <span>
+              From {withTeamArticle(getFullTeamName(seasonRecap.juniorTeam, seasonRecap.juniorLeague), seasonRecap.juniorLeague)}
+              {seasonRecap.juniorLeague ? ` of ${leagueWithArticle(seasonRecap.juniorLeague)}` : ''}
+            </span>
           </p>
         )}
       </div>
 
       {/* THE BOARD.
-          A pick used to be a name, a four-letter club code and "CAN C" in the
-          same grey capitals, which made the country and the position hard to
-          tell apart at a glance and said nothing at all about the player. A
-          draft board is a broadcast graphic: whose pick it is, the flag, the
+          A draft board is a broadcast graphic: whose pick it is, the flag, the
           name, and the club he is being taken out of. A Kitchener winger, a
           Michigan freshman and a kid out of Farjestad's J20 programme are
           three different prospects before anybody has seen them play. */}
@@ -193,12 +189,9 @@ export default function DraftScreen() {
       {/* WHERE THE BOARD HAD HIM, AND WHERE HE WENT, ON ONE SCALE.
           The board he's read every winter ranks him among the prospects at his
           position that the scouts followed in his draft year, so the night is
-          told against those same players: how many of them went before him.
-          It used to set that rank beside an estimate of how many players at
-          his position the whole draft had taken, and read "3rd on the board,
-          10th taken, right where the board had you". A player passed over in
-          an earlier year has no board in this draft, so he gets the plain
-          story instead. */}
+          told against those same players: how many of them went before him. A
+          player passed over in an earlier year has no board in this draft, so
+          he gets the plain story instead. */}
       {seasonRecap?.draftPick && seasonRecap?.classDone && (player.passedOver || []).length > 0 && (
         <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-xl mx-auto mb-6 px-2">
           Passed over in {player.passedOver.join(' and ')}, you went {ordinal(seasonRecap.draftPick)} overall in {seasonRecap.draftYear}.
@@ -239,10 +232,8 @@ export default function DraftScreen() {
 
       {/* AROUND YOUR PICK.
           The player's flag beside his name. Under the name, in one quiet line:
-          his position, the club he's coming from, and its league with the
-          league's flag, the way a league is shown everywhere else. The
-          position used to sit after the name, in a different place on every
-          row. */}
+          his position, the club he's coming from, and its league, so the
+          position is in the same place on every row. */}
       {board && (board.before.length > 0 || board.after.length > 0) && (
         <div className="max-w-xl mx-auto mb-10 text-left">
           <p className={`${kickerClass('neutral')} mb-2 px-1`}>Around Your Pick</p>
@@ -316,9 +307,8 @@ export default function DraftScreen() {
 
       {/* WHAT HAPPENS NOW.
           A club that's offering the entry-level deal gets a button for it. One
-          that isn't used to get a greyed-out "ELC NOT OFFERED YET" box shaped
-          like a button that did nothing. It's a sentence now, saying how long
-          the club has to change its mind. */}
+          that isn't gets a sentence saying how long the club has to change its
+          mind. */}
       {(() => {
         const offered = isFirstRound || player.ovr >= 65;
         const until = rightsExpiryYear(player);

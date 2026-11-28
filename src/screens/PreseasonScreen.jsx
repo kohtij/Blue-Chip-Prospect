@@ -69,11 +69,8 @@ export default function PreseasonScreen() {
 
   // THE CUTS COME AFTER CAMP.
   //
-  // This used to run the moment the screen mounted, then wait a tick to say
-  // so, so the camp cards painted and were replaced a split second later by
-  // the news that he had been sent down, before he had trained at all. The cut
-  // is made now when he leaves camp, on the player camp has just made, and the
-  // rest of the year waits behind it until he has read it.
+  // The cut is made when he leaves camp, on the player camp has just made, and
+  // the rest of the year waits behind it until he has read it.
   const noticeFor = (move) => {
     const ahl = () => getFullTeamName(move.team, 'AHL');
     switch (move.reason) {
@@ -210,19 +207,13 @@ export default function PreseasonScreen() {
 
                             // Camp pays out now, not next spring.
                             //
-                            // Whatever you pick here used to be handed to the season
-                            // simulation as a modifier and only surfaced at the end of
-                            // the year, folded in with a season's worth of natural
-                            // development. You trained all summer and nothing moved.
-                            // The card is applied the moment you choose it and shows
-                            // the same green highlight as any other stat change, so
-                            // every camp visibly does something.
+                            // The card is applied the moment you choose it and
+                            // shows the same green highlight as any other stat
+                            // change, so every camp visibly does something.
                             //
-                            // Nothing is double counted: the season then runs with no
-                            // training modifier, and because the simulation reads the
-                            // boosted stat straight off the player, the year plays out
-                            // exactly as it did before and the end-of-season total is
-                            // unchanged. Only the moment of payment moved.
+                            // Nothing is double counted: the season then runs
+                            // with no training modifier, and the simulation
+                            // reads the boosted stat straight off the player.
                             const eff = t.effect || {};
                             const trained = bumped({
                                 ...player,
@@ -294,10 +285,9 @@ export default function PreseasonScreen() {
                                  if (stat === 'PHY') displayStat = 'POW';
                               }
 
-                              // The colour table used to live here, in this one
-                              // screen, so the same attribute came out a
-                              // different colour in the store. It is shared
-                              // now.
+                              // The colour table is shared, so an attribute
+                              // comes out the same colour here and in the
+                              // store.
                               const colorCls = statPillClass(stat);
 
                               return (

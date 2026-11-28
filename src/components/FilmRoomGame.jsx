@@ -290,10 +290,9 @@ function Board({ diagram }) {
   return (
     <Surface view={ZONE_VIEW}>
       <ZoneSheet />
-      {/* The routes go down first, under everybody. They used to be drawn after
-          the opponents and teammates, so a pass or a skating line ran straight
-          over their position letters and you could not read who was who. A drill
-          book puts the players on top of the lines for exactly this reason. */}
+      {/* The routes go down first, under everybody, so a pass or a skating
+          line never runs over a position letter. A drill book puts the players
+          on top of the lines for exactly this reason. */}
       {(d.moves || []).map((m, i) => <Move key={`v${i}`} move={m} stops={stops} />)}
       {(d.opp || []).map((p, i) => <Marker key={`o${i}`} at={p.at || p} label={p.label} kind="opp" />)}
       {(d.mates || []).map((p, i) => <Marker key={`m${i}`} at={p.at || p} label={p.label} kind="mate" />)}

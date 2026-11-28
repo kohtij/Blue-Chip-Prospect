@@ -1,25 +1,20 @@
 // The ice, and everything that gets drawn on it.
 //
-// This used to live inside PlayCard, where the international play cards are
-// drawn. The minigames each invented their own surface instead: the faceoff was
-// a pale blue dinner plate, the shootout a dotted grey field with an emoji net
-// on it, the crease a three-by-three whack-a-mole grid, and the three lane games
-// were bare grey columns with buttons underneath. Nothing looked like hockey and
-// no two of them looked like each other.
-//
-// So the geometry is one module now, and a game asks for the view it needs. Every
+// The geometry is one module, and a game asks for the view it needs. Every
 // surface is built off the real dimensions at a single scale, so it reads as a
-// rink rather than a pitch with a box painted on it, and every game inherits the
-// same ice colour, the same line weights and the same notation.
+// rink rather than a pitch with a box painted on it, and every game and play
+// card inherits the same ice colour, the same line weights and the same
+// notation.
 //
-// The notation is the standard drill-book key, unchanged from the play cards:
+// The notation is the standard drill-book key:
 //
 //   skate   solid line                    a player moving without the puck
 //   carry   solid line with cross ticks   a player moving with the puck
 //   pass    dashed line                   the puck leaving a stick
 //   shot    wavy line                     the puck going at the net
 //
-// Players are circles, the opposition is red, and the puck is a small white disc.
+// Players are circles, the opposition is red, and the puck is a small white
+// disc.
 
 import {
   ICE, RED, BLUE, BOARD, INK,
@@ -160,17 +155,15 @@ export function NetMouth({ children }) {
 
 // A goalie in the mouth, seen from the shooter.
 //
-// The old one was five grey rounded rectangles, and the butterfly only widened
-// the pads by four units, so the one read the shootout is built on, is he down
-// or is he standing, was close to invisible. The whole point is that a goalie
-// down in the butterfly seals the ice and gives up the top corners, and a goalie
-// standing tall covers high and leaves the five hole, so the two shapes now
-// differ the way they do in life: the pads swing out flat along the ice and the
-// five hole shuts, or they stand upright with daylight between them.
+// A goalie down in the butterfly seals the ice and gives up the top corners,
+// and a goalie standing tall covers high and leaves the five hole, so the two
+// shapes differ the way they do in life: the pads swing out flat along the ice
+// and the five hole shuts, or they stand upright with daylight between them.
+// That read is what the shootout is built on.
 //
 // `shift` moves him off centre, -1 to 1. His glove is stage left, his blocker
-// stage right, and they are drawn differently so you can tell which side he has
-// pushed to.
+// stage right, and they are drawn differently so you can tell which side he
+// has pushed to.
 export function Goalie({ shift = 0, down = false, beaten = false }) {
   const cx = 50 + shift * 17;
   const body = beaten ? 'rgba(120,130,145,0.5)' : 'rgba(203,213,225,0.92)';
@@ -266,18 +259,17 @@ export function Goalie({ shift = 0, down = false, beaten = false }) {
 export function SlotSheet({ seams = true }) {
   // Every figure here comes from SLOT in rink/geometry, which the five games
   // played on this sheet also read, so the net cannot move without the markers
-  // moving with it. See the note on SLOT for what this file used to do instead.
+  // moving with it.
   const { blueLine, goalLine, depth, netHalf, netDepth, creaseHalf, dot } = SLOT;
   const netL = 50 - netHalf;
   const netR = 50 + netHalf;
   return (
     <g>
       <rect x="0" y="0" width="100" height={depth} fill={ICE} />
-      {/* the goal line and crease at the bottom, the blue line at the top.
-          The crease used to be a sixteen-unit arc against a net barely wider
-          than it, which is not the proportion of a rink: the paint is eight
-          feet across and the goal six, so it reads as a shallow apron in front
-          of the mouth rather than a dome the players stand on top of. */}
+      {/* the goal line and crease at the bottom, the blue line at the top. The
+          paint is eight feet across and the goal six, so the crease reads as a
+          shallow apron in front of the mouth rather than a dome the players
+          stand on top of. */}
       <line x1="0" y1={goalLine} x2="100" y2={goalLine} stroke={RED} strokeWidth="1.1" />
       <path d={`M ${50 - creaseHalf} ${goalLine} A ${creaseHalf} ${creaseHalf} 0 0 1 ${50 + creaseHalf} ${goalLine}`}
             fill="rgba(56,120,220,0.16)" stroke={BLUE} strokeWidth="0.7" />

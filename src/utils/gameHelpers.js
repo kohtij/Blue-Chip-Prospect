@@ -3,12 +3,11 @@ import { nhlTeams, ahlTeams, whlTeams, qmjhlTeams, juniorLeagues, juniorLeagues 
 // WHICH CAREER TOTAL A SEASON COUNTS TOWARD.
 //
 // Four buckets: junior and college ('chl', shown as pre-NHL), the AHL, the
-// NHL, and every other pro league ('pro'). Anything that wasn't junior or the
-// AHL used to be filed as NHL, here and in two other places that each kept
-// their own copy of the rule, so a season in the ECHL, the KHL or Czechia
-// counted as NHL games. A teenager in the SHL or Liiga is a draft prospect
-// playing up, so his games count with the junior ones, where the draft looks
-// for them; at twenty he's a pro like anyone else in those leagues.
+// NHL, and every other pro league ('pro'), so a season in the ECHL, the KHL or
+// Czechia doesn't count as NHL games. A teenager in the SHL or Liiga is a
+// draft prospect playing up, so his games count with the junior ones, where
+// the draft looks for them; at twenty he's a pro like anyone else in those
+// leagues.
 export const statBucketOf = (lg, age = 20) =>
   lg === 'NHL' ? 'nhl'
     : lg === 'AHL' ? 'ahl'
@@ -25,14 +24,13 @@ import { earnedBonuses, salaryParts } from './bonuses';
 import { careerAwardList } from './awardList';
 import { advancePeers, classBestAt, classNews, dmanBar, ensureClass, goalieBar, scoringBar, scoutingBoard } from './peers';
 import { isElc, seasonYear } from './season';
+import { ncaaSelection } from './ncaaTournament';
 import { clubOf, playedInLeagues, withClub } from './clubs';
 
-// Fisher-Yates. The old one-liner, sort(() => Math.random() - 0.5), is not a
-// shuffle: comparison sorts assume a consistent comparator, so elements drift
-// only a little from where they started. On the playoff grid, built as four wins
-// followed by five losses, that left square two holding a win 54% of the time and
-// square nine only 32%, a twenty-two point spread. Anyone who always clicked the
-// top row won far more often than anyone who did not.
+// Fisher-Yates. sort(() => Math.random() - 0.5) is not a shuffle: comparison
+// sorts assume a consistent comparator, so elements drift only a little from
+// where they started, and on the playoff grid the top squares would win far
+// more often.
 export const shuffleArray = (array) => {
   const out = [...array];
   for (let i = out.length - 1; i > 0; i--) {
@@ -90,15 +88,10 @@ export const capFanStatus = (val) => Math.round(Math.min(1000, Math.max(0, val |
 
 // HOW FAME IS ADDED.
 //
-// Every gain in the game used to be worth its face value wherever you were on
-// the scale, so a +50 was +50 at eighty fans and +50 at nine hundred, and a
-// long career walked to Legend on arithmetic alone. Getting from unknown to
-// known is a good season; getting from icon to legend is supposed to be a
-// decade and a trophy case, and the only thing standing between them was
-// addition.
-//
-// Gains are damped by how much room is left above you. Losses are not: a
-// reputation comes apart faster than it is built, which is also true.
+// Getting from unknown to known is a good season; getting from icon to legend
+// is supposed to be a decade and a trophy case. So gains are damped by how
+// much room is left above you. Losses are not: a reputation comes apart faster
+// than it is built, which is also true.
 export const fanGain = (current, delta) => {
   const now = Math.round(Math.max(0, current || 0));
   if (!delta) return capFanStatus(now);
@@ -256,12 +249,9 @@ export const resolveRole = ({ contractRole = '', ovr = 50, pos = 'C', league = '
   // The name for where that lands him.
   const isDef = isDefence(pos);
   let label;
-  // Boundaries moved down to meet the interpolated minutes.
-  //
-  // They were set against the old staircase, where 0.98 was the exact edge of
-  // the top-four tier. Now that the space between anchors is a slope, a man at
-  // 0.89 is playing a shade under fifteen even-strength minutes, which is a
-  // second-line shift, and the card was calling him third-line depth.
+  // Boundaries set to meet the interpolated minutes. The space between anchors
+  // is a slope, so a man at 0.89 is playing a shade under fifteen
+  // even-strength minutes, which is a second-line shift, not third-line depth.
   if (pos === 'G') label = multi >= 0.95 ? 'Starter' : multi >= 0.6 ? 'Tandem' : 'Backup';
   else if (multi >= 1.12) label = isDef ? '1st Pair Core' : '1st Line Core';
   else if (multi >= 0.87) label = isDef ? '2nd Pair Top-Four' : '2nd Line Top-Six';
@@ -298,11 +288,9 @@ export const careerTrophies = (player) => {
 
 // Fame, and what it takes to be more than famous.
 //
-// The top two tiers used to be a pure accumulation of fan status against a
-// 1000 cap, so any long career in the league reached Legend and the dashboard
-// said Max Icon Status with no silverware behind it at all. Fan status still
-// gets you to Loved on its own, which is right: play long enough in the NHL and
-// people know who you are. Past that the game asks what you actually won.
+// Fan status gets you to Loved on its own, which is right: play long enough in
+// the NHL and people know who you are. Past that the game asks what you
+// actually won.
 //
 // Icon wants one real honour. Legend wants a career of them, where a Cup or a
 // major individual trophy is the full unit and the rest count for part of one.
@@ -311,8 +299,8 @@ export const getFanTier = (pts, player = null) => {
   if (pts < 300) return { label: 'Known', next: 300, req: 300 - pts, nextLabel: 'Loved' };
   if (pts < 600) return { label: 'Loved', next: 600, req: 600 - pts, nextLabel: 'Icon' };
 
-  // No player passed means the old behaviour, for any caller that only has a
-  // number to hand.
+  // With no player passed, fan status alone decides, for any caller that only
+  // has a number to hand.
   if (!player) {
     if (pts < 1000) return { label: 'Icon', next: 1000, req: 1000 - pts, nextLabel: 'Legend' };
     return { label: 'Legend', next: 1000, req: 0, nextLabel: 'Legend' };
@@ -396,10 +384,8 @@ export const recomputeOvr = (p) => {
 // What a rating point handed out by a moment is worth.
 //
 // Camps, medals, letters, big nights, contract perks: a season is full of
-// things that pay "+1 OVR", and they all used to pay it in full. Four or five
-// of those a year sit on top of the player's own development, which is how a
-// 72 overall who only reached the league at 23 is a superstar by 27 without
-// ever having a season that deserved it.
+// things that pay "+1 OVR", and four or five of those a year sit on top of the
+// player's own development.
 //
 // Getting better is harder the better you already are. Below the top end a
 // point is a point; at the top it is a sliver of one. Nothing is thrown away:
@@ -456,12 +442,9 @@ function _computeAwards({ player, rating, g, a, saves, shots, games, standings, 
 
   // A trophy has to be won against somebody.
   //
-  // Every scoring award here used to be a flat threshold: the Art Ross at 105
-  // points, full stop, which a 92 OVR cleared in seventy per cent of seasons
-  // because there was nobody in the world to lose the race to. `bar` is what
-  // it actually took this year, either the best of the player's own draft
-  // class or a figure drawn from that league's history. Some years 101 wins
-  // it and some years 130 does not.
+  // `bar` is what it actually took this year, either the best of the player's
+  // own draft class or a figure drawn from that league's history. Some years
+  // 101 wins it and some years 130 does not.
   const field = bar || { total: 9999, goals: 9999 };
   const wonScoring = pts >= field.total;
   const wonGoals = g >= (field.goals ?? 9999);
@@ -512,20 +495,13 @@ function _computeAwards({ player, rating, g, a, saves, shots, games, standings, 
   } else if (isDefense) {
     // How the Norris is decided.
     //
-    // It used to be 61 per cent of whatever won the scoring title. That made
-    // it automatic for any good defenceman and unreachable for a shutdown pair
-    // however well they played: 16 per cent of seasons at 80 OVR, 73 per cent
-    // at 88, 92 per cent at 94. It now goes on the graded season, the same two
-    // halves rateSeason uses, so a ninety-point year and a plus-thirty year at
-    // twenty-four minutes a night can both win it.
+    // It goes on the graded season, the same two halves rateSeason uses, so a
+    // ninety-point year and a plus-thirty year at twenty-four minutes a night
+    // can both win it.
     //
-    // It is also decided against a field rather than a fixed bar. An earlier
-    // note here said there was no field of defencemen to race, but the Vezina
-    // was given one and so is this. With a fixed bar all the variance comes
-    // from the player, so the curve could not be matched to the Art Ross at
-    // any threshold: 9.30 gave 21 per cent of seasons at 88 OVR and 67 at 94,
-    // against a scoring title's 21 and 42, and the 9.42 that fixed the top end
-    // cut the 88 down to 11.
+    // It is decided against a field rather than a fixed bar, as the Vezina is.
+    // With a fixed bar all the variance comes from the player, and no
+    // threshold matches the curve of the Art Ross.
     const dGrade = rateSeason({ league: player.league, pos: player.pos, games, g, a, pm, blk, toi });
     if (dBar && dGrade >= dBar.grade) awards.push(trophy.dman);
     // And the MVP, which a defenceman wins roughly once a generation, needs
@@ -658,11 +634,10 @@ function _computeAwards({ player, rating, g, a, saves, shots, games, standings, 
   //
   // The community award is for work he did, so it needs some: a hospital
   // visit, a gala, a day with the Cup at the children's ward, this season.
-  // Being famous and polite to reporters used to be enough, and a captain who
-  // never once chose the hospital won it year after year. It also goes to a
-  // man once. In thirty-eight years of the King Clancy only Henrik Sedin has
-  // won it twice, and the second was shared with his brother; the Messier
-  // and the Masterton have never had a repeat winner at all.
+  // Being famous and polite to reporters isn't enough. It also goes to a man
+  // once. In thirty-eight years of the King Clancy only Henrik Sedin has won
+  // it twice, and the second was shared with his brother; the Messier and the
+  // Masterton have never had a repeat winner at all.
   const wonBefore = (key) => !!trophy[key] && careerAwardList(player).includes(trophy[key]);
   const goodWorks = (player.communityWork || 0) - (player.communityCounted || 0);
   if (trophy.community && wearsALetter && fullish && goodWorks >= 1 && !wonBefore('community')
@@ -679,17 +654,14 @@ function _computeAwards({ player, rating, g, a, saves, shots, games, standings, 
 
   // A rookie is in his first real season in this league, the way the Calder
   // counts it: no earlier season with more than 25 games in it, and not two
-  // with more than six. In the NHL he also has to be under 26. This was "the
-  // first season of the whole career" outside junior, which meant a player
-  // who came up through junior could never be a rookie in the AHL or the NHL,
-  // and in junior it was a sixteen-year-old only.
+  // with more than six. In the NHL he also has to be under 26.
   //
-  // And a rookie is new to the pro game, not just new to the league. The
-  // AHL's rule is the model: a man with a full season in the NHL or a top
-  // European league behind him isn't a rookie in Hershey, and the SHL handed
-  // its rookie award to a 37-year-old coming home from a career abroad. Under
-  // 26 everywhere, the NHL's cutoff, and no earlier full season in a pro
-  // league at least as strong as this one.
+  // And a rookie is new to the pro game, not just new to the league. The AHL's
+  // rule is the model: a man with a full season in the NHL or a top European
+  // league behind him isn't a rookie in Hershey, and the SHL handed its rookie
+  // award to a 37-year-old coming home from a career abroad. Under 26
+  // everywhere, the NHL's cutoff, and no earlier full season in a pro league
+  // at least as strong as this one.
   const earlier = (player.seasonHistory || []).map(s => gamesInLeague(s, player.league));
   const myLevel = leagueLevel(player.league);
   const provenElsewhere = !isAmateurLeague(player.league) && (player.seasonHistory || []).some(s =>
@@ -729,9 +701,8 @@ function _computeAwards({ player, rating, g, a, saves, shots, games, standings, 
   // All-Star" trophy for a game that never appeared in his season. The flag is
   // set when the game is played, and cleared at season end.
   //
-  // There's no NHL First All-Star Team any more. It sat beside the Hart and
-  // the Art Ross as one more line for the same great season, so a big year
-  // read as a pile of near-duplicates.
+  // There's no NHL First All-Star Team. It would sit beside the Hart and the
+  // Art Ross as one more line for the same great season.
   if (player.storylines?.allStarSelected && nhlAndAhl.includes(player.league)) {
     awards.push(player.league === 'NHL' ? 'NHL All-Star' : 'AHL All-Star');
   }
@@ -815,13 +786,6 @@ function _computeProgressionDelta({ player, trainingEffect, rating, newAge, coac
 
   // How much a player improves, by age first and performance second.
   //
-  // This was a flat `rating >= 8.5 ? 2 : rating >= 7.0 ? 1 : 0` for everyone
-  // under 29, written when the rating saturated: junior seasons averaged 9.6
-  // and cleared the top tier in 93 per cent of years, so every prospect took
-  // the maximum every season and development was on rails. Now that a rating
-  // means something, those same thresholds would freeze a fourth-liner at the
-  // ability he was drafted with for his entire career.
-  //
   // A teenager develops nearly regardless, because he is nineteen. A man of
   // twenty-six improves only if he has earned it.
   let pointsToDistribute = 0;
@@ -890,19 +854,12 @@ function _computeLeaguePlacement(p, isJuniorLg, isEuroLg, isNCAA) {
           if (isUnder20 && hasCHLHistory) {
              // WHERE A SIGNED DRAFTEE ACTUALLY SPENDS HIS FIRST YEAR.
              //
-             // This was a coin flip: half of them stayed in the NHL all season
-             // and half played nine games and went back to junior. Nothing
-             // else could happen, which made the nine-game return the single
-             // most common outcome in the game and gave a signed prospect no
-             // chance at all of going to the American league, which is where
-             // a club most often puts one.
-             //
              // In order of how often it really happens to a signed first
              // rounder: he goes back to junior from the start, he is assigned
              // to the AHL out of September camp, he holds a place in the NHL,
              // and last and least often he plays his nine and is sent back.
-             // Going back to junior is an assignment and not a demotion, so
-             // it does not set the demotion flag; the nine-game return is,
+             // Going back to junior is an assignment and not a demotion, so it
+             // does not set the demotion flag; the nine-game return is,
              // because he was up and then he was not.
              const pick = p.draftPick || 64;
              // A high pick gets a longer look, so his weights lean toward the
@@ -951,10 +908,7 @@ function _computeLeaguePlacement(p, isJuniorLg, isEuroLg, isNCAA) {
              currentLg = 'AHL';
              isDemoted = true;
              
-             // One waiver rule for the whole game: see utils/waivers.js. This
-             // one used to protect anyone under twenty-seven, which kept
-             // veterans off the wire, and then sent the rest down as
-             // "development" without waiving them.
+             // One waiver rule for the whole game: see utils/waivers.js.
              if (waiverExempt(p)) {
                  waiverEvent = 'DEVELOPMENT';
              } else if (Math.random() < 0.3) {
@@ -1053,22 +1007,17 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   const playoffSpots = config ? config.playoffSpots : 16;
   const maxGames = config?.games || 82;
 
-  // How good the club is this year. This used to be a fresh Math.random() on
-  // every call, and a season is simulated in four calls (World Juniors, the
-  // break, the deadline, the run-in), so the club was re-rolled from scratch at
-  // every checkpoint. That is how a team sitting 21st at the trade deadline
-  // finished 3rd in the league: the two numbers had nothing to do with each
-  // other. The roll now happens once and is carried through the season.
-  // Carried forward, but not frozen: a club still drifts a little over the last
-  // twenty games. The jitter is small enough that a seller at the deadline is
-  // still a seller in April, and large enough that the table is not decided in
-  // December.
+  // How good the club is this year. A season is simulated in four calls (World
+  // Juniors, the break, the deadline, the run-in), so the roll happens once
+  // and is carried through the season, and a club's place at the deadline has
+  // something to do with where it finishes.
+  // Carried forward, but not frozen: a club still drifts a little over the
+  // last twenty games. The jitter is small enough that a seller at the
+  // deadline is still a seller in April, and large enough that the table is
+  // not decided in December.
   //
-  // Where the base number comes from changed: it was Math.random(), rolled
-  // fresh every September and thrown away every June, so a club finished
-  // third and then twenty-eighth with nothing connecting the two. It is now
-  // the club's own persisted strength, which drifts a little each summer.
-  // See utils/leagueState.js.
+  // The base number is the club's own persisted strength, which drifts a
+  // little each summer. See utils/leagueState.js.
   const clubBase = teamStrengthOf(p.leagueState, currentTeam);
   let playerImpact = p.pos === 'G' ? (p.ovr - 70) / 60 : (p.ovr - 70) / 80;
 
@@ -1082,11 +1031,8 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   // WHERE THE CLUB ALREADY STANDS.
   //
   // A deadline trade names the new club's place in the table, and the rest of
-  // the year has to start from it. The run-in used to carry the old club's
-  // strength across, so a player traded to the team in first finished the
-  // year with them in thirteenth, out of the playoffs, because the club he had
-  // left was bad. standingAnchor is that place, turned back into the strength
-  // that would produce it with him in the lineup.
+  // the year has to start from it. standingAnchor is that place, turned back
+  // into the strength that would produce it with him in the lineup.
   //
   // The swing on an inherited strength is small as well. A club that is first
   // after sixty games does not finish thirteenth, so the last stretch moves it
@@ -1105,10 +1051,7 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   
   // --- TIME ON ICE ---
   //
-  // The minutes are the role. This used to be a display figure worked out from
-  // roleMulti and then never read again, while the season was produced from
-  // roleMulti directly, so the two could not disagree but neither could the
-  // ice time mean anything. See iceTime in utils/production.js for the tiers
+  // The minutes are the role. See iceTime in utils/production.js for the tiers
   // and for what a powerplay minute is worth.
   let avgToi;
   let ppToi = 0;
@@ -1137,53 +1080,33 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   });
   const zone = zoneEffect(ozPct);
 
-  // FIRST PLACE WAS NOT REACHABLE.
+  // WHERE THE CLUB FINISHES.
   //
-  // finalTeamFactor is clamped to 0.95 a few lines above, and this read
-  // teamCount - factor * teamCount + 1, so the best a thirty-two team league
-  // could finish was 32 - 30.4 + 1, which rounds to third. Every save ever
-  // played has had an unwinnable Presidents' Trophy, because the one line that
-  // awards it tests for standings === 1.
-  //
-  // Scaling against the clamp instead: the best team a season can produce
-  // finishes first, the worst finishes last, and the middle is unchanged.
-  // A table has a top, and a league of thirty-two could not reach it.
-  //
-  // finalTeamFactor is clamped to 0.95 just above, and this read
-  // teamCount - factor * teamCount + 1, so the best a thirty-two team league
-  // could finish was 32 - 30.4 + 1, which rounds to third. Every save ever
-  // played has had an unwinnable Presidents' Trophy, because the one line that
-  // awards it tests standings === 1.
-  //
-  // Mapping the clamped range onto the whole table fixes the arithmetic, and
-  // then the noise fixes the other half of it: a strong club plus a strong
-  // player pins to the clamp, so without it the best team in the league would
-  // win the regular season every single year. Under two places of swing leaves
-  // the middle of the table where it was and makes the top of it a race.
+  // finalTeamFactor is clamped to 0.05..0.95 a few lines above, and that range
+  // is mapped onto the whole table: the best team a season can produce
+  // finishes first and the worst finishes last. Under two places of noise on
+  // top, so a strong club with a strong player doesn't win the regular season
+  // every single year, and the middle of the table stays where it was.
   const seedPct = Math.min(1, Math.max(0, (finalTeamFactor - 0.05) / 0.90));
   let standings = Math.max(1, Math.min(teamCount,
     Math.round(teamCount - seedPct * (teamCount - 1) + gaussianNoise() * 1.8)));
-  // European leagues have tables and playoffs like any other. Every one of
-  // them used to be filed one place below last, outside the playoffs, so a
-  // season in Czechia read ninth of eight and never had a postseason.
-  const madePlayoffs = standings <= playoffSpots;
+  // European leagues have tables and playoffs like any other. The NCAA picks
+  // its sixteen by conference titles and the NPI instead (utils/ncaaTournament).
+  const ncaa = currentLg === 'NCAA'
+    ? ncaaSelection({ leagueState: p.leagueState, team: currentTeam, standing: standings, salt: seasonYear(p) }).player
+    : null;
+  const madePlayoffs = ncaa ? ncaa.in : standings <= playoffSpots;
 
   let games;
   if (p.pos === 'G') {
       // A GOALTENDER'S SEASON IS HOW OFTEN HE GETS THE NET.
       //
-      // These bands used to be chosen from his rating and the word "Backup" in
-      // his contract, so nothing about the club he played for could touch
-      // them. The other goaltender in the room was invisible: an eighty-rated
-      // man behind a better one still played sixty games, and the one
-      // relationship in hockey where two people are directly competing for the
-      // same job had no effect on either of their seasons.
-      //
-      // The bands come off roleMulti now, which already blends his contract,
-      // his ability, his coach's trust and, since the room exists, the man
-      // ahead of him. The thresholds are the same ones resolveRole uses for
-      // the Starter / Tandem / Backup label, so the card and the schedule
-      // cannot say different things.
+      // The bands come off roleMulti, which blends his contract, his ability,
+      // his coach's trust and the man ahead of him in the room, so an eighty-
+      // rated goalie behind a better one doesn't play sixty games. The
+      // thresholds are the same ones resolveRole uses for the Starter / Tandem
+      // / Backup label, so the card and the schedule cannot say different
+      // things.
       const [minG, maxG] = roleMulti >= 1.15 ? [54, 67]
                          : roleMulti >= 0.95 ? [47, 60]
                          : roleMulti >= 0.60 ? [29, 46]
@@ -1264,11 +1187,12 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
                         + ((teamStrength - 1) * 0.03)
                         + ((line.support - 1) * 0.22)
                         + goalieAgeAdjust(p.age);
-      // A goalie's year still swings on a normal curve rather than inside a
-      // flat band, so a career year and a bad one are both on the table for
-      // the same goalie. The team term is a third of what it was: a club in
-      // front of him moved his save percentage by nearly two points, which is
-      // more than the gap between an average starter and an elite one.
+      // A goalie's year swings on a normal curve rather than inside a flat
+      // band, so a career year and a bad one are both on the table for the
+      // same goalie. The team term is kept small: any bigger and the club in
+      // front of him would move his save percentage by more than the gap
+      // between an average starter and an elite one.
+      //
       // The goalie's version of the same carry: a third of last stretch's
       // swing, in the same units, on top of this stretch's own.
       const prevZ = Math.log(carry) / 0.15;
@@ -1390,13 +1314,10 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
 
   // A GOALIE'S RECORD.
   //
-  // The game tracked save percentage, goals against and shutouts, and no
-  // wins. For every other position the season's numbers are the season, but
-  // a goalie is remembered by his record first and the save percentage
-  // second, and there was no way to say how a year had gone. It follows from
-  // the two things that decide it: how well he played and how good the team
-  // in front of him was. About a fifth of a goalie's losses go past sixty
-  // minutes, which is where the third number comes from.
+  // A goalie is remembered by his record first and the save percentage second.
+  // It follows from the two things that decide it: how well he played and how
+  // good the team in front of him was. About a fifth of a goalie's losses go
+  // past sixty minutes, which is where the third number comes from.
   let wins = 0, losses = 0, otl = 0;
   if (p.pos === 'G' && games > 0) {
     const sv = shots > 0 ? saves / shots : 0;
@@ -1432,8 +1353,7 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
       if (parentNhlTeam) currentTeam = parentNhlTeam.id;
     }
     // A promotion for next season, earned by this one. The games above were
-    // all played in the AHL, so they stay whole and stay filed there; they
-    // used to lose thirty per cent on the way to an NHL label they never wore.
+    // all played in the AHL, so they stay whole and stay filed there.
     waiverEvent = 'EARNED_PROMOTION';
   }
 
@@ -1465,10 +1385,8 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
     const last = acc[acc.length - 1];
     if (last && last.team === s.team && last.league === s.league) {
       // Minutes are a rate, so the merged spell carries the weighted average
-      // of the two. It used to keep the first segment's figure and throw the
-      // second away, which meant a defenceman promoted to the top pair at
-      // Christmas finished the year reporting the fourteen minutes a night he
-      // had been playing in October.
+      // of the two, and a defenceman promoted to the top pair at Christmas
+      // finishes the year on both figures, not the one he played in October.
       const gA = last.games || 0, gB = s.games || 0;
       if (gA + gB > 0) {
         last.avgToi = ((last.avgToi || 0) * gA + (s.avgToi || 0) * gB) / (gA + gB);
@@ -1505,11 +1423,9 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   }), { games: 0, g: 0, a: 0, pm: 0, blk: 0, sog: 0, fot: 0, fow: 0, pim: 0, saves: 0, shots: 0, sho: 0, wins: 0, losses: 0, otl: 0 });
 
   // Trophies are a judgement on a season, not on whichever slice of it this
-  // call happened to simulate. The year is played in segments now (the World
-  // Juniors, the All-Star break, the deadline, the run-in), and this used to be
-  // computed from the last segment's goals and assists, so a hundred and thirty
-  // point season was being assessed on the thirty-odd points scored after the
-  // deadline and won nothing at all.
+  // call happened to simulate. The year is played in segments (the World
+  // Juniors, the All-Star break, the deadline, the run-in), so this reads the
+  // whole year, not the last segment.
   //
   // Only the games played in this league count toward this league's awards: a
   // year split between nine NHL games and fifty in junior is two separate
@@ -1578,12 +1494,11 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   });
   if (national) awards.push(national);
 
-  // Every club the player had anything to do with this year is now a club the
-  // save tracks, and then the whole league moves on a year. Every NHL club is
+  // Every club the player had anything to do with this year is a club the save
+  // tracks, and then the whole league moves on a year. Every NHL club is
   // tracked from the start: the draft order and the front offices read all
-  // thirty-two, and a club nobody had played for used to sit on the same
-  // strength for a whole career, so the bottom of the league was the same
-  // handful of clubs every year and the lottery always drew from them.
+  // thirty-two, so the bottom of the league isn't the same handful of clubs
+  // every year.
   const nextLeagueState = advanceLeagueState(
     p.leagueState,
     [...stints.map(st => st.team).filter(Boolean), ...(nhlTeams || []).map(t => t.id)]
@@ -1646,10 +1561,8 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   // profile far more than nine junior games, and a split year should say so.
   const fanStatusGain = stints.reduce((sum, s) => {
     const jr = juniorLeagues.includes(s.league) || s.league === 'NCAA';
-    // A goalie's profile was being read off shutouts alone and divided by
-    // three, so a .925 season with five of them was worth eight fans while
-    // the winger in front of him banked thirty. His season is save
-    // percentage and the shutouts on top of it.
+    // A goalie's season is save percentage and the shutouts on top of it, so a
+    // .925 year is worth as much to the fans as the winger's in front of him.
     const worth = p.pos === 'G'
       ? ((s.sho || 0) * 8) + Math.max(0, Math.round((((s.shots || 0) > 0 ? (s.saves || 0) / s.shots : 0) - 0.900) * 2000))
       : (s.g || 0) + (s.a || 0);
@@ -1699,11 +1612,10 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
       shutouts: (p.stats[b]?.shutouts || 0),
       wins: (p.stats[b]?.wins || 0), losses: (p.stats[b]?.losses || 0), otl: (p.stats[b]?.otl || 0),
       // Minutes, as a running total rather than an average, so dividing by
-      // games gives a career average at any point. Plus-minus was being banked
-      // here and the minutes beside it were thrown away every season, which
-      // left half of a defenceman's game unrecorded: the draft could only
-      // scout him on his points, and nothing could grade a junior career
-      // defensively because the ice time no longer existed anywhere.
+      // games gives a career average at any point. Banked beside plus-minus,
+      // so both halves of a defenceman's game are recorded: the draft can
+      // scout him on more than his points, and a junior career can be graded
+      // defensively.
       toiGames: (p.stats[b]?.toiGames || 0),
       blocks: (p.stats[b]?.blocks || 0),
       // A forward's three. sog gives a career shooting percentage, the draws
@@ -1847,7 +1759,7 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
     recordsBroken: recordClaim.broken,
     saves: seasonTotal.saves, shots: seasonTotal.shots, sho: seasonTotal.sho,
     wins: seasonTotal.wins, losses: seasonTotal.losses, otl: seasonTotal.otl,
-    games: seasonTotal.games, stints, titleWon: 0, playoffWins: 0, rating, standings, offPercent, waiverEvent, awards, madePlayoffs, avgToi, ppToi,
+    games: seasonTotal.games, stints, titleWon: 0, playoffWins: 0, rating, standings, offPercent, waiverEvent, awards, madePlayoffs, ncaa, avgToi, ppToi,
     ozPct: seasonOz,
     // What the contract's performance bonuses paid, line by line.
     bonusLines: bonusYear.lines,
@@ -1894,9 +1806,8 @@ export function generatePlayoffDeck(standings, playoffSpots, round, gamesPerMatc
   // Single elimination is still one game, but the player picks a square out
   // of a 4x4 grid rather than being handed one predetermined result. Only
   // the clicked square ever decides the game, since one win ends it, so
-  // each of the sixteen gets its own independent roll at the same win
-  // chance the old single roll used. The odds of advancing are unchanged;
-  // only how they are presented is different.
+  // each of the sixteen gets its own independent roll at the game's win
+  // chance.
   if (gamesPerMatchup === 1) {
     const tighten = Math.max(0, round - 1) * 0.03;
     const chance = Math.max(0.30, Math.min(0.80, 0.40 + (seedStrength * 0.35) - tighten));
@@ -1906,19 +1817,19 @@ export function generatePlayoffDeck(standings, playoffSpots, round, gamesPerMatc
     });
   }
 
-  // A series is always a three by three grid of nine cards, and it always holds
-  // at least the wins the format asks for: four in a best-of-seven, three in a
-  // best-of-five, two in a best-of-three. Without that floor the series could
-  // not be won at all.
+  // A series is always a three by three grid of nine cards, and it always
+  // holds at least the wins the format asks for: four in a best-of-seven,
+  // three in a best-of-five, two in a best-of-three. Without that floor the
+  // series could not be won at all.
   //
   // Seeding buys cards above that floor. A nine card grid is coarse, though. A
   // best-of-seven has only two possible shapes, four wins or five, worth 28%
-  // and 73%, with nothing in between, so handing the extra card to every
-  // top-half seed (which is what used to happen) made the top eight identical
-  // and the bottom eight identical, with a cliff down the middle. Instead the
-  // seed sets a target win rate and the extra card is given with whatever
-  // probability hits that target on average, giving a smooth ladder from first
-  // to last out of a grid that cannot express one.
+  // and 73%, with nothing in between, so handing the extra card to every top-
+  // half seed would make the top eight identical and the bottom eight
+  // identical, with a cliff down the middle. Instead the seed sets a target
+  // win rate and the extra card is given with whatever probability hits that
+  // target on average, giving a smooth ladder from first to last out of a grid
+  // that cannot express one.
   const winsNeeded = Math.ceil(gamesPerMatchup / 2);
   const tighten = Math.max(0, round - 1) * 0.015;
   const target = Math.max(0.28, Math.min(0.70, 0.30 + (seedStrength * 0.38) - tighten));
@@ -2041,10 +1952,7 @@ export const hasProContract = (p) => {
 //
 // An AHL contract signed with an AHL club is a deal with that club and nobody
 // else. Its NHL affiliate owns nothing, so when it runs out he is a free agent
-// and the affiliate's parent has no claim on him. Free agency used to map every
-// AHL player to the parent club, which is how a player who had never signed
-// with the Rangers got a Rangers extension and was told the Rangers held his
-// rights.
+// and the affiliate's parent has no claim on him.
 //
 // Contracts signed from here record whether they are NHL deals. Older ones are
 // read from what they look like: AHL deals are the "Pro Roster" ones, paid in
@@ -2056,8 +1964,8 @@ export const hasProContract = (p) => {
 // The 2025 CBA, which covers every draft from 2027 on: a club keeps the rights
 // to a player it drafted at eighteen until the fourth June 1 after the draft,
 // and to one drafted older until the third. It's the same for a junior, a
-// college player and a European. Returns the summer they run out in (the
-// club has until that June 1 to sign him), or null if nobody holds them.
+// college player and a European. Returns the summer they run out in (the club
+// has until that June 1 to sign him), or null if nobody holds them.
 // A player still in college when it comes round stays the club's until he
 // leaves school; the offseason handles that case.
 export const rightsExpiryYear = (p) => {
@@ -2086,9 +1994,7 @@ export const onNhlContract = (p) => {
 
 // An accrued season is one with at least forty NHL games, or thirty at 18 or
 // 19, which is how the CBA counts them for free agency. Junior, college and
-// AHL years do not count. The status line used to count every season he had
-// played anywhere, so a 22-year-old with four junior years and one in the AHL
-// already had five of the seven that make a player unrestricted.
+// AHL years do not count.
 export const accruedSeasons = (p) => {
   const nowYear = seasonYear(p);
   return (p?.seasonHistory || []).filter(s => {
@@ -2170,11 +2076,11 @@ export const nineGameVerdict = (p, seg, isTop10Pick = false) => {
 };
 
 // --- THE ALL-STAR GAME ------------------------------------------------------
-// Two different things share this name and the game had been treating them as
-// one. The First and Second All-Star Teams are post-season awards, voted once
-// the year is scored, and those stay where they are. The All-Star GAME is an
-// exhibition in late January, picked on how the first half has actually gone and
-// on how many people want to watch you, so fan status counts towards it.
+// Two different things share this name. The First and Second All-Star Teams
+// are post-season awards, voted once the year is scored, and those live
+// elsewhere. The All-Star GAME is an exhibition in late January, picked on how
+// the first half has actually gone and on how many people want to watch you,
+// so fan status counts towards it.
 // There is no All-Star Game in an Olympic year, so the caller gates on that.
 export const madeAllStarGame = (p, seg) => {
   if (!seg || !nhlAndAhl.includes(seg.league)) return false;
@@ -2197,12 +2103,10 @@ export const madeAllStarGame = (p, seg) => {
 
 // Nobody becomes an NHL free agent before he has ever been a professional.
 //
-// That holds always, so it is checked here rather than handled per route.
-// generateOffers had no eligibility check of any kind: whatever route reached it got NHL contract offers, which is how a
-// sixteen-year-old who had just finished his first year of junior could be handed
-// free agency straight off his season recap. A player is only a free agent if he
-// has actually been a pro whose deal has run out, or has exhausted his amateur
-// eligibility. An undrafted teenager still inside his junior window is neither.
+// That holds always, so it is checked here rather than handled per route. A
+// player is only a free agent if he has actually been a pro whose deal has run
+// out, or has exhausted his amateur eligibility. An undrafted teenager still
+// inside his junior window is neither.
 export function isNhlFreeAgentEligible(player, juniorLeagues = allJuniorLeagues) {
   if (!player) return false;
 
@@ -2252,13 +2156,9 @@ export function summariseStints(stints) {
     saves: acc.saves + (s.saves || 0),
     shots: acc.shots + (s.shots || 0),
     shutouts: acc.shutouts + (s.sho || s.shutouts || 0),
-    // A goalie's record. It was the one thing this summary did not carry, and
-    // it is the first thing a goalie is quoted by: the trade deadline screen
-    // leads its goalie tiles with W-L-OTL and read them from here, so halfway
-    // through a season in which he had played forty games it told him he was
-    // 0-0-0 while the dashboard beside it showed the real record off the
-    // career totals. Everything downstream of this function was honest; the
-    // three fields simply were not in it.
+    // A goalie's record, which is the first thing a goalie is quoted by: the
+    // trade deadline screen leads its goalie tiles with W-L-OTL and reads them
+    // from here.
     wins: acc.wins + (s.wins || 0),
     losses: acc.losses + (s.losses || 0),
     otl: acc.otl + (s.otl || 0),
@@ -2367,22 +2267,23 @@ export const withLuck = (chance, p) =>
 
 
 /**
+ *
  * WHY A CLUB IS PERSONAL.
  *
  * The club that traded him away, or the club that drafted him and that he's
  * no longer with. Beating either is a different night from beating anyone
- * else, and the playoffs only knew about a club he'd played three seasons
- * for. Returns 'traded', 'drafted' or null, for the club in this league.
+ * else. Returns 'traded', 'drafted' or null, for the club in this league.
  *
  * Trades are kept on tradedAwayBy, and each season filed since knows the club
  * that traded him away that year (tradedFrom).
+ *
  */
 export function grudgeAgainst(player, teamId, league = player?.league) {
   if (!player || !teamId || teamId === player.team) return null;
-  // Only the two records written at the moment of a trade count. Seasons filed
-  // before this fix carry a tradedTo written onto the wrong year (the one
-  // before the trade), so the club they name is whoever he played for the
-  // season before, and they're not read for this.
+  // Only the two records written at the moment of a trade count. Older saves
+  // can carry a tradedTo written onto the wrong year (the one before the
+  // trade), so the club they name is whoever he played for the season before,
+  // and they're not read for this.
   const traded = (player.tradedAwayBy || []).some(t => t.team === teamId && (t.league || 'NHL') === league)
     || (player.seasonHistory || []).some(s => s.tradedFrom === teamId && (s.tradedFromLeague || s.league || league) === league);
   if (traded) return 'traded';

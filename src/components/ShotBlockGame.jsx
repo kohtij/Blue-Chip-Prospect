@@ -8,18 +8,13 @@ import { useGameKeys } from '../utils/a11y';
 
 // Blocking the shot, from the slot.
 //
-// This was three grey columns with a hockey-stick emoji bouncing above one of
-// them and a button marked BLOCK LANE under each. The mechanic was fine and the
-// picture told you nothing.
-//
-// Now you are standing in the slot with your own net behind you and the point
-// man winding up at the blue line. The shot comes down one of three lanes, drawn
+// You are standing in the slot with your own net behind you and the point man
+// winding up at the blue line. The shot comes down one of three lanes, drawn
 // as a shot the way a drill book draws one, and you get in front of it or you
 // screen your own goalie. Three in a row and the shift is over.
 //
-// The shot used to appear whole, already at the net, while an invisible clock
-// ran behind it, so there was no way to tell you were on one. The puck travels
-// down the lane now, and the clock in the corner drains with it.
+// The puck travels down the lane, and the clock in the corner drains with it,
+// so you can see you're on one.
 
 const NEEDED = 3;
 // The lane centres come from SLOT now, so the shooting lanes, the seams the

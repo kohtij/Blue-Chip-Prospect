@@ -1,11 +1,9 @@
 import { isDefence } from '../utils/production';
 // WHAT THE REPORTERS SAID.
 //
-// A tournament game used to end on the score and one line about the play you
-// picked, which said whether the plan worked and nothing about how you played.
-// Now the people covering the tournament post about it: a reporter from your
-// own country on your night, and a second post on what the result means, or
-// on your numbers when they're worth a post of their own.
+// After a tournament game the people covering the tournament post about it: a
+// reporter from your own country on your night, and a second post on what the
+// result means, or on your numbers when they're worth a post of their own.
 //
 // Every reporter here is made up, and so are their handles.
 

@@ -38,9 +38,8 @@ export function getRole(salary, player) {
   // sixteen-year-old in Sweden was handed an NHL role like "Bottom Six Grinder".
   const isJunior = isAmateurLeague(lg);
   // Every pro league below the NHL is named on the AHL's scale, shifted by how
-  // strong the league is (see LEAGUE_LEVEL). They all used to fall through to
-  // the NHL's salary and rating bars, which in the ECHL or Europe meant
-  // everybody was a depth player, and the sim deploys him by that name.
+  // strong the league is (see LEAGUE_LEVEL), so an ECHL or European roster
+  // isn't all depth players. The sim deploys him by that name.
   const isAHL = lg !== 'NHL';
   const rawOvr = player?.ovr || 50;
   const ovr = isJunior || lg === 'NHL' ? rawOvr : rawOvr + (leagueLevel(lg) - leagueLevel('AHL'));
@@ -98,18 +97,23 @@ export const getFullTeamName = (teamId, league) => {
   return t.name || t.id || 'UNKNOWN';
 };
 
-// Quality of the training programmes a club can put in front of a player. An NHL
-// room with the staff behind you offers better camps than a junior club on a short
-// budget. Returns 0..1; used to weight the rarity of the three cards on offer and
-// to label the tier on the preseason screen.
+// Quality of the training programmes a club can put in front of a player. An
+// NHL
+// room with the staff behind you offers better camps than a junior club on a
+// short
+// budget. Returns 0..1; weights the rarity of the three cards on offer and
+// labels
+// the tier on the preseason screen.
 export const getTrainingQuality = (p) => {
   const lg = p?.league;
+  // By the league's level: the top European leagues and the AHL, then the
+  // rest of the full-time pro leagues down to the ECHL and the European
+  // second tiers. College programmes have the staff of the second group.
+  const pro = !!lg && !isAmateurLeague(lg);
+  const level = leagueLevel(lg);
   const leagueTier = lg === 'NHL' ? 1
-     : ['AHL', 'KHL', 'SHL', 'LIIGA', 'SWISS'].includes(lg) ? 0.6
-     : ['DEL', 'CZECH', 'ICEHL', 'SLOVAK', 'ECHL', 'NCAA'].includes(lg) ? 0.4
-     // The second tiers are full-time clubs with a real staff; the rest of the
-     // new leagues are part-time or junior.
-     : EXTRA_LEAGUES[lg]?.kind === 'pro' && EXTRA_LEAGUES[lg].level <= 15 ? 0.4
+     : pro && level <= 8 ? 0.6
+     : (pro && level <= 15) || lg === 'NCAA' ? 0.4
      : 0.2;
   const clamp01 = v => Math.min(1, Math.max(0, v));
   const trust = clamp01(((p?.relationships?.coach ?? 50) - 40) / 50);
@@ -125,9 +129,7 @@ export const getTrainingTierLabel = (q) => {
 };
 
 // Is this award a league championship? Every league's cup by name, so a
-// Kanada-malja or a Masaryk Cup is read as the title it is. The old test was
-// a fixed list of the North American cups plus anything ending in
-// "Championship", which is what every other league's title used to be saved as.
+// Kanada-malja or a Masaryk Cup is read as the title it is.
 const CUP_LEAGUES = ['NHL', 'AHL', 'ECHL', 'SPHL', 'OHL', 'WHL', 'QMJHL', 'USHL', 'BCHL', 'NCAA',
   'KHL', 'SHL', 'LIIGA', 'SWISS', 'DEL', 'ICEHL', 'CZECH', 'SLOVAK', 'J20', 'U20', ...Object.keys(EXTRA_LEAGUES)];
 export const isLeagueCup = (award) => {
@@ -301,11 +303,10 @@ export const PRESS_JOURNALISTS = [
   { id: 'professional', name: 'Marie Caron', outlet: 'The Campus Rink', desc: 'Covers this conference and nothing else. Wants MEASURED answers.', region: 'NCAA' }
 ];
 
-// The old version recognised two European leagues, so a player in the KHL, the
-// DEL, the Swiss NL or either Extraliga was interviewed by Pierre LeBrun of The
-// Athletic. It also filed college under JUNIOR, which handed a varsity player a
-// high school beat writer. Regions may now be a list, so a campus broadcaster
-// can cover both.
+// Every league maps to its own press region, so a player in the KHL, the DEL,
+// the Swiss NL or either Extraliga gets a local reporter, and a varsity player
+// gets a college one. Regions may be a list, so a campus broadcaster can cover
+// both.
 const REGION_BY_LEAGUE = {
   NCAA: 'NCAA',
   OHL: 'JUNIOR', WHL: 'JUNIOR', QMJHL: 'JUNIOR', USHL: 'JUNIOR',

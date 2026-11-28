@@ -26,11 +26,9 @@ const clock = (mins) => {
 
 // One line of the season recap.
 //
-// Every row used to style itself, so the list drifted: some had a heading and
-// some did not, the left borders were different widths, and the reward pills
-// were appended inline to the end of the sentence with a negative top offset.
-// That last one is why they so often sat halfway up a wrapped paragraph
-// instead of lining up. Text is text and pills are their own row underneath.
+// Every row is drawn the same way: one heading style, one left border. Text is
+// text and pills are their own row underneath, so they line up instead of
+// sitting halfway up a wrapped paragraph.
 function RecapRow({ accent, label, tint = false, children }) {
   return (
     <li
@@ -174,6 +172,18 @@ export default function RecapScreen() {
           let narrativeTitle;
 
           const madePlayoffsForNarrative = seasonRecap?.madePlayoffs || false;
+          // The NCAA tournament is picked, not reached by a place in a table,
+          // so the recap says how he got in or why he didn't.
+          const ncaa = player.league === 'NCAA' ? seasonRecap?.ncaa : null;
+          const ncaaChamp = ncaa?.confChampion ? getFullTeamName(ncaa.confChampion, 'NCAA') : null;
+          const ncaaInLine = !ncaa?.in ? null
+            : ncaa.bid === 'auto'
+              ? `🎟️ Won the ${ncaa.conf} tournament and its automatic bid to the NCAA tournament.`
+              : `🎟️ Made the NCAA tournament as an at-large team, ${ordinal(ncaa.npiRank)} in the NCAA Power Index.`;
+          const ncaaMissLine = !ncaa || ncaa.in ? null
+            : `⛳ Missed the NCAA tournament. ${ncaa.conf === 'Independent'
+                ? 'As an independent there was no conference tournament to win'
+                : `${ncaaChamp || 'Another team'} won the ${ncaa.conf} tournament`}, and at ${ordinal(ncaa.npiRank)} in the NCAA Power Index you were outside the at-large places${ncaa.lastAtLargeRank ? ` (the last one went to the team ${ordinal(ncaa.lastAtLargeRank)})` : ''}.`;
           const pw = seasonRecap?.playoffWins || 0;
           const hasHardware = seasonRecap?.awards && seasonRecap.awards.length > 0;
           // Was `Math.log2(playoffSpots) * 4`, which only matches a league whose
@@ -212,11 +222,11 @@ export default function RecapScreen() {
 
           // How many championships this makes in a row, counting back through
           // the seasons immediately before this one. A repeat is the rarest
-          // thing in the sport and it used to read exactly like a first one.
+          // thing in the sport and it gets told as one.
           //
           // A repeat means the same club winning the same trophy again. A
-          // Calder Cup one year and a Stanley Cup the next used to count as
-          // back-to-back, because this only asked whether a title was won.
+          // Calder Cup one year and a Stanley Cup the next is not back-to-
+          // back.
           const streak = (() => {
             const hist = player.seasonHistory || [];
             // The season being recapped may already be written; skip it once.
@@ -321,9 +331,9 @@ export default function RecapScreen() {
 
               <div className="flex items-center border-b border-[rgba(255,255,255,0.065)] pb-4 mb-6">
                 <p className="text-slate-500 font-black uppercase tracking-[0.18em] text-[10px] sm:text-xs">
-                  {/* The SHL and Liiga used to land here as "AMATEUR CAMPAIGN". They are
-                      professional leagues, so they now count as pro seasons, and the label
-                      shares one list with the season counter instead of keeping its own. */}
+                  {/* The SHL and Liiga are professional leagues, so they count
+                      as pro seasons, and the label shares one list with the
+                      season counter. */}
                   {AMATEUR_LEAGUES.includes(player.league) ? 'AMATEUR CAMPAIGN' : `PRO SEASON ${proSeasonNumber}`}
                 </p>
                 {/* The league the season was played in, by its logo. */}
@@ -332,9 +342,7 @@ export default function RecapScreen() {
                 </span>
               </div>
 
-              {/* A CHAMPIONSHIP.
-                  It used to get the same grey headline and one-line quote as a
-                  first-round exit. Winning it is the best thing that can happen
+              {/* A CHAMPIONSHIP. Winning it is the best thing that can happen
                   in a season, so it gets the trophy, in gold, rising into the
                   panel, and the playoff line that won it. */}
               {seasonRecap?.titleWon === 1 ? (() => {
@@ -395,25 +403,19 @@ export default function RecapScreen() {
               </div>
               )}
 
-              {/* THE YEAR IN NUMBERS.
-                  This was three paragraphs: the stat line written out as a
-                  sentence, the minutes, then a line about where the coach
-                  started his shifts. Read once, it was a lot of words for a
-                  handful of numbers. The numbers are tiles now, the way the
-                  rest of the game shows a stat line, and one sentence under
-                  them says what kind of year it was. */}
+              {/* THE YEAR IN NUMBERS. The numbers are tiles, the way the rest
+                  of the game shows a stat line, and one sentence under them
+                  says what kind of year it was. */}
               {(() => {
                 const isG = player.pos === 'G';
                 const isD = isDefence(player.pos);
 
                 // THE CLUB HE PLAYED FOR MOST.
                 //
-                // A year split between clubs (the NHL and the AHL, or a deadline
-                // trade) used to be added up into one line, so thirty games up
-                // top and forty in the minors showed as seventy games of nobody's
-                // league. The tiles are now the club he played the most games
-                // for, named above them; the sentence below says where the rest
-                // of the year went. A year at one club is shown as before.
+                // In a year split between clubs (the NHL and the AHL, or a
+                // deadline trade) the tiles are the club he played the most
+                // games for, named above them; the sentence below says where
+                // the rest of the year went.
                 const history = player.seasonHistory?.[player.seasonHistory.length - 1];
                 const stints = (seasonRecap?.stints || history?.stints || []).filter(x => x && (x.games || 0) > 0);
                 const clubs = [];
@@ -509,13 +511,9 @@ export default function RecapScreen() {
                      // produces: nine games up top, the rest back in junior. A trade
                      // moves clubs inside one league and is handled below.
                      const stints = currentHistory?.stints || [];
-                     // Every stop in order, joined into one sentence. This used to
-                     // say "then spent the rest of the year" and list every later
-                     // stint after it with no separator, so a three-game
-                     // conditioning loan in the middle of an NHL season read as
-                     // "(3 GP)in the NHL with Tampa Bay Lightning (28 GP)". Back-to-back
-                     // stints at the same club are one stop, and a return to a
-                     // club already named says "back with".
+                     // Every stop in order, joined into one sentence. Back-to-
+                     // back stints at the same club are one stop, and a return
+                     // to a club already named says "back with".
                      if (stints.length > 1 && stints.some(s => s.league !== stints[0].league)) {
                         const stops = [];
                         stints.forEach(s => {
@@ -569,14 +567,18 @@ export default function RecapScreen() {
 
                 {madePlayoffsForNarrative ? (
                   <>
+                    {/* How the NCAA tournament let him in. */}
+                    {ncaaInLine && (
+                      <li className="border-l-4 border-[#3b82f6] pl-4 pr-3 py-2.5 rounded-r-lg">{ncaaInLine}</li>
+                    )}
                     <li className={`border-l-4 pl-4 pr-3 py-2.5 rounded-r-lg ${seasonRecap?.titleWon === 1 ? 'border-[#F59E0B] text-[#F59E0B] font-bold bg-[#F59E0B]/[0.06]' : 'border-[#ef4444]'}`}>
                       {seasonRecap?.titleWon === 1 
                         ? `🏆 Won the ${titles?.cupName || 'Championship'}!` 
                         : seasonRecap?.confTitleWon
                           ? `🏆 Crowned ${seasonRecap?.confName || 'Conference'} Champions before falling in the ${titles?.final || 'Finals'}.`
-                          /* Losing to the arch-rival is the one playoff exit a player
-                             carries into the summer, and the recap used to file it
-                             under the same sentence as losing to anybody else. */
+                          /* Losing to the arch-rival is the one playoff exit a
+                             player carries into the summer, so it gets its own
+                             sentence. */
                           : seasonRecap?.lostToRival
                             ? `💀 Knocked out by your arch-rivals, the ${seasonRecap?.eliminatedByName}, in the ${seasonRecap?.eliminatedRound}. That one will sit with you all summer.`
                             : seasonRecap?.playoffWins === 0
@@ -607,7 +609,7 @@ export default function RecapScreen() {
                     )}
                   </>
                 ) : (
-                  <li className="border-l-4 border-slate-600 pl-4 pr-3 py-2.5 rounded-r-lg">⛳ Missed the playoffs.</li>
+                  <li className="border-l-4 border-slate-600 pl-4 pr-3 py-2.5 rounded-r-lg">{ncaaMissLine || '⛳ Missed the playoffs.'}</li>
                 )}
 
                 {player.league === 'NHL' && seasonRecap?.g >= 92 && (
@@ -649,11 +651,9 @@ export default function RecapScreen() {
                   </RecapRow>
                 )}
 
-                {/* The scoring race.
-                    A fifty-goal season used to arrive with nothing to measure
-                    it against, because the league had nobody else in it. Now
-                    the year has a leader, and some of the time he is a name
-                    you were drafted alongside. */}
+                {/* The scoring race. The year has a leader to measure a season
+                    against, and some of the time he is a name you were drafted
+                    alongside. */}
                 {seasonRecap?.scoringBar && !['G', 'LD', 'RD'].includes(player.pos) && (() => {
                   const bar = seasonRecap.scoringBar;
                   const mine = (seasonRecap.g || 0) + (seasonRecap.a || 0);
@@ -708,9 +708,8 @@ export default function RecapScreen() {
                 })()}
 
                 {/* A defenceman and a goalie get the comparison that belongs
-                    to them. Both used to be shown how far short of the
-                    scoring title they finished, which is a forward's job and
-                    not theirs: a goalie was told he was 129 points back. */}
+                    to them. How far short of the scoring title he finished is
+                    a forward's measure, not theirs. */}
                 {seasonRecap?.classBestAtPos && (() => {
                   const cb = seasonRecap.classBestAtPos;
                   // "in NHL" rather than "in the NHL". The helper that applies
@@ -723,11 +722,9 @@ export default function RecapScreen() {
                   const fmt = (v) => v.toFixed(3).replace('0.', '.');
 
                   // A defenceman's year against his classmates', graded rather
-                  // than counted. This row used to hand him the highest scoring
-                  // defenceman in the class and call him the best one, so a
-                  // plus-thirty season at twenty-four minutes a night was
-                  // reported as second best to a man who had been on the ice
-                  // for forty goals against and outscored him by six points.
+                  // than counted, so a plus-thirty season at twenty-four
+                  // minutes a night isn't ranked below a man who outscored him
+                  // by six points while on the ice for forty goals against.
                   const myGames = seasonRecap.games || 0;
                   const myGrade = !isG && myGames > 0
                     ? rateSeason({
@@ -778,12 +775,9 @@ export default function RecapScreen() {
                   );
                 })()}
 
-                {/* The scouting board.
-                    Draft night used to be the first time the player saw any of
-                    these names, so the board on it read as thirty strangers
-                    either side of him. He reads the same list every winter now,
-                    with himself on it, so by the time the room comes round he
-                    knows who is going where and why. */}
+                {/* The scouting board. He reads the same list every winter,
+                    with himself on it, so by draft night he knows who is going
+                    where and why. */}
                 {seasonRecap?.scoutBoard?.myRank && (() => {
                   const b = seasonRecap.scoutBoard;
                   const moved = player.prevScoutRank ? player.prevScoutRank - b.myRank : 0;
@@ -923,7 +917,7 @@ export default function RecapScreen() {
               {(() => {
                 // News about a dressing room (who left it over the summer, who
                 // passed you in it) only belongs here if this season was played
-                // in that room. A player who moved clubs in the summer was being
+                // in that room, so a player who moved clubs in the summer isn't
                 // told about his old team's departures in his new team's recap.
                 const thisYear = player.seasonHistory?.[player.seasonHistory.length - 1];
                 const playedFor = new Set([thisYear?.team, thisYear?.tradedTo, ...((thisYear?.stints || []).map(st => st?.team))].filter(Boolean));
@@ -935,7 +929,7 @@ export default function RecapScreen() {
                   <section className="mt-3 sm:mt-4" aria-label="Moments of the season">
                     {/* Laid out like every other line of the report, with its
                         own coloured rule and label, so it reads as part of the
-                        list. It was a full-width grey button sitting under it. */}
+                        list. */}
                     <ul className={listCls}>
                       <RecapRow accent="#c084fc" label="📰 Moments of the Season">
                         <button type="button" onClick={() => setShowAllMoments(v => !v)} aria-expanded={showAllMoments}

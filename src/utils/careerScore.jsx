@@ -1,4 +1,5 @@
 import { forwardCareerGrade, rateSeason, isDefence } from './production';
+import { nhlFarmLeagues, chlLeagues } from '../data/teams';
 
 // The NHL part of one season. A year split between the NHL and the AHL is one
 // history entry, filed under whichever league it ended in with the whole
@@ -73,8 +74,8 @@ export function computeCareerScore(player) {
     ...(player.stats?.awards || []),
     ...history.flatMap(s => s.awards || [])
   ].filter(a => {
-    // The NHL First All-Star Team is gone from the game; older saves still
-    // carry it, and it no longer scores.
+    // The NHL First All-Star Team isn't in the game; older saves can still
+    // carry it, and it doesn't score.
     if (/1st team all-star/i.test(String(a))) return false;
     const k = keyOf(a);
     if (seen.has(k)) return false;
@@ -136,7 +137,7 @@ export function computeCareerScore(player) {
     if (pts >= 100) hundredPtSeasons++;
     if (nhl && (nhl.goals || 0) >= 50) fiftyGoalSeasons++;
 
-    if (prevLg === 'NHL' && ['AHL', 'ECHL', 'OHL', 'WHL', 'QMJHL'].includes(s.league)) demotions++;
+    if (prevLg === 'NHL' && [...nhlFarmLeagues, ...chlLeagues].includes(s.league)) demotions++;
     prevLg = s.league;
   });
 
@@ -168,7 +169,7 @@ export function computeCareerScore(player) {
   // 3. CAREER MILESTONES
   const nhlGames = player.stats?.nhl?.games || 0;
   const nhlGoals = player.stats?.nhl?.goals || 0;
-  // Lighter than they were: the seasons above already count the games.
+  // Kept light: the seasons above already count the games.
   if (nhlGames >= 1000) addPoints(250, '1,000 NHL games');
   else if (nhlGames >= 500) addPoints(100, '500 NHL games');
   if (nhlGoals >= 500) addPoints(400, '500 NHL goals');

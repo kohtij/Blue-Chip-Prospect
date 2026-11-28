@@ -9,15 +9,12 @@ import { decisionMs, useCountdown } from '../utils/decisionClock';
 
 // The breakaway.
 //
-// The old one was two giant arrow emoji and a pair of grey rectangles marked
-// LEFT PAD and RIGHT PAD. The decision underneath it is the interesting part of
-// goaltending, so it survives intact: you can cheat to a side and take the deke
-// out of his hands at the cost of leaving the other half of the net empty, or
-// you can stay square and back your reflexes.
-//
-// Now it is drawn from your crease: the ice running away to the blue line, a
-// shooter coming down on you with the puck, and his move shown as the carry it
-// is. Cheating a side moves you off your post, visibly, before he has decided.
+// You can cheat to a side and take the deke out of his hands at the cost of
+// leaving the other half of the net empty, or stay square and back your
+// reflexes. It is drawn from your crease: the ice running away to the blue
+// line, a shooter coming down on you with the puck, and his move shown as the
+// carry it is. Cheating a side moves you off your post, visibly, before he has
+// decided.
 
 const CHOICES = [
   { id: 'cheatLeft', label: 'Cheat to your left', kind: 'gamble' },

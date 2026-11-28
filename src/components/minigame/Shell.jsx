@@ -1,11 +1,9 @@
 // The furniture every minigame sits in.
 //
-// Each of the thirteen games used to print its own headline, its own paragraph
-// of instructions, its own score readout and its own result message, in its own
-// colours. Two of them printed the title a second time underneath the one the
-// screen had already drawn. This is that chrome, once: the moment is announced
-// the same way, the count is kept the same way, and the verdict lands in the
-// same place whichever game you are playing.
+// The headline, the instructions, the score and the result for all thirteen
+// games, once: the moment is announced the same way, the count is kept the
+// same way, and the verdict lands in the same place whichever game you are
+// playing.
 //
 // Nothing in here knows what the game is. It takes the ice as a child.
 
@@ -20,9 +18,8 @@ const STAT_LABEL = {
 };
 
 // --- the stakes chip -------------------------------------------------------
-// The old one was an amber warning triangle on everything from training camp to
-// a gold medal game. What the moment is worth should be legible at a glance, so
-// it is graded: routine moments are quiet, a final is not.
+// What the moment is worth should be legible at a glance, so it is graded:
+// routine moments are quiet, a final is not.
 export function StakesChip({ label, difficulty = 0 }) {
   const tier = difficulty >= 0.8 ? 'high' : difficulty >= 0.5 ? 'mid' : 'low';
   const cls = tier === 'high'

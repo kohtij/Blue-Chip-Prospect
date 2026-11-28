@@ -1,11 +1,10 @@
+import { minorProLeagues, chlLeagues } from '../data/teams';
 // WHO RUNS THE BENCH, AND WHERE HE'S FROM.
 //
-// Every coach and general manager used to come out of one list of North
-// American names, so a Liiga club in Oulu was coached by "Darryl Mulcahy" and
-// the KHL was full of Gerards and Todds. A club hires mostly from its own
-// country, and the leagues that import coaches (Germany, Austria, Switzerland)
-// import them from Canada first. Names are made up, first name and surname
-// from the same country, so nobody's bench gets a real coach by accident.
+// A club hires mostly from its own country, and the leagues that import
+// coaches (Germany, Austria, Switzerland) import them from Canada first. Names
+// are made up, first name and surname from the same country, so nobody's bench
+// gets a real coach by accident.
 
 const POOLS = {
   CAN: {
@@ -123,7 +122,7 @@ const HIRES = {
   MHL:    { RUS: 100 },
   AIHL:   { AUS: 40, CAN: 40, USA: 20 }
 };
-const NA_LEAGUES = ['NHL', 'AHL', 'ECHL', 'SPHL', 'OHL', 'WHL', 'QMJHL', 'BCHL'];
+const NA_LEAGUES = ['NHL', ...minorProLeagues, ...chlLeagues, 'BCHL'];
 
 const weighted = (table) => {
   const entries = Object.entries(table);

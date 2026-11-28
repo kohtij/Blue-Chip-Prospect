@@ -74,7 +74,7 @@ const reputation = (q) => q >= 70
  */
 // Where he came from, how he coaches, what his players say, and whether the
 // player's game is his kind. Used by the camp introduction and by the summer
-// firing event, which used to give his name and his system and nothing else.
+// firing event.
 export function coachBackground(coach, archetype) {
   if (!coach) return '';
   const s = hashOf(coach.name);

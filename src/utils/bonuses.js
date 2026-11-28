@@ -57,8 +57,7 @@ export const BONUS_TABLE = {
   b_norris:  { kind: 'B', label: 'Norris Trophy', amount: 1000000, test: s => has(s.awards, 'Norris Trophy') },
   b_vezina:  { kind: 'B', label: 'Vezina Trophy', amount: 1000000, test: s => has(s.awards, 'Vezina Trophy') },
   b_lindsay: { kind: 'B', label: 'Ted Lindsay Award', amount: 500000, test: s => has(s.awards, 'Ted Lindsay Award') },
-  // No longer offered (the First All-Star Team was removed). Kept so a deal
-  // signed before that still reads.
+  // Not offered. Kept so an older deal that carries it still reads.
   b_team1:   { kind: 'B', label: 'First All-Star Team', amount: 500000, test: s => has(s.awards, '1st Team All-Star') },
   // A veteran's one-year deal.
   v_gp10:    { kind: 'GP', label: '10 games',                test: s => s.games >= 10 },

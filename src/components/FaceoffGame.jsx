@@ -8,15 +8,11 @@ import { useGameKeys } from '../utils/a11y';
 
 // The draw.
 //
-// This was a pale blue circle the size of a dinner plate with a red button in
-// the middle that turned green, and the whole thing read as a reflex app rather
-// than a faceoff. The mechanic is right, though: a draw genuinely is two men
-// waiting on a linesman's hand and the quicker stick winning it.
-//
-// So it is drawn as the dot now, from above: the circle, the hash marks, the
-// centre line, two sticks in the dot and the puck in the linesman's hand. The
-// puck lands, the first stick there wins, and jumping the drop gets you warned
-// once and thrown out of the circle the second time.
+// A draw is two men waiting on a linesman's hand and the quicker stick winning
+// it, drawn as the dot from above: the circle, the hash marks, the centre
+// line, two sticks in the dot and the puck in the linesman's hand. The puck
+// lands, the first stick there wins, and jumping the drop gets you warned once
+// and thrown out of the circle the second time.
 
 export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
   const iq = getActiveStat(player, 'hockeyIQ');

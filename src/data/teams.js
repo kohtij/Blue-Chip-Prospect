@@ -88,7 +88,9 @@ export const U18_NEXT_LEAGUE = Object.fromEntries(u18Leagues.map(id => [id, EXTR
 // applies to them the same way it does to the CHL.
 // The three leagues of the CHL, major junior.
 export const chlLeagues = ['OHL', 'WHL', 'QMJHL'];
-export const juniorLeagues = [...chlLeagues, 'USHL', 'BCHL', 'J20', 'U20', ...extraOfKind('junior', 'u18')];
+// North American junior: the CHL, the USHL and the BCHL.
+export const naJuniorLeagues = [...chlLeagues, 'USHL', 'BCHL'];
+export const juniorLeagues = [...naJuniorLeagues, 'J20', 'U20', ...extraOfKind('junior', 'u18')];
 // Everything a player is still an amateur in: junior and college.
 export const amateurLeagues = [...juniorLeagues, 'NCAA'];
 export const isAmateurLeague = (lg) => amateurLeagues.includes(lg);
@@ -98,17 +100,16 @@ export const minorProLeagues = ['AHL', 'ECHL', 'SPHL'];
 export const nhlFarmLeagues = ['AHL', 'ECHL'];
 // The NHL and its top farm league, the two an NHL organisation plays in.
 export const nhlAndAhl = ['NHL', 'AHL'];
-// How far below the NHL each league plays, in rating points: a player's
-// rating plus this is roughly what he'd rate as against NHL competition, so a
-// 70 in the AHL reads like a 78 does in the NHL. Every league outside the NHL
-// and junior used to get the AHL's number, so a 65 who led the ECHL was
-// deployed like a 65 in the AHL, on the fourth line.
+// How far below the NHL each league plays, in rating points: a player's rating
+// plus this is roughly what he'd rate as against NHL competition, so a 70 in
+// the AHL reads like a 78 does in the NHL. Each league has its own number, so
+// a 65 who led the ECHL isn't deployed like a 65 in the AHL.
 export const LEAGUE_LEVEL = {
   NHL: 0, KHL: 6, AHL: 8, SHL: 8, LIIGA: 8, SWISS: 8, DEL: 10, CZECH: 10,
   ICEHL: 12, SLOVAK: 12, ECHL: 15, SPHL: 22,
   ...Object.fromEntries(Object.entries(EXTRA_LEAGUES).map(([id, l]) => [id, l.level]))
 };
-// Junior and college all sit where the old rule had them.
+// Junior and college all sit at 16.
 export const leagueLevel = (lg) => LEAGUE_LEVEL[lg] ?? (isAmateurLeague(lg) ? 16 : 8);
 // The junior tiers whose players step up to a men's team at home rather than
 // being drafted into a pro contract. The MHL is the KHL's junior league and
@@ -228,9 +229,7 @@ export const PLAYOFF_ROUNDS = {
     { name: 'Championship',      teams: 2,  gamesPerMatchup: 7 }
   ],
   // The NCAA tournament is single elimination and has been for decades: sixteen
-  // teams, four one-off games, lose once and your season is over. It was set up
-  // here as four best-of-three rounds, which is not how the Frozen Four works and
-  // also made the title close to unwinnable under the old deck.
+  // teams, four one-off games, lose once and your season is over.
   'ncaa-3': [
     { name: 'Regional Semifinal',    teams: 16, gamesPerMatchup: 1, short: 'REGIONAL' },
     { name: 'Regional Final',        teams: 8,  gamesPerMatchup: 1, short: 'REG. FINAL' },
@@ -375,7 +374,7 @@ export const nhlTeams = [
 // 2. OHL TEAMS
 // ==========================================
 export const ohlTeams = [
-  { id: 'BAR', conf: 'East', div: 'East', city: 'Barrie', name: 'Colts', bg: '#002B54', color: '#FFFFFF', rival: 'OS', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/barrie_colts.png' },
+  { id: 'BAR', conf: 'East', div: 'East', city: 'Barrie', name: 'Colts', bg: '#002B54', color: '#FFFFFF', rival: 'OWS', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/barrie_colts.png' },
   { id: 'BFD', conf: 'East', div: 'Central', city: 'Brantford', name: 'Bulldogs', bg: '#000000', color: '#FDB913', rival: 'NIA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/brantford_bulldogs.png' },
   { id: 'ERI', conf: 'West', div: 'Midwest', city: 'Erie', name: 'Otters', bg: '#002D62', color: '#FDBB30', rival: 'LDN', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/erie_otters.png' },
   { id: 'FLN', conf: 'West', div: 'West', city: 'Flint', name: 'Firebirds', bg: '#002B54', color: '#F26122', rival: 'SAG', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/flint_firebirds.png' },
@@ -387,13 +386,13 @@ export const ohlTeams = [
   { id: 'NIA', conf: 'East', div: 'Central', city: 'Niagara', name: 'IceDogs', bg: '#C8102E', color: '#000000', rival: 'BFD', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/niagara_icedogs.png' },
   { id: 'NOB', conf: 'East', div: 'Central', city: 'North Bay', name: 'Battalion', bg: '#344A27', color: '#FFB81C', rival: 'SUD', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/north_bay_battalion.png' },
   { id: 'OSH', conf: 'East', div: 'East', city: 'Oshawa', name: 'Generals', bg: '#C8102E', color: '#00205B', rival: 'PBO', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/oshawa_generals.png' },
-  { id: 'OTT', conf: 'East', div: 'East', city: 'Ottawa', name: "67's", bg: '#000000', color: '#C8102E', rival: 'GAT', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/ottawa_67_s.png' },
+  { id: 'OTT', conf: 'East', div: 'East', city: 'Ottawa', name: "67's", bg: '#000000', color: '#C8102E', rival: 'KGN', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/ottawa_67_s.png' },
   { id: 'OWS', conf: 'West', div: 'Midwest', city: 'Owen Sound', name: 'Attack', bg: '#C8102E', color: '#000000', rival: 'BAR', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/owen_sound_attack.png' },
   { id: 'PBO', conf: 'East', div: 'East', city: 'Peterborough', name: 'Petes', bg: '#862633', color: '#FFFFFF', rival: 'OSH', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/peterborough_petes.png' },
-  { id: 'SAG', conf: 'West', div: 'West', city: 'Saginaw', name: 'Spirit', bg: '#00205B', color: '#C8102E', rival: 'FLNT', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/saginaw_spirit.png' },
+  { id: 'SAG', conf: 'West', div: 'West', city: 'Saginaw', name: 'Spirit', bg: '#00205B', color: '#C8102E', rival: 'FLN', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/saginaw_spirit.png' },
   { id: 'SAR', conf: 'West', div: 'West', city: 'Sarnia', name: 'Sting', bg: '#000000', color: '#FFB81C', rival: 'WIN', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/sarnia_sting.png' },
   { id: 'SSM', conf: 'West', div: 'West', city: 'Sault Ste. Marie', name: 'Greyhounds', bg: '#C8102E', color: '#FFFFFF', rival: 'SUD', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/sault_ste__marie_greyhounds.png' },
-  { id: 'SUD', conf: 'East', div: 'Central', city: 'Sudbury', name: 'Wolves', bg: '#00205B', color: '#FFFFFF', rival: 'NB', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/sudbury_wolves.png' },
+  { id: 'SUD', conf: 'East', div: 'Central', city: 'Sudbury', name: 'Wolves', bg: '#00205B', color: '#FFFFFF', rival: 'NOB', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/sudbury_wolves.png' },
   { id: 'WIN', conf: 'West', div: 'West', city: 'Windsor', name: 'Spitfires', bg: '#00205B', color: '#C8102E', rival: 'SAR', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/windsor_spitfires.png' }
 ];
 
@@ -407,23 +406,23 @@ export const whlTeams = [
   { id: 'EVT', conf: 'West', div: 'US', city: 'Everett', name: 'Silvertips', bg: '#00471B', color: '#8A8D8F', rival: 'SEA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/everett_silvertips.png' },
   { id: 'KAM', conf: 'West', div: 'BC', city: 'Kamloops', name: 'Blazers', bg: '#0033A0', color: '#E32636', rival: 'KEL', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/kamloops_blazers.png' },
   { id: 'KEL', conf: 'West', div: 'BC', city: 'Kelowna', name: 'Rockets', bg: '#008394', color: '#C8102E', rival: 'KAM', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/kelowna_rockets.png' },
-  { id: 'LET', conf: 'East', div: 'Central', city: 'Lethbridge', name: 'Hurricanes', bg: '#041E42', color: '#C8102E', rival: 'MH', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/lethbridge_hurricanes.png' },
+  { id: 'LET', conf: 'East', div: 'Central', city: 'Lethbridge', name: 'Hurricanes', bg: '#041E42', color: '#C8102E', rival: 'MED', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/lethbridge_hurricanes.png' },
   { id: 'MED', conf: 'East', div: 'Central', city: 'Medicine Hat', name: 'Tigers', bg: '#F26522', color: '#000000', rival: 'LET', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/medicine_hat_tigers.png' },
   { id: 'MJW', conf: 'East', div: 'East', city: 'Moose Jaw', name: 'Warriors', bg: '#000000', color: '#C8102E', rival: 'REG', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/moose_jaw_warriors.png' },
   { id: 'POR', conf: 'West', div: 'US', city: 'Portland', name: 'Winterhawks', bg: '#C8102E', color: '#000000', rival: 'SEA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/portland_winterhawks.png' },
   { id: 'PRA', conf: 'East', div: 'East', city: 'Prince Albert', name: 'Raiders', bg: '#00471B', color: '#FFB81C', rival: 'SAS', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/prince_albert_raiders.png' },
   { id: 'PRG', conf: 'West', div: 'BC', city: 'Prince George', name: 'Cougars', bg: '#D31245', color: '#000000', rival: 'KAM', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/prince_george_cougars.png' },
   { id: 'RED', conf: 'East', div: 'Central', city: 'Red Deer', name: 'Rebels', bg: '#862633', color: '#000000', rival: 'EDM', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/red_deer_rebels.png' },
-  { id: 'REG', conf: 'East', div: 'East', city: 'Regina', name: 'Pats', bg: '#041E42', color: '#C8102E', rival: 'MJ', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/regina_pats.png' },
-  { id: 'SAS', conf: 'East', div: 'East', city: 'Saskatoon', name: 'Blades', bg: '#0033A0', color: '#FFB81C', rival: 'PA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/saskatoon_blades.png' },
+  { id: 'REG', conf: 'East', div: 'East', city: 'Regina', name: 'Pats', bg: '#041E42', color: '#C8102E', rival: 'MJW', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/regina_pats.png' },
+  { id: 'SAS', conf: 'East', div: 'East', city: 'Saskatoon', name: 'Blades', bg: '#0033A0', color: '#FFB81C', rival: 'PRA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/saskatoon_blades.png' },
   { id: 'SEA', conf: 'West', div: 'US', city: 'Seattle', name: 'Thunderbirds', bg: '#002855', color: '#8DC63F', rival: 'POR', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/seattle_thunderbirds.png' },
-  { id: 'SPO', conf: 'West', div: 'US', city: 'Spokane', name: 'Chiefs', bg: '#C8102E', color: '#041E42', rival: 'TC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/spokane_chiefs.png' },
-  { id: 'SCB', conf: 'East', div: 'East', city: 'Swift Current', name: 'Broncos', bg: '#00471B', color: '#0033A0', rival: 'MJ', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/swift_current_broncos.png' },
+  { id: 'SPO', conf: 'West', div: 'US', city: 'Spokane', name: 'Chiefs', bg: '#C8102E', color: '#041E42', rival: 'TCA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/spokane_chiefs.png' },
+  { id: 'SCB', conf: 'East', div: 'East', city: 'Swift Current', name: 'Broncos', bg: '#00471B', color: '#0033A0', rival: 'MJW', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/swift_current_broncos.png' },
   { id: 'TCA', conf: 'West', div: 'US', city: 'Tri-City', name: 'Americans', bg: '#041E42', color: '#C8102E', rival: 'SPO', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/tri-city_americans.png' },
   { id: 'VAN', conf: 'West', div: 'BC', city: 'Vancouver', name: 'Giants', bg: '#000000', color: '#C8102E', rival: 'VIC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/vancouver_giants.png' },
   { id: 'PEN', conf: 'West', div: 'BC', city: 'Penticton', name: 'Vees', bg: '#0072CE', color: '#000000', rival: 'KEL', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/penticton_vees.png' },
   { id: 'VIC', conf: 'West', div: 'BC', city: 'Victoria', name: 'Royals', bg: '#00205B', color: '#C8102E', rival: 'VAN', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/victoria_royals.png' },
-  { id: 'WEN', conf: 'West', div: 'US', city: 'Wenatchee', name: 'Wild', bg: '#002855', color: '#54B948', rival: 'TC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/wenatchee_wild.png' }
+  { id: 'WEN', conf: 'West', div: 'US', city: 'Wenatchee', name: 'Wild', bg: '#002855', color: '#54B948', rival: 'TCA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/wenatchee_wild.png' }
 ];
 
 // ==========================================
@@ -437,7 +436,7 @@ export const qmjhlTeams = [
   { id: 'CHA', div: 'East', city: 'Charlottetown', name: 'Islanders', bg: '#000000', color: '#FFB81C', rival: 'MON', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/charlottetown_islanders.png' },
   { id: 'CHI', div: 'Central', city: 'Chicoutimi', name: 'Saguenéens', bg: '#00205B', color: '#88D0F6', rival: 'QUE', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/chicoutimi_saguen%C3%A9ens.png' },
   { id: 'DRU', div: 'West', city: 'Drummondville', name: 'Voltigeurs', bg: '#C8102E', color: '#000000', rival: 'SHA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/drummondville_voltigeurs.png' },
-  { id: 'GAT', div: 'West', city: 'Gatineau', name: 'Olympiques', bg: '#000000', color: '#FFFFFF', rival: 'OTT', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/gatineau_olympiques.png' },
+  { id: 'GAT', div: 'West', city: 'Gatineau', name: 'Olympiques', bg: '#000000', color: '#FFFFFF', rival: 'BLA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/gatineau_olympiques.png' },
   { id: 'HAL', div: 'East', city: 'Halifax', name: 'Mooseheads', bg: '#00471B', color: '#C8102E', rival: 'CBE', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/halifax_mooseheads.png' },
   { id: 'MON', div: 'East', city: 'Moncton', name: 'Wildcats', bg: '#C8102E', color: '#041E42', rival: 'SJD', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/moncton_wildcats.png' },
   { id: 'QUE', div: 'Central', city: 'Quebec', name: 'Remparts', bg: '#C8102E', color: '#000000', rival: 'RIM', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/qu%C3%A9bec_remparts.png' },
@@ -455,21 +454,21 @@ export const qmjhlTeams = [
 // ==========================================
 export const ushlTeams = [
   { id: 'CDR', conf: 'West', div: 'Western', city: 'Cedar Rapids', name: 'RoughRiders', bg: '#00205B', color: '#C8102E', rival: 'WAT', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/Cedar_Rapids_RoughRiders.png' },
-  { id: 'CHI', conf: 'East', div: 'Eastern', city: 'Chicago', name: 'Steel', bg: '#000000', color: '#54B948', rival: 'GB', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/chicago_steel.png' },
-  { id: 'DBQ', conf: 'East', div: 'Eastern', city: 'Dubuque', name: 'Fighting Saints', bg: '#862633', color: '#FFB81C', rival: 'CR', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/dubuque_fighting_saints.png' },
+  { id: 'CHI', conf: 'East', div: 'Eastern', city: 'Chicago', name: 'Steel', bg: '#000000', color: '#54B948', rival: 'GBG', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/chicago_steel.png' },
+  { id: 'DBQ', conf: 'East', div: 'Eastern', city: 'Dubuque', name: 'Fighting Saints', bg: '#862633', color: '#FFB81C', rival: 'CDR', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/dubuque_fighting_saints.png' },
   { id: 'GBG', conf: 'East', div: 'Eastern', city: 'Green Bay', name: 'Gamblers', bg: '#00471B', color: '#FFB81C', rival: 'CHI', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/green_bay_gamblers.png' },
-  { id: 'MDS', conf: 'East', div: 'Eastern', city: 'Madison', name: 'Capitols', bg: '#041E42', color: '#C8102E', rival: 'GB', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/madison_capitols.png' },
-  { id: 'MSK', conf: 'East', div: 'Eastern', city: 'Muskegon', name: 'Lumberjacks', bg: '#00205B', color: '#FFB81C', rival: 'YNG', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/Muskegon_Lumberjacks.png' },
+  { id: 'MDS', conf: 'East', div: 'Eastern', city: 'Madison', name: 'Capitols', bg: '#041E42', color: '#C8102E', rival: 'GBG', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/madison_capitols.png' },
+  { id: 'MSK', conf: 'East', div: 'Eastern', city: 'Muskegon', name: 'Lumberjacks', bg: '#00205B', color: '#FFB81C', rival: 'YTP', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/Muskegon_Lumberjacks.png' },
   { id: 'NTDP', conf: 'East', div: 'Eastern', city: 'USA', name: 'NTDP', bg: '#041E42', color: '#C8102E', rival: 'CHI', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/u_s__national_team_development_program.png' },
-  { id: 'YTP', conf: 'East', div: 'Eastern', city: 'Youngstown', name: 'Phantoms', bg: '#000000', color: '#C8102E', rival: 'MUS', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/youngstown_phantoms.png' },
-  { id: 'DMB', conf: 'West', div: 'Western', city: 'Des Moines', name: 'Buccaneers', bg: '#00471B', color: '#C8102E', rival: 'OMA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/des_moines_buccaneers.png' },
-  { id: 'FRG', conf: 'West', div: 'Western', city: 'Fargo', name: 'Force', bg: '#00205B', color: '#54B948', rival: 'SF', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/fargo_force.png' },
-  { id: 'LNC', conf: 'West', div: 'Western', city: 'Lincoln', name: 'Stars', bg: '#000000', color: '#C8102E', rival: 'OMA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/lincoln_stars.png' },
-  { id: 'OMH', conf: 'West', div: 'Western', city: 'Omaha', name: 'Lancers', bg: '#00205B', color: '#F26522', rival: 'LIN', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/omaha_lancers.png' },
-  { id: 'SCM', conf: 'West', div: 'Western', city: 'Sioux City', name: 'Musketeers', bg: '#00471B', color: '#FFB81C', rival: 'SF', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/sioux_city_musketeers.png' },
-  { id: 'SFS', conf: 'West', div: 'Western', city: 'Sioux Falls', name: 'Stampede', bg: '#00205B', color: '#FFB81C', rival: 'SC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/sioux_falls_stampede.png' },
-  { id: 'TCS', conf: 'West', div: 'Western', city: 'Tri-City', name: 'Storm', bg: '#002855', color: '#8DC63F', rival: 'OMA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/tri-city_storm.png' },
-  { id: 'WAT', conf: 'East', div: 'Eastern', city: 'Waterloo', name: 'Black Hawks', bg: '#000000', color: '#C8102E', rival: 'CR', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/Waterloo_Black_Hawks.png' }
+  { id: 'YTP', conf: 'East', div: 'Eastern', city: 'Youngstown', name: 'Phantoms', bg: '#000000', color: '#C8102E', rival: 'MSK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/youngstown_phantoms.png' },
+  { id: 'DMB', conf: 'West', div: 'Western', city: 'Des Moines', name: 'Buccaneers', bg: '#00471B', color: '#C8102E', rival: 'OMH', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/des_moines_buccaneers.png' },
+  { id: 'FRG', conf: 'West', div: 'Western', city: 'Fargo', name: 'Force', bg: '#00205B', color: '#54B948', rival: 'SFS', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/fargo_force.png' },
+  { id: 'LNC', conf: 'West', div: 'Western', city: 'Lincoln', name: 'Stars', bg: '#000000', color: '#C8102E', rival: 'OMH', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/lincoln_stars.png' },
+  { id: 'OMH', conf: 'West', div: 'Western', city: 'Omaha', name: 'Lancers', bg: '#00205B', color: '#F26522', rival: 'LNC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/omaha_lancers.png' },
+  { id: 'SCM', conf: 'West', div: 'Western', city: 'Sioux City', name: 'Musketeers', bg: '#00471B', color: '#FFB81C', rival: 'SFS', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/sioux_city_musketeers.png' },
+  { id: 'SFS', conf: 'West', div: 'Western', city: 'Sioux Falls', name: 'Stampede', bg: '#00205B', color: '#FFB81C', rival: 'SCM', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/sioux_falls_stampede.png' },
+  { id: 'TCS', conf: 'West', div: 'Western', city: 'Tri-City', name: 'Storm', bg: '#002855', color: '#8DC63F', rival: 'OMH', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/tri-city_storm.png' },
+  { id: 'WAT', conf: 'East', div: 'Eastern', city: 'Waterloo', name: 'Black Hawks', bg: '#000000', color: '#C8102E', rival: 'CDR', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/Waterloo_Black_Hawks.png' }
 ];
 
 // ==========================================
@@ -564,7 +563,7 @@ export const ncaaTeams = [
   // CCHA
   { id: 'AUG', ncaaConf: 'CCHA', name: 'Augustana Vikings', bg: '#002D62', color: '#FFC72C', rival: 'BSU', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/augustana_vikings.png' },
   { id: 'BSU', ncaaConf: 'CCHA', name: 'Bemidji State Beavers', bg: '#004D44', color: '#FFFFFF', rival: 'MSU', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/bemidji_state_beavers.png' },
-  { id: 'BGSU', ncaaConf: 'CCHA', name: 'Bowling Green Falcons', bg: '#4F2C1D', color: '#FF7300', rival: 'TOL', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/bowling_green_falcons.png' },
+  { id: 'BGSU', ncaaConf: 'CCHA', name: 'Bowling Green Falcons', bg: '#4F2C1D', color: '#FF7300', rival: 'MIA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/bowling_green_falcons.png' },
   { id: 'FSU', ncaaConf: 'CCHA', name: 'Ferris State Bulldogs', bg: '#BA0C2F', color: '#FFD100', rival: 'LSSU', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/ferris_state_bulldogs.png' },
   { id: 'LSSU', ncaaConf: 'CCHA', name: 'Lake Superior State Lakers', bg: '#003F87', color: '#FFC61E', rival: 'MTU', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/lake_superior_lakers.png' },
   { id: 'MTU', ncaaConf: 'CCHA', name: 'Michigan Tech Huskies', bg: '#000000', color: '#FFCD00', rival: 'NMU', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/michigan_tech_huskies.png' },
@@ -577,7 +576,7 @@ export const ncaaTeams = [
   { id: 'AIC', ncaaConf: 'Atlantic Hockey America', name: 'AIC Yellow Jackets', bg: '#000000', color: '#F2A900', rival: 'HC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/american_international_yellowjackets.png' },
   { id: 'ARMY', ncaaConf: 'Atlantic Hockey America', name: 'Army Black Knights', bg: '#000000', color: '#D4BF91', rival: 'AFA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/army_black_knights.png' },
   { id: 'BEN', ncaaConf: 'Atlantic Hockey America', name: 'Bentley Falcons', bg: '#005A8B', color: '#FFFFFF', rival: 'HC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/bentley_falcons.png' },
-  { id: 'CAN', ncaaConf: 'Atlantic Hockey America', name: 'Canisius Golden Griffins', bg: '#00274C', color: '#F2A900', rival: 'NIA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/canisius_golden_griffins.png' },
+  { id: 'CAN', ncaaConf: 'Atlantic Hockey America', name: 'Canisius Golden Griffins', bg: '#00274C', color: '#F2A900', rival: 'NIAE', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/canisius_golden_griffins.png' },
   { id: 'HC', ncaaConf: 'Atlantic Hockey America', name: 'Holy Cross Crusaders', bg: '#602D89', color: '#FFFFFF', rival: 'BEN', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/holy_cross_crusaders.png' },
   { id: 'MERC', ncaaConf: 'Atlantic Hockey America', name: 'Mercyhurst Lakers', bg: '#005A3B', color: '#FFFFFF', rival: 'CAN', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/mercyhurst_lakers.png' },
   { id: 'NIAE', ncaaConf: 'Atlantic Hockey America', name: 'Niagara Purple Eagles', bg: '#582C83', color: '#FFFFFF', rival: 'CAN', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/niagara_purple_eagles.png' },
@@ -857,7 +856,7 @@ export const slovakTeams = [
   { id: 'KOS', city: 'Košice', name: 'HC Košice', bg: '#F26522', color: '#000000', rival: 'SLO', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/hc_kosice.png' },
   { id: 'ZVO', city: 'Zvolen', name: 'HKM Zvolen', bg: '#C8102E', color: '#00205B', rival: 'BBY', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/hkm_zvolen.png' },
   { id: 'POP', city: 'Poprad', name: 'HK Poprad', bg: '#00205B', color: '#FFFFFF', rival: 'SNV', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/hk_poprad.png' },
-  { id: 'NIT', city: 'Nitra', name: 'HK Nitra', bg: '#00205B', color: '#FFFFFF', rival: 'NZA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/hk_nitra.png' },
+  { id: 'NIT', city: 'Nitra', name: 'HK Nitra', bg: '#00205B', color: '#FFFFFF', rival: 'TRE', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/hk_nitra.png' },
   { id: 'BBY', city: 'Banská Bystrica', name: 'HC 05', bg: '#C8102E', color: '#FFFFFF', rival: 'ZVO', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/bansk%C3%A1_bystrica_hc_05.png' },
   { id: 'DUC', city: 'Michalovce', name: 'HK Dukla', bg: '#F26522', color: '#000000', rival: 'KOS', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/michalovce_hk_dukla_ingema.png' },
   { id: 'ZIL', city: 'Žilina', name: 'Vlci', bg: '#00471B', color: '#FFFFFF', rival: 'LMI', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/vlci_%C5%BEilina.png' },
@@ -969,8 +968,8 @@ const homePool = (league) => {
 // PROMOTION AND RELEGATION.
 //
 // Clubs go up and down between the Swedish, Finnish, German, Swiss and
-// Norwegian tiers every spring (see utils/proRel.js), so a league's clubs are
-// no longer fixed. The moves are kept on the save as { 'HOMELG:ID': league },
+// Norwegian tiers every spring (see utils/proRel.js), so a league's clubs
+// aren't fixed. The moves are kept on the save as { 'HOMELG:ID': league },
 // where HOMELG is the list the club is written in, and App hands them here
 // whenever they change. Everything that asks for a league's pool then sees the
 // clubs that are really in it this year.
@@ -1043,7 +1042,9 @@ export const getPrimaryRival = (teamId, league) => {
   const pool = getOpponentPool(league);
   const team = pool.find(t => t.id === teamId);
   if (!team || !team.rival) return null;
-  return pool.find(t => t.id === team.rival) || { id: team.rival, name: team.rival };
+  // A rival who isn't in this league this year (promotion and relegation
+  // can split them) has no game to play, so there's no rival.
+  return pool.find(t => t.id === team.rival) || null;
 };
 
 

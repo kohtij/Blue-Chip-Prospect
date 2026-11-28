@@ -1,13 +1,9 @@
 // What a player can actually do with the puck, by position.
 //
-// International duty used to hand every player the same eight prep scenarios
-// (the team dinner, the media scrum) and then a minigame pulled at random out
-// of his position's pool. A centre and a goaltender got the identical night.
-//
-// A tournament is played out of these instead: at every game you pick one play
-// out of what the opposition has left you, and the pool is your own. A centre
-// picks draws, cycles and forechecks. A winger picks routes to the net. A
-// defenceman picks gaps, pinches and breakouts. A goaltender picks saves.
+// A tournament is played out of these: at every game you pick one play out of
+// what the opposition has left you, and the pool is your own. A centre picks
+// draws, cycles and forechecks. A winger picks routes to the net. A defenceman
+// picks gaps, pinches and breakouts. A goaltender picks saves.
 //
 // --- how the diagrams are written ------------------------------------------
 // Every play is drawn on the attacking zone, net at the right, on the 100x78
@@ -458,6 +454,7 @@ const DEFENCE = [
 const GOALIE = [
   {
     id: 'g_butterfly', name: 'Butterfly, seal the ice', blurb: 'Down early, knees together, nothing goes underneath.',
+    save: { stance: { down: true }, opp: [{ at: [50, 65.5], label: 'F' }], moves: [{ type: 'shot', from: [50, 65.5], to: [43, 51] }] },
     diagram: {
       me: [86, 39], puck: SLOT,
       opp: [{ at: SLOT, label: 'F' }],
@@ -468,6 +465,7 @@ const GOALIE = [
   },
   {
     id: 'g_post', name: 'Seal the post', blurb: 'Lean on the post and dare him to go short side.',
+    save: { stance: { shift: -0.92, down: true }, opp: [{ at: [7, 63], label: 'F' }], moves: [{ type: 'shot', from: [7, 63], to: [19, 47] }] },
     diagram: {
       me: [87, 39], puck: R_CIRCLE_LOW,
       opp: [{ at: R_CIRCLE_LOW, label: 'F' }],
@@ -479,6 +477,7 @@ const GOALIE = [
   },
   {
     id: 'g_poke', name: 'Poke check him', blurb: 'Come off your line and take the puck off his stick.',
+    save: { stance: { scale: 1.12 }, opp: [{ at: [34, 64], label: 'F' }], moves: [{ type: 'carry', from: [34, 64], to: [46, 61] }, { type: 'skate', from: [61, 51], to: [52, 59.5] }] },
     diagram: {
       me: [86, 39], puck: [66, 39],
       opp: [{ at: [66, 39], label: 'F' }],
@@ -490,6 +489,7 @@ const GOALIE = [
   },
   {
     id: 'g_blocker', name: 'Blocker side, stay big', blurb: 'Square up and give him nothing but your chest.',
+    save: { stance: { shift: 0.05 }, opp: [{ at: [74, 65.5], label: 'F' }], moves: [{ type: 'shot', from: [74, 65.5], to: [75, 23], curve: [84, 46] }] },
     diagram: {
       me: [86, 39], puck: L_DOT,
       opp: [{ at: L_DOT, label: 'F' }],
@@ -500,6 +500,7 @@ const GOALIE = [
   },
   {
     id: 'g_freeze', name: 'Smother it', blurb: 'Take the whistle and give your defence a breath.',
+    save: { stance: { down: true }, opp: [{ at: [32, 65.5], label: 'F' }], moves: [{ type: 'shot', from: [32, 65.5], to: [44, 55] }], held: [50, 52.5] },
     diagram: {
       me: [86, 39], puck: [78, 48],
       opp: [{ at: [74, 52], label: 'F' }],
@@ -510,6 +511,7 @@ const GOALIE = [
   },
   {
     id: 'g_challenge', name: 'Challenge him', blurb: 'Come out to the top of the crease and shrink the net.',
+    save: { stance: { scale: 1.2 }, angleFrom: [50, 65.5], opp: [{ at: [50, 65.5], label: 'F' }], moves: [{ type: 'shot', from: [50, 65.5], to: [57, 32], curve: [56, 52] }] },
     diagram: {
       me: [86, 39], puck: HIGH_SLOT,
       opp: [{ at: HIGH_SLOT, label: 'F' }],
@@ -521,6 +523,7 @@ const GOALIE = [
   },
   {
     id: 'g_screen', name: 'Track through the screen', blurb: 'Find the puck around the body in front and hold your depth.',
+    save: { stance: { shift: 0.3 }, opp: [{ at: [45, 61], label: 'F', r: 6.2 }], mates: [{ at: [70, 65.5], label: 'D' }], moves: [{ type: 'shot', from: [30, 65.5], to: [62, 33], curve: [50, 56] }] },
     diagram: {
       me: [86, 39], puck: MID_POINT,
       opp: [{ at: [79, 39], label: 'F' }],
@@ -530,6 +533,7 @@ const GOALIE = [
   },
   {
     id: 'g_backdoor', name: 'Push across', blurb: 'Read the pass early and get across before it arrives.',
+    save: { stance: { shift: 0.72 }, opp: [{ at: [6, 63], label: 'F' }, { at: [93, 64], label: 'F' }], moves: [{ type: 'pass', from: [6, 63], to: [93, 64], curve: [50, 65.5] }, { type: 'skate', from: [30, 59], to: [70, 59] }] },
     diagram: {
       me: [87, 33], puck: L_CORNER,
       opp: [{ at: L_CORNER, label: 'F' }, { at: [84, 50], label: 'F' }],
@@ -541,6 +545,7 @@ const GOALIE = [
   },
   {
     id: 'g_glove', name: 'Glove it', blurb: 'Sit on the high shot and take it out of the air.',
+    save: { opp: [{ at: [32, 65.5], label: 'F' }], moves: [{ type: 'shot', from: [32, 65.5], to: [26, 21], curve: [20, 48] }] },
     diagram: {
       me: [86, 39], puck: R_DOT,
       opp: [{ at: R_DOT, label: 'F' }],
@@ -551,6 +556,7 @@ const GOALIE = [
   },
   {
     id: 'g_play_puck', name: 'Play the puck', blurb: 'Leave the crease, stop the dump-in, start the breakout.',
+    save: { stance: { shift: -2.15 }, mates: [{ at: [94, 63], label: 'D' }], puck: [5, 58], moves: [{ type: 'pass', from: [8, 61], to: [94, 63], curve: [52, 65.5] }] },
     diagram: {
       me: [86, 39], puck: [96, 56],
       opp: [{ at: [70, 66], label: 'F' }],
@@ -563,6 +569,7 @@ const GOALIE = [
   },
   {
     id: 'g_stack', name: 'Stack the pads', blurb: 'Nothing else left. Throw everything across the goal line.',
+    save: { stance: { lie: -84, lieLift: -11 }, opp: [{ at: [92, 63], label: 'F' }], moves: [{ type: 'shot', from: [92, 63], to: [72, 45] }] },
     diagram: {
       me: [86, 39], puck: [88, 56],
       opp: [{ at: [86, 58], label: 'F' }],
@@ -574,6 +581,7 @@ const GOALIE = [
   },
   {
     id: 'g_wrap', name: 'Seal the wrap', blurb: 'He\'s behind the net. Get the pad to the post and stay there.',
+    save: { stance: { shift: 0.92, down: true }, opp: [{ at: [95, 34], label: 'F' }], moves: [{ type: 'carry', from: [95, 34], to: [91, 58], curve: [101, 48] }] },
     diagram: {
       me: [87, 39], puck: BEHIND_NET,
       opp: [{ at: [97, 46], label: 'F' }],
@@ -585,11 +593,11 @@ const GOALIE = [
   }
 ];
 
-// How close the camera sits for each position. A goaltender's plays all happen
-// within forty feet of his net, so drawing them on the same wide sheet as a
-// blue-line shot wastes most of the card on empty ice.
+// How close the camera sits for each position. A goaltender's cards are drawn
+// from the shooter's side of his own goal mouth (see `save` on each goalie
+// play and SaveRink in PlayCard), so his view is the mouth's.
 export const VIEWS = {
-  G: '46 2 54 74',
+  G: '0 0 100 72',
   DEFAULT: '22 0 78 78'
 };
 export const viewFor = (pos) => VIEWS[pos] || VIEWS.DEFAULT;

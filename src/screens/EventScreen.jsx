@@ -38,8 +38,8 @@ export default function EventScreen() {
 
           // Three kinds of event wear a tint, so the moment reads before the
           // words do. The title stays white on all of them: colour belongs to
-          // the panel and the kicker, not to the headline. They also used to
-          // glow, each in its own colour, which nothing else in the game does.
+          // the panel and the kicker, not to the headline. No glow, since
+          // nothing else in the game has one.
           let panelStyles = '';
           let kicker = null;
 
@@ -112,9 +112,9 @@ export default function EventScreen() {
               const isTradeChoice = (c.action === 'ACCEPT_TRADE_DEADLINE' || c.action === 'TRADE_HOLDOUT') && c.actionData?.showTeamCard;
               const isNCAAChoice = c.action === 'JOIN_NCAA' && c.actionData;
               // A major junior club offering a place, from the import draft or
-              // from the club holding his rights. It used to be a plain row of
-              // text next to the college programmes' cards, so the same kind
-              // of decision looked like two different things.
+              // from the club holding his rights, drawn as a card like the
+              // college programmes beside it, since it's the same kind of
+              // decision.
               const isCHLChoice = (c.action === 'ACCEPT_IMPORT_DRAFT' || c.action === 'JOIN_CHL')
                   && c.actionData && typeof c.actionData === 'object' && !!(c.actionData.teamObj?.id || c.actionData.id);
               const isPremiumChoice = isTradeChoice || isNCAAChoice || isCHLChoice;
@@ -225,10 +225,8 @@ export default function EventScreen() {
           // PREMIUM CARD. The same card the Free Agency screen draws, built
           // the same way: one neutral border, the club's colour as a strip
           // across the top, a tag line every card has, the crest and name, a
-          // figure in white, labelled rows, the chips, and a real button at the
-          // bottom. The trade cards used to carry a coloured ribbon and outline
-          // of their own, so the two screens showed the same kind of decision
-          // in two different languages.
+          // figure in white, labelled rows, the chips, and a real button at
+          // the bottom.
           const renderPremiumCard = ({ key, displayChoice, isTradeChoice, isNCAAChoice, isCHLChoice, premiumTeamId, premiumLeague, isRival }) => {
               const data = displayChoice.actionData;
               const money = displayChoice.effect?.money || 0;
@@ -403,9 +401,8 @@ export default function EventScreen() {
                      )}
                  </div>
                  {/* Only the risk flag stays up here as a tag. What a choice
-                     costs, what he's short and the development boost used to
-                     be pills in this corner too; they're tinted cells in the
-                     row under the label now, with the perks. */}
+                     costs, what he's short and the development boost are
+                     tinted cells in the row under the label, with the perks. */}
                  {displayChoice.isRisky && shortBy <= 0 && (
                    <div className="flex flex-col items-end gap-2 shrink-0">
                      <span className={TAG_RED}>Risky</span>
@@ -416,9 +413,7 @@ export default function EventScreen() {
               {/* A CONTRACT ON OFFER, drawn the way the free agency cards draw
                   one: the salary large in white with /YR beside it, the term
                   under it, then labelled rows for the role and any clause, and
-                  the perks and flaws in their tinted blocks. The salary and
-                  term used to be written into the grey line under the label
-                  ("A 3-year deal at $1,775,000 a year"). */}
+                  the perks and flaws in their tinted blocks. */}
               {displayChoice.contract && (() => {
                 const k = displayChoice.contract;
                 // As on the free agency cards, except where the offer is
@@ -477,11 +472,9 @@ export default function EventScreen() {
                 );
               })()}
 
-              {/* What the choice is worth, one tinted cell per perk. Only the
-                  premium trade and scholarship cards used to draw these, so an
-                  ordinary event had to smuggle the number into its own label
-                  text, as the local sponsorship did with "Do the Commercial
-                  ($50k)". */}
+              {/* What the choice is worth, one tinted cell per perk, so an
+                  ordinary event doesn't have to put the number in its own
+                  label text. */}
               {(() => {
                 // The price comes first: what he's short if he can't afford
                 // it, otherwise what it costs (or puts at risk, on a gamble).
@@ -511,9 +504,8 @@ export default function EventScreen() {
 
             <div className="relative z-10">
               {kicker && <span className={`${kickerClass(kicker.tone)} mb-2`}>{kicker.text}</span>}
-              {/* One icon, the event's own. A speech bubble used to sit in
-                  front of it on every event, so most titles carried two. The
-                  icon is decoration and is hidden from screen readers. */}
+              {/* One icon, the event's own. The icon is decoration and is
+                  hidden from screen readers. */}
               <h2 className={`${TITLE_SM} mb-3 sm:mb-4 text-left flex items-center gap-2`}>
                 {(() => {
                   const m = /^((?:\p{Extended_Pictographic}|\p{Regional_Indicator}|\uFE0F|\u200D)+)\s*/u.exec(activeEvent.title || '');

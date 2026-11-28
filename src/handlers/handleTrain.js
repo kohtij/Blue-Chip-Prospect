@@ -5,7 +5,7 @@ import { getFullTeamName, getRole } from '../utils/appHelpers';
 import { priceOf, recentForm, majorCount, agentMultiOf, leagueMinimumFor, nhlMarketValue } from '../utils/contracts';
 import { getOpponentPool, inIihfEvents, isAmateurLeague, LEAGUE_CONFIG, chlLeagues, nhlAndAhl } from '../data/teams';
 import { rollInjury, injuryLine, injuryEvent } from '../utils/injuries';
-import { coachOpening, ensureClub, playerArchetype, recordSeason, roomFor, roomTrust } from '../utils/roster';
+import { coachFor, coachOpening, ensureClub, playerArchetype, recordSeason, roomFor, roomTrust } from '../utils/roster';
 import { teamStrengthOf } from '../utils/leagueState';
 import { teammatesFrom } from '../utils/peers';
 import { runPostSeasonFlow } from './runPostSeasonFlow';
@@ -13,8 +13,9 @@ import { waiverExempt } from '../utils/waivers';
 import { formTrust, inSlump, slumpEvent } from '../utils/form';
 import { affiliateOf, conditioningEvent, isCorePlayer, midSeasonMove, moveEvent } from '../utils/rosterMoves';
 import { isElc, seasonYear } from '../utils/season';
+import { ncaaSelection } from '../utils/ncaaTournament';
 import { isDefence } from '../utils/production';
-import { withClub } from '../utils/clubs';
+import { clubKey, withClub } from '../utils/clubs';
 
 // --- CUT LOOSE IN FEBRUARY -------------------------------------------------
 //
@@ -264,12 +265,9 @@ export function handleTrain(ctx, t) {
 
   // WHAT HIS BODY COSTS HIM THIS YEAR.
   //
-  // This used to be two flat numbers: fifteen games if a nagging-injury flag
-  // was set and sixty if the devastating storyline had fired. Nothing else
-  // ever happened to him, so a career could run fifteen seasons and miss no
-  // games at all. See utils/injuries.js: most seasons now have something in
-  // them, most of those somethings are small, and a body that has been through
-  // it before breaks more easily and heals slower.
+  // See utils/injuries.js: most seasons have something in them, most of those
+  // somethings are small, and a body that has been through it before breaks
+  // more easily and heals slower.
   let gamesMissed = 0;
   if (player.storylines?.injury === 1) gamesMissed += 60; // the season-ending one keeps its own script
   if (player.storylines?.suspended) gamesMissed += 5;
@@ -315,7 +313,7 @@ export function handleTrain(ctx, t) {
     // already, formed out of whether he is the sort of player that coach wants.
     // A defensive man does not trust a sniper on day one and a sniper does not
     // flourish for him, which happens to real careers constantly.
-    const opening = coachOpening(club.coaches[player.team], playerArchetype(player));
+    const opening = coachOpening(coachFor(club.coaches, player.team, player.league), playerArchetype(player));
     setPlayer(p => ({
       ...p, rooms: club.rooms, coaches: club.coaches,
       relationships: { ...(p.relationships || {}), coach: opening }
@@ -334,12 +332,11 @@ export function handleTrain(ctx, t) {
   }
 
   // --- THE NINE-GAME TRIAL -----------------------------------------------
-  // An eighteen or nineteen year old on an entry-level deal gets nine NHL games
-  // before game ten burns the first year of that contract. This used to be a coin
-  // flip taken at preseason, with the nine games invented afterwards out of random
-  // numbers. Now he plays them for real and the club decides on what it saw. The
-  // trial rides on the player so it survives the trip through the event screen,
-  // and the rest of the season resumes from it.
+  // An eighteen or nineteen year old on an entry-level deal gets nine NHL
+  // games before game ten burns the first year of that contract. He plays them
+  // for real and the club decides on what it saw. The trial rides on the
+  // player so it survives the trip through the event screen, and the rest of
+  // the season resumes from it.
   const trial = player.trial || null;
   // Read here as well as below: once the season is past the deadline the trial is
   // long settled, and without this the nine-game look would fire a second time.
@@ -353,11 +350,9 @@ export function handleTrain(ctx, t) {
       const isTop10Pick = (player.draftPick || 99) <= 10;
       const verdict = nineGameVerdict(player, seg, isTop10Pick);
       // Where he goes back to. The rights fields are not always set on a
-      // career that reached the NHL by another route, and the fallback used to
-      // be the literal string UNK, and the dashboard then displayed that as his
-      // club for the rest of the season. The last junior season he actually
-      // played is the honest answer, and a real club from that league is a
-      // better last resort than nothing.
+      // career that reached the NHL by another route, so the last junior
+      // season he actually played is the honest answer, and a real club from
+      // that league is a better last resort than nothing.
       const lastJunior = [...(player.seasonHistory || [])].reverse()
         .find(s => chlLeagues.includes(s.league));
       const juniorLeague = player.chlRightsLeague || player.juniorLeague || lastJunior?.league || 'OHL';
@@ -402,14 +397,9 @@ export function handleTrain(ctx, t) {
   }
 
   // --- THE FIRST NHL GAME -------------------------------------------------
-  // This used to be reported by watching the career games counter cross zero,
-  // which only happens once a whole season of stats has been written. The
-  // result was a screen reading "the puck drops on your first NHL shift" handed
-  // to a player whose dashboard already showed seventy-eight games. It is not a
-  // milestone you can detect after the fact; it has to be played.
-  //
-  // So it works the way the nine-game trial does: one game is simulated, the
-  // moment is shown, and the rest of the season resumes from it with that game
+  // The debut can't be detected after the fact; it has to be played. So it
+  // works the way the nine-game trial does: one game is simulated, the moment
+  // is shown, and the rest of the season resumes from it with that game
   // already in the bank.
   const debut = player.debut || null;
   if (!debut && !trial && !alreadyMidSeason
@@ -443,10 +433,12 @@ export function handleTrain(ctx, t) {
   }
 
   // --- SEGMENTING THE SEASON ---------------------------------------------
-  // Four things happen inside a hockey season rather than after it, and the
-  // whole year used to be simulated first with all of them bolted onto the end.
-  //   ~40%  World Juniors, late December, under-20, club releases you for a fortnight
-  //   ~60%  the All-Star Game in late January, or the Olympics in February every
+  // Four things happen inside a hockey season rather than after it, so the
+  // year is simulated in stretches with each one in its place:
+  //   ~40%  World Juniors, late December, under-20, club releases you for a
+  //   fortnight
+  //   ~60%  the All-Star Game in late January, or the Olympics in February
+  //   every
   //         fourth year, when there is no All-Star Game and the league pauses
   //   ~70%  the trade deadline, early March
   // The World Championship is the only one that really is a post-season event,
@@ -475,19 +467,20 @@ export function handleTrain(ctx, t) {
       // forty games into his season.
       wins: sum.wins || 0, losses: sum.losses || 0, otl: sum.otl || 0,
       ppToi: sum.ppToi || 0,
-      // And the skater stats, for exactly the same reason and with exactly
-      // the same symptom: a defenceman arrived at the deadline being told he
-      // had blocked nothing and finished the year on a hundred and sixty.
-      // Note the rename, summariseStints calls it blocks and every recap in
-      // the game calls it blk, which is how it went missing in the first place.
+      // And the skater stats, for exactly the same reason. Note the rename:
+      // summariseStints calls it blocks and every recap in the game calls it
+      // blk.
       blk: sum.blocks || 0,
       sog: sum.sog || 0, fot: sum.fot || 0, fow: sum.fow || 0, pim: sum.pim || 0
     };
     // The league's own number of playoff spots. Sixteen was the NHL's, and a
     // table with fewer clubs than that had everybody in.
-    const inPlayoffs = last.standings <= (LEAGUE_CONFIG?.[last.league]?.playoffSpots ?? 16);
+    const ncaa = last.league === 'NCAA'
+      ? ncaaSelection({ leagueState: player.leagueState, team: last.team, standing: last.standings, salt: seasonYear(player) }).player
+      : null;
+    const inPlayoffs = ncaa ? ncaa.in : last.standings <= (LEAGUE_CONFIG?.[last.league]?.playoffSpots ?? 16);
     return {
-      recap: { ...tot, standings: last.standings, madePlayoffs: inPlayoffs, awards: [] },
+      recap: { ...tot, standings: last.standings, madePlayoffs: inPlayoffs, ncaa, awards: [] },
       currentLg: last.league, currentTeam: last.team,
       madePlayoffs: inPlayoffs, partial: true, stints
     };
@@ -503,17 +496,10 @@ export function handleTrain(ctx, t) {
 
   // The season stops here, with whatever has been played already.
   //
-  // A devastating injury in December used to park the year at stage one and
-  // jump straight to the playoff bracket, which meant the tail of this
-  // function never ran: no history entry was written, the season totals were
-  // never committed, and the recap screen was handed whatever seasonRecap
-  // happened to still be holding. The player read "#- in the NHL", nought
-  // goals in nought games at 0:00 a night, and "missed the playoffs" over a
-  // bracket he had just watched his club lose a series in.
-  //
-  // It parks at stage three with the year marked over instead, so the next
-  // call falls through to the tail and finishes the season properly, on the
-  // forty-odd games he actually played.
+  // It parks at stage three with the year marked over, so the next call falls
+  // through to the tail and finishes the season properly, on the forty-odd
+  // games he actually played: a history entry written, the totals committed
+  // and a real recap.
   const endSeasonNow = (stints) => {
     setPlayer(prev => ({
       ...prev, trial: null, debut: null,
@@ -635,9 +621,9 @@ export function handleTrain(ctx, t) {
     }
     // Not going, so the tournament passes him by and the season runs straight on.
 
-    // A junior from a suspended federation would have been in the mix, and
-    // used to simply never hear about the tournament. He's told once, the
-    // first December it would have mattered, why there's no call coming.
+    // A junior from a suspended federation would have been in the mix. He's
+    // told once, the first December it would have mattered, why there's no
+    // call coming.
     if (seg && player.age <= 19 && seg.league !== 'NHL' && !inIihfEvents(player.nat) && !player.storylines?.iihfBanNoted) {
       const country = player.nat === 'BLR' ? 'Belarus' : 'Russia';
       advanceTo(stints, 1);
@@ -751,9 +737,9 @@ export function handleTrain(ctx, t) {
   if (stage <= 1) {
     // THIS YEAR'S INJURY, TOLD WHEN IT HAPPENS.
     //
-    // It was only ever a line in the recap. It is an event now, raised once,
-    // after the December games and before the second half: the season parks at
-    // this stage and comes straight back here, so nothing after it is skipped.
+    // An event, raised once, after the December games and before the second
+    // half: the season parks at this stage and comes straight back here, so
+    // nothing after it is skipped.
     if (thisYearInjury && !season?.injuryShown) {
       const ev = injuryEvent(thisYearInjury);
       if (ev) {
@@ -960,9 +946,7 @@ export function handleTrain(ctx, t) {
   // Where the year finished, which is not always where he is going next: a big
   // spring in the AHL can earn an NHL start for next season. The season, its
   // playoffs and the room he shared it with all belong to the club he finished
-  // it with. The history used to take next year's club, so an AHL season
-  // ending in a promotion was filed as an NHL one and vanished from the career
-  // table.
+  // it with, so an AHL season ending in a promotion is filed as an AHL one.
   const lastStint = (recap.stints || [])[(recap.stints || []).length - 1];
   const playedTeam = result.playedTeam || lastStint?.team || currentTeam;
   const playedLg = result.playedLg || lastStint?.league || currentLg;
@@ -1016,23 +1000,19 @@ export function handleTrain(ctx, t) {
       // An RFA holdout: the games he missed before signing, or the whole year
       // when he never did.
       ...(season?.satOut ? { heldOut: 'season' } : player.holdoutMissed ? { heldOut: player.holdoutMissed } : {}),
-      // A tournament played inside the season finishes months before this entry
-      // exists: the World Juniors in December, the Olympics in February. The run
-      // parks its line on the player and the season picks it up here. It used to
-      // write straight into the newest history entry, which filed a December
-      // tournament against the previous season, and a career whose only
-      // tournaments were mid-season ones showed none at all.
+      // A tournament played inside the season finishes months before this
+      // entry exists: the World Juniors in December, the Olympics in February.
+      // The run parks its line on the player and the season picks it up here,
+      // so a December tournament is filed against the season it was played in.
       ...(player.pendingIntl ? { intlData: player.pendingIntl.intlData, intl: [player.pendingIntl.intlData] } : {}),
       awards: [...(recap.awards || []), ...(player.pendingIntl?.awards || [])],
-      // The letter on the sweater belongs to the season, not to the playoffs.
-      // It was only ever written in proceedFromPlayoffs, so a captain or an
-      // alternate who missed the postseason lost his letter from the career
-      // table for that year and appeared to have been stripped of it.
+      // The letter on the sweater belongs to the season, not to the playoffs,
+      // so it's written here whether or not he made the postseason.
       //
-      // Read off the player as he was during the season, not off updatedPlayer:
-      // a player claimed off waivers in the same breath has his letter stripped
-      // there, and taking it from there would wipe the A off a year he spent
-      // wearing one.
+      // Read off the player as he was during the season, not off
+      // updatedPlayer: a player claimed off waivers in the same breath has his
+      // letter stripped there, and taking it from there would wipe the A off a
+      // year he spent wearing one.
       isCaptain: !!player.isCaptain,
       isAlternate: !!player.isAlternate,
       titleWon: false,
@@ -1068,11 +1048,9 @@ export function handleTrain(ctx, t) {
 
   // WHAT THE YEAR DID TO HIM, FILED.
   //
-  // The history is the part that was missing. Nothing accumulated, so a
-  // thirty-three-year-old who had been through three of these was exactly as
-  // durable as one who had never been hurt. Every one he has had now makes the
-  // next likelier and slower to come back from, and a shoulder or a back can
-  // follow him into the next season rather than being gone by September.
+  // Every injury he has had makes the next likelier and slower to come back
+  // from, and a shoulder or a back can follow him into the next season rather
+  // than being gone by September.
   if (thisYearInjury) {
       updatedPlayer.injuryHistory = [...(player.injuryHistory || []), thisYearInjury];
   }
@@ -1097,12 +1075,11 @@ export function handleTrain(ctx, t) {
           pos: updatedPlayer.pos,
           games: recap.games || 0,
           scheduleGames: LEAGUE_CONFIG?.[updatedPlayer.league]?.games || 82,
-          // A winning team is the top quarter of its own league. This was the
-          // top eight whatever the league, half of a fourteen-team table.
+          // A winning team is the top quarter of its own league.
           won: (recap.standings || 32) <= Math.ceil(((getOpponentPool(updatedPlayer.league) || []).length || 32) / 4),
           titleWon: !!recap.titleWon
       });
-      updatedPlayer.rooms = { ...(updatedPlayer.rooms || club?.rooms || {}), [playedForClub]: updatedRoom };
+      updatedPlayer.rooms = { ...(updatedPlayer.rooms || club?.rooms || {}), [clubKey(playedForClub, playedLg)]: updatedRoom };
       // The single number every existing screen reads stays, as the average of
       // what the room actually thinks, so nothing that depended on it breaks.
       const avg = roomTrust(updatedRoom);
@@ -1143,13 +1120,10 @@ export function handleTrain(ctx, t) {
   // WHETHER HE IS IN THE PLAYOFFS, CARRIED ON THE RESULT.
   //
   // A season ended by the December injury routes through here with the year
-  // marked over, and the two calls below pass that on. The third route did
-  // not: a milestone or a demotion shown as the year finishes parks the
-  // result and hands off to finishSeason, which called the post-season with
-  // no opts at all. The flag was lost in the detour, so a man who had been
-  // stretchered off in December was dealt a playoff bracket and invited to
-  // play in it. It travels on the result now, which is the only thing that
-  // survives that round trip.
+  // marked over, and the two calls below pass that on. The third route (a
+  // milestone or a demotion shown as the year finishes) parks the result and
+  // hands off to finishSeason, so the flag travels on the result, which is the
+  // only thing that survives that round trip.
   result.sidelined = !!season?.over;
 
   if (isDemoted || isWaiverClaim || customWaiverEvent === 'DEVELOPMENT' || customWaiverEvent) {
@@ -1172,7 +1146,7 @@ export function handleTrain(ctx, t) {
      // The All-Star GAME already happened, back at the break in January. The
      // All-Star TEAM in recap.awards is a post-season honour, reported in the
      // recap, not a reason to send the player to an exhibition played two months
-     // ago. The two were conflated until now.
+     // ago.
 
      const wasAHLtoNHL = player.league === 'AHL' && currentLg === 'NHL';
      const wasECHLtoAHL = player.league === 'ECHL' && currentLg === 'AHL';
@@ -1190,15 +1164,12 @@ export function handleTrain(ctx, t) {
      let moveDesc = null;
      let moveChoices = null;
 
-     // The debut is played as its own game at the top of this function now, so
-     // it is no longer reported here. Watching the career counter cross zero
-     // only ever fired once a full season of games had already been written.
-     // A ceremony is a night at the rink, and a man whose season ended in
-     // December is not at the rink. The 500th and the 1000th still happened,
-     // and both are listed in the recap's milestones either way, but the
-     // standing ovation does not get shown to someone who was stretchered off
-     // six weeks earlier. That sequence, injury then confetti, is what made
-     // the end of that year read like a machine firing screens off a list.
+     // The debut is played as its own game at the top of this function, so it
+     // isn't reported here. A ceremony is a night at the rink, and a man whose
+     // season ended in December is not at the rink. The 500th and the 1000th
+     // still happened, and both are listed in the recap's milestones either
+     // way, but the standing ovation isn't shown to someone who was
+     // stretchered off six weeks earlier.
      const quietYear = !!season?.over;
 
      if (!quietYear && oldNhlGames < 1000 && newNhlGames >= 1000 && currentLg === 'NHL') {
@@ -1250,11 +1221,9 @@ export function handleTrain(ctx, t) {
                 && (recap.stints || []).some(st => st.league === 'AHL' && (st.games || 0) > 0)) {
          // SENT DOWN AND BROUGHT BACK.
          //
-         // A demotion only ever got a message when the player was still in the
-         // AHL when the season ended. Go down in November, play twenty-five
-         // games and get recalled in February and nothing was ever said: the
-         // first he heard of it was a line of AHL games in the career table
-         // months later, for a season he had no memory of leaving.
+         // A demotion gets a message even when he's recalled before the season
+         // ends, so a stretch in the AHL in the middle of the year doesn't
+         // turn up unannounced in the career table.
          const ahlGames = (recap.stints || [])
              .filter(st => st.league === 'AHL')
              .reduce((n, st) => n + (st.games || 0), 0);
@@ -1279,9 +1248,8 @@ export function handleTrain(ctx, t) {
              : isFirst
              ? `The call came at eight in the morning. Pack a bag, be at the airport by noon, you're in the lineup tomorrow night. Everybody you have ever played with is already texting you, and your mother is crying down the phone.`
              : `You have been recalled. You know the drill this time, and you know how quickly it goes the other way again.`;
-         // This is the single biggest night in most of these careers and it used
-         // to be a button that said Acknowledge. It gets a decision, like
-         // everything else does.
+         // This is the single biggest night in most of these careers, so it
+         // gets a decision, like everything else does.
          moveChoices = isFirst
              ? [
                  {

@@ -50,15 +50,10 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
 
   // Every shift is its own shift.
   //
-  // The puck used to be two fixed sine waves read off the wall clock, so it
-  // swung back and forth across the top of the paint on the same 2.2 second
-  // arc in every game you ever played. Once you had seen it once you were not
-  // tracking a puck any more, you were following a metronome, and the
-  // defenceman behind you never actually did anything.
-  //
-  // Now the puck is moved by people: somebody carries it to a spot, somebody
-  // holds it, somebody snaps it D-to-D across the top, and how fast and how
-  // often is rolled fresh at the start of each attempt.
+  // The puck is moved by people: somebody carries it to a spot, somebody holds
+  // it, somebody snaps it D-to-D across the top, and how fast and how often is
+  // rolled fresh at the start of each attempt, so you're tracking a puck and
+  // not a metronome.
   const [shiftPlan] = useState(() => ({
     speed: 27 + Math.random() * 19,              // units a second at the ordinary pace
     snapChance: 0.16 + Math.random() * 0.20,     // how often it goes hard across the top
@@ -68,21 +63,14 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
     lean: 3.0 + Math.random() * 3.4             // how hard the defenceman pushes
   }));
 
-  // On the balance of all this: the first version was a fixed sine wave you
-  // could learn in one attempt, and replacing it with people moving the puck
-  // overshot. Modelled against a player with ordinary reactions, tapping no
-  // faster than three times a second and needing about a third of a second to
-  // register a change of direction, a 45 physicality forward was winning 33
-  // per cent of ordinary shifts and 18 per cent of the hard ones. At those
-  // rates the shift is decided before he starts. The defenceman leans
-  // slightly less hard, the D-to-D snap is slower, losing the lane costs less,
-  // and the stakes scaling is gentler. Same shift, same unpredictability,
-  // winnable.
-  //
-  // That retune moved the motion and the lean but left the bar's economics
-  // where they were, and overshot: see the note on the hold rate below, where
-  // the arithmetic turned out to be asking for more of the shift than a person
-  // can physically hold.
+  // On the balance of all this: a puck moved by people is unpredictable, and
+  // modelled against a player with ordinary reactions (tapping no faster than
+  // three times a second and needing about a third of a second to register a
+  // change of direction), too hard a lean decides the shift before he starts.
+  // So the defenceman leans less hard, the D-to-D snap is slower, losing the
+  // lane costs less, and the stakes scaling is gentle. Same shift, same
+  // unpredictability, winnable. See the note on the hold rate below for the
+  // bar's own arithmetic.
 
   const doneRef = useRef(false);
   const startRef = useRef(null);
@@ -151,9 +139,8 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
       setMe(meRef.current);
 
       const inLane = Math.abs(puckRef.current - meRef.current) <= REACH;
-      // Retuned along with the motion. A puck you could predict was worth a
-      // generous gain and a slow bleed; a puck being moved by people is not, and
-      // the old numbers left an average player winning better than nine in ten.
+      // A puck being moved by people is harder to stay under than one you can
+      // predict, so the gain and the bleed are set for that.
       // THE BAR ASKED FOR MORE OF THE SHIFT THAN A PERSON CAN GIVE.
       //
       // At 1.05 a tick in and 0.84 a tick out, filling this bar meant being
@@ -265,12 +252,10 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
         {/* The puck, worked around above the paint. */}
         <Puck at={[puck, 34]} r="2.4" glow={inLane} />
 
-        {/* The defenceman leaning on me, and me. The arrow shows which way
-            he is leaning this second, and that lean is what you are fighting.
-            The arrow used to be drawn at y 70 with its head reaching 72.5, past
-            the goal line and inside the mesh, so what you were fighting sat in
-            the back of your own net. It sits clear of the line now, and the two
-            markers come off named rows. */}
+        {/* The defenceman leaning on me, and me. The arrow shows which way he
+            is leaning this second, and that lean is what you are fighting. It
+            sits clear of the goal line, out of the net, and the two markers
+            come off named rows. */}
         <g style={{ transition: 'transform 70ms linear' }} transform={`translate(${me - 50} 0)`}>
           <Marker at={[60, SLOT.slotRow]} kind="opp" label="D" r="4.8" />
           <Marker at={[49, SLOT.slotRow + 7]} kind="me" label="YOU" r="5.2" />

@@ -1,20 +1,19 @@
 // PROMOTION AND RELEGATION.
 //
 // Europe's leagues aren't closed. Every spring the bottom of one tier and the
-// top of the one below swap places, and the game used to have no way of
-// showing it: the same fourteen clubs were in the SHL forever. This runs once
-// a summer, decides who goes up and who goes down in every pair of leagues
-// where that really happens, and records the result as moves the opponent
-// pools read (see setClubMoves in data/teams.js).
+// top of the one below swap places. This runs once a summer, decides who goes
+// up and who goes down in every pair of leagues where that really happens, and
+// records the result as moves the opponent pools read (see setClubMoves in
+// data/teams.js).
 //
 // The rules are each country's as they stand for 2026-27. Everywhere else in
 // the game (the KHL and VHL, Denmark, Austria and the Alps, France, Britain,
 // the Czech and Slovak leagues, Australia) is a closed league and isn't here.
 //
 // The player's own club is placed where it really finished, and goes up only
-// if it really won the title below. Every other club is placed by its
-// strength with a little luck on top, which is the same table the rest of the
-// game projects from.
+// if it really won the title below. Every other club is placed by its strength
+// with a little luck on top, which is the same table the rest of the game
+// projects from.
 
 import {
   getOpponentPool, countryProLeagues, homeLeagueOf, LEAGUE_COUNTRY, setClubMoves

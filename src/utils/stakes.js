@@ -1,8 +1,5 @@
 // How much a live-play moment is worth, and how hard it should be.
 //
-// Every minigame used to pay exactly the same whether it happened in a gold
-// medal game or on a Tuesday in November, and only three of the twelve games
-// got harder when the context was a final; the other nine played identically.
 // This is the one place that decides both, so a shootout in the Stanley Cup
 // Final and a shootout in a meaningless February game are not the same event.
 //

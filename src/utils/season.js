@@ -1,10 +1,8 @@
 // THE CALENDAR, AND THE NHL MONEY THE CBA FIXES.
 //
-// The year used to be worked out as 2026 plus seasons played in some twenty-five
-// places, and the minimum and entry-level salaries were typed out wherever they
-// were needed. That's how the mid-season extension came to price itself off the
-// wrong year, and how the minimum stayed at $850K in 2028 after rising to $900K
-// in 2027. Everything reads them from here now.
+// The year and the minimum and entry-level salaries are worked out here, once,
+// and everything reads them from here, so every part of the game prices off
+// the same year and the same CBA figures.
 
 // A career opens in the 2026-27 season, and a season is named by the year it
 // starts in.
@@ -28,8 +26,8 @@ export const leagueMinimumFor = (year) => MINIMUM_BY_SEASON[year] ?? (year < FIR
  */
 export const elcSalaryFor = (year) => (year <= FIRST_SEASON ? 1000000 : leagueMinimumFor(year) + 175000);
 
-// Every ELC used to be $925K, and the game told an ELC apart by that number.
-// A contract now says so itself; the old figure is still recognised.
+// A contract says itself whether it's an ELC. Older saves can only be told
+// apart by the $925K figure, so that is still recognised.
 const OLD_ELC_SALARY = 925000;
 
 /** Whether a contract is an entry-level deal. */

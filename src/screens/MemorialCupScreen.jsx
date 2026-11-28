@@ -3,7 +3,7 @@ import { useAppContext } from '../AppContext';
 import { getFullTeamName } from '../utils/appHelpers';
 import { ohlTeams, qmjhlTeams, whlTeams } from '../data/teams';
 import TeamLogo from '../components/TeamLogo';
-import { TITLE_LG } from '../utils/ui';
+import { kickerClass, TITLE_LG, TITLE_SM } from '../utils/ui';
 
 // Auto-extracted from App.jsx. Receives state/handlers/App-scope components as props.
 export default function MemorialCupScreen() {
@@ -52,9 +52,8 @@ export default function MemorialCupScreen() {
                  </h2>
               </div>
 
-              {/* 2-STAGE TOURNAMENT TRACKER
-                  The two stages sit on the panel, the way the playoff bracket
-                  does. They used to be in a box of their own inside it. */}
+              {/* 2-STAGE TOURNAMENT TRACKER The two stages sit on the panel,
+                  the way the playoff bracket does. */}
               <div className="flex items-center justify-center gap-2 sm:gap-4 w-full max-w-xl mb-6 font-sans">
                  <div className={`flex-1 p-2 rounded-lg text-center border transition-all ${
                    memCup.status === 'semi_won' || isFinal 
@@ -129,22 +128,25 @@ export default function MemorialCupScreen() {
                  })()}
               </div>
 
-              {/* SEMI-FINAL VICTORY INTERMISSION SCREEN */}
+              {/* THE SEMI-FINAL WON, AND THE FINAL.
+                  What the semi-final came to and who is waiting in the final,
+                  with the button that starts the final's game. One stop
+                  between the two games, not two. */}
               {memCup.status === 'semi_won' && (
                 <div className="w-full max-w-xl text-center mb-6">
-                   <div className="text-4xl sm:text-5xl mb-3 animate-bounce">⚡</div>
-                   <p className="text-xs font-black text-[#22E748] uppercase tracking-widest font-sans mb-1">SEMI-FINAL VICTORY!</p>
-                   <h3 className="text-2xl sm:text-3xl font-black text-white sports-font uppercase mb-3">
-                     DEFEATED {semiOpponent.toUpperCase()}
-                   </h3>
-                   <p className="text-xs sm:text-sm text-slate-300 font-sans italic mb-6">
-                     "{memCup.lastFeedback}"
-                   </p>
+                   <span className={`${kickerClass('green')} mb-2`}>Semi-final won</span>
+                   <h3 className={`${TITLE_SM} mb-3`}>You Beat the {semiOpponent}</h3>
+                   {memCup.lastFeedback && (
+                     <p className="text-sm text-slate-300 mb-6 leading-relaxed">{memCup.lastFeedback}</p>
+                   )}
+                   <span className={`${kickerClass('amber')} mb-1`}>The final</span>
+                   <p className="text-base sm:text-lg font-black text-white sports-font uppercase mb-2">Vs. the {finalOpponent}</p>
+                   <p className="text-sm text-slate-400 mb-6">One game for the Memorial Cup.</p>
                    <button
-                     onClick={() => setMemCup({ round: 1, status: 'playing' })}
-                     className="btn-primary w-full py-4 px-2 rounded-xl flex flex-col items-center justify-center transition-transform hover:scale-105 cursor-pointer shadow-lg"
+                     onClick={() => { setMemCup({ round: 1, status: 'playing' }); triggerMinigame('memcup'); }}
+                     className="py-4 px-10 rounded-xl font-black sports-font text-lg uppercase tracking-widest transition-transform hover:scale-105 cursor-pointer bg-[#F59E0B] text-black hover:bg-[#d97706]"
                    >
-                     <span className="text-lg sm:text-xl font-black sports-font uppercase text-[#040505] tracking-widest text-center text-balance leading-none">PROCEED TO THE CHAMPIONSHIP FINAL</span>
+                     Play the final
                    </button>
                 </div>
               )}

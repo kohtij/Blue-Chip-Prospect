@@ -1,17 +1,11 @@
 // WHO LAST WON, AND HOW LONG AGO.
 //
-// The hometown-savior storyline told every club in the league that its city
-// had suffered "a 50-year championship drought", word for word, on a number
-// nobody had worked out. Sign for a club that lifted the thing two seasons
-// ago and it said the same sentence. It was the only line in the game about
-// a club's history, and the game had no club history to say it from.
-//
-// This is that history: one entry a club, the season it last won. The save
-// writes to it whenever a championship is decided in a league the player is
-// in, which over a twenty-year career is most of the NHL. Everything the
-// save has not seen is filled in from the club's own id, so a brand new
-// career already has a league where some cities are waiting and some are not,
-// and the same club tells the same story every time.
+// One entry a club, the season it last won, so a city's championship drought
+// is a real number. The save writes to it whenever a championship is decided
+// in a league the player is in, which over a twenty-year career is most of the
+// NHL. Everything the save has not seen is filled in from the club's own id,
+// so a brand new career already has a league where some cities are waiting and
+// some are not, and the same club tells the same story every time.
 
 // A club with no entry yet. Deterministic on the id, so Chicago's drought is
 // Chicago's drought in every career, and shaped so most clubs last won within

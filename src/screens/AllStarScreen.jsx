@@ -75,14 +75,13 @@ export default function AllStarScreen() {
 
 const handleQuickSim = () => {
      setCarpetFeedback({ msg: "You kept a low profile and saved your energy for the regular season.", fanHit: 5, mediaHit: 0, coachHit: 0 });
-     // No event was entered and no score was posted, so the result panel must
-     // not report one. It used to print EVENT "Weekend Sim" and SCORE
-     // "10.00 SEC", which is a time nobody skated.
+     // No event was entered and no score was posted, so the result panel
+     // doesn't report one.
      setSkillsFeedback({ msg: "You made a brief, respectful appearance at the skills competition and left the stage to the others.", ovrBoost: 0, fanBoost: 5, simmed: true });
      setPhase('result');
   };
 
-  // Picking a philosophy no longer advances anything; the entrance below is what
+  // Picking a philosophy doesn't advance anything; the entrance below is what
   // commits the weekend.
   const handleCaptainDraft = (strategy) => setCaptainStrategy(strategy);
 
@@ -109,9 +108,8 @@ const handleQuickSim = () => {
     }
 
     setCarpetFeedback({ msg, fanHit, mediaHit, coachHit, goodWork });
-    // Straight onto the ice. There used to be a panel here repeating what the
-    // entrance earned, on a three second timer, and then the same numbers again
-    // on the result screen at the end of the weekend.
+    // Straight onto the ice. What the entrance earned is shown once, on the
+    // result screen at the end of the weekend.
     setPhase('skills-comp');
   };
 
@@ -193,12 +191,8 @@ const handleQuickSim = () => {
       {phase === 'intro' && (
          <div className="max-w-3xl w-full mt-2 animate-fade-in flex flex-col gap-5">
            {/* One screen.
-               The weekend used to open on a panel whose only job was a button
-               that said head to the red carpet, then the carpet, then a panel
-               repeating what the carpet earned, then the competition, then the
-               result repeating it again. The invitation, the captain's call and
-               the entrance all belong together: pick an entrance and you are on
-               the ice. */}
+               The invitation, the captain's call and the entrance all belong
+               together: pick an entrance and you are on the ice. */}
            {isCaptain && (
            <div className="bg-[#101410] border border-[#F59E0B]/30 p-5 sm:p-6 rounded-xl text-left">
              <h3 className="text-lg sm:text-xl font-black sports-font uppercase mb-1 text-[#F59E0B]">

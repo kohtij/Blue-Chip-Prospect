@@ -1,13 +1,6 @@
 // WHERE HE PLAYS, AND WHEN THAT CHANGES.
 //
-// Placement used to be re-rolled at every checkpoint of the season. Each
-// stretch of games asked again whether he was over 68, and a player under 24
-// and under 78 went to the AHL eighty-five times in a hundred, on every roll.
-// So a camp screen said "sent down", the next stretch quietly put him back in
-// the NHL, he played the playoffs there, and the next September he was sent
-// down again. Nothing about it looked like a club making decisions.
-//
-// It works the way a front office does now:
+// It works the way a front office does:
 //   - Camp decides where he starts the year, and he's told.
 //   - During the year he moves only for a reason (he's tearing up the AHL,
 //     the big club has injuries, he's struggling in the NHL, or he's coming
@@ -33,14 +26,16 @@ export const nhlGamesIn = (season) => {
 };
 
 /**
+ *
  * The rating a club wants to see before it gives him an NHL job.
  *
- * The base is the old line (68 for a skater, 75 for a goalie). A young player
- * needs more on top of it, because the club gains more from him playing big
- * minutes in the AHL than sitting as a healthy scratch. A high pick gets a
- * little less, because the club has invested in him. A player who held an NHL
- * job last year, or earned his promotion at the end of it, needs less, because
- * clubs don't send a regular down over a point or two.
+ * The base is 68 for a skater, 75 for a goalie. A young player needs more on
+ * top of it, because the club gains more from him playing big minutes in the
+ * AHL than sitting as a healthy scratch. A high pick gets a little less,
+ * because the club has invested in him. A player who held an NHL job last
+ * year, or earned his promotion at the end of it, needs less, because clubs
+ * don't send a regular down over a point or two.
+ *
  */
 export function nhlBar(p) {
   const base = p.pos === 'G' ? 75 : 68;

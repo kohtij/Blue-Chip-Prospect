@@ -49,10 +49,9 @@ export const RECORD_LABEL = {
 
 export const formatRecord = (key, value) => String(Math.round(value));
 
-// A save percentage record used to be in here and has been taken out. There is
-// no published franchise save percentage record for most clubs, the figure is
-// not comparable across eras, and the only way to have kept it would have been
-// to make one up.
+// No save percentage record. There is no published franchise save percentage
+// record for most clubs, the figure is not comparable across eras, and the
+// only way to have one would be to make it up.
 
 /**
  * The book for one league and one club, as far as it is actually known.
@@ -151,16 +150,11 @@ export function claimRecords(book, { league, club, year, name, pos, recap, clubR
   return { book: next, broken };
 }
 
-// THE LEAGUE NO LONGER TAKES RECORDS BACK.
+// THE LEAGUE DOESN'T TAKE RECORDS BACK.
 //
-// When the book was seeded on measured numbers, the simulated league had a go
-// at it every season, and that was right: the bar was set at what this engine
-// produces, so the field could plausibly reach it.
-//
-// These are historical records now. The engine's league does not produce
-// two-hundred-point seasons, and the only way for the field to break one would
-// be to invent a player who beat Gretzky. Kept as a function so the caller does
-// not have to change, and so there is somewhere obvious to put this note.
+// These are historical records. The engine's league does not produce two-
+// hundred-point seasons, and the only way for the field to break one would be
+// to invent a player who beat Gretzky.
 export function advanceRecords(book) {
   return book;
 }

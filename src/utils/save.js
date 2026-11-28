@@ -1,23 +1,43 @@
 // THE CAREER SAVE.
 //
-// A career used to live only in memory, so refreshing the page, or iOS
-// closing the tab in the background, lost it. The game now writes it to the
-// browser after every change, and the creation screen offers to continue it.
+// The game writes the career to the browser after every change, and the
+// creation screen offers to continue it, so a refresh, or iOS closing the tab
+// in the background, doesn't lose it.
 //
 // The save carries a version number. When the shape of the save changes, the
 // version goes up and an upgrade step is added to UPGRADES below, so a career
 // started on an older version still loads.
 
+import { clubKey } from './clubs';
+
 const KEY = 'hockey_career_save';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 // One step per version: UPGRADES[n] turns a version-n save into version n+1,
-// taking the whole save and returning it changed. There's nothing to upgrade
-// yet. When a change to the game means an older save would load wrong, raise
-// SAVE_VERSION and add the step that fixes the old save, for example:
-//
-//   1: (save) => { save.state.player.newField ??= 0; return save; },
-const UPGRADES = {};
+// taking the whole save and returning it changed.
+const UPGRADES = {
+  // Version 2 keeps dressing rooms and coaches by league and club together
+  // (utils/clubs). Each one already knows its league, so the old bare-id keys
+  // are rewritten from that. A coach with no league takes his room's; one with
+  // neither is dropped, and the club builds a new one when he next plays there.
+  1: (save) => {
+    const p = save.state?.player;
+    if (!p) return save;
+    const rekey = (map, leagueOf) => {
+      const out = {};
+      for (const [id, v] of Object.entries(map || {})) {
+        if (id.includes(':')) { out[id] = v; continue; }
+        const lg = leagueOf(id, v);
+        if (lg) out[clubKey(id, lg)] = v;
+      }
+      return out;
+    };
+    const rooms = p.rooms || {};
+    p.rooms = rekey(rooms, (id, room) => room?.league);
+    p.coaches = rekey(p.coaches, (id, coach) => coach?.league || rooms[id]?.league);
+    return save;
+  }
+};
 
 /** Writes the career to the browser. Returns false if the browser refused. */
 export function writeSave(state) {

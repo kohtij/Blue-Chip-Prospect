@@ -8,18 +8,11 @@ import { ageFactor, BLOCK_WORTH, curvesFor, D_TOI_REF, D_WEIGHT, defensiveHalf, 
 
 // The rest of your draft class.
 //
-// Until now the hockey world contained one player. There were no league
-// leaders, no rivals, no names on any trophy but yours, and that single
-// absence was behind a lot of unrelated-looking problems: the Art Ross fired
-// at a flat 105 points because there was nobody to lose the race to, a
-// fifty-goal season never told you whether it led the league, and a career
-// ended with totals that sat next to nothing.
-//
-// What follows is far smaller than a league simulation: about thirty other
-// players, drafted the same year as you, who age, develop, peak, decline and
-// retire on their own clocks, and whose seasons are produced by the same
-// functions yours are. That is enough to make a scoring race real and to give
-// a career something to be measured against.
+// About thirty other players, drafted the same year as you, who age, develop,
+// peak, decline and retire on their own clocks, and whose seasons are produced
+// by the same functions yours are. It's far smaller than a league simulation,
+// but it's enough to make a scoring race real, put other names on trophies and
+// give a career something to be measured against.
 
 // Names.
 //
@@ -66,17 +59,12 @@ const NATS = ['CAN', 'CAN', 'CAN', 'USA', 'USA', 'SWE', 'FIN', 'RUS', 'CZE', 'SV
 // centres, 15.2% left wings, 14.8% right wings, 33.2% defencemen and 10.3%
 // goalies.
 //
-// The first round leans on centres (more than a third of it) and takes a goalie
-// about once every other year. After that the skaters settle at the same split
-// every round and only the goalies move, from one pick in eleven in the second
-// round to one in eight from the third on. The two wings are taken at the same
-// rate, so they're split evenly here; the round-to-round wobble between them in
-// the raw counts is noise.
-//
-// It used to be forwards, defence and goalies only, and the room's own picks
-// were a third centres, a third defence and a sixth for each wing in every
-// round, with a goalie at every pick ending in 7. That put a goalie in the top
-// ten every year.
+// The first round leans on centres (more than a third of it) and takes a
+// goalie about once every other year. After that the skaters settle at the
+// same split every round and only the goalies move, from one pick in eleven in
+// the second round to one in eight from the third on. The two wings are taken
+// at the same rate, so they're split evenly here; the round-to-round wobble
+// between them in the raw counts is noise.
 export const DRAFT_POS_MIX = [
   { C: 36.5, LW: 15.85, RW: 15.85, D: 29.6, G: 2.2 },
   { C: 25.55, LW: 15.3, RW: 15.3, D: 34.75, G: 9.1 },
@@ -111,9 +99,9 @@ export function drawDraftPos(u, pick, weights = null) {
 }
 
 // How a class of skaters breaks down, before the player's own position is
-// weighted up below. A real draft's skaters, from the table above: three in ten
-// centres, a sixth on each wing, and the rest defencemen split between the
-// sides. The centres used to be a third and the defence a third.
+// weighted up below. A real draft's skaters, from the table above: three in
+// ten centres, a sixth on each wing, and the rest defencemen split between the
+// sides.
 const SKATER_MIX = { C: 29.5, LW: 17, RW: 16.5, LD: 18.5, RD: 18.5 };
 
 // The player's own position, as a share of the skaters in his class.
@@ -259,12 +247,9 @@ export function createDraftClass(playerAge = 16, size = 28, playerPos = 'C', lea
     .sort((a, b) => b.score - a.score)
     .map(e => e.p);
 
-  // Spread across the whole draft, all seven rounds. They used to fill the
-  // first two, which made the class the sixty-four best players of the year:
-  // beating the middle of it was a first-round pick, and a decent prospect
-  // went in the first round nearly every time. Across the whole draft the
-  // middle of the class is the fourth round, which is where the middle of a
-  // drafted year actually goes.
+  // Spread across the whole draft, all seven rounds. The middle of the class
+  // is the fourth round, which is where the middle of a drafted year actually
+  // goes.
   const span = Math.max(1, (order.length || 32) * DRAFT_ROUNDS);
   board.forEach((p, i) => {
     p.pick = Math.max(1, Math.min(span, Math.round(1 + i * ((span - 2) / Math.max(1, board.length - 1)))));
@@ -369,14 +354,10 @@ const ROUTES = {
 // HOW OLD YOU HAVE TO BE TO BE THERE.
 //
 // A peer's route is drawn once when the class is created and then used for
-// every season before the draft, so a sixteen-year-old was shown wherever his
-// draft year was going to be. An American sixteen-year-old appeared in the
-// NCAA, where the youngest freshmen are eighteen and nobody is admitted at
-// sixteen at all. Worse, every nation outside Canada, the United States,
-// Sweden and Finland routed through a men's league: a Czech sixteen-year-old
-// was in the Extraliga, a Russian in the KHL, a German in the DEL. Below
-// these ages a prospect is in his own country's under-20 programme, which is
-// where he really is.
+// every season before the draft, so each league has a minimum age: nobody is
+// in the NCAA before eighteen, and a Czech, Russian or German sixteen-year-old
+// isn't in a men's league. Below these ages a prospect is in his own country's
+// under-20 programme, which is where he really is.
 const LEAGUE_MIN_AGE = {
   NCAA: 18,
   NHL: 18, AHL: 18,
@@ -579,18 +560,12 @@ function playPeerSeason(peer) {
 
   // A junior year is spent in the club he is actually coming out of.
   //
-  // Every pre-draft peer used to be dropped into one undifferentiated 'JR'
-  // league and handed a random CHL club, so a Swedish prospect spent his
-  // draft year in Kitchener and the league he was playing in never matched
-  // the one the draft board said he came from. Worse, nothing the player saw
-  // during his own junior years could contain a classmate: a scoring race in
-  // the OHL filters on league 'OHL', and no peer was ever in it. They play
-  // their own route now, which is how a name starts being familiar before
-  // the draft rather than on the night.
+  // Peers play their own route, so the league a classmate plays in matches the
+  // one the draft board says he came from, and a scoring race in the OHL can
+  // contain one. That is how a name starts being familiar before the draft
+  // rather than on the night.
   // Nobody in the year group has been drafted yet, so nobody in it can be in
-  // the NHL yet. leagueFor only looks at ability, which put a 72-rated
-  // eighteen-year-old in the league a summer before his own draft and then
-  // listed him on the pre-draft scouting board as an NHL player.
+  // the NHL yet. leagueFor only looks at ability, so it's capped here.
   const preDraft = peer.age <= 18;
   // And he has to be old enough for the room his route points at. See
   // juniorPlacement: until he is, he is in his own country's under-20
@@ -613,9 +588,9 @@ function playPeerSeason(peer) {
   // Ability to a scoring rate, on the same shape the player's own uses: a
   // threshold below which nobody scores, and a linear climb above it.
   // Junior leagues are not one environment either. Scaled off the same PACE
-  // table the player's own season rating reads, with the OHL pinned to the
-  // 1.30 everything pre-draft used to get: an NCAA freshman's thirty-eight
-  // games at a lower rate should not read like a Quebec winger's sixty-six.
+  // table the player's own season rating reads, with the OHL pinned at 1.30:
+  // an NCAA freshman's thirty-eight games at a lower rate should not read like
+  // a Quebec winger's sixty-six.
   const lgPace = league === 'NHL' ? 1.0
     : league === 'AHL' ? 0.80
       : (!junior && league === 'SHL') ? 0.74
@@ -777,25 +752,16 @@ function playPeerSeason(peer) {
 export function ensureClass(peers, playerAge = 18, seasonsPlayed = 0, playerPos = 'C', leagueState = null) {
   if (Array.isArray(peers) && peers.length) return peers;
   // One year younger than he is, because every caller advances the class once
-  // before the player's own season is played. Built at his age, the whole year
-  // group ran a season ahead of him for the length of the career: while he was
-  // playing his sixteen-year-old season they were playing their seventeenth,
-  // and on his own draft night his classmates were nineteen with several of
-  // them already professional. A draft class is a birth year, so it should be
-  // his.
+  // before the player's own season is played. A draft class is a birth year,
+  // so it should be his.
   const draftAge = Math.max(15, playerAge - Math.max(0, seasonsPlayed) - 1);
   let built = createDraftClass(draftAge, 28, playerPos, leagueState);
   for (let i = 0; i < Math.max(0, seasonsPlayed); i++) built = advancePeers(built);
   return built;
 }
 
-// Who won what, once everyone has finished playing.
-//
-// career.titles and career.allStars were set to zero when a peer was created,
-// copied forward faithfully every single season, and incremented by nothing.
-// The class had careers and no honours, so the table at retirement could rank
-// a man above you on points while saying nothing about the four rings he won
-// doing it.
+// Who won what, once everyone has finished playing, so the table at retirement
+// can say how many rings the man above you on points won doing it.
 function awardPeerHonours(peers) {
   const nhl = peers.filter(p => !p.retired && p.season && p.season.league === 'NHL');
   if (!nhl.length) return peers;
@@ -897,10 +863,8 @@ export function classBestAt(peers, league, pos) {
   }
   // A defenceman's year, graded the way his own season is graded: the points,
   // the goal difference he was on the ice for and the minutes he was trusted
-  // with, weighted as rateSeason weights them. This used to take the highest
-  // scoring defenceman in the class and call him the best one, which is the
-  // error the season grade itself had before defensiveHalf was written. The
-  // best defensive season in a draft class is now allowed to win it.
+  // with, weighted as rateSeason weights them, so the best defensive season in
+  // a draft class can win it.
   const graded = field.map(p => ({
     p,
     rating: rateSeason({
@@ -932,10 +896,9 @@ export function scoringBar(peers, league) {
   const ledGoals = bestG && bestG.season.g > drawnGoals;
 
   return {
-    // Which league this race was run in. The recap used to print the bar with
-    // no league attached to it, so "it took 113 points to win the scoring
-    // title" could have meant the OHL, the AHL or the NHL, and a player on a
-    // call-up had no way of telling which of his two leagues it counted.
+    // Which league this race was run in, so a player on a call-up can tell
+    // which of his two leagues "it took 113 points to win the scoring title"
+    // means.
     league,
     total: ledPoints ? best.season.pts : drawn,
     name: ledPoints ? best.name : null,
@@ -1092,7 +1055,7 @@ export const playerCareerValue = (player) => {
 
 // WHO COUNTS AS A COMPARISON.
 //
-// Two different questions, and they used to share one answer.
+// Two different questions, with two answers.
 //
 // posGroup is the broad one: forwards, defencemen, goaltenders. It is what
 // decides how a season is produced, because a left and a right defenceman
@@ -1103,8 +1066,8 @@ export const playerCareerValue = (player) => {
 // compGroup is the narrow one: the exact position. Who he is ranked against on
 // a board, who comes off the board before him, who his rival is, whose name is
 // on the table in a negotiation. A centre and a left winger are drafted for
-// different jobs and paid on different numbers, and ranking them together put
-// a winger behind five centres for playing the position he plays.
+// different jobs and paid on different numbers, so a winger isn't ranked
+// behind five centres for playing the position he plays.
 export const posGroup = (pos) => (pos === 'G' ? 'G' : isDefence(pos) ? 'D' : 'F');
 
 const GROUP_NAME = {
@@ -1220,19 +1183,13 @@ export function findRival(peers, playerValue, pos = 'C') {
 // cannot drift apart.
 // A season read against the league it was played in.
 //
-// This used to divide by what a star season looks like where he plays, which
-// corrects for how much scoring a league produces and not at all for how hard
-// it is to score there. Those are different numbers and the gap between them
-// is enormous at the bottom of the table: the German DNL's star bar is higher
-// than the OHL's, so a point a game in German junior was scoring fractionally
-// MORE than a point a game in the OHL, when a point in the OHL is worth six of
-// them. Being the best player in a weak league was the cheapest way onto the
-// front page of the board.
-//
-// It is NHL equivalency now. Points are translated into what they would be
-// worth in the NHL and measured against a star year on that same scale, so two
-// prospects in two leagues are being compared on one number that means the
-// same thing in both.
+// NHL equivalency. Points are translated into what they would be worth in the
+// NHL and measured against a star year on that same scale, so two prospects in
+// two leagues are being compared on one number that means the same thing in
+// both. Dividing by a league's own star bar would correct for how much scoring
+// a league produces but not for how hard it is to score there, and a point a
+// game in German junior would outscore a point a game in the OHL, when a point
+// in the OHL is worth six of them.
 const scaleProduction = (pts, gp, league) => {
   if (!gp) return 0;
   return Math.min(8, (nhlePerGame(pts, gp, league) / NHLE_STAR) * 6);
@@ -1240,20 +1197,14 @@ const scaleProduction = (pts, gp, league) => {
 
 // How a scout reads a defenceman's season.
 //
-// Points, and nothing else. Every skater went through the line above, so the
-// half of a defenceman's season that the engine simulates in detail, the goal
-// difference he was on the ice for and the minutes the staff trusted him with,
-// counted for nothing on any board. A shutdown pair was scouted, ranked and
-// drafted on its scoresheet, which is the same error the season grade had
-// before defensiveHalf was written: the grade was fixed and the board was not.
-//
 // The offensive half is the same number a forward gets, on the same NHL
 // equivalency scale, so a defenceman and a centre with identical points still
 // score identically on it and the two positions stay comparable on one board.
 // POS_PACE still lifts the bar, because a defenceman is not expected to score
 // what a forward scores and should not be marked as though he were.
 // The defensive half rides alongside it, weighted the way rateSeason weights
-// the two.
+// the two: the goal difference he was on the ice for and the minutes the staff
+// trusted him with.
 const defenceProduction = (season) => {
   if (!season || !season.gp) return 0;
   const off = Math.min(8, (nhlePerGame(season.pts, season.gp, season.league) / (NHLE_STAR * POS_PACE.star)) * 6);
@@ -1263,23 +1214,23 @@ const defenceProduction = (season) => {
 
 // How a scout reads a goaltender's season.
 //
-// Save percentage used to be the whole of it. That is the one number a goalie
-// can post on a bad team without winning anything, and the one he can miss on
-// a good team while winning forty. Scouts watch all three: whether he wins,
-// whether he shuts teams out, and whether he stops the puck. They are weighted
-// in that order of how much they move a draft board, and the record counts for
-// nothing without the games to make it mean something.
+// Save percentage alone is the one number a goalie can post on a bad team
+// without winning anything, and the one he can miss on a good team while
+// winning forty. Scouts watch all three: whether he wins, whether he shuts
+// teams out, and whether he stops the puck. They are weighted in that order of
+// how much they move a draft board, and the record counts for nothing without
+// the games to make it mean something.
 //
 // The save percentage bar is deliberately flat at .905 and not his own
-// league's par, which was tried and reverted. Scoring him against his league's
-// par is league-relative, which is precisely the thing NHL equivalency was
-// brought in to stop doing to the skaters: measured that way a .905 in German
-// junior, where par is .887, scored +2.70 and the same .905 in the NHL scored
-// +0.15, so the weaker the league the easier the board was to impress. A flat
-// bar is crude, but save percentages run lower in weaker leagues, so a goalie
-// there clears it less often, and the discount at least points the right way.
-// Doing better needs a quality weight for goaltending that nothing here has a
-// source for, and NHL equivalency cannot supply it: it translates points.
+// league's par. Scoring him against his league's par is league-relative, which
+// is precisely what NHL equivalency stops doing to the skaters: measured that
+// way a .905 in German junior, where par is .887, would score +2.70 and the
+// same .905 in the NHL +0.15, so the weaker the league the easier the board
+// would be to impress. A flat bar is crude, but save percentages run lower in
+// weaker leagues, so a goalie there clears it less often, and the discount at
+// least points the right way. Doing better needs a quality weight for
+// goaltending that nothing here has a source for, and NHL equivalency cannot
+// supply it: it translates points.
 const goalieProduction = (season) => {
   if (!season) return 0;
   const gp = season.gp || 0;
@@ -1320,6 +1271,12 @@ const COMBINE_BOARD_WEIGHT = 0.5;
 // ranked eighth goes fourth or twelfth. One standard deviation is worth about
 // two places in the middle of the class.
 export const DRAFT_DAY_NOISE = 1.6;
+
+// What the room takes off a goalie's board score before it will draft him,
+// in an ordinary front office (draftNight has the keener and the warier ones).
+// The projection takes it off too, or it promises a goalie the pick a skater
+// with his score would get.
+export const GOALIE_DRAFT_DISCOUNT = 5.5;
 
 // How far below the worst man in the class a prospect has to score to land at
 // the very end of the draft.
@@ -1363,10 +1320,9 @@ const nameBias = (name) => {
 // counts: a prospect who has just put up a hundred points is being talked
 // about whatever the projection says.
 //
-// Hoisted out of scoutingBoard because draft night reads the same two numbers.
-// The board a player follows every winter and the order the room actually
-// picks in were two unrelated calculations, which is how he could be the best
-// centre in his class on the board and come off it fortieth.
+// Outside scoutingBoard because draft night reads the same two numbers, so the
+// board a player follows every winter and the order the room actually picks in
+// agree.
 export const peerBoardScore = (p) => {
   const produced = p.season && isDefence(p.pos)
     ? defenceProduction(p.season)
@@ -1376,6 +1332,23 @@ export const peerBoardScore = (p) => {
         ? goalieProduction(p.season)
         : 0;
   return (p.ovr || 0) * 0.55 + (p.peak || 0) * 0.45 + (p.scoutBias || 0) + produced;
+};
+
+// What he has won lately, on the board's scale. Scouts remember the last two
+// winters: a Memorial Cup, a league title or a World Juniors medal is a
+// prospect who has played in the games that matter and done something in them.
+// A Memorial Cup with the league title before it is worth most of a round.
+// Capped, so a trophy case can't do the job of being a good player.
+export const playerHonoursBoard = (player) => {
+  let pts = 0;
+  for (const s of (player?.seasonHistory || []).slice(-2)) {
+    const awards = (s.awards || []).map(String);
+    if (awards.some(a => /Memorial Cup/i.test(a))) pts += 1.5;
+    if (s.titleWon) pts += 0.7;
+    if (awards.some(a => /\bGold\b/i.test(a))) pts += 1.0;
+    else if (awards.some(a => /\b(Silver|Bronze)\b/i.test(a))) pts += 0.5;
+  }
+  return Math.min(2.5, pts);
 };
 
 // The same two halves for the player: what he is now, and what the scouts
@@ -1411,23 +1384,18 @@ export const playerBoardScore = (player, ownSeason = null, combine = null) => {
     + combineRaw * COMBINE_BOARD_WEIGHT
     + (player?.isGenerational ? 3 : 0)
     + nameBias(player?.name)
+    + playerHonoursBoard(player)
     + produced;
 };
 
 /**
  * Where the room takes him, worked out against the class itself.
  *
- * The board he reads every winter and the pick he was handed on the night came
- * from two unrelated calculations. The board ranked him against twenty-eight
- * classmates; the pick came off a fixed curve that had never heard of them. So
- * the best centre in a draft class went fortieth, and the combine, which fed
- * the curve, moved the board not at all.
- *
- * The class is the draft now. Its picks are a set of slots spread across the
- * first two rounds, the final board decides who fills them, and the player
- * takes the slot his own score earns. A prospect the room has below every one
- * of them falls out of the class and down the tail, where the old curve still
- * does the work.
+ * The class is the draft. Its picks are a set of slots spread across the
+ * draft, the final board decides who fills them, and the player takes the slot
+ * his own score earns, so the board he reads every winter and the pick he's
+ * handed on the night agree. A prospect the room has below every one of them
+ * falls out of the class and down the tail, where a fixed curve does the work.
  *
  * Returns { pick, ahead, total, score, bar }: his pick, how many classmates
  * went before him, and the score that put him there.
@@ -1440,6 +1408,7 @@ export function draftSlotFromBoard(peers, player, { combine = 0, ownSeason = nul
   // than added again: the week he has just had is on the board the room is
   // reading, which is the whole point of holding one.
   const myScore = playerBoardScore(player, ownSeason, combine)
+    - (player?.pos === 'G' ? GOALIE_DRAFT_DISCOUNT : 0)
     + (noise ? gaussianNoise() * DRAFT_DAY_NOISE : 0);
 
   // Measured against the skaters, because they are the ones who go in board
@@ -1596,7 +1565,7 @@ export function boardOrderPicks(peers) {
     const k = (last - 1) / 63;
     const stretch = (n) => n <= 64
       ? Math.round(1 + (n - 1) * k)
-      : Math.round(97 + (n - 65) * ((last - 97) / 95));   // the old late goalies
+      : Math.round(97 + (n - 65) * ((last - 97) / 95));
     peers = peers.map(p => p.pick ? { ...p, pick: Math.max(1, Math.min(last, stretch(p.pick))) } : p);
   }
   const drafted = peers.filter(p => p.pick);
@@ -1629,18 +1598,19 @@ function roomOrder(leagueState, playerPick, teamId) {
 }
 
 /**
+ *
  * Seat the player at his own pick.
  *
  * The class was given its picks when the career started, two years before he
- * was drafted, and his own pick comes from the board on the day. Nothing ever
- * moved the classmate already sitting at that number, so two players could go
- * first overall in the same draft. Whoever holds his pick, and anyone directly
- * behind them, slides down one.
+ * was drafted, and his own pick comes from the board on the day. Whoever holds
+ * his pick, and anyone directly behind them, slides down one, so two players
+ * can't go first overall in the same draft.
  *
  * On draft night (reteam) every club is read off that night's order. Later,
- * for a career drafted before this was fixed, only the classmates who move
- * change clubs: each takes the club of the slot he moves into, which is the
- * club the next man in the chain was taken by.
+ * for an older career, only the classmates who move change clubs: each takes
+ * the club of the slot he moves into, which is the club the next man in the
+ * chain was taken by.
+ *
  */
 export function seatPlayerPick(peers, playerPick, teamId, leagueState = null, { reteam = false } = {}) {
   if (!playerPick || !peers?.length) return peers;
@@ -1778,12 +1748,11 @@ export function teammatesFrom(peers, teamId) {
 }
 
 /**
+ *
  * How the player knows this classmate, in a few words, or nothing.
  *
- * The news used to be a bare name: "Tyler Brightwell won the Cup. You came up
- * together." A class is twenty-eight men and nobody remembers twenty-eight
- * names, so the line landed as a stranger doing something somewhere. Every
- * classmate who appears in the news now arrives with the reason he is worth
+ * A class is twenty-eight men and nobody remembers twenty-eight names, so
+ * every classmate who appears in the news arrives with the reason he is worth
  * hearing about, and the reasons are the ones the player has already been
  * shown: he is in your room, he went either side of you on draft night, he is
  * the man your card measures you against, or he was the first of your position
@@ -1791,6 +1760,7 @@ export function teammatesFrom(peers, teamId) {
  *
  * Returns null when the player has no connection to him at all, which is the
  * signal not to print the line.
+ *
  */
 export function relationTo(player, peer, peers) {
   if (!peer) return null;

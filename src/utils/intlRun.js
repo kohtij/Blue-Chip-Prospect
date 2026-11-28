@@ -67,9 +67,7 @@ const LOWER_LADDER = [
 // Every IIHF tournament in the game (the World Juniors, the Worlds, the
 // Olympics and the lower divisions) scores a group game the same way: three
 // for a win in regulation, two for a win in overtime or a shootout, one for a
-// loss in overtime or a shootout, and nothing for a loss in regulation. The
-// game used to hand a point to every loss, so a 2-4 defeat put a point on the
-// board.
+// loss in overtime or a shootout, and nothing for a loss in regulation.
 const PTS = { win: 3, otWin: 2, otLoss: 1, loss: 0 };
 // How often a group game is still tied after sixty minutes. Roughly one in five
 // at these tournaments; a game the other side was ready for is a little likelier
@@ -231,12 +229,10 @@ function nationalLetter(player, nation, context) {
 
   // How a federation picks its captain.
   //
-  // This was overall rating with three small bonuses bolted on, which meant a
-  // twenty-one-year-old in the AHL with a high rating could be handed the C
-  // for Canada. A national captaincy is handed out on a career rather than a
-  // rating: how long he has been coming, what he has won while he was there, whether his own club
-  // trusts him with a letter, how old he is, and whether he is playing at the
-  // level the rest of the room plays at.
+  // A national captaincy is handed out on a career rather than a rating: how
+  // long he has been coming, what he has won while he was there, whether his
+  // own club trusts him with a letter, how old he is, and whether he is
+  // playing at the level the rest of the room plays at.
 
   // Medals already won in this sweater. A man with two golds does not have to
   // argue for the job.
@@ -250,7 +246,9 @@ function nationalLetter(player, nation, context) {
 
   // The room he plays in week to week. A national staff is choosing among men
   // who are in the best league in the world; somebody in the minors is not in
-  // that conversation however he is rated.
+  // that conversation however he is rated. This is the staff's view, not the
+  // leagues' level: the AHL and the SHL sit at the same level, but an SHL
+  // regular is a veteran and an AHL player is a prospect still waiting.
   const level = player.league === 'NHL' ? 10
     : ['KHL', 'SHL', 'LIIGA', 'SWISS', 'CZECH'].includes(player.league) ? 4
       : ['AHL', 'DEL', 'SLOVAK', 'ICEHL'].includes(player.league) ? -8
@@ -264,10 +262,7 @@ function nationalLetter(player, nation, context) {
   // GOALIES DO NOT WEAR LETTERS.
   //
   // Not a judgement call: the rule book does not allow a goaltender to be
-  // captain, and no federation names one as an alternate either. A
-  // twenty-four-year-old backup was being handed an A for the United States
-  // on the strength of an overall rating, which is two separate things wrong
-  // at once.
+  // captain, and no federation names one as an alternate either.
   if (player.pos === 'G') return null;
 
   // And a man who does not play does not lead. The letter goes to somebody in
@@ -400,11 +395,9 @@ export function buildRun({ player, safeNationalities, context, division, year })
 
   // SEEDING.
   //
-  // The field used to be shuffled and dealt out in order, so the gold medal
-  // game was whoever happened to come up fourth. That is how a World Junior
-  // final ends up being played against Austria. A tournament seeds: the
-  // nations that survive to the last rounds are the ones who were good enough
-  // to get there, and the group stage is where you meet everybody else.
+  // A tournament seeds: the nations that survive to the last rounds are the
+  // ones who were good enough to get there, and the group stage is where you
+  // meet everybody else, so a World Junior final isn't played against Austria.
   //
   // Ranked by IIHF position, which the nations already carry, and handed out
   // strongest to the round that matters most. Inside the group stage the order
@@ -614,13 +607,9 @@ function produce(player, isClean, oppTier) {
 
     // A SHUTOUT IS DRAWN, NOT WAITED FOR.
     //
-    // It used to be whatever fell out of the save percentage: sho was set when
-    // the rounded save total happened to equal the shot total. Stopping every
-    // one of thirty-odd shots needs a .986 and the band is capped at .99
-    // before rounding, so across ten thousand simulated tournament games it
-    // never once happened. The screen has a shutout column that could not be
-    // filled in and the record book has an international shutout nobody could
-    // ever set.
+    // Stopping every one of thirty-odd shots needs a .986 and the band is
+    // capped at .99 before rounding, so a shutout that fell out of the save
+    // percentage would never happen.
     const shutoutOdds = isClean
       ? Math.max(0.02, Math.min(0.20, (0.05 + (ovr - 75) * 0.005) * tierPull))
       : 0;
@@ -697,12 +686,11 @@ export function resolvePick(run, player, { playId, scoutedIds = [], rescued = nu
   // THE MOMENT THAT SAVED IT GOES ON THE SCORESHEET.
   //
   // A knockout he dragged out of the fire with the last-chance game was won by
-  // what he did in it, and the line used to say nothing of it: a one-timer
-  // buried in overtime and 0G under the score. Now a scoring moment is his
-  // goal, a breakout pass is the assist on it, a block is a block and a save
-  // is a save. A shootout winner is credited as a shootout winner rather than
-  // a goal, because that's how the record is kept: shootout goals aren't
-  // counted in a player's stats anywhere.
+  // what he did in it. A scoring moment is his goal, a breakout pass is the
+  // assist on it, a block is a block and a save is a save. A shootout winner
+  // is credited as a shootout winner rather than a goal, because that's how
+  // the record is kept: shootout goals aren't counted in a player's stats
+  // anywhere.
   let shootoutWinner = false;
   if (rescued === true && rescueKind) {
     if (['onetimer', 'deflection', 'deke', 'zone_battle'].includes(rescueKind)) {
@@ -869,8 +857,7 @@ export function advanceRun(run, { survived }) {
   // Knockout.
   if (!survived) {
     // A semi-final loser plays for bronze, the way he does in the real
-    // tournament. This used to hand him the medal for losing, which made it the
-    // cheapest medal in the game.
+    // tournament.
     if (round.key === 'SF') {
       const bronze = {
         key: 'BRONZE', kind: 'knockout', label: 'Bronze medal game', short: 'BRONZE',
@@ -1010,9 +997,8 @@ export function commitRun({ run, player, safeNationalities, unlockAchievement })
       break;
     }
     case 'RELEGATED': {
-      // Any top-division nation can go down, the strongest included: it was
-      // tier 2 or 3 only, and the top division had no relegation game at all,
-      // so nobody ever left it.
+      // Any top-division nation can go down, the strongest included, and the
+      // top division has a relegation game of its own.
       if (tier <= 3) {
         const newTier = Math.max(tier, 2) + 1;
         const newDiv = newTier === 3 ? 'Division I-A' : 'Division I-B';
@@ -1070,9 +1056,7 @@ export function commitRun({ run, player, safeNationalities, unlockAchievement })
   // straight onto the newest entry. The World Juniors are in December and the
   // Olympics in February, and the season they belong to has not been written
   // yet: those park here and handleTrain attaches them when it closes the
-  // year. This used to write them into the newest entry, which filed them a
-  // season early, and a career whose only tournaments were mid-season ones came
-  // to retirement with nothing to show.
+  // year.
   const intlData = {
     tournamentName: `${run.year} ${run.tournamentName}`,
     division: run.division,
@@ -1110,9 +1094,8 @@ export function commitRun({ run, player, safeNationalities, unlockAchievement })
     updated.pendingIntl = { intlData, awards: fullAward ? [fullAward] : [] };
   }
 
-  // Nothing of the run is left on the player: the old version kept intlStakes
-  // and intlOppTier around after the tournament ended, so a February club game
-  // was still being played at gold-medal difficulty.
+  // Nothing of the run is left on the player, so a club game after it isn't
+  // played at tournament difficulty.
   updated.intlRun = null;
   updated.intlData = null;
   updated.intlStakes = null;

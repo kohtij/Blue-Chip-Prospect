@@ -40,3 +40,25 @@ export function installImageFallback() {
     el.src = remote;
   }, true);
 }
+
+// Images already asked for, so a screen change doesn't queue them again.
+const warmed = new Set();
+
+/**
+ * Loads images into the browser's cache in idle time, so they're there the
+ * moment a screen wants them.
+ */
+export function warmImages(urls = []) {
+  const todo = [...new Set(urls)].filter(u => u && !warmed.has(u));
+  if (!todo.length) return;
+  todo.forEach(u => warmed.add(u));
+  const run = () => {
+    for (const u of todo) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = u;
+    }
+  };
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 2000 });
+  else setTimeout(run, 300);
+}

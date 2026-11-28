@@ -37,13 +37,10 @@ export default function CreationScreen() {
     if (isQuickStarting && player.startLeague && player.nat) handleStart();
   }, [isQuickStarting, player.startLeague, player.nat, handleStart]);
 
-  // Quick Start used to roll a nationality and a league independently out of flat
-  // lists, so a Korean sixteen-year-old in the QMJHL was exactly as likely as a
-  // Canadian one, and you were as likely to be born Japanese as Canadian at all.
-  // Nationality is now drawn roughly in line with where hockey players actually
-  // come from, and the league from where a player of that nationality would be
-  // playing at sixteen. Manual setup is untouched: pick any combination you like
-  // there, since imports are a real thing.
+  // Quick Start draws nationality roughly in line with where hockey players
+  // actually come from, and the league from where a player of that nationality
+  // would be playing at sixteen. Manual setup takes any combination you like,
+  // since imports are a real thing.
   const NATION_WEIGHTS = [
     ['CAN', 42], ['USA', 28], ['SWE', 10], ['RUS', 6], ['FIN', 5],
     ['CZE', 4], ['SVK', 2], ['SUI', 2], ['GER', 2], ['DEN', 1], ['LAT', 1]
@@ -51,11 +48,9 @@ export default function CreationScreen() {
 
   // Where a sixteen-year-old of each nationality is actually playing. The CHL
   // entries for Europeans are the import route, hence the small shares.
-  // A sixteen-year-old is in junior hockey, wherever he is from. The Swedish and
-  // Finnish entries used to read SHL and LIIGA, which are men's professional
-  // leagues, so a Swedish prospect began his career in the top division at
-  // sixteen and never played a junior game. They start in J20 and U20 now, and
-  // the senior league is something they earn their way into.
+  // A sixteen-year-old is in junior hockey, wherever he is from, so a Swede
+  // starts in J20 and a Finn in U20, and the senior league is something they
+  // earn their way into.
   const START_LEAGUES = {
     CAN: [['OHL', 34], ['WHL', 30], ['QMJHL', 26], ['USHL', 10]],
     USA: [['USHL', 62], ['OHL', 16], ['WHL', 14], ['QMJHL', 8]],
@@ -138,8 +133,10 @@ export default function CreationScreen() {
     setIsQuickStarting(true);
   };
 
+  // `isolate` makes this screen its own layer, so the background layers below
+  // (z -1) sit behind the panel but in front of the page's own black.
   return (
-          <div className="min-h-svh flex items-center justify-center p-6 text-white relative">
+          <div className="min-h-svh flex items-center justify-center p-6 text-white relative isolate">
 
             {/* LAYER 1: base radial ambient glow, dim green heartbeat at center,
                 fading to deep black at the edges. Fixed, and as tall as the screen with
@@ -162,32 +159,20 @@ export default function CreationScreen() {
             />
 
             {/* LAYER 3: vignette, darkens the outer corners so the eye is
-                drawn firmly to the center. */}
+                drawn firmly to the center. Layers 3 and 4 are fixed to the
+                window like the first two, so they cover the whole page and
+                not just the column the panel sits in. */}
             <div
-              className="absolute inset-0 pointer-events-none"
+              className="fixed inset-x-0 top-0 h-lvh pointer-events-none z-[-1]"
               style={{
                 background: 'radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.4) 100%)'
               }}
             />
 
-            {/* LAYER 4: faint rink-line pattern, abstract circles suggesting
-                a hockey rink's face-off circles, extremely low opacity. Sits
-                well behind everything else. */}
-            <div
-              className="absolute inset-0 pointer-events-none opacity-[0.04]"
-              style={{
-                backgroundImage: `
-                  radial-gradient(circle at 20% 30%, transparent 80px, rgba(34,231,72,0.5) 82px, transparent 84px),
-                  radial-gradient(circle at 80% 70%, transparent 80px, rgba(34,231,72,0.5) 82px, transparent 84px),
-                  radial-gradient(circle at 50% 50%, transparent 120px, rgba(34,231,72,0.4) 122px, transparent 124px)
-                `
-              }}
-            />
-
-            {/* LAYER 5: drifting ice particles, 12 slow-rising specks with
+            {/* LAYER 4: drifting ice particles, 12 slow-rising specks with
                 staggered timings and positions. Pure CSS, no state, no
                 intervals, zero JS overhead. */}
-            <div className="absolute inset-0 pointer-events-none overflow-hidden">
+            <div className="fixed inset-x-0 top-0 h-lvh pointer-events-none z-[-1] overflow-hidden">
               {[...Array(12)].map((_, i) => (
                 <span
                   key={`particle-${i}`}
@@ -395,19 +380,12 @@ export default function CreationScreen() {
                  </div>
               ) : (
                 <div data-nosnippet className="animate-fade-in">
-                  {/* Manual setup, reordered around the one fact that decides
-                      the rest of it.
-                      This used to be a league grid on top of twenty-six
-                      nationality flags laid out in four labelled tiers, all of
-                      them on screen at once, which made the panel twice as tall
-                      as the window and put the start button below the fold. It
-                      also asked for the league first and the nationality
-                      second, though where a sixteen-year-old plays follows from
-                      where he is from. So: nationality first, the seven that
-                      cover most careers in one row and the rest behind a
+                  {/* Manual setup, ordered around the one fact that decides
+                      the rest of it: where a sixteen-year-old plays follows
+                      from where he is from. So: nationality first, the seven
+                      that cover most careers in one row and the rest behind a
                       toggle, then the leagues with his home one chosen already
-                      and marked. Nothing is lost; you can still put a Czech in
-                      the QMJHL. */}
+                      and marked. You can still put a Czech in the QMJHL. */}
                   <div className="flex items-center justify-between mb-3">
                      <h3 className="text-xs font-bold text-slate-400 tracking-widest uppercase">Where are you from</h3>
                      <button onClick={() => setShowManualSetup(false)} className="text-xs font-bold text-slate-500 hover:text-white uppercase cursor-pointer">Cancel</button>

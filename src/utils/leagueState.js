@@ -2,18 +2,10 @@ import { gaussianNoise } from './production';
 
 // How good every club is, and how that changes from year to year.
 //
-// It used to be a coin flip. `simulateSeason` opened with
-// `randomTeamFactor = Math.random()`, carried that number carefully through
-// the four segments of the season, and then threw it away. Next September it
-// rolled again from nothing. A club finished third and then twenty-eighth
-// with no connection between the two, and because of that the league table
-// was noise: no dynasty ever formed, no club ever rebuilt, no window ever
-// closed on a player turning thirty-three, and asking for a trade off a
-// sinking team meant nothing because no team was sinking, they were all just
-// re-rolling.
-//
-// Now a club has a strength that persists and moves slowly. A contender stays
-// a contender for a while and then stops being one.
+// A club has a strength that persists and moves slowly. A contender stays a
+// contender for a while and then stops being one, so dynasties form, clubs
+// rebuild, a window can close on a player turning thirty-three, and asking for
+// a trade off a sinking team means something.
 
 // Year over year a club keeps most of what it was and drifts back toward the
 // middle. 0.82 gives a good team roughly a four to six year window before it
@@ -72,16 +64,16 @@ export function clubOutlook(strength) {
 }
 
 /**
+ *
  * The whole league, in order, as it is projected to finish.
  *
- * Free agency used to work out each club's standing on its own, one offer at a
- * time, which meant two clubs on the same sheet could both be projected to
- * finish eleventh. A table is the only way to guarantee that cannot happen:
- * every club is ranked against every other club once, and a position is a
- * position.
+ * A table is the only way to guarantee two clubs can't both be projected to
+ * finish eleventh: every club is ranked against every other club once, and a
+ * position is a position.
  *
  * Deterministic for a given league state, so the same save shows the same
  * table everywhere it is read.
+ *
  */
 export function projectedTable(state, teams = []) {
   return [...teams]

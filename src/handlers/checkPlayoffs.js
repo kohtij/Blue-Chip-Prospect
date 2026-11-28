@@ -3,6 +3,8 @@
 import { LEAGUE_CONFIG, getConferences, getDivisions, getOpponentPool, getPlayoffRounds, getTeamConference, getTeamData } from '../data/teams';
 import { fanGain, generatePlayoffDeck, singleGameScore } from '../utils/gameHelpers';
 import { getGamesPerMatchup, getWinsNeeded } from '../utils/appHelpers';
+import { ncaaFirstRound, ncaaSelection } from '../utils/ncaaTournament';
+import { seasonYear } from '../utils/season';
 
 const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
 
@@ -11,9 +13,8 @@ const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
 // Some leagues open with a round the top seeds skip. The Czech pre-playoffs
 // are fifth to twelfth, best of five, while the top four wait in the
 // quarterfinal; the Swiss and Slovak play-ins are seventh to tenth, with the
-// top six through. The bracket used to pair every round off by halving the
-// one before, which those formats break: four play-in winners can't make a
-// quarterfinal of eight on their own.
+// top six through. Four play-in winners can't make a quarterfinal of eight on
+// their own.
 //
 // The byes are the gap: the next round's places less the play-in's winners.
 // Zero for every format that simply halves.
@@ -233,6 +234,20 @@ export function checkPlayoffs(ctx, currentLg, currentTeamId, standings, opts = {
       playerMatchIdx = Math.floor(Math.random() * firstRoundMatchups);
     }
 
+    // THE NCAA FIELD. Sixteen teams by conference titles and the NPI, seeded
+    // into four regionals (see utils/ncaaTournament). The season has already
+    // said he's in, so he's kept in.
+    const ncaaPairs = currentLg === 'NCAA'
+      ? ncaaFirstRound(ncaaSelection({ leagueState: ctx.player?.leagueState, team: currentTeamId, standing: standings, salt: seasonYear(ctx.player || {}), forceIn: true }).field)
+      : null;
+    if (ncaaPairs) {
+      const at = ncaaPairs.findIndex(([a, b]) => a?.id === currentTeamId || b?.id === currentTeamId);
+      if (at >= 0) playerMatchIdx = at;
+    }
+    const ncaaTeam = (entry) => entry
+      ? { ...(getTeamData(entry.id, 'NCAA') || { id: entry.id, name: entry.id }), seed: entry.seed }
+      : { name: 'TBD', id: 'TBD' };
+
     // ONE BOARD FOR THE WHOLE TOURNAMENT.
     //
     // Every other league plays series, and a series gets its own grid because
@@ -282,8 +297,14 @@ export function checkPlayoffs(ctx, currentLg, currentTeamId, standings, opts = {
           // Fallback: If a league has fewer than 16 teams, recycle an opponent so we never get a "TBD" ghost
           const getBackupTeam = () => allOpponents[Math.floor(Math.random() * allOpponents.length)] || { name: 'TBD', id: 'TBD' };
           
-          const t1 = isPlayer ? playerTeamObj : (pool.pop() || getBackupTeam());
-          const t2 = pool.pop() || getBackupTeam();
+          let t1 = isPlayer ? playerTeamObj : (pool.pop() || getBackupTeam());
+          let t2 = pool.pop() || getBackupTeam();
+          if (ncaaPairs) {
+            const [hi, lo] = ncaaPairs[m] || [];
+            const loIsPlayer = lo?.id === currentTeamId;
+            t1 = ncaaTeam(loIsPlayer ? lo : hi);
+            t2 = ncaaTeam(loIsPlayer ? hi : lo);
+          }
           
           roundMatchups.push({
             id: `r${r}-m${m}`,
@@ -298,7 +319,8 @@ export function checkPlayoffs(ctx, currentLg, currentTeamId, standings, opts = {
             // neither does a tournament that has a board of its own.
             deck: (isPlayer && !sidelined && !board) ? getDeckForRound(1) : null,
             revealed: [],
-            divisionLabel: getDivLabel(m, numMatchups)
+            divisionLabel: getDivLabel(m, numMatchups),
+            ...(ncaaPairs ? { regional: ncaaPairs[m]?.[2] || null } : {})
           });
         } else if (r === 1 && byes > 0) {
           // The seeds who skipped the play-in are waiting here. Each of the
@@ -330,7 +352,8 @@ export function checkPlayoffs(ctx, currentLg, currentTeamId, standings, opts = {
             wins2: 0,
             status: 'locked',
             deck: null,
-            revealed: []
+            revealed: [],
+            ...(ncaaPairs && r === 1 ? { regional: ncaaPairs[2 * m]?.[2] || null } : {})
           });
         }
       }
@@ -412,4 +435,4 @@ export function checkPlayoffs(ctx, currentLg, currentTeamId, standings, opts = {
       board
     });
     setScreen('playoffs');
-}
+}

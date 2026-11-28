@@ -80,14 +80,11 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
     setTimeout(() => onComplete(won), 2400);
   }, [onComplete]);
 
-  // HOW IT IS PLAYED, AND WHY IT USED TO BE UNREADABLE.
+  // HOW IT IS PLAYED.
   //
-  // It was press and hold, then let go on a beat nobody could see, with the
-  // rule explained in a caption: three things to understand before the first
-  // tap. Nobody could tell what the hold was for, so nobody could tell why
-  // they had lost. It is one press now. Start it, watch his taps light up a
-  // row of dots at the speed of this kind of shot, and press TIP on the empty
-  // dot after the shot, which is when the puck reaches you.
+  // One press. Start it, watch his taps light up a row of dots at the speed of
+  // this kind of shot, and press TIP on the empty dot after the shot, which is
+  // when the puck reaches you.
   const start = () => {
     if (phase !== 'ready' || doneRef.current) return;
     setPhase('winding');
@@ -104,9 +101,8 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
       shotAtRef.current = performance.now();
       setPhase('flying');
 
-      // If he never lets go, the puck goes past him and the whistle goes. The
-      // old version tried to do this from inside a state updater and read a
-      // stale phase, so it never fired and the game just sat there.
+      // If he never lets go, the puck goes past him and the whistle goes. This
+      // runs outside the state updater, so it reads the current phase.
       lateTimer.current = setTimeout(
         () => settle('LATE', shot.flightMs + shot.windowMs + 400),
         shot.flightMs + shot.windowMs + 400
@@ -236,8 +232,7 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
         )}
 
         {/* The defenceman on my back, and me sealing the paint. Far enough
-            apart to read as two men: they used to be eight units apart with
-            ten units of circle between them, so the labels sat on top of each
+            apart to read as two men, so the labels don't sit on top of each
             other. */}
         <Marker at={[60, 54]} kind="opp" label="D" r="4.6" />
         <Marker at={[49, 61]} kind="me" label="YOU" r="5" />

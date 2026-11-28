@@ -1,25 +1,20 @@
 // The rink, as numbers: the palette, the dimensions and the maths.
 //
-// This used to live inside PlayCard, where the international play cards are
-// drawn. The minigames each invented their own surface instead: the faceoff was
-// a pale blue dinner plate, the shootout a dotted grey field with an emoji net
-// on it, the crease a three-by-three whack-a-mole grid, and the three lane games
-// were bare grey columns with buttons underneath. Nothing looked like hockey and
-// no two of them looked like each other.
-//
-// So the geometry is one module now, and a game asks for the view it needs. Every
+// The geometry is one module, and a game asks for the view it needs. Every
 // surface is built off the real dimensions at a single scale, so it reads as a
-// rink rather than a pitch with a box painted on it, and every game inherits the
-// same ice colour, the same line weights and the same notation.
+// rink rather than a pitch with a box painted on it, and every game and play
+// card inherits the same ice colour, the same line weights and the same
+// notation.
 //
-// The notation is the standard drill-book key, unchanged from the play cards:
+// The notation is the standard drill-book key:
 //
 //   skate   solid line                    a player moving without the puck
 //   carry   solid line with cross ticks   a player moving with the puck
 //   pass    dashed line                   the puck leaving a stick
 //   shot    wavy line                     the puck going at the net
 //
-// Players are circles, the opposition is red, and the puck is a small white disc.
+// Players are circles, the opposition is red, and the puck is a small white
+// disc.
 
 // --- the palette ----------------------------------------------------------
 export const ICE = '#0c1512';

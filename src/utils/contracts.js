@@ -1,20 +1,10 @@
 // How a contract gets priced.
 //
-// generateOffers priced a player from a closed formula on his own numbers:
-// career points divided by seasons played, plus a term in his overall rating,
-// times cap inflation. Three things were wrong with it.
-//
-// The production it used was a lifetime average rather than recent form, so a
-// thirty-four-year-old who had put up ninety points eight years ago and thirty
-// last season was paid on sixty, and a twenty-four-year-old on his way up was
-// paid on the two thin years behind him rather than the one he had just had.
-//
-// The tiers that set his term and his floor were gated on player.ovr, a number
-// the player is never shown, so the single figure deciding whether he was
-// offered eight years or two was invisible to him.
-//
-// And there was nobody else in it: no comparable, no name, no number to point
-// at. Without one the player is handed a price and has nothing to argue with.
+// Three principles. The production is recent form, not a lifetime average, so
+// a thirty-four-year-old is paid on last season and a twenty-four-year-old on
+// his way up is paid on the year he just had. The term and the floor follow
+// numbers the player can see. And there are comparables: named classmates and
+// their numbers, so the player has something to argue with.
 
 import { compGroup, groupName, posGroup } from './peers';
 import { leagueMinimumFor } from './season';
@@ -36,16 +26,15 @@ const FORM_WEIGHTS = [0.52, 0.31, 0.17];
 // of them to buy. Measured against this engine's own output, a top-pair
 // defenceman scores about 77 per cent of what a first-line forward scores at
 // the same ability, so his points buy proportionally more. Short of the full
-// 1.30 that ratio implies, because the defensive half below now measures
-// directly the part of his value this multiplier used to stand in for, and at
-// 1.30 the two stacked: an elite two-way defenceman priced out at fourteen per
-// cent of the cap, where the real top of that market is about ten.
+// 1.30 that ratio implies, because the defensive half below measures part of
+// that value directly, and at 1.30 the two would stack: an elite two-way
+// defenceman would price out at fourteen per cent of the cap, where the real
+// top of that market is about ten.
 const POS_WORTH = { F: 1.00, D: 1.12, G: 1.00 };
 
 // The cap as a number rather than a multiplier, because every floor and
 // ceiling below is a share of it, and shares are how contracts get discussed.
-// The 2024 upper limit, carried forward at four per cent a year, the same rate
-// the old capInflation used.
+// The 2024 upper limit, carried forward at four per cent a year.
 export const capFor = (year) => 88000000 * (1 + Math.max(0, (year || 2026) - 2024) * 0.04);
 
 /**
@@ -129,7 +118,7 @@ export function recentForm(subject) {
 const MAJORS = ['Hart', 'Norris', 'Vezina', 'Art Ross', 'Maurice Richard', 'Conn Smythe', 'Calder'];
 
 export const majorCount = (player) => {
-  // Once each: a Conn Smythe was being counted from both lists.
+  // Once each, so a Conn Smythe isn't counted from both lists.
   const all = careerAwardList(player);
   return all.filter(a => MAJORS.some(m => a.includes(m))).length;
 };

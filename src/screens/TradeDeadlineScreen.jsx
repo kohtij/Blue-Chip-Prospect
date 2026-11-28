@@ -30,10 +30,9 @@ export default function TradeDeadlineScreen() {
           }
           
           // Whether this league moves players in March at all, and how: trades
-          // paid in picks, trades with no draft behind them, or transfers for a
-          // fee (tradeMarketOf in data/teams.js). It used to be every league but
-          // college, so a Finnish under-18 player could be traded for "a
-          // second-round pick" in a league that has no draft.
+          // paid in picks, trades with no draft behind them, or transfers for
+          // a fee (tradeMarketOf in data/teams.js). A league with no draft
+          // can't trade a player for a pick.
           const market = tradeMarketOf(res.currentLg);
           const isPro = !!market;
           const isFees = market === 'fees';
@@ -41,10 +40,8 @@ export default function TradeDeadlineScreen() {
           const standings = res.recap?.standings || 16;
           const isContender = standings <= playoffSpots;
 
-          // The gate below used to call a club "rebuilding" only once it sat beneath
-          // 60% of the league, so a team ranked 17th to 19th of 32 was shown to the
-          // player as SELLING / REBUILDING while the trade logic still treated it as
-          // a buyer. One test now drives both the label and the odds.
+          // One test drives both the label and the odds, so a club shown as
+          // SELLING / REBUILDING is one the trade logic treats as a seller.
           const isSelling = !isContender;
           // A junior has no professional contract to expire, so calling him an
           // expiring asset was wrong twice over: the row said EXPIRING for a player
@@ -187,11 +184,9 @@ export default function TradeDeadlineScreen() {
 
           const rumour = pickFlavor(RUMOUR[rumourTier], seed, 'rumour');
 
-          // Out of the playoffs is not the same as out of it. A club sitting
-          // 21st of 32 was being told its season was written off and its roster
-          // was worth working out in picks, which is a bottom-eight message
-          // handed to a team four points out. Only the bottom quarter of the
-          // league gets the fire sale; everyone else in between is undecided.
+          // Out of the playoffs is not the same as out of it. Only the bottom
+          // quarter of the league gets the fire sale; a club a few points out
+          // is undecided.
           const leagueSize = (getOpponentPool(res.currentLg) || []).length || playoffSpots * 2;
           const bottomTierFrom = leagueSize - Math.max(4, Math.round(leagueSize / 4));
           const isBottomTier = standings > bottomTierFrom;
@@ -203,11 +198,10 @@ export default function TradeDeadlineScreen() {
           const outlookPool = OUTLOOK[isContender ? 'contender' : isBottomTier ? sellerKey : 'fringe'];
 
           // Two of the three lower blocks only make sense in some careers. A
-          // college skater has no contract to expire and cannot be traded, and an
-          // NTDP player cannot be traded either, so both were being shown a
-          // contract row that said UNSIGNED and a rumour mill that could never
-          // produce a rumour. Each block now has to earn its place, and when
-          // neither does, something about the run-in takes their spot.
+          // college skater has no contract to expire and cannot be traded, and
+          // an NTDP player cannot be traded either. Each block has to earn its
+          // place, and when neither does, something about the run-in takes
+          // their spot.
           // The league minimum entry-level number. A player on one of these is
           // not "signed beyond this season" in any sense he can act on.
           const isELC = isElc(player.contract);
@@ -243,13 +237,12 @@ export default function TradeDeadlineScreen() {
 
                     let targetTeamObj = destTeam;
                     let targetLg = tradeLg;
-                    // A seller cashing in and a buyer paying a price make different
-                    // phone calls, and the old copy assumed you were always the asset
-                    // being sold even when your club was first in the league. It also
-                    // read identically whether you were the best player on the roster
-                    // or the contract that made the money balance, and that is the
-                    // thing a traded player cares about most. tradeStanding works out
-                    // which of the three you were and the story is drawn to match.
+                    // A seller cashing in and a buyer paying a price make
+                    // different phone calls, and it matters whether you were
+                    // the best player on the roster or the contract that made
+                    // the money balance, which is the thing a traded player
+                    // cares about most. tradeStanding works out which of the
+                    // three you were and the story is drawn to match.
                     const assetTier = tradeStanding({
                       elite: isElite,
                       seasonTier,
@@ -293,10 +286,9 @@ export default function TradeDeadlineScreen() {
                       market: tradeMarketOf(tradeLg),
                       junior: juniorLeagues.includes(tradeLg),
                       capped: ['NHL', 'ECHL', 'SPHL'].includes(tradeLg),
-                      // The destination's position used to be bolted on to the end of
-                      // the paragraph, after everything else had been said. It belongs
-                      // in the same sentence as the name of the club, because that is
-                      // the sentence a player listens for.
+                      // The destination's position goes in the same sentence
+                      // as the name of the club, because that is the sentence
+                      // a player listens for.
                       destLine: via
                         ? `It took three clubs. The **${viaName}** are holding back ${viaShare} of your salary for ${via.pick}, and you're off to ${withTeamArticle(`**${getFullTeamName(destTeam.id, tradeLg)}**`, tradeLg)}, who sit **#${destStandings}** and in a playoff spot.`
                         : `You're off to ${withTeamArticle(`**${getFullTeamName(destTeam.id, tradeLg)}**`, tradeLg)}, who sit **#${destStandings}** and in a playoff spot.`,
@@ -403,9 +395,7 @@ export default function TradeDeadlineScreen() {
           return (
   <div className="w-full max-w-[420px] md:max-w-4xl lg:max-w-5xl mx-auto game-panel p-5 sm:p-8 mt-2 text-center relative overflow-hidden">
     {/* The club paints the whole panel: its colour along the top edge and
-        washed in behind the title. That used to be a card of its own sitting
-        inside this panel, a box on a box that read as two screens stacked on
-        each other, the same problem the playoff bracket had. */}
+        washed in behind the title, with no card of its own inside it. */}
     <div className="absolute inset-x-0 top-0 h-[3px] z-10" style={{ backgroundColor: accent }} />
     <div
       className="absolute inset-x-0 top-0 h-40 z-0 pointer-events-none opacity-[0.14]"
@@ -448,11 +438,9 @@ export default function TradeDeadlineScreen() {
               ? 'bg-[#ef4444]/[0.07] border-[#ef4444]/25'
               : 'bg-[#F59E0B]/[0.07] border-[#F59E0B]/25'}`}
         >
-          {/* The playoff position used to be a pill off to the right, which
-              took a third of the card's width away from the outlook beside
-              it and pushed "UNDECIDED / ON THE EDGE" onto two lines. It is
-              the same fact as the standing, so it sits on the standing's
-              line now and the outlook gets the full width. */}
+          {/* The playoff position is the same fact as the standing, so it sits
+              on the standing's line and the outlook beside it gets the full
+              width. */}
           <div className="min-w-0">
             <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">
               {isProgram ? 'WHERE YOU STAND' : 'TEAM OUTLOOK'}
@@ -487,11 +475,10 @@ export default function TradeDeadlineScreen() {
               YOUR SEASON SO FAR
             </p>
             {/* Each tile is as wide as what's in it, and the spare width is
-                shared out after that. They used to be five equal tiles, so on
-                a phone a goalie's record (12-9-3, under a W-L-OTL label) broke
-                over two lines while the GP tile beside it sat half empty.
-                Nothing in the row wraps, and a row of five sets its numbers a
-                size smaller on a phone. */}
+                shared out after that, so a goalie's record (12-9-3, under a
+                W-L-OTL label) stays on one line on a phone. Nothing in the row
+                wraps, and a row of five sets its numbers a size smaller on a
+                phone. */}
             <div className="flex gap-1.5 sm:gap-2">
               {seasonStats.map(s => (
                 <div

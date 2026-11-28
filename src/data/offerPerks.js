@@ -27,7 +27,8 @@ const PERKS = {
     { name: 'Sends players to the NHL', effect: '+25 fans', ovr: 0, fanStatus: 25, money: 0, color: B }
   ],
   euro: [
-    { name: 'Top-six minutes', effect: '+2 OVR', ovr: 2, fanStatus: 0, money: 0, color: B },
+    { name: 'Top-six minutes', effect: '+2 OVR', ovr: 2, fanStatus: 0, money: 0, color: B, skaters: true },
+    { name: 'The starting job', effect: '+2 OVR', ovr: 2, fanStatus: 0, money: 0, color: B, goalies: true },
     { name: 'Big ice, more room', effect: '+1 OVR', ovr: 1, fanStatus: 0, money: 0, color: B },
     { name: 'Signing bonus', effect: '$40K', ovr: 0, fanStatus: 0, money: 40000, color: A },
     { name: 'Title contender', effect: '+20 fans', ovr: 0, fanStatus: 20, money: 0, color: G },
@@ -36,20 +37,24 @@ const PERKS = {
   nhl: [
     { name: 'Cup contender', effect: '+25 fans', ovr: 0, fanStatus: 25, money: 0, color: G },
     { name: 'Development coaches', effect: '+2 OVR', ovr: 2, fanStatus: 0, money: 0, color: B },
-    { name: 'Power-play role', effect: '+2 OVR', ovr: 2, fanStatus: 0, money: 0, color: G },
+    { name: 'Power-play role', effect: '+2 OVR', ovr: 2, fanStatus: 0, money: 0, color: G, skaters: true },
+    { name: 'Starter\'s workload', effect: '+2 OVR', ovr: 2, fanStatus: 0, money: 0, color: G, goalies: true },
     { name: 'Signing bonus', effect: '$250K', ovr: 0, fanStatus: 0, money: 250000, color: A },
     { name: 'Big market, more fans', effect: '+30 fans', ovr: 0, fanStatus: 30, money: 0, color: G },
     { name: 'No state income tax', effect: '$150K', ovr: 0, fanStatus: 0, money: 150000, color: A }
   ],
   minor: [
     { name: 'Clear path to a call-up', effect: '+2 OVR', ovr: 2, fanStatus: 0, money: 0, color: B },
-    { name: 'Top-line minutes', effect: '+1 OVR', ovr: 1, fanStatus: 0, money: 0, color: G },
-    { name: 'Skills coach', effect: '+1 OVR', ovr: 1, fanStatus: 0, money: 0, color: B },
+    { name: 'Top-line minutes', effect: '+1 OVR', ovr: 1, fanStatus: 0, money: 0, color: G, skaters: true },
+    { name: 'Number-one goalie', effect: '+1 OVR', ovr: 1, fanStatus: 0, money: 0, color: G, goalies: true },
+    { name: 'Skills coach', effect: '+1 OVR', ovr: 1, fanStatus: 0, money: 0, color: B, skaters: true },
+    { name: 'Goalie coach', effect: '+1 OVR', ovr: 1, fanStatus: 0, money: 0, color: B, goalies: true },
     { name: 'Performance bonus', effect: '$25K', ovr: 0, fanStatus: 0, money: 25000, color: A }
   ],
   junior: [
     { name: 'Development program', effect: '+2 OVR', ovr: 2, fanStatus: 0, money: 0, color: B },
-    { name: 'Top-line role', effect: '+15 fans', ovr: 0, fanStatus: 15, money: 0, color: G },
+    { name: 'Top-line role', effect: '+15 fans', ovr: 0, fanStatus: 15, money: 0, color: G, skaters: true },
+    { name: 'Starting goalie', effect: '+15 fans', ovr: 0, fanStatus: 15, money: 0, color: G, goalies: true },
     { name: 'Sold-out home rink', effect: '+20 fans', ovr: 0, fanStatus: 20, money: 0, color: G },
     { name: 'Playing for the title', effect: '+15 fans', ovr: 0, fanStatus: 15, money: 0, color: G }
   ]
@@ -81,7 +86,8 @@ const FLAWS = {
     { name: 'No media coverage', effect: '-10 fans', ovr: 0, fanStatus: -10, money: 0 }
   ],
   junior: [
-    { name: 'Veterans get the minutes', effect: '-1 OVR', ovr: -1, fanStatus: 0, money: 0 },
+    { name: 'Veterans get the minutes', effect: '-1 OVR', ovr: -1, fanStatus: 0, money: 0, skaters: true },
+    { name: 'A veteran has the net', effect: '-1 OVR', ovr: -1, fanStatus: 0, money: 0, goalies: true },
     { name: 'Last-place team', effect: '-10 fans', ovr: 0, fanStatus: -10, money: 0 },
     { name: 'Far from home', effect: '-5 fans', ovr: 0, fanStatus: -5, money: 0 }
   ]
@@ -105,10 +111,13 @@ const pick = (arr, n) => [...arr].sort(() => 0.5 - Math.random()).slice(0, n);
  * Rolls the perks and flaws for one offer and totals what they are worth.
  * Every offer gets at least one of something, so no card is ever blank.
  */
-export function rollOfferPerks(league, { minPerks = 0, maxPerks = 2, maxFlaws = 2 } = {}) {
+export function rollOfferPerks(league, { minPerks = 0, maxPerks = 2, maxFlaws = 2, pos = null } = {}) {
   const tier = offerTier(league);
-  const perkPool = PERKS[tier] || PERKS.nhl;
-  const flawPool = FLAWS[tier] || FLAWS.nhl;
+  // Some lines only make sense for one kind of player: a goalie isn't offered
+  // a power-play role, and a skater isn't promised the starting job in net.
+  const fits = (x) => pos === 'G' ? !x.skaters : !x.goalies;
+  const perkPool = (PERKS[tier] || PERKS.nhl).filter(fits);
+  const flawPool = (FLAWS[tier] || FLAWS.nhl).filter(fits);
 
   let perks = pick(perkPool, minPerks + Math.floor(Math.random() * (maxPerks - minPerks + 1)));
   let flaws = pick(flawPool, Math.floor(Math.random() * (maxFlaws + 1)));

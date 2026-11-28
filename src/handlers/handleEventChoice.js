@@ -30,11 +30,8 @@ export function handleEventChoice(ctx, choice) {
   let outcomeFeedback;
   let rolledSuccess = false;
 
-  // A choice that starts a minigame is decided by the game, not by a roll.
-  // These used to roll first anyway: the camp battle flipped a coin, applied
-  // and logged "the coach named you the backup" with its -1 and -10, and only
-  // then started the game, whose own result came on top of it. So a player saw
-  // an outcome for a battle he hadn't fought yet.
+  // A choice that starts a minigame is decided by the game, not by a roll, so
+  // the outcome of a battle isn't shown before he's fought it.
   const playsGame = /MINIGAME|INTL_RISKY/.test(choice.action || '');
 
   if (playsGame) {
@@ -57,10 +54,8 @@ export function handleEventChoice(ctx, choice) {
     return; 
   }
 
-  // The recap used to list the outcome text alone, so a line reading "You kept
-  // your dignity." arrived with nothing to say which of the season's dozen
-  // events it belonged to. The event's own title is the context, and it is
-  // right here, so it travels with the line.
+  // The event's own title travels with the outcome, so the recap says which of
+  // the season's events a line like "You kept your dignity." belongs to.
   if (!playsGame) setSeasonEvents(prev => [...prev, {
     title: activeEvent?.title || null,
     feedback: outcomeFeedback,
@@ -152,15 +147,13 @@ export function handleEventChoice(ctx, choice) {
     // A one-year deal at thirty-five or over is the one veteran contract the
     // league lets carry performance bonuses, and clubs use them to pay for the
     // games he actually plays.
-    // The salary is the one the offer showed (see advanceToOffseason). Older
-    // saves carry no figure and keep the minimum they were shown.
+    // The salary is the one the offer showed (see advanceToOffseason). A save
+    // with no figure keeps the minimum.
     const vet = choice.actionData || {};
     updated.contract = { salary: vet.salary || leagueMinimumFor(seasonYear(player)), years: 1, ...(vet.role ? { role: vet.role } : {}), ...((player.age || 0) >= 35 ? { bonuses: veteranBonuses() } : {}) };
   } else if (actionStr === 'SIGN_TWILIGHT_EUROPE') {
-    // No club is chosen here any more. This used to roll one of two leagues and
-    // one of its teams and simply tell you where you had signed, taking the
-    // last decision of a career out of your hands. The deal is torn up instead,
-    // and the European market opens below so you pick the place yourself.
+    // No club is chosen here. The deal is torn up, and the European market
+    // opens below so he picks the place himself.
     updated.contract = null;
   } else if (actionStr === 'SIGN_TWILIGHT_AHL') {
     let pool = getOpponentPool('AHL') || [];
@@ -248,13 +241,11 @@ export function handleEventChoice(ctx, choice) {
         }
         // WHO TRADED HIM, FOR THE YEAR'S RECORD.
         //
-        // This used to be written onto the last season in his history. At the
-        // deadline that's LAST year's, because this one isn't filed until it
-        // ends, so the club he played for a year ago was marked as the one that
-        // traded him (and its games split three-to-one). Every grudge built on
-        // it named the wrong club. It's kept on the season in progress now, and
-        // the year is filed with it (see handleTrain). A trade after the season
-        // is over (the Breaking Point) belongs to no season he played.
+        // Kept on the season in progress, and the year is filed with it (see
+        // handleTrain). The last season in his history is LAST year's at the
+        // deadline, because this one isn't filed until it ends. A trade after
+        // the season is over (the Breaking Point) belongs to no season he
+        // played.
         if (updated.season && (updated.tradedAwayBy || []).length > (player.tradedAwayBy || []).length) {
            const last = updated.tradedAwayBy[updated.tradedAwayBy.length - 1];
            updated.season = { ...updated.season, tradedFrom: last.team, tradedFromLeague: last.league };
@@ -508,13 +499,10 @@ export function handleEventChoice(ctx, choice) {
   if (actionStr.includes('MINIGAME')) {
       triggerMinigame(minigameContext || 'season', choice.actionData);
   } else if (actionStr === 'SIGN_TWILIGHT_EUROPE') {
-      // This used to be guarded on ctx.generateOffers being present, and it was
-      // not: the wrapper existed in App but had never been added to ctx. The
-      // guard failed silently, the choice fell through to the ordinary end of
-      // summer, and the player was left at his old club with his contract torn
-      // up and no market. If the market ever cannot be opened from here, hand
-      // the event on with the flag that routes it through the same market
-      // rather than dropping it.
+      // The market is opened through ctx.generateOffers. If it ever can't be
+      // opened from here, hand the event on with the flag that routes it
+      // through the same market rather than dropping it, or the player is left
+      // at his old club with his contract torn up and no market.
       setActiveEvent(null);
       if (ctx.generateOffers) {
         ctx.generateOffers(false, finalPlayer.team, null, { europeOnly: true });
@@ -530,10 +518,8 @@ export function handleEventChoice(ctx, choice) {
       }
   } else if (actionStr === 'JOIN_NCAA' && activeEvent.isPortalEvent) {
       // A transfer from the end-of-season screen happens before the summer,
-      // not instead of it. It used to go straight to next season's camp, which
-      // skipped the whole offseason: the draft, the contract talks, and the
-      // check that his four years were up. A player could transfer every spring
-      // and stay in college into his late twenties.
+      // not instead of it, so the draft, the contract talks and the check that
+      // his four years are up all still happen.
       proceedToNextScreen(activeEvent, minigameContext, finalPlayer);
   } else if (['JOIN_CHL', 'ACCEPT_IMPORT_DRAFT', 'DECLINE_IMPORT_DRAFT', 'JOIN_NCAA'].includes(actionStr)) {
       // Same trap as the draft: these are summer beats, so the card handed out
@@ -571,8 +557,8 @@ export function handleEventChoice(ctx, choice) {
           const pool = (getOpponentPool(finalPlayer.league) || []).filter(t => t.id !== player.team);
           const destTeamObj = pool[Math.floor(Math.random() * pool.length)] || { id: 'UNK' };
           
-          // A place in his new league's table. This was 1-16 or 17-32 in every
-          // league, so a European club could finish 30th of 14.
+          // A place in his new league's table, out of the number of clubs in
+          // it.
           const leagueSize = pool.length + 1;
           const spots = Math.min(leagueSize, LEAGUE_CONFIG[finalPlayer.league]?.playoffSpots ?? Math.floor(leagueSize / 2));
           const willMakePlayoffs = spots > 0 && Math.random() > 0.5;
