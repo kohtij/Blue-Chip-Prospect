@@ -177,7 +177,7 @@ const ALIASES = { D: { Playmaker: 'Powerplay QB' } };
 export function archetypeCards(pos) {
   return BY_GROUP[groupOf(pos)].map(c => ({
     id: c.id, archetype: c.archetype, name: c.name, flavor: c.flavor,
-    desc: describe(c.boost), effect: { ...c.boost }
+    desc: describe(c.boost), effect: { ...c.boost }, allRound: c.boost === ALL_THREE
   }));
 }
 

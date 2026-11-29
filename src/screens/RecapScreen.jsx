@@ -875,7 +875,7 @@ export default function RecapScreen() {
                   const words = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
                   return (
                     <RecapRow accent="#F59E0B" label="📉 Out again">
-                      {`${withTeamArticle(getFullTeamName(player.team, player.league), player.league)} have missed the playoffs ${words[n] || n} years running.`}
+                      {`${withTeamArticle(getFullTeamName(player.team, player.league), player.league, true)} have missed the playoffs ${words[n] || n} years running.`}
                     </RecapRow>
                   );
                 })()}

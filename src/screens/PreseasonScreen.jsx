@@ -10,8 +10,9 @@ import { withClub } from '../utils/clubs';
 
 // WHAT KIND OF PLAYER HE IS, PICKED BEFORE HIS FIRST GAME.
 //
-// Three cards drawn from the eight for his position (data/archetypes.js),
-// applied the moment he picks one.
+// Three cards for his position (data/archetypes.js), applied the moment he
+// picks one: two specialists drawn from the seven, and the all-rounder, always
+// on the right.
 
 export default function PreseasonScreen() {
   const { activeTrainings, advanceToOffseason, currentYear, handleTrain, player, setPlayer, setStatChanges, checkEarlyDemotion } = useAppContext();
@@ -20,7 +21,10 @@ export default function PreseasonScreen() {
   const hasChecked = useRef(false);
 
   // Drawn once, so the cards don't change if the screen draws again.
-  const [randomizedArchetypes] = useState(() => shuffleArray(archetypeCards(player.pos)).slice(0, 3));
+  const [randomizedArchetypes] = useState(() => {
+    const cards = archetypeCards(player.pos);
+    return [...shuffleArray(cards.filter(c => !c.allRound)).slice(0, 2), ...cards.filter(c => c.allRound)];
+  });
 
   // THE CUTS COME AFTER CAMP.
   //
@@ -148,6 +152,9 @@ export default function PreseasonScreen() {
                     </p>
                   </div>
 
+                 {/* Side by side, the cards share their rows (a subgrid), so the
+                     flavour text and the boosts start at the same height on
+                     every card however many lines its title takes. */}
                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 w-full pb-6 pt-2">
                     {trainingOptions.map(t => (
                       <button
@@ -200,10 +207,10 @@ export default function PreseasonScreen() {
                             // Either way the cuts are made first. See leaveCamp.
                             leaveCamp(applied);
                         }}
-                        className={`bg-[#101410] border border-[rgba(255,255,255,0.065)] rounded-xl cursor-pointer transition-all hover:-translate-y-1 flex flex-col min-h-[12rem] sm:min-h-[16rem] text-left relative z-30 ${isArchetypeChoice ? 'hover:border-[#c084fc]' : t.rarity === 'Epic' ? 'hover:border-[#F59E0B]' : t.rarity === 'Rare' ? 'hover:border-[#3b82f6]' : 'hover:border-[#22E748]'}`}
+                        className={`bg-[#101410] border border-[rgba(255,255,255,0.065)] rounded-xl cursor-pointer transition-all hover:-translate-y-1 flex flex-col sm:grid sm:grid-rows-subgrid sm:row-span-3 sm:gap-y-0 p-5 sm:p-6 min-h-[12rem] text-left relative z-30 ${isArchetypeChoice ? 'hover:border-[#c084fc]' : t.rarity === 'Epic' ? 'hover:border-[#F59E0B]' : t.rarity === 'Rare' ? 'hover:border-[#3b82f6]' : 'hover:border-[#22E748]'}`}
                       >
-                        <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between w-full pointer-events-none">
-                          <div>
+                        <div className="contents pointer-events-none">
+                          <div className="contents">
                             <div className="mb-3 flex flex-col items-start gap-1">
                               {t.rarity && (
                                 <div className={`flex items-center gap-2 w-full ${
