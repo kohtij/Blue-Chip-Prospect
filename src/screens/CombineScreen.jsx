@@ -195,10 +195,20 @@ const Row = ({ label, children }) => (
 
 
 export default function CombineScreen() {
-  const { combinePhase, combineScore, handleDraftDay, player, setCombinePhase, setCombineScore } = useAppContext();
-  
-  const [interviewData, setInterviewData] = useState(null);
-  const [interviewResult, setInterviewResult] = useState(null);
+  const { combinePhase, combineScore, handleDraftDay, player, setCombinePhase, setCombineScore,
+    screenProgress, setScreenProgress } = useAppContext();
+
+  // WHERE THE WEEK HAD GOT TO. The phase and the running score were already
+  // saved; the test's result, the scout and the answer are saved with them
+  // (see screenProgress in App). A reload after the test comes back with the
+  // test done, rather than letting him take it again on top of the score it
+  // already added. Tied to the draft year.
+  const combineKey = `combine-${player.stats?.seasonsPlayed || 0}-${player.age || 0}`;
+  const saved = screenProgress?.kind === 'combine' && screenProgress.key === combineKey ? screenProgress.data : null;
+  const savedTest = saved?.test || null;
+
+  const [interviewData, setInterviewData] = useState(saved?.interviewData || null);
+  const [interviewResult, setInterviewResult] = useState(saved?.interviewResult || null);
 
   const posGroup = player.pos === 'G' ? 'G' : isDefence(player.pos) ? 'D' : 'F';
 
@@ -206,11 +216,11 @@ export default function CombineScreen() {
   // FORWARD STATE: Bench Press
   // ==========================================
   const [bpActive, setBpActive] = useState(false);
-  const [bpDone, setBpDone] = useState(false);
+  const [bpDone, setBpDone] = useState(!!savedTest);
   const [bpReps, setBpReps] = useState(0);
   const [bpPos, setBpPos] = useState(5);
   const [bpFailed, setBpFailed] = useState(false);
-  const [bpResult, setBpResult] = useState(null);
+  const [bpResult, setBpResult] = useState(savedTest);
   const dirRef = useRef(1);
   const speed = 1.5 + (bpReps * 0.8);
 
@@ -258,12 +268,12 @@ export default function CombineScreen() {
   // DEFENSE STATE: VO2 Max Button Mash
   // ==========================================
   const [vo2Active, setVo2Active] = useState(false);
-  const [vo2Done, setVo2Done] = useState(false);
+  const [vo2Done, setVo2Done] = useState(!!savedTest);
   const [vo2Score, setVo2Score] = useState(0);
   const VO2_MS = 5000;
   const [vo2Ms, setVo2Ms] = useState(VO2_MS);
   const [vo2Lead, setVo2Lead] = useState(0);
-  const [vo2Result, setVo2Result] = useState(null);
+  const [vo2Result, setVo2Result] = useState(savedTest);
 
   const finishVo2 = useCallback((score) => {
     setVo2Done(true);
@@ -313,13 +323,13 @@ export default function CombineScreen() {
   // GOALIE STATE: Reaction Light Board
   // ==========================================
   const [rxActive, setRxActive] = useState(false);
-  const [rxDone, setRxDone] = useState(false);
+  const [rxDone, setRxDone] = useState(!!savedTest);
   const [rxScore, setRxScore] = useState(0);
   const RX_MS = 10000;
   const [rxMs, setRxMs] = useState(RX_MS);
   const [rxLead, setRxLead] = useState(0);
   const [rxTarget, setRxTarget] = useState(-1);
-  const [rxResult, setRxResult] = useState(null);
+  const [rxResult, setRxResult] = useState(savedTest);
 
   const finishRx = useCallback((score) => {
     setRxDone(true);
@@ -414,6 +424,15 @@ export default function CombineScreen() {
   const testName = posGroup === 'F' ? 'Bench press' : posGroup === 'D' ? 'VO2 max bike' : 'Reaction board';
   const testResult = posGroup === 'F' ? bpResult : posGroup === 'D' ? vo2Result : rxResult;
   const testDone = posGroup === 'F' ? bpDone : posGroup === 'D' ? vo2Done : rxDone;
+
+  // Only a finished test is saved: one cut off halfway starts again, and its
+  // points were never added.
+  useEffect(() => {
+    setScreenProgress({
+      kind: 'combine', key: combineKey,
+      data: { test: testDone ? testResult : null, interviewData, interviewResult }
+    });
+  }, [combineKey, testDone, testResult, interviewData, interviewResult, setScreenProgress]);
   const toneOf = (pts) => pts > 0 ? 'text-[#22E748]' : pts < 0 ? 'text-[#ef4444]' : 'text-slate-300';
 
   // The test ends on its own (the clock runs out, or the fifth rep or the
@@ -636,6 +655,7 @@ export default function CombineScreen() {
                  </div>
                  <button
                    onClick={() => {
+                     setScreenProgress(null);
                      handleDraftDay(combineScore);
                      setCombinePhase(1);
                      setCombineScore(0);

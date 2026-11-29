@@ -57,6 +57,17 @@ const keepImages = {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), keepImages],
+  build: {
+    rolldownOptions: {
+      output: {
+        // React in a file of its own. It changes far less often than the game
+        // does, so a returning player's browser keeps it across updates.
+        codeSplitting: {
+          groups: [{ name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ }]
+        }
+      }
+    }
+  },
   define: {
     __GAME_VERSION__: JSON.stringify(version),
     __GAME_BUILD__: JSON.stringify(build)

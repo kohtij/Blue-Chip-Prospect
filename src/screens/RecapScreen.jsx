@@ -175,7 +175,7 @@ export default function RecapScreen() {
           // The NCAA tournament is picked, not reached by a place in a table,
           // so the recap says how he got in or why he didn't.
           const ncaa = player.league === 'NCAA' ? seasonRecap?.ncaa : null;
-          const ncaaChamp = ncaa?.confChampion ? getFullTeamName(ncaa.confChampion, 'NCAA') : null;
+          const ncaaChamp = ncaa?.confChampion ? withTeamArticle(getFullTeamName(ncaa.confChampion, 'NCAA'), 'NCAA', true) : null;
           const ncaaInLine = !ncaa?.in ? null
             : ncaa.bid === 'auto'
               ? `🎟️ Won the ${ncaa.conf} tournament and its automatic bid to the NCAA tournament.`

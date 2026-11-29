@@ -114,7 +114,7 @@ export const eventDeck = [
     ]
   },
   {
-    title: 'Trade Rumors',
+    title: 'Trade Rumors', tradesOnly: true,
     desc: 'Your name is popping up on the trade block. The GM wants to know where your head is at.',
     choices: [
       { label: 'Demand to stay', subLabel: "Tell the GM to his face that you aren't going anywhere.", isRisky: true, successChance: 0.6, successFeedback: 'The GM respected your loyalty. The fans adore you.', successEffect: { fanStatus: 30, ovr: 0, money: 0 }, failFeedback: "The GM told you it's a business. You haven't felt the same about the place since.", failEffect: { fanStatus: -15, ovr: -1, money: 0 } },

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppContext } from '../AppContext';
 import { applyOvrDelta, recomputeOvr, capFanStatus } from '../utils/gameHelpers';
 import AllStarAccuracy from '../components/AllStarAccuracy';
@@ -23,42 +23,61 @@ const getHostCities = (league) => {
 };
 
 export default function AllStarScreen() {
-  const { handleTrain, player, setPlayer } = useAppContext();
+  const { handleTrain, player, setPlayer, screenProgress, setScreenProgress } = useAppContext();
+
+  // WHERE THE WEEKEND HAD GOT TO. Saved with the career (see screenProgress
+  // in App), so a reload comes back to the same city, the same step and the
+  // same results instead of a fresh weekend. Tied to the season, so last
+  // year's weekend is never read for this one.
+  const weekendKey = `asg-${player.stats?.seasonsPlayed || 0}`;
+  const saved = screenProgress?.kind === 'all-star' && screenProgress.key === weekendKey ? screenProgress.data : null;
 
   // The All-Star Game is an exhibition in late January, about sixty per cent of
   // the way through the schedule. The weekend ending does not end the season: it
   // sends the player back out to play on towards the deadline in March.
-  const finishSeason = () => handleTrain(null);
+  // `who` is the player with the weekend applied.
+  const finishSeason = (who) => {
+    setScreenProgress(null);
+    handleTrain(null, who);
+  };
   
   // Use the league the player earned the nod in, which may not be the one he is
   // active in now
   const asgLeague = player.currentAsg || player.league;
   
   const [city] = useState(() => {
+     if (saved?.city) return saved.city;
      const pool = getHostCities(asgLeague);
      return pool[Math.floor(Math.random() * pool.length)];
   });
   
   const isCaptain = player.ovr >= 90 || player.fanStatus >= 600;
 
-  const [phase, setPhase] = useState('intro'); 
+  const [phase, setPhase] = useState(saved?.phase || 'intro');
   // The captain's draft philosophy starts on a sensible default rather than
   // being a screen of its own. It buffs the skills competition, so having one
   // selected is strictly better than being made to pick one before you are
   // allowed to see the weekend.
-  const [captainStrategy, setCaptainStrategy] = useState(isCaptain ? 'speed' : null);
-  const [carpetFeedback, setCarpetFeedback] = useState(null);
-  const [skillsFeedback, setSkillsFeedback] = useState(null);
+  const [captainStrategy, setCaptainStrategy] = useState(saved ? saved.captainStrategy : (isCaptain ? 'speed' : null));
+  const [carpetFeedback, setCarpetFeedback] = useState(saved?.carpetFeedback || null);
+  const [skillsFeedback, setSkillsFeedback] = useState(saved?.skillsFeedback || null);
 
   // Whether the flashy suit lands is rolled when the weekend opens rather than
   // at the moment of the click, which keeps the roll out of render entirely.
-  const [dripLands] = useState(() => Math.random() > 0.4);
+  const [dripLands] = useState(() => saved ? !!saved.dripLands : Math.random() > 0.4);
 
   const [minigameType] = useState(() => {
      if (player.pos === 'G') return 'saveStreak';
      const games = ['accuracy', 'hardestShot', 'fastestSkater'];
      return games[(player.stats?.seasonsPlayed || 0) % games.length];
   });
+
+  useEffect(() => {
+    setScreenProgress({
+      kind: 'all-star', key: weekendKey,
+      data: { city, phase, captainStrategy, carpetFeedback, skillsFeedback, dripLands }
+    });
+  }, [weekendKey, city, phase, captainStrategy, carpetFeedback, skillsFeedback, dripLands, setScreenProgress]);
 
   const handleDecline = () => {
      setPlayer(p => ({ 
@@ -122,22 +141,22 @@ const handleQuickSim = () => {
     const totalFans = Math.min(50, (carpetFeedback?.fanHit || 0) + (skillsFeedback?.fanBoost || 0));
     const totalOvr = Math.min(2, skillsFeedback?.ovrBoost || 0);
 
-    setPlayer(p => {
-      const withOvr = applyOvrDelta(p, totalOvr);
-      return {
-          ...withOvr,
-          fanStatus: capFanStatus(withOvr.fanStatus + totalFans),
-          communityWork: (withOvr.communityWork || 0) + (carpetFeedback?.goodWork || 0),
-          ovr: recomputeOvr(withOvr),
-          relationships: {
-             ...withOvr.relationships,
-             media: Math.min(100, Math.max(0, (withOvr.relationships?.media ?? 50) + (carpetFeedback?.mediaHit || 0))),
-             coach: Math.min(100, Math.max(0, (withOvr.relationships?.coach ?? 50) + (carpetFeedback?.coachHit || 0)))
-          }
-      };
-    });
-
-    finishSeason();
+    // Built here and handed on, because the season carries on straight away
+    // from this player.
+    const withOvr = applyOvrDelta(player, totalOvr);
+    const after = {
+        ...withOvr,
+        fanStatus: capFanStatus(withOvr.fanStatus + totalFans),
+        communityWork: (withOvr.communityWork || 0) + (carpetFeedback?.goodWork || 0),
+        ovr: recomputeOvr(withOvr),
+        relationships: {
+           ...withOvr.relationships,
+           media: Math.min(100, Math.max(0, (withOvr.relationships?.media ?? 50) + (carpetFeedback?.mediaHit || 0))),
+           coach: Math.min(100, Math.max(0, (withOvr.relationships?.coach ?? 50) + (carpetFeedback?.coachHit || 0)))
+        }
+    };
+    setPlayer(after);
+    finishSeason(after);
   };
 
   const eventName = asgLeague === 'NCAA' ? 'NCAA All-American Game' : `${asgLeague} All-Star Game`;
@@ -276,7 +295,7 @@ const handleQuickSim = () => {
             <p className="text-lg text-slate-300 mb-6 font-sans">
               You skipped the All-Star weekend to rest. Under league rules, that means an automatic <strong>1-game suspension</strong>. The media is questioning your commitment, and you got the rest you needed (+1 Stamina).
             </p>
-            <button onClick={() => finishSeason()} className="btn-primary w-full py-4 rounded-xl font-black sports-font tracking-widest text-lg uppercase transition-transform hover:scale-105 cursor-pointer">
+            <button onClick={() => finishSeason(player)} className="btn-primary w-full py-4 rounded-xl font-black sports-font tracking-widest text-lg uppercase transition-transform hover:scale-105 cursor-pointer">
               SERVE SUSPENSION & RETURN
             </button>
          </div>

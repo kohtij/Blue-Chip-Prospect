@@ -25,6 +25,7 @@ export default function AllStarFastestSkater({ onComplete, strategy }) {
   const [result, setResult] = useState(null);
 
   const timerRef = useRef(null);
+  const doneRef = useRef(false);
   // Real start time, so the recorded result is exact even if the race finishes
   // faster than the 50ms display tick (the on-screen clock only resolves to 50ms).
   const startRef = useRef(null);
@@ -34,39 +35,25 @@ export default function AllStarFastestSkater({ onComplete, strategy }) {
 
   useEffect(() => () => clearInterval(timerRef.current), []);
 
-  const startGame = () => {
-    setGameStarted(true);
-    startRef.current = Date.now();
-    timerRef.current = setInterval(() => {
-      setTimeMs(Date.now() - startRef.current);
-    }, 50);
-  };
+  // THE RACE IS CALLED AT TWENTY SECONDS. The fastest laps here are four, and
+  // nobody watches a man go round for two minutes: past twenty the clock stops,
+  // the result goes up, and the weekend carries on, so a lap that's never
+  // finished can't hold the season up.
+  const RACE_LIMIT_MS = 20000;
 
-  const handleStride = (leg) => {
-    if (!gameStarted || strides >= targetStrides || stumble) return;
-
-    if (leg !== expectedLeg) {
-      setStumble(true);
-      setTimeout(() => setStumble(false), 300);
-      return;
-    }
-
-    const newStrides = strides + 1;
-    setStrides(newStrides);
-    setExpectedLeg(leg === 'L' ? 'R' : 'L');
-
-    if (newStrides < targetStrides) return;
-
+  const finishRace = (elapsedMs, timedOut = false) => {
+    if (doneRef.current) return;
+    doneRef.current = true;
     clearInterval(timerRef.current);
-    // Measure off the wall clock, not the 50ms-resolution display value, so a
-    // very fast finish is still timed correctly instead of reading as 0.
-    const finalElapsedMs = Date.now() - startRef.current;
-    setTimeMs(finalElapsedMs);
-    const endTime = finalElapsedMs / 1000;
+    setTimeMs(elapsedMs);
+    const endTime = elapsedMs / 1000;
 
     let ovrBoost = 0, fanBoost = 0, msg = '', word = 'FINISHED';
 
-    if (endTime <= 4.0) {
+    if (timedOut) {
+      word = 'TIME';
+      msg = "The clock ran out before you got around. The crowd gave you a polite hand anyway.";
+    } else if (endTime <= 4.0) {
       ovrBoost = 2; fanBoost = 50; word = 'RECORD';
       msg = 'Around the sheet quicker than anyone has done it. The building is on its feet.';
     } else if (endTime <= 6.0) {
@@ -83,6 +70,36 @@ export default function AllStarFastestSkater({ onComplete, strategy }) {
     setTimeout(() => {
       onComplete({ time: endTime, msg, fanBoost, ovrBoost, eventName: 'Fastest Skater' });
     }, 1500);
+  };
+
+  const startGame = () => {
+    setGameStarted(true);
+    startRef.current = Date.now();
+    timerRef.current = setInterval(() => {
+      const elapsed = Date.now() - startRef.current;
+      if (elapsed >= RACE_LIMIT_MS) finishRace(RACE_LIMIT_MS, true);
+      else setTimeMs(elapsed);
+    }, 50);
+  };
+
+  const handleStride = (leg) => {
+    if (!gameStarted || doneRef.current || strides >= targetStrides || stumble) return;
+
+    if (leg !== expectedLeg) {
+      setStumble(true);
+      setTimeout(() => setStumble(false), 300);
+      return;
+    }
+
+    const newStrides = strides + 1;
+    setStrides(newStrides);
+    setExpectedLeg(leg === 'L' ? 'R' : 'L');
+
+    if (newStrides < targetStrides) return;
+
+    // Measure off the wall clock, not the 50ms-resolution display value, so a
+    // very fast finish is still timed correctly instead of reading as 0.
+    finishRace(Date.now() - startRef.current);
   };
 
   // Left and right arrows (or A and D) for the strides, Space or Enter to go.

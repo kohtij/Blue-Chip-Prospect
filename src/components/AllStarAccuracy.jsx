@@ -28,8 +28,35 @@ export default function AllStarAccuracy({ onComplete, strategy }) {
   const [timeMs, setTimeMs] = useState(0);
   const [result, setResult] = useState(null);
   const timerRef = useRef(null);
+  const doneRef = useRef(false);
 
   useEffect(() => () => clearInterval(timerRef.current), []);
+
+  // Called at twenty seconds, the same as the skating race, so a round that's
+  // never finished can't hold the season up.
+  const LIMIT_MS = 20000;
+  const finish = (endTime, timedOut = false) => {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    clearInterval(timerRef.current);
+
+    let ovrBoost = 0, fanBoost = 0, msg = '';
+    if (timedOut) {
+      msg = "The clock ran out with targets still standing. The crowd gave you a polite hand anyway.";
+    } else if (endTime <= 2.0) {
+      ovrBoost = 2; fanBoost = 50; msg = 'All four gone in under two seconds. The building is on its feet.';
+    } else if (endTime <= 3.5) {
+      ovrBoost = 1; fanBoost = 20; msg = 'Four for four, and quick enough to put on a show.';
+    } else {
+      fanBoost = 5; msg = 'You cleared all four, but not at the pace that wins this.';
+    }
+    if (strategy === 'grit') fanBoost += 15;
+
+    setResult({ endTime, msg, ovrBoost });
+    setTimeout(() => {
+      onComplete({ time: endTime, msg, fanBoost, ovrBoost, eventName: 'Accuracy Shooting' });
+    }, 1500);
+  };
 
   const startShooting = () => {
     const { x1, x2, yTop, yBot } = MOUTH;
@@ -42,34 +69,20 @@ export default function AllStarAccuracy({ onComplete, strategy }) {
     setGameStarted(true);
 
     const start = Date.now();
-    timerRef.current = setInterval(() => setTimeMs(Date.now() - start), 50);
+    timerRef.current = setInterval(() => {
+      const elapsed = Date.now() - start;
+      if (elapsed >= LIMIT_MS) { setTimeMs(LIMIT_MS); finish(LIMIT_MS / 1000, true); }
+      else setTimeMs(elapsed);
+    }, 50);
   };
 
   const hitTarget = (idx) => {
-    if (!gameStarted) return;
+    if (!gameStarted || doneRef.current) return;
     const next = [...targets];
     next[idx] = true;
     setTargets(next);
 
-    if (next.every(Boolean)) {
-      clearInterval(timerRef.current);
-      const endTime = timeMs / 1000;
-
-      let ovrBoost = 0, fanBoost = 0, msg = '';
-      if (endTime <= 2.0) {
-        ovrBoost = 2; fanBoost = 50; msg = 'All four gone in under two seconds. The building is on its feet.';
-      } else if (endTime <= 3.5) {
-        ovrBoost = 1; fanBoost = 20; msg = 'Four for four, and quick enough to put on a show.';
-      } else {
-        fanBoost = 5; msg = 'You cleared all four, but not at the pace that wins this.';
-      }
-      if (strategy === 'grit') fanBoost += 15;
-
-      setResult({ endTime, msg, ovrBoost });
-      setTimeout(() => {
-        onComplete({ time: endTime, msg, fanBoost, ovrBoost, eventName: 'Accuracy Shooting' });
-      }, 1500);
-    }
+    if (next.every(Boolean)) finish(timeMs / 1000);
   };
 
   // The four targets are the net's four corners, so the corner keys hit them.
@@ -99,7 +112,7 @@ export default function AllStarAccuracy({ onComplete, strategy }) {
             <Verdict
               show={!!result}
               won={result?.ovrBoost > 0}
-              word={result?.endTime <= 2.0 ? 'RECORD' : result?.ovrBoost ? 'CLEARED' : 'FINISHED'}
+              word={result?.endTime >= LIMIT_MS / 1000 ? 'TIME' : result?.endTime <= 2.0 ? 'RECORD' : result?.ovrBoost ? 'CLEARED' : 'FINISHED'}
               detail={result?.msg}
             />
           }

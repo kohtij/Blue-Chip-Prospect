@@ -164,16 +164,30 @@ export default function IntlTournamentScreen() {
     ShotBlockGame, OneTimerGame, ZoneBattleGame, ScreenedShotGame,
     OpenIceHitGame, DekeGame, ReboundGame,
     activeEvent, minigameContext, player, proceedToNextScreen, safeNationalities,
-    setPlayer, setSeasonEvents, unlockAchievement
+    setPlayer, setSeasonEvents, unlockAchievement, screenProgress, setScreenProgress
   } = useAppContext();
 
-  const [run, setRun] = useState(player.intlRun);
+  // WHERE THE TOURNAMENT HAD GOT TO. Saved with the career (see
+  // screenProgress in App), so a reload comes back to the same game with the
+  // same board and the same results, instead of starting the tournament
+  // again and rolling it fresh. Tied to this tournament by its year and name.
+  const runKey = `${player.intlRun?.year}-${player.intlRun?.tournamentName}-${minigameContext}`;
+  const saved = screenProgress?.kind === 'intl' && screenProgress.key === runKey ? screenProgress.data : null;
+
+  const [run, setRun] = useState(() => saved?.run || player.intlRun);
   // The round in front of you: its options and which one they are sitting on.
-  const [board, setBoard] = useState(() => prepareRound(player.intlRun, player));
-  const [picked, setPicked] = useState(null);     // the play just chosen
-  const [outcome, setOutcome] = useState(null);   // resolved result for this game
-  const [lastChance, setLastChance] = useState(null); // minigame key while rescuing
-  const [done, setDone] = useState(null);         // tournament summary
+  const [board, setBoard] = useState(() => saved?.board || prepareRound(player.intlRun, player));
+  const [picked, setPicked] = useState(saved?.picked || null);     // the play just chosen
+  const [outcome, setOutcome] = useState(saved?.outcome || null);   // resolved result for this game
+  const [lastChance, setLastChance] = useState(saved?.lastChance || null); // minigame key while rescuing
+  const [done, setDone] = useState(saved?.done || null);         // tournament summary
+
+  useEffect(() => {
+    // The finished summary carries the committed player for the way out; the
+    // save has that player already, so it isn't written twice.
+    const doneForSave = done ? { ...done, committedPlayer: undefined } : null;
+    setScreenProgress({ kind: 'intl', key: runKey, data: { run, board, picked, outcome, lastChance, done: doneForSave } });
+  }, [runKey, run, board, picked, outcome, lastChance, done, setScreenProgress]);
   const lockRef = useRef(false);
 
   const nat = (safeNationalities || []).find(n => n.id === player.nat);
@@ -308,6 +322,7 @@ export default function IntlTournamentScreen() {
   };
 
   const handleLeave = () => {
+    setScreenProgress(null);
     proceedToNextScreen(activeEvent, minigameContext, done.committedPlayer || player);
   };
 
