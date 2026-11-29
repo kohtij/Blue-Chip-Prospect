@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
+import { momentEdge } from '../data/archetypes';
 import { NetMouth, Goalie, Surface } from './rink/Ice';
 import { MOUTH, MOUTH_VIEW, MOUTH_ZONES, wavePath } from './rink/geometry';
 import { Stage, Hud, Pips, Verdict } from './minigame/Shell';
@@ -17,8 +18,8 @@ const NEEDED = 5;
 const ALLOWED = 3;
 
 export default function CreaseGame({ player, onComplete, difficulty = 0 }) {
-  const iq = getActiveStat(player, 'hockeyIQ');
-  const physicality = getActiveStat(player, 'physicality');
+  const iq = getActiveStat(player, 'hockeyIQ') + momentEdge(player, 'crease');
+  const physicality = getActiveStat(player, 'physicality') + momentEdge(player, 'crease');
 
   const [shots, setShots] = useState([]);     // live pucks
   const [saves, setSaves] = useState(0);
@@ -46,8 +47,8 @@ export default function CreaseGame({ player, onComplete, difficulty = 0 }) {
     // Both slide with the stakes, and a puck is always on screen long enough to
     // be reachable by a person.
     const pace = lerpDifficulty(1.0, 0.7, difficulty);
-    const gap = Math.max(420, (1100 - iq * 4) * pace);
-    const life = Math.max(MIN_REACTION_MS + 150, (1350 - physicality * 3) * pace);
+    const gap = Math.max(420, (700 + iq * 4) * pace);
+    const life = Math.max(MIN_REACTION_MS + 150, (1050 + physicality * 3) * pace);
 
     const timers = timersRef.current;
     const spawn = setInterval(() => {

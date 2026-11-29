@@ -9,6 +9,8 @@ import { coachFor, coachOpening, ensureClub, playerArchetype, recordSeason, room
 import { teamStrengthOf } from '../utils/leagueState';
 import { teammatesFrom } from '../utils/peers';
 import { runPostSeasonFlow } from './runPostSeasonFlow';
+import { clubVerdict } from './generateOffers';
+import { capFit } from '../utils/capSheets';
 import { waiverExempt } from '../utils/waivers';
 import { formTrust, inSlump, slumpEvent } from '../utils/form';
 import { affiliateOf, conditioningEvent, isCorePlayer, midSeasonMove, moveEvent } from '../utils/rosterMoves';
@@ -305,7 +307,7 @@ export function handleTrain(ctx, t) {
   const club = ensureClub(player, {
     teamId: player.team,
     league: player.league,
-    strength: teamStrengthOf(player.leagueState, player.team),
+    strength: teamStrengthOf(player.leagueState, player.team, player.league),
     classmates: teammatesFrom(player.peers, player.team)
   });
   if (club?.fresh) {
@@ -817,8 +819,54 @@ export function handleTrain(ctx, t) {
         return;
       }
 
-      // IN-SEASON EXTENSION (New)
       const isExpiring = (player.contract?.years || 0) === 1;
+
+      // THE CALL THAT DOESN'T COME.
+      //
+      // A club that isn't keeping a player past his deal knows it well before
+      // July, and so does he, a little. So the decision is made here, in his
+      // last February, and kept on him for the summer to carry out (see
+      // clubVerdict), and if it's no he hears the silence now rather than
+      // finding out on July 1.
+      const expiringNhl = livePlayer.league === 'NHL' && isExpiring && !isRestricted(livePlayer);
+      const intentNow = player.storylines?.clubIntent;
+      const decided = intentNow && intentNow.team === livePlayer.team && intentNow.salary === (player.contract?.salary || 0);
+      if (expiringNhl && !decided) {
+        // What he'd ask for in July, against what the club will have left next
+        // season once this year's deals run out and its kids get paid.
+        const askYear = (ctx.currentYear || 2026) + 1;
+        const ask = nhlMarketValue(livePlayer, askYear, { agentMulti: agentMultiOf(livePlayer), minimum: leagueMinimumFor(askYear) }).salary;
+        const fit = capFit(livePlayer.capSheets, livePlayer.team, ctx.currentYear || 2026, ask, { next: true });
+        const verdict = clubVerdict(livePlayer, {
+          isRFA: false, coachTrust: coachTrustLvl, room: fit.room === null ? null : fit.most, ask
+        });
+        setPlayer(p => ({ ...p, storylines: { ...(p.storylines || {}),
+          clubIntent: { team: p.team, salary: p.contract?.salary || 0, verdict } } }));
+        if (verdict) {
+          const club = withTeamArticle(getFullTeamName(livePlayer.team, 'NHL'), 'NHL');
+          advanceTo(stints, 2);
+          ctx.setActiveEvent({
+            title: "📝 THE CALL THAT DOESN'T COME",
+            desc: verdict === 'cap'
+              ? `Your contract runs out in July. Your agent has asked ${club} about a new one three times since Christmas. The GM says they want you back, but the money for next season is already spoken for, and he hasn't said where yours would come from.${player.isCaptain ? ' You wear the C here, and the captain usually gets taken care of first.' : ''}`
+              : `Your contract runs out in July. Your agent has asked ${club} about a new one three times since Christmas, and every time the answer has been "after the season", a little shorter each time.${player.isCaptain ? " You wear the C here, and nobody keeps the captain's agent waiting like that by accident." : ''}`,
+            choices: [
+              { label: 'Ask the GM yourself', subLabel: 'Get a straight answer before the deadline.', isRisky: false,
+                feedback: "He said they love what you bring and nothing's been decided. He didn't look at you much while he said it.",
+                effect: { fanStatus: 0, ovr: 0, rel: { coach: -2 } } },
+              { label: 'Leave it with your agent', subLabel: 'Play, and let the summer sort itself out.', isRisky: false,
+                feedback: 'You left it with your agent. The rest of the season is the best case you can make.',
+                effect: { fanStatus: 0, ovr: 0 } }
+            ],
+            madePlayoffs: false,
+            isMidSeasonEvent: true
+          });
+          ctx.setScreen('event');
+          return;
+        }
+      }
+
+      // IN-SEASON EXTENSION
       if (player.league === 'NHL' && isExpiring && coachTrustLvl >= 70 && player.ovr >= 82 && Math.random() < 0.25 && !player.storylines?.declinedExtension) {
         // What he'd be worth in July, priced the way free agency prices him
         // (see nhlMarketValue) against next season's cap, less a little for
@@ -832,47 +880,57 @@ export function handleTrain(ctx, t) {
           rfa: isRestricted(livePlayer) ? { canArbitrate: arbitrationEligible(livePlayer) } : null
         });
         const extSalary = Math.round((mv.salary * 0.93) / 25000) * 25000;
-        // The term, which the offer never said and was always five years. A
-        // club signs a young core player for as long as it's allowed to (eight
-        // years, re-signing its own) and an older one for less, and never for
-        // longer than his market would give him.
-        const age = player.age || 25;
-        const extYears = Math.min(mv.tier.maxYears, age <= 26 ? 6 + Math.floor(Math.random() * 3)
-          : age <= 29 ? 5 + Math.floor(Math.random() * 3)
-            : age <= 32 ? 3 + Math.floor(Math.random() * 3)
-              : 1 + Math.floor(Math.random() * 3));
-        const extRole = getRole(extSalary, { ...livePlayer, league: 'NHL' });
-        const extTerm = `${extYears} ${extYears === 1 ? 'year' : 'years'}`;
+        // A club without the room next season doesn't offer one now.
+        const affordable = capFit(livePlayer.capSheets, livePlayer.team, ctx.currentYear || 2026, extSalary, { next: true }).fits;
+        if (affordable) {
+          // The term, which the offer never said and was always five years. A
+          // club signs a young core player for as long as it's allowed to (eight
+          // years, re-signing its own) and an older one for less, and never for
+          // longer than his market would give him.
+          const age = player.age || 25;
+          const extYears = Math.min(mv.tier.maxYears, age <= 26 ? 6 + Math.floor(Math.random() * 3)
+            : age <= 29 ? 5 + Math.floor(Math.random() * 3)
+              : age <= 32 ? 3 + Math.floor(Math.random() * 3)
+                : 1 + Math.floor(Math.random() * 3));
+          const extRole = getRole(extSalary, { ...livePlayer, league: 'NHL' });
+          const extTerm = `${extYears} ${extYears === 1 ? 'year' : 'years'}`;
         
-        advanceTo(stints, 2);
-        ctx.setActiveEvent({
-            title: '📝 MID-SEASON EXTENSION',
-            desc: `The GM pulls you into the office before practice. "We don't want you hitting free agency in July. We want you here." They slide a contract across the desk: ${extTerm} at ${formatMoney(extSalary)} a year, ${formatMoney(extSalary * extYears)} in all, starting next season. You can lock in your future right now, or bet on yourself and hit the open market this summer.`,
-            choices: [
-                { 
-                  label: 'Sign the extension', 
-                  subLabel: 'Lock in your future now and skip free agency in July.',
-                  contract: { salary: extSalary, years: extYears, role: extRole, starts: 'Next season' },
-                  isRisky: false, 
-                  feedback: 'You signed the extension. The city loves you for staying, and you don\'t have to worry about July 1st.', 
-                  effect: { fanStatus: 50, ovr: 0, rel: { coach: 25, teammates: 15 } },
-                  action: 'SIGN_EXTENSION',
-                  actionData: { salary: extSalary, years: extYears, role: extRole }
-                },
-                { 
-                  label: 'Bet on yourself', 
-                  subLabel: 'Decline the offer. Go to free agency this summer and try to get more.', 
-                  isRisky: false, 
-                  feedback: 'You turned it down politely. The GM wasn\'t happy, and you\'re going to market this summer.', 
-                  effect: { fanStatus: 0, ovr: 0, rel: { coach: -15 } },
-                  action: 'DECLINE_EXTENSION'
-                }
-            ],
-            madePlayoffs: false,
-            isMidSeasonEvent: true
-        });
-        ctx.setScreen('event');
-        return;
+          // Under twenty-seven his club keeps his rights when the deal runs out,
+          // so the summer is qualifying offers and arbitration, not open market.
+          const restrictedNext = isRestricted(livePlayer);
+          const summerWord = restrictedNext
+            ? ['"We\'d rather not leave this to qualifying offers in the summer.', 'or bet on yourself and negotiate as a restricted free agent this summer']
+            : ['"We don\'t want you hitting free agency in July.', 'or bet on yourself and hit the open market this summer'];
+          advanceTo(stints, 2);
+          ctx.setActiveEvent({
+              title: '📝 MID-SEASON EXTENSION',
+              desc: `The GM pulls you into the office before practice. ${summerWord[0]} We want you here." They slide a contract across the desk: ${extTerm} at ${formatMoney(extSalary)} a year, ${formatMoney(extSalary * extYears)} in all, starting next season. You can lock in your future right now, ${summerWord[1]}.`,
+              choices: [
+                  { 
+                    label: 'Sign the extension', 
+                    subLabel: restrictedNext ? 'Lock in your future now and skip the summer talks.' : 'Lock in your future now and skip free agency in July.',
+                    contract: { salary: extSalary, years: extYears, role: extRole, starts: 'Next season' },
+                    isRisky: false, 
+                    feedback: restrictedNext ? 'You signed the extension. The city loves you for staying, and there\'s nothing left to settle in the summer.' : 'You signed the extension. The city loves you for staying, and you don\'t have to worry about July 1st.', 
+                    effect: { fanStatus: 50, ovr: 0, rel: { coach: 25, teammates: 15 } },
+                    action: 'SIGN_EXTENSION',
+                    actionData: { salary: extSalary, years: extYears, role: extRole }
+                  },
+                  { 
+                    label: 'Bet on yourself', 
+                    subLabel: restrictedNext ? 'Decline it. Negotiate as a restricted free agent this summer and try to get more.' : 'Decline the offer. Go to free agency this summer and try to get more.', 
+                    isRisky: false, 
+                    feedback: restrictedNext ? 'You turned it down politely. The GM wasn\'t happy, and you\'ll be back at the table this summer.' : 'You turned it down politely. The GM wasn\'t happy, and you\'re going to market this summer.', 
+                    effect: { fanStatus: 0, ovr: 0, rel: { coach: -15 } },
+                    action: 'DECLINE_EXTENSION'
+                  }
+              ],
+              madePlayoffs: false,
+              isMidSeasonEvent: true
+          });
+          ctx.setScreen('event');
+          return;
+        }
       }
 
       // CUT LOOSE IN FEBRUARY. NHL buyouts only happen in the summer windows.

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
+import { momentEdge } from '../data/archetypes';
 import { ZoneSheet, Marker, Move, Surface } from './rink/Ice';
 import { ZONE_VIEW, MID, DOT_X, TOP_DOT, BOT_DOT, wavePath } from './rink/geometry';
 import { Stage, Hud, Verdict } from './minigame/Shell';
@@ -29,7 +30,7 @@ import { Stage, Hud, Verdict } from './minigame/Shell';
 const RIGHT_SIDE = (pos) => pos === 'RW' || pos === 'RD';
 
 export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
-  const shooting = getActiveStat(player, 'shooting');
+  const shooting = getActiveStat(player, 'shooting') + momentEdge(player, 'onetimer');
   const onRight = RIGHT_SIDE(player.pos);
   const myDot = onRight ? BOT_DOT : TOP_DOT;
   const FROM = [DOT_X - 3, onRight ? TOP_DOT : BOT_DOT]; // the far dot, across the seam
@@ -69,7 +70,6 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
 
     // Capped so the pass never outruns the eye.
     let step = Math.min(3.4, Math.max(1.3, 3.1 - shooting * 0.017) * lerpDifficulty(1.0, 1.35, difficulty));
-    if ((player.archetype || '').includes('Sniper')) step -= 0.25;
 
     const tick = setInterval(() => {
       setPct(p => {
@@ -82,7 +82,7 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
       });
     }, 20);
     return () => clearInterval(tick);
-  }, [status, shooting, player.archetype, difficulty, finish]);
+  }, [status, shooting, difficulty, finish]);
 
   const fire = () => {
     if (status !== 'live' || doneRef.current) return;

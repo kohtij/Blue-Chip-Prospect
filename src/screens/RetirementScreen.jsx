@@ -1,14 +1,14 @@
 import { useMemo } from 'react';
 import { useAppContext } from '../AppContext';
 import { getFullTeamName, getPlayoffTitles, isLeagueCup } from '../utils/appHelpers';
-import { careerTrophies, formatMoney, withTeamArticle } from '../utils/gameHelpers';
+import { article, careerTrophies, formatMoney, withTeamArticle } from '../utils/gameHelpers';
 import { classWord, flagFor, leagueLabel, seatPlayerPick } from '../utils/peers';
 import { careerRecords, formatRecord, RECORD_LABEL } from '../utils/records';
 import { computeCareerScore, hallOfFame, peerCareerScore } from '../utils/careerScore';
 import { buyoutOwed } from '../utils/bonuses';
 import { leagueHue } from '../utils/statColors';
 import { getAwardImage } from '../data/awards';
-import { getTeamData, teamAccent } from '../data/teams';
+import { getTeamData, isAmateurLeague, minorProLeagues, teamAccent } from '../data/teams';
 import TeamLogo from '../components/TeamLogo';
 import LeagueLogo from '../components/LeagueLogo';
 import TrophyImage from '../components/TrophyImage';
@@ -76,15 +76,17 @@ function Section({ title, meta, children, className = '' }) {
 
 // WHAT KIND OF HONOUR IT IS.
 //
-// The case was one grid of identical grey tiles, so an Olympic silver, a Lady
-// Byng and an All-Star selection all looked like the same thing. Each kind
-// has a shelf and a colour now, and the ones with no trophy picture get an
-// icon that says what they are: a medal in its metal, a star for an All-Star
-// team.
+// Each kind has a shelf and a colour, so an Olympic silver, a Lady Byng and a
+// Liiga bronze don't look like the same thing, and the ones with no trophy
+// picture get an icon that says what they are: a medal in its metal, a star
+// for an All-Star team. The NHL's own awards are the Trophies; a pro league
+// anywhere else has its own shelf, apart from junior, college and the North
+// American minors.
 const KINDS = {
   cup:     { shelf: 'Championships',             hex: '#F59E0B' },
   major:   { shelf: 'Trophies',                  hex: '#c084fc' },
   medal:   { shelf: 'For Your Country',          hex: '#e879f9' },
+  pro:     { shelf: 'Other Pro Leagues',         hex: '#38bdf8' },
   minor:   { shelf: 'Junior, College and Minors', hex: '#2dd4bf' }
 };
 const METAL_HEX = { gold: '#F5C542', silver: '#CBD5E1', bronze: '#D08A4F' };
@@ -455,7 +457,10 @@ export default function RetirementScreen() {
       } else if (/memorial cup/i.test(key)) {
         kind = 'cup';
       } else if (s.league !== 'NHL') {
-        kind = 'minor';
+        kind = isAmateurLeague(s.league) || minorProLeagues.includes(s.league) ? 'minor' : 'pro';
+        // A league's own medals (a Liiga bronze) get the medal in its metal.
+        const place = key.match(/\b(Gold|Silver|Bronze) Medal\b/i);
+        if (place) metal = place[1].toLowerCase();
       }
       key = titleCase(key);
       honours[key] = honours[key] || { name: key, years: [], raw, kind, metal, league: s.league };
@@ -465,7 +470,7 @@ export default function RetirementScreen() {
   const honourList = Object.values(honours)
     .sort((a, b) => honourRank(a.name) - honourRank(b.name) || b.years.length - a.years.length);
   // The shelves, in the order a career is talked about.
-  const shelves = ['cup', 'major', 'medal', 'minor'].map(kind => ({
+  const shelves = ['cup', 'major', 'medal', 'pro', 'minor'].map(kind => ({
     kind,
     items: [
       ...(kind === 'cup' ? champList.map(c => ({ name: c.name, years: c.years, league: c.league, kind: 'cup' })) : []),
@@ -643,7 +648,7 @@ export default function RetirementScreen() {
               <p className="mt-0.5 text-[12px] sm:text-sm font-bold text-slate-400">
                 Retired at {player.age}{span ? `, after ${history.length} ${history.length === 1 ? 'season' : 'seasons'}` : ''}
                 {/* An injury that ended it says so. */}
-                {player.storylines?.endedByInjury ? `. A hard-fought career, cut short by a ${player.storylines.endedByInjury.label}.` : ''}
+                {player.storylines?.endedByInjury ? `. A hard-fought career, cut short by ${article(player.storylines.endedByInjury.label)} ${player.storylines.endedByInjury.label}.` : ''}
               </p>
               {/* White, not the club's colour. Plenty of clubs are red, and
                   red text means something went wrong everywhere else in the

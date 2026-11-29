@@ -5,50 +5,12 @@ import { fanGain, generatePlayoffDeck, singleGameScore } from '../utils/gameHelp
 import { getGamesPerMatchup, getWinsNeeded } from '../utils/appHelpers';
 import { ncaaFirstRound, ncaaSelection } from '../utils/ncaaTournament';
 import { seasonYear } from '../utils/season';
+import { projectedTable } from '../utils/leagueState';
+import { playInByes, seedBracket, seedNextRound } from '../utils/playoffBracket';
+
+export { seedNextRound };
 
 const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
-
-// THE PLAY-IN.
-//
-// Some leagues open with a round the top seeds skip. The Czech pre-playoffs
-// are fifth to twelfth, best of five, while the top four wait in the
-// quarterfinal; the Swiss and Slovak play-ins are seventh to tenth, with the
-// top six through. Four play-in winners can't make a quarterfinal of eight on
-// their own.
-//
-// The byes are the gap: the next round's places less the play-in's winners.
-// Zero for every format that simply halves.
-export const playInByes = (rounds) => {
-  if (!rounds || rounds.length < 2) return 0;
-  const winners = rounds[0].teams / 2;
-  return rounds[1].teams > winners ? rounds[1].teams - winners : 0;
-};
-
-/**
- * The next round with its teams filled in from the one just finished. A round
- * after a play-in says which play-in series feeds each of its matchups
- * (`feed`), with the seed that had the bye already in place; every other
- * round pairs the winners of neighbouring series. The player's club is
- * always team1. Statuses, decks and scores are the caller's.
- */
-export function seedNextRound(prev, next, prevWN, teamId) {
-  const winner = (m) => (m.wins1 >= prevWN ? m.team1 : m.team2);
-  const playerFirst = (a, b) => (b?.id === teamId ? [b, a] : [a, b]);
-  if (next.some(m => typeof m.feed === 'number')) {
-    return next.map(m => {
-      if (typeof m.feed !== 'number' || !prev[m.feed]) return { ...m };
-      const [team1, team2] = playerFirst(m.team1, winner(prev[m.feed]));
-      return { ...m, team1, team2 };
-    });
-  }
-  return next.map((m, k) => {
-    const m1 = prev[2 * k];
-    const m2 = prev[2 * k + 1];
-    if (!m1 || !m2) return { ...m };
-    const [team1, team2] = playerFirst(winner(m1), winner(m2));
-    return { ...m, team1, team2 };
-  });
-}
 
 // Plays one series out with a fixed per-game win chance for team 1.
 function simulateSeries(p1, winsNeeded, gamesPerMatchup) {
@@ -162,9 +124,15 @@ export function checkPlayoffs(ctx, currentLg, currentTeamId, standings, opts = {
       singlePool = shuffled;
     }
 
+    // The standing the grid is dealt from. In the NCAA that's his seed in the
+    // sixteen-team field, set below, not his place in the national table: a
+    // team twentieth in the country can be a three seed, and the field is
+    // what decides how hard the tournament is.
+    let deckStanding = standings || 1;
+    let deckSpots = spots;
     const getDeckForRound = (roundNum) => {
       const gpm = rounds[roundNum - 1]?.gamesPerMatchup || 7;
-      const generated = generatePlayoffDeck ? generatePlayoffDeck(standings || 1, spots, roundNum, gpm) : null;
+      const generated = generatePlayoffDeck ? generatePlayoffDeck(deckStanding, deckSpots, roundNum, gpm) : null;
       if (generated && Array.isArray(generated) && generated.length > 0) return generated;
       
       // Calculate Playoff Impact based on Player OVR vs League Average
@@ -215,11 +183,32 @@ export function checkPlayoffs(ctx, currentLg, currentTeamId, standings, opts = {
     const playerDivIdx = divisional ? divs.indexOf(playerTeamObj.div) : -1;
     // A top seed in a league with a play-in skips the first round. See playInByes.
     const byes = hasConfs ? 0 : playInByes(rounds);
-    const playerHasBye = byes > 0 && (standings || 99) <= byes;
+    // The final table: the one recorded when the season ended (see
+    // closeLeagueYear), with his club where it finished. A save from before
+    // seasons were recorded projects it from club strength instead.
+    const seasonTable = (() => {
+      const pool = getOpponentPool(currentLg) || [];
+      const hist = ctx.player?.leagueHistory;
+      const recorded = hist?.seasons?.[hist.latest]?.[currentLg]?.table;
+      if (recorded?.includes(currentTeamId)) {
+        return recorded.map(id => (id === currentTeamId ? playerTeamObj : pool.find(t => t.id === id))).filter(Boolean);
+      }
+      const others = projectedTable(ctx.player?.leagueState, pool.filter(t => t.id !== currentTeamId), currentLg)
+        .map(r => pool.find(t => t.id === r.id));
+      others.splice(Math.max(0, Math.min(others.length, (standings || others.length + 1) - 1)), 0, playerTeamObj);
+      return others;
+    })();
+    const seeding = currentLg === 'NCAA' ? null : seedBracket({
+      order: seasonTable, teamId: currentTeamId, playerTeam: playerTeamObj,
+      rounds, hasConfs, confs: [leftConf, rightConf], divisional, divs, perDiv, byes
+    });
+    const playerHasBye = seeding ? seeding.playerByeIdx >= 0 : byes > 0 && (standings || 99) <= byes;
     const byeMatchups = byes > 0 ? rounds[1].teams / 2 : 0;
-    const playerByeIdx = playerHasBye ? Math.floor(Math.random() * byeMatchups) : -1;
+    const playerByeIdx = seeding ? seeding.playerByeIdx : playerHasBye ? Math.floor(Math.random() * byeMatchups) : -1;
     let playerMatchIdx;
-    if (playerHasBye) {
+    if (seeding) {
+      playerMatchIdx = playerHasBye ? -1 : seeding.playerMatchIdx;
+    } else if (playerHasBye) {
       playerMatchIdx = -1;
     } else if (divisional && playerDivIdx >= 0) {
       playerMatchIdx = playerDivIdx * perDiv + Math.floor(Math.random() * perDiv);
@@ -243,6 +232,8 @@ export function checkPlayoffs(ctx, currentLg, currentTeamId, standings, opts = {
     if (ncaaPairs) {
       const at = ncaaPairs.findIndex(([a, b]) => a?.id === currentTeamId || b?.id === currentTeamId);
       if (at >= 0) playerMatchIdx = at;
+      const mySeed = (ncaaPairs[at] || []).find(e => e?.id === currentTeamId)?.seed;
+      if (mySeed) { deckStanding = mySeed; deckSpots = 16; }
     }
     const ncaaTeam = (entry) => entry
       ? { ...(getTeamData(entry.id, 'NCAA') || { id: entry.id, name: entry.id }), seed: entry.seed }
@@ -299,6 +290,7 @@ export function checkPlayoffs(ctx, currentLg, currentTeamId, standings, opts = {
           
           let t1 = isPlayer ? playerTeamObj : (pool.pop() || getBackupTeam());
           let t2 = pool.pop() || getBackupTeam();
+          if (seeding) [t1, t2] = seeding.firstRound[m];
           if (ncaaPairs) {
             const [hi, lo] = ncaaPairs[m] || [];
             const loIsPlayer = lo?.id === currentTeamId;
@@ -327,12 +319,13 @@ export function checkPlayoffs(ctx, currentLg, currentTeamId, standings, opts = {
           // first few faces a play-in winner (feed); the rest play each other.
           const getBackupTeam = () => allOpponents[Math.floor(Math.random() * allOpponents.length)] || { name: 'TBD', id: 'TBD' };
           const isPlayer = m === playerByeIdx;
-          const feeds = m < firstRoundMatchups;
+          const seededSlot = seeding?.byeRound?.[m];
+          const feeds = seededSlot ? seededSlot.feed != null : m < firstRoundMatchups;
           roundMatchups.push({
             id: `r${r}-m${m}`,
-            team1: isPlayer ? playerTeamObj : (singlePool.pop() || getBackupTeam()),
-            team2: feeds ? { name: 'TBD', id: 'TBD' } : (singlePool.pop() || getBackupTeam()),
-            ...(feeds ? { feed: m } : {}),
+            team1: seededSlot ? seededSlot.team1 : isPlayer ? playerTeamObj : (singlePool.pop() || getBackupTeam()),
+            team2: seededSlot ? seededSlot.team2 : feeds ? { name: 'TBD', id: 'TBD' } : (singlePool.pop() || getBackupTeam()),
+            ...(feeds ? { feed: seededSlot ? seededSlot.feed : m } : {}),
             conf: null,
             isPlayerSeries: false,
             wins1: 0,

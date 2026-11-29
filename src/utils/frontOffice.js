@@ -1,5 +1,5 @@
 import { nhlTeams, chlLeagues } from '../data/teams';
-import { teamStrengthOf } from './leagueState';
+import { clubRecord, teamStrengthOf } from './leagueState';
 import { gaussianNoise, isDefence } from './production';
 import { staffName } from './staffNames';
 
@@ -12,10 +12,13 @@ import { staffName } from './staffNames';
 //
 // So every NHL club gets a front office: an owner, the general manager who
 // answers to him, and a prospect pool by position. All three are kept for the
-// whole career and move a little every summer. Nothing is redrawn from
-// scratch: a pool loses the prospects who graduate or wash out and gains the
-// ones the club drafts, and a general manager keeps his habits until the owner
-// replaces him.
+// whole career. Nothing is redrawn from scratch: a pool loses the prospects who
+// graduate or wash out and gains the picks the club owns (advancePools, when
+// each season ends), and a general manager keeps his habits until the owner
+// replaces him (advanceFrontOffices, in the summer).
+//
+// The pool is the club's future. What the league's clubs carry as their future
+// (utils/leagueState.js) is, for an NHL club, read off this pool: poolValue.
 
 // Made up, and from one country at a time: mostly Canadians and Americans,
 // now and then a Swede, a Finn or a Czech, the way NHL front offices are.
@@ -76,12 +79,15 @@ export function makeGM({ year = 2026, avoid = [] } = {}) {
   };
 }
 
-function makeOffice(teamId, strength, year, avoid) {
-  // A club that has been bad has usually been drafting high, and its cupboard
-  // shows it. A good one has been trading picks away.
-  const lean = (0.5 - strength) * 0.3;
+/** The club's future, one number from its pool. Goalies count for less. */
+export const poolValue = (pool) =>
+  0.3 * (pool?.C ?? 0.5) + 0.3 * (pool?.W ?? 0.5) + 0.3 * (pool?.D ?? 0.5) + 0.1 * (pool?.G ?? 0.5);
+
+function makeOffice(future, year, avoid) {
+  // Opened around the future the club already has, deeper in some places than
+  // others.
   const pool = {};
-  for (const g of POOL_GROUPS) pool[g] = Number(clamp(0.2 + Math.random() * 0.6 + lean, 0.08, 0.92).toFixed(2));
+  for (const g of POOL_GROUPS) pool[g] = Number(clamp(future + (Math.random() - 0.5) * 0.3, 0.05, 0.95).toFixed(2));
   return {
     owner: { patience: Number((0.3 + Math.random() * 0.6).toFixed(2)) },
     gm: { ...makeGM({ year: year - Math.floor(Math.random() * 7), avoid }) },
@@ -96,19 +102,76 @@ export function ensureFrontOffices(office, leagueState, year = 2026) {
   const names = Object.values(next).map(o => o?.gm?.name).filter(Boolean);
   for (const t of nhlTeams || []) {
     if (next[t.id]) continue;
-    next[t.id] = makeOffice(t.id, teamStrengthOf(leagueState, t.id), year, names);
+    next[t.id] = makeOffice(clubRecord(leagueState, t.id, 'NHL').f, year, names);
     names.push(next[t.id].gm.name);
   }
   return next;
 }
 
+// How the pools move when a season ends. About a quarter of a pool moves on
+// every year, graduated or washed out. The late rounds, which every club keeps,
+// put a little back in. The first two rounds are where a pool is made: the
+// higher the pick, the more it adds, and a club that traded its pick away gets
+// nothing for it while the club that took it gets the lot. A deep group gains
+// less from a pick than a bare one, since the kids in it are fighting each
+// other for the same spots.
+const KEPT = 0.74;
+const LATE_ROUNDS = 0.021;
+// Goalies are mostly taken after the second round, so the late rounds keep
+// that part of a pool going on their own.
+const LATE_GOALIES = 0.07;
+const POOL_NOISE = 0.05;
+const FIRST = { min: 0.02, slot: 0.62 };
+const SECOND = { min: 0.02, slot: 0.14 };
+const DEPTH = 1.2;
+
+// Where a pick goes: the position the general manager likes, or the one his
+// cupboard is barest at, the same things he drafts for (see draftNight).
+function groupFor(gm, pool, skip) {
+  const open = POOL_GROUPS.filter(g => g !== 'G' && g !== skip);
+  const thinnest = open.sort((a, b) => pool[a] - pool[b])[0];
+  const roll = Math.random();
+  if (gm?.likes && gm.likes !== skip && roll < 0.4) return gm.likes;
+  if (roll < 0.8) return thinnest;
+  return pickOf(POOL_GROUPS.filter(g => g !== skip));
+}
+
 /**
- * A summer passes in every front office.
- *
- * The pool: some prospects graduate to the NHL, some wash out, and the
- * club's late-round picks, which the game doesn't name, refill it a little.
- * A club that traded its picks away refills it more slowly. Then the owner
- * looks at the season and decides whether his general manager keeps his job.
+ * A season ends in every front office: its pool loses what graduates and
+ * gains the picks the club owns in the draft that follows. draft is the
+ * season's NHL draft record: { standard, order, traded }.
+ */
+export function advancePools(office, draft) {
+  const n = (draft?.order || []).length;
+  const owned = {};
+  const traded = draft?.traded || [];
+  [draft?.order || [], draft?.standard || []].forEach((list, r) => {
+    list.forEach((id, i) => {
+      const deal = traded.find(t => t.from === id && t.round === r + 1);
+      const owner = deal ? deal.to : id;
+      (owned[owner] ||= []).push({ round: r + 1, value: n > 1 ? 1 - i / (n - 1) : 0.5 });
+    });
+  });
+  const next = {};
+  for (const [id, o] of Object.entries(office || {})) {
+    const pool = {};
+    for (const g of POOL_GROUPS) pool[g] = (o.pool?.[g] ?? 0.5) * KEPT + LATE_ROUNDS + (g === 'G' ? LATE_GOALIES : 0) + gaussianNoise() * POOL_NOISE;
+    let last = null;
+    for (const pk of (owned[id] || []).sort((a, b) => b.value - a.value)) {
+      const g = groupFor(o.gm, pool, last);
+      const k = pk.round === 1 ? FIRST : SECOND;
+      pool[g] += (k.min + k.slot * pk.value) * Math.max(0.2, DEPTH - pool[g]);
+      last = g;
+    }
+    for (const g of POOL_GROUPS) pool[g] = Number(clamp(pool[g], 0.05, 0.95).toFixed(2));
+    next[id] = { ...o, pool };
+  }
+  return next;
+}
+
+/**
+ * A summer passes in every front office. The owner looks at the season and
+ * decides whether his general manager keeps his job.
  *
  * Returns the offices and a list of the changes, for the news.
  */
@@ -119,22 +182,6 @@ export function advanceFrontOffices(office, leagueState, year) {
 
   for (const [id, o] of Object.entries(office || {})) {
     const strength = teamStrengthOf(leagueState, id);
-    // About a quarter of a pool moves on every year. What comes in depends on
-    // the club's picks, which a contender has often traded, and on what its
-    // general manager goes after: the position he likes, or the one his
-    // cupboard is barest at.
-    const pool = {};
-    const base = 0.09 + (0.5 - strength) * 0.05;
-    for (const g of POOL_GROUPS) {
-      pool[g] = (o.pool?.[g] ?? 0.5) * 0.74 + base + gaussianNoise() * 0.05;
-    }
-    const thinnest = POOL_GROUPS.filter(g => g !== 'G').sort((a, b) => pool[a] - pool[b])[0];
-    const roll = Math.random();
-    const firstPick = o.gm?.likes && roll < 0.4 ? o.gm.likes : roll < 0.8 ? thinnest : pickOf(['C', 'W', 'D', 'G']);
-    pool[firstPick] += 0.12;
-    pool[pickOf(POOL_GROUPS)] += 0.06;
-    for (const g of POOL_GROUPS) pool[g] = Number(clamp(pool[g], 0.05, 0.95).toFixed(2));
-
     // Owners read the standings. A bad year adds to the count, a good one
     // clears it, and an average one takes a little off.
     const badYears = strength < 0.4 ? (o.badYears || 0) + 1
@@ -156,12 +203,16 @@ export function advanceFrontOffices(office, leagueState, year) {
       changes.push({ teamId: id, out: o.gm?.name, in: gm.name, fired, tenure });
     }
 
-    next[id] = { ...o, gm, pool, badYears: gm === o.gm ? badYears : 0 };
+    next[id] = { ...o, gm, badYears: gm === o.gm ? badYears : 0 };
   }
   return { office: next, changes };
 }
 
-/** A prospect taken on draft night goes into his new club's pool. */
+/**
+ * A prospect taken on draft night, in his new club's pool for the rest of the
+ * night, so a club that has just taken a centre looks elsewhere next time. The
+ * pools themselves took in the picks when the season ended (advancePools).
+ */
 export function addToPool(office, teamId, pos, round) {
   const o = office?.[teamId];
   if (!o) return office;

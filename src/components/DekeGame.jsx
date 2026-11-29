@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
+import { momentEdge } from '../data/archetypes';
 import { SlotSheet, Marker, Puck, Surface } from './rink/Ice';
 import { SLOT, SLOT_MOUTH, SLOT_VIEW, wavePath, ICE, RED, BLUE } from './rink/geometry';
 import { Stage, Hud, Pips, Verdict, ActionButton } from './minigame/Shell';
@@ -89,7 +90,7 @@ const ME = [50, SLOT.highRow];
 const HIS_CLOSE = SLOT.slotRow - 8;
 
 export default function DekeGame({ player, onComplete, difficulty = 0 }) {
-  const skating = getActiveStat(player, 'skating');
+  const skating = getActiveStat(player, 'skating') + momentEdge(player, 'deke');
 
   // How long the side he's opened stays open. Quick feet keep it open longer.
   const openMs = Math.max(

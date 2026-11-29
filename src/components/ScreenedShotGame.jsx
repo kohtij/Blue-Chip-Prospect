@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
+import { momentEdge } from '../data/archetypes';
 import { NetMouth, Goalie, Surface } from './rink/Ice';
 import { MOUTH, MOUTH_VIEW } from './rink/geometry';
 import { Stage, Hud, Verdict, ActionButton, Callout } from './minigame/Shell';
@@ -25,7 +26,7 @@ const SIDES = [
 
 export default function ScreenedShotGame({ player, onComplete, difficulty = 0 }) {
   // Goalies read this off their shooting rating, which is where their reflexes live.
-  const reflexes = getActiveStat(player, 'shooting');
+  const reflexes = getActiveStat(player, 'shooting') + momentEdge(player, 'screened');
 
   const [phase, setPhase] = useState('hidden');   // hidden, clear, result
   const [side] = useState(() => Math.floor(Math.random() * SIDES.length));

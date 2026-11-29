@@ -68,7 +68,7 @@ export function ncaaSelection({ leagueState, team, standing, salt = '', forceIn 
   const n = ncaaTeams.length;
   const others = ncaaTeams
     .filter(t => t.id !== team)
-    .map(t => ({ t, s: teamStrengthOf(leagueState, t.id) }))
+    .map(t => ({ t, s: teamStrengthOf(leagueState, t.id, 'NCAA') }))
     .sort((a, b) => (b.s - a.s) || (a.t.id < b.t.id ? -1 : 1))
     .map(o => o.t);
   const mine = ncaaTeams.find(t => t.id === team);

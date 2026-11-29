@@ -1,4 +1,5 @@
 import { isDefence } from '../utils/production';
+import { article } from '../utils/format';
 // WHAT THE REPORTERS SAID.
 //
 // After a tournament game the people covering the tournament post about it: a
@@ -91,7 +92,7 @@ function skaterPost({ S, C, Cs, O, score, won, line, entry, isD }) {
   ]);
   if ((line.pm || 0) <= -2) return `${S} was on the ice for ${-line.pm} goals against tonight. Rough one, and ${C} lose ${score} to ${O}.`;
   return pick([
-    `No points for ${S} and a ${score} loss to ${O}. He'll want that one back.`,
+    `No points for ${S} and ${article(score)} ${score} loss to ${O}. He'll want that one back.`,
     `${S} spent the night chasing it. ${Cs} lose ${score} to ${O}.`
   ]);
 }

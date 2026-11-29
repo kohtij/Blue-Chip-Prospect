@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
+import { momentEdge } from '../data/archetypes';
 import { SlotSheet, Marker, Puck, Surface } from './rink/Ice';
 import { SLOT, SLOT_MOUTH, SLOT_VIEW, wavePath } from './rink/geometry';
 import { Stage, Hud, Pips, Verdict, Clock, ActionButton } from './minigame/Shell';
@@ -27,7 +28,7 @@ const LANES = [
 ];
 
 export default function ShotBlockGame({ player, onComplete, difficulty = 0 }) {
-  const skating = getActiveStat(player, 'skating');
+  const skating = getActiveStat(player, 'skating') + momentEdge(player, 'block');
 
   const [phase, setPhase] = useState('settle');  // settle, winding, live, result
   const [lane, setLane] = useState(null);
@@ -61,7 +62,7 @@ export default function ShotBlockGame({ player, onComplete, difficulty = 0 }) {
       // Floored so the lane is always reachable, however big the game.
       const window = Math.max(
         MIN_REACTION_MS + 60,
-        (1150 - skating * 5) * lerpDifficulty(1.0, 0.70, difficulty)
+        (650 + skating * 5) * lerpDifficulty(1.0, 0.70, difficulty)
       );
       setLane(next);
       setPicked(null);

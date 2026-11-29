@@ -162,13 +162,13 @@ export const eventDeck = [
     ]
   },
   {
-    title: 'Vegas in the Off-Week', minAge: 21,
+    title: 'Vegas in the Off-Week', minAge: 21, northAmericaOnly: true,
     desc: 'The boys are planning a wild trip on the bye week. Tempting, but camp intensity is ramping up.',
     choices: [
       { label: 'Go all in with the boys', subLabel: "Team bonding on the bye week, at the cost of your conditioning.", isRisky: true, successChance: 0.5, successFeedback: 'The trip pulled the room together, and it showed on the ice.', successEffect: { fanStatus: 15, ovr: 1, money: -40000, rel: { teammates: 25 } }, failFeedback: 'You showed up to camp out of shape, and the coaches noticed.', failEffect: { fanStatus: 0, ovr: -3, money: -40000, rel: { coach: -20 } } },
       { label: 'Skip it, hit the gym', subLabel: "Miss the trip and report to camp ahead of everyone.", isRisky: false, feedback: 'While they nursed hangovers, you got a head start on the season.', effect: { fanStatus: 0, ovr: 2, money: 0, rel: { coach: 10 } } }
     ],
-    isSeasonEvent: true // <--- FIX FOR BUG #2: Allows the event to route back to the season!
+    isSeasonEvent: true // routes back into the season once it's answered
   },
   {
     title: 'The Captaincy Vote',

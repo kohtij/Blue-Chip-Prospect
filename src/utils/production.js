@@ -1,4 +1,5 @@
 import { EXTRA_LEAGUES } from '../data/euroLeagues';
+import { archetypeTraits } from '../data/archetypes';
 
 // How a season's numbers come out, given a player who is this good.
 //
@@ -296,21 +297,13 @@ export const isWing = (pos) => pos === 'LW' || pos === 'RW';
 // two jobs and the only honest place to put it.
 const SOG_BASE = { W: 1.95, C: 1.70, D: 1.80 };
 const SOG_PER_SHOOTING = 0.012;   // an 85 shooting fires about a third more than a 55
-// What each archetype does to shot volume.
+// What each archetype does to shot volume is its sog in data/archetypes.js.
 //
-// The first draft of this cut the playmaker's volume hard, on the reasoning
-// that a playmaker does not shoot. Measured, that inverted the thing the stat
-// exists to show: dividing his goals into a small shot total gave him a better
-// finishing percentage than the sniper. Real hockey agrees with the measurement
-// and not with the reasoning. An elite distributor fires about as often as
-// anyone else on the first line and finishes at a normal rate; what makes him a
-// distributor is that two thirds of his points are assists. So the sniper's
-// edge is volume, and a defenceman who never shoots is the one real case of a
-// skater declining the shot.
-const SOG_ARCH = {
-  Sniper: 1.18, 'Power Forward': 1.06, Playmaker: 0.97,
-  Shutdown: 0.70, 'Puck-Mover': 1.15
-};
+// A playmaker fires about as often as anyone else on the first line and
+// finishes at a normal rate; what makes him a distributor is that two thirds
+// of his points are assists. Cutting his volume would hand him a better
+// finishing percentage than the sniper. So the sniper's edge is volume, and a
+// stay-at-home defenceman is the one real case of a skater declining the shot.
 // The believable band for goals over shots. A sim that put a forward outside it
 // would be reporting a percentage no scoresheet has ever carried, so the shot
 // total gets nudged instead of the goal total: the goals are the season, the
@@ -328,11 +321,10 @@ const SHOOT_PCT_BAND = { F: [0.040, 0.250], D: [0.015, 0.120] };
 export function shotsOnGoal({ pos, games, goals, shooting, iceFactor = 1, archetype = '', jitter = 1 }) {
   if (pos === 'G' || !games) return 0;
   const base = isDefence(pos) ? SOG_BASE.D : isWing(pos) ? SOG_BASE.W : SOG_BASE.C;
-  const arch = Object.keys(SOG_ARCH).find(k => (archetype || '').includes(k));
   const perGame = base
     * (1 + ((shooting || 55) - 55) * SOG_PER_SHOOTING)
     * Math.max(0.4, iceFactor)
-    * (arch ? SOG_ARCH[arch] : 1)
+    * archetypeTraits(archetype, pos).sog
     * jitter;
 
   let sog = Math.max(0, Math.round(games * Math.max(0.25, perGame)));
@@ -381,22 +373,19 @@ export function faceoffs({ pos, games, hockeyIQ, physicality, iceFactor = 1, edg
 
 // PENALTY MINUTES.
 //
-// Needed because the Lady Byng is an award for a player who does damage without
-// spending any time in the box, and the game had no way of knowing who those
-// players were. It also gives the Power Forward archetype a cost, which it has
-// never had.
+// The Lady Byng is for a player who does damage without spending time in the
+// box, so the game has to know who those players are. Each archetype's pim in
+// data/archetypes.js moves it: an enforcer's is the cost of what he is.
 const PIM_BASE = { F: 0.50, D: 0.72, G: 0.04 };
 const PIM_PER_PHY = 0.016;
-const PIM_ARCH = { 'Power Forward': 1.45, Shutdown: 1.30, Playmaker: 0.50, Sniper: 0.78 };
 
 /** Minutes in the box across a season. */
 export function penaltyMinutes({ pos, games, physicality, archetype = '', jitter = 1 }) {
   if (!games) return 0;
   const base = pos === 'G' ? PIM_BASE.G : isDefence(pos) ? PIM_BASE.D : PIM_BASE.F;
-  const arch = Object.keys(PIM_ARCH).find(k => (archetype || '').includes(k));
   const perGame = base
     * Math.max(0.35, 1 + ((physicality || 55) - 55) * PIM_PER_PHY)
-    * (arch ? PIM_ARCH[arch] : 1)
+    * archetypeTraits(archetype, pos).pim
     * jitter;
   return Math.max(0, Math.round(games * perGame));
 }
@@ -606,8 +595,7 @@ const anchoredIce = (roleMulti) => {
 // is a shift with a chance on it, and one that starts beside his own goalie is
 // thirty seconds of getting the puck out before anything else can happen.
 // Pivoted on fifty, so a balanced deployment is exactly the game it was.
-const ZONE_OFFENSIVE = ['Sniper', 'Playmaker', 'Speedster', 'Offensive Dynamo', 'Point Bomber', 'Puck-Mover'];
-const ZONE_DEFENSIVE = ['Two-Way', 'Shutdown', 'Grinder', 'Enforcer'];
+// Which end an archetype's shifts lean to is its zone in data/archetypes.js.
 
 export function zoneStarts({ pos, roleMulti = 1, archetype = '', contractRole = '', coachTrust = 50, age = 25, noise = 0 }) {
   if (pos === 'G') return null;
@@ -615,10 +603,10 @@ export function zoneStarts({ pos, roleMulti = 1, archetype = '', contractRole = 
   // The top of the lineup takes the draws in the other end, the checking lines
   // take them in their own.
   oz += Math.max(-8, Math.min(6, (roleMulti - 0.95) * 18));
-  const defensive = ZONE_DEFENSIVE.includes(archetype) || /Shutdown|Grinder|Checking/.test(contractRole);
-  if (ZONE_OFFENSIVE.includes(archetype)) oz += 6;
+  const { zone } = archetypeTraits(archetype, pos);
+  const defensive = zone === 'def' || /Shutdown|Grinder|Checking/.test(contractRole);
+  if (zone === 'off') oz += 6;
   else if (defensive) oz -= 7;
-  else if (archetype === 'Power Forward') oz -= 1;
   // A coach shelters a kid he does not trust yet, and gives the hardest
   // matchups to the defensive player he trusts most.
   if (age <= 22 && coachTrust < 60 && !defensive) oz += 4;

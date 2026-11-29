@@ -6,10 +6,13 @@ import { nhlTeams, chlLeagues, whlTeams, qmjhlTeams, juniorLeagues, euroLeagues,
 import { playedInLeagues, clubOf, withClub } from './clubs';
 import { waiverExempt } from './waivers';
 import { roomFor, depthAhead, lineEffect } from './roster';
-import { teamStrengthOf, advanceLeagueState } from './leagueState';
+import { teamStrengthOf } from './leagueState';
+import { closeSeason } from './leagueYear';
+import { recordTitle } from './titles';
 import { gaussianNoise, iceTime, zoneStarts, zoneEffect, ageFactor, seasonForm, curvesFor, goalieAgeAdjust, isDefence, soften, formReading, D_TOI_REF, shotsOnGoal, faceoffs, penaltyMinutes, paceOf, rateSeason } from './production';
 import { ncaaSelection } from './ncaaTournament';
-import { seasonYear } from './season';
+import { capFor, seasonYear } from './season';
+import { majorCount, priceOf, recentForm } from './contracts';
 import { advancePeers, ensureClass, scoringBar, goalieBar, dmanBar, scoutingBoard, classBestAt, classNews } from './peers';
 import { claimRecords, advanceRecords } from './records';
 import { shopItems } from '../data/economy';
@@ -20,8 +23,9 @@ import { onNhlContract } from './eligibility';
 import { _computeAwards, nationalAward } from './seasonAwards';
 import { statBucketOf, careerMilestones } from './careerStats';
 import { fanGain, fanFade } from './fame';
+import { archetypeTraits } from '../data/archetypes';
 
-// We need to pass the full player object into this function now to read their archetype
+// Takes the whole player, because his archetype decides where his growth stops.
 function _computeProgressionDelta({ player, trainingEffect, rating, newAge, coachModifier }) {
   const st = {
     shooting:    trainingEffect.shooting    || 0,
@@ -31,15 +35,11 @@ function _computeProgressionDelta({ player, trainingEffect, rating, newAge, coac
     physicality: trainingEffect.physicality || 0
   };
 
-  // ARCHETYPE CAPS: Prevent players from maxing out stats outside their role
-  const arch = player.archetype || '';
-  if (arch.includes('Sniper') || arch.includes('Playmaker') || arch.includes('Dynamo')) {
-      if (player.physicality >= 75) st.physicality = Math.min(0, st.physicality); // Soft cap on hitting
-  } else if (arch.includes('Power') || arch.includes('Shutdown') || arch.includes('Grinder')) {
-      if (player.shooting >= 80) st.shooting = Math.min(0, st.shooting); // Soft cap on sniping
-      if (player.skating >= 85) st.skating = Math.min(0, st.skating); // Soft cap on speed
-  } else if (arch.includes('Butterfly')) {
-      if (player.skating >= 85) st.skating = Math.min(0, st.skating); // Goalies: POS soft cap
+  // WHERE HIS ARCHETYPE STOPS HIM GROWING. Past the cap a rating takes no
+  // more gains, though it can still fall. See data/archetypes.js.
+  const { caps } = archetypeTraits(player.archetype, player.pos);
+  for (const [stat, ceiling] of Object.entries(caps)) {
+    if ((player[stat] ?? 0) >= ceiling) st[stat] = Math.min(0, st[stat]);
   }
 
   // How much a player improves, by age first and performance second.
@@ -195,6 +195,8 @@ function _computeLeaguePlacement(p, isJuniorLg, isEuroLg, isNCAA) {
 // A nine-game NHL trial is a segment; the rest of the year is the final call.
 export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, options = {}) {
   const p = player;
+  // What kind of player he is, as the season reads it. See data/archetypes.js.
+  const traits = archetypeTraits(p.archetype, p.pos);
   const isJuniorLg = juniorLeagues.includes(p.league);
   const isEuroLg = euroLeagues.includes(p.league);
   const isNCAA = p.league === 'NCAA';
@@ -276,13 +278,18 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   //
   // The base number is the club's own persisted strength, which drifts a
   // little each summer. See utils/leagueState.js.
-  const clubBase = teamStrengthOf(p.leagueState, currentTeam);
+  const clubBase = teamStrengthOf(p.leagueState, currentTeam, currentLg);
   let playerImpact = p.pos === 'G' ? (p.ovr - 70) / 60 : (p.ovr - 70) / 80;
 
+  // WHAT HIS CONTRACT LEAVES THE CLUB. A player paid less than he's worth
+  // leaves money for the rest of the roster, and one paid more takes it from
+  // them. Measured against what his last seasons would fetch on the market, as
+  // a share of the cap.
   const salary = p.contract?.salary || 0;
-  if (currentLg === 'NHL') {
-      if (p.ovr >= 88 && salary <= 5000000) playerImpact += 0.15; 
-      if (salary >= 11500000) playerImpact -= 0.15; 
+  if (currentLg === 'NHL' && salary > 0) {
+      const year = seasonYear(p);
+      const worth = priceOf(recentForm(p).rate, year, { age: p.age, awards: majorCount(p) });
+      playerImpact += Math.max(-0.12, Math.min(0.12, ((worth - salary) / capFor(year)) * 1.2));
   }
   if (p.isGenerational) playerImpact += 0.20;
 
@@ -370,7 +377,9 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
                          : roleMulti >= 0.60 ? [29, 46]
                          : [12, 26];
       const leagueScale = maxGames / 82; // Adjusts the bands if the league plays fewer than 82 games (e.g. NCAA)
-      games = Math.floor((minG + Math.random() * (maxG - minG)) * leagueScale);
+      // A workhorse plays more of them, short of the whole schedule.
+      games = Math.min(Math.round(maxGames * 0.9),
+        Math.floor((minG + Math.random() * (maxG - minG)) * leagueScale * traits.starts));
   } else {
       // Role also decides healthy scratches. The old split gave anyone under
       // 0.65 between 75 and 95 per cent of the schedule and everybody else
@@ -435,7 +444,7 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
       // gives him is the quality of the chances he faces, and the difference
       // between a shutdown pair and a sieve in front of the same man is worth
       // about three points of save percentage across the range.
-      const savePctBase = 0.8826 + ((simSht + simSkt + simPhy) - 150) * 0.0003
+      const savePctBase = 0.8826 + traits.sv + ((simSht + simSkt + simPhy) - 150) * 0.0003
                         + ((teamStrength - 1) * 0.03)
                         + ((line.support - 1) * 0.22)
                         + goalieAgeAdjust(p.age);
@@ -451,12 +460,16 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
       const gz = gaussianNoise() + 0.3 * prevZ;
       formZ = gz;
       formIndex = Math.exp(gz * 0.15);
-      const actualSavePct = Math.min(0.942, Math.max(0.855, savePctBase + gz * 0.008));
-      shots = games * (26 + Math.floor(Math.random() * 8));
+      // How far that swings is his kind of goalie too: an acrobat's years are
+      // further apart than a technician's.
+      const actualSavePct = Math.min(0.942, Math.max(0.855, savePctBase + gz * 0.008 * traits.svSwing));
+      // Fewer shots get through to a goalie who plays the puck or kills rebounds.
+      shots = Math.round(games * (26 + Math.floor(Math.random() * 8)) * traits.shotsAgainst);
       saves = Math.floor(shots * actualSavePct);
       
       const baseShutouts = Math.max(0, Math.floor((actualSavePct - 0.890) * 150) + Math.floor(Math.random() * 3));
-      sho = Math.round(baseShutouts * (games / 82)); // Shutouts now scale proportionally to games played
+      // In proportion to the games he played.
+      sho = Math.round((baseShutouts + traits.shutouts) * (games / 82));
   } else {
       let gpg, apg;
       if (isDefence(p.pos)) {
@@ -492,8 +505,10 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
       // The tilt is the part worth having. A sniper on his wing turns his
       // passes into assists; a playmaker beside him turns his shots into goals.
       const context = games * iceFactor * teamStrength * line.offence * lgMulti * fatigueMultiplier * ageMulti * zone.offence;
-      const gRaw = context * gpg * form.goals * line.goalTilt;
-      const aRaw = context * apg * form.assists * line.assistTilt;
+      // His archetype tilts it the same way his linemates do: a sniper scores
+      // a few more of his own points, a playmaker sets up a few more.
+      const gRaw = context * gpg * form.goals * line.goalTilt * traits.goals;
+      const aRaw = context * apg * form.assists * line.assistTilt * traits.assists;
 
       g = Math.floor(soften(gRaw, curves.goals.soft, curves.goals.hard));
       a = Math.floor(soften(aRaw, curves.assists.soft, curves.assists.hard));
@@ -528,7 +543,7 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
     const base = isDefence(p.pos) ? 1.55 : 0.52;
     const willing = 1 + ((simPhy + simIq) - 130) / 260;
     const minutes = (avgToi || D_TOI_REF) / D_TOI_REF;
-    blk = Math.max(0, Math.round(games * base * Math.max(0.35, willing) * minutes
+    blk = Math.max(0, Math.round(games * base * Math.max(0.35, willing) * minutes * traits.blocks
       * (0.88 + Math.random() * 0.24)));
   }
 
@@ -734,15 +749,26 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   });
   if (national) awards.push(national);
 
-  // Every club the player had anything to do with this year is a club the save
-  // tracks, and then the whole league moves on a year. Every NHL club is
-  // tracked from the start: the draft order and the front offices read all
-  // thirty-two, so the bottom of the league isn't the same handful of clubs
-  // every year.
-  const nextLeagueState = advanceLeagueState(
-    p.leagueState,
-    [...stints.map(st => st.team).filter(Boolean), ...(nhlTeams || []).map(t => t.id)]
-  );
+  // THE SEASON, EVERYWHERE.
+  //
+  // Every league finishes its year: a final table with his club where it
+  // actually finished, playoffs, and the NHL's draft order and lottery. It's
+  // recorded on the career (see utils/leagueYear.js), and then every club in
+  // the game moves on a year from it, so the clubs that finished at the
+  // bottom are the ones the draft rebuilds.
+  const closedYear = seasonYear(p);
+  const {
+    history: nextLeagueHistory, state: nextLeagueState, office: nextFrontOffice, capSheets: nextCapSheets
+  } = closeSeason({
+    state: p.leagueState, history: p.leagueHistory, office: p.frontOffice, capSheets: p.capSheets,
+    year: closedYear, mine: { league: currentLg, team: currentTeam, standing: standings },
+    player: { ...p, team: currentTeam, league: currentLg }
+  });
+  // The Stanley Cup goes in the save's own record of who last won it. When
+  // he's in the NHL playoffs his bracket decides it instead (proceedFromPlayoffs).
+  const nhlChamp = nextLeagueHistory.seasons[closedYear]?.NHL?.champion;
+  const inNhlPlayoffs = currentLg === 'NHL' && standings <= (LEAGUE_CONFIG.NHL?.playoffSpots || 16);
+  const nextTitleLedger = nhlChamp && !inNhlPlayoffs ? recordTitle(p.titleLedger, nhlChamp, closedYear + 1) : p.titleLedger;
 
   // THE RECORD BOOK.
   //
@@ -924,6 +950,10 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
     seasonMilestones: careerMilestones(p.stats?.nhl || {}, mergedBuckets.nhl || p.stats?.nhl || {}, p.pos),
     peers: nextPeers,
     leagueState: nextLeagueState,
+    leagueHistory: nextLeagueHistory,
+    frontOffice: nextFrontOffice,
+    capSheets: nextCapSheets,
+    titleLedger: nextTitleLedger,
     recordBook: nextRecordBook,
     team: currentTeam,
     league: currentLg,

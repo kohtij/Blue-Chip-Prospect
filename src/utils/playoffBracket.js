@@ -1,0 +1,190 @@
+// HOW A PLAYOFF BRACKET IS DRAWN AND PLAYED.
+//
+// The same rules for the bracket the player plays in (handlers/checkPlayoffs)
+// and for every other league's playoffs, which are played out in the
+// background each spring (utils/leagueYear), so a league's champion is
+// decided the same way whether he's in it or not.
+import { LEAGUE_CONFIG, getConferences, getDivisions, getPlayoffRounds } from '../data/teams';
+
+// THE PLAY-IN.
+//
+// Some leagues open with a round the top seeds skip. The Czech pre-playoffs
+// are fifth to twelfth, best of five, while the top four wait in the
+// quarterfinal; the Swiss and Slovak play-ins are seventh to tenth, with the
+// top six through. Four play-in winners can't make a quarterfinal of eight on
+// their own.
+//
+// The byes are the gap: the next round's places less the play-in's winners.
+// Zero for every format that simply halves.
+export const playInByes = (rounds) => {
+  if (!rounds || rounds.length < 2) return 0;
+  const winners = rounds[0].teams / 2;
+  return rounds[1].teams > winners ? rounds[1].teams - winners : 0;
+};
+
+/**
+ * The next round with its teams filled in from the one just finished. A round
+ * after a play-in says which play-in series feeds each of its matchups
+ * (`feed`), with the seed that had the bye already in place; every other
+ * round pairs the winners of neighbouring series. The player's club is
+ * always team1. Statuses, decks and scores are the caller's.
+ */
+export function seedNextRound(prev, next, prevWN, teamId) {
+  const winner = (m) => (m.wins1 >= prevWN ? m.team1 : m.team2);
+  const playerFirst = (a, b) => (b?.id === teamId ? [b, a] : [a, b]);
+  if (next.some(m => typeof m.feed === 'number')) {
+    return next.map(m => {
+      if (typeof m.feed !== 'number' || !prev[m.feed]) return { ...m };
+      const [team1, team2] = playerFirst(m.team1, winner(prev[m.feed]));
+      return { ...m, team1, team2 };
+    });
+  }
+  return next.map((m, k) => {
+    const m1 = prev[2 * k];
+    const m2 = prev[2 * k + 1];
+    if (!m1 || !m2) return { ...m };
+    const [team1, team2] = playerFirst(winner(m1), winner(m2));
+    return { ...m, team1, team2 };
+  });
+}
+
+// The order seeds are drawn in, so the best plays the worst and the top two
+// can only meet in the last round: for eight teams 1-8, 4-5, 2-7, 3-6. A
+// field that isn't a power of two pairs highest with lowest, in order.
+export function bracketOrder(teams) {
+  let order = [1, 2];
+  if (teams & (teams - 1)) {
+    return Array.from({ length: teams / 2 }, (_, i) => [i + 1, teams - i]);
+  }
+  while (order.length < teams) {
+    const n = order.length * 2;
+    order = order.flatMap(s => [s, n + 1 - s]);
+  }
+  return Array.from({ length: teams / 2 }, (_, i) => [order[2 * i], order[2 * i + 1]]);
+}
+
+// THE SEEDS.
+//
+// The clubs that finished highest qualify, in each conference, division or
+// the whole league as the format has it, and the bracket is drawn off their
+// places: the best against the worst. order is the league's final table, as
+// team objects, best first, with his club where it actually finished. Returns
+// each first-round series as a pair of teams carrying their seed, the second
+// round of a league with a play-in (the seeds that skipped it, and which
+// play-in series feeds each one), and where his club is in all of it.
+export function seedBracket({ order, teamId = null, playerTeam = null, rounds, hasConfs, confs, divisional, divs, perDiv, byes }) {
+  const withSeed = (t, seed) => ({ ...t, seed });
+
+  // The groups that seed separately, each with the first-round series it fills.
+  const r0 = rounds[0].teams / 2;
+  const groups = divisional
+    ? divs.map((d, g) => ({ teams: order.filter(t => t.div === d), from: g * perDiv, count: perDiv }))
+    : hasConfs
+      ? [{ teams: order.filter(t => (t.conf || null) === confs[0]), from: 0, count: Math.floor(r0 / 2) },
+         { teams: order.filter(t => (t.conf || null) === confs[1]), from: Math.floor(r0 / 2), count: r0 - Math.floor(r0 / 2) }]
+      : [{ teams: order, from: 0, count: r0 }];
+
+  const firstRound = Array(r0).fill(null);
+  let playerMatchIdx = -1;
+  let byeRound = null;
+  let playerByeIdx = -1;
+
+  for (const g of groups) {
+    const size = 2 * g.count + (byes > 0 ? byes : 0);
+    let field = g.teams.slice(0, size);
+    // He made it, so he's in: past the cut, he takes the last place.
+    if (!field.some(t => t.id === teamId) && g.teams.some(t => t.id === teamId)) {
+      field = [...field.slice(0, size - 1), playerTeam];
+    }
+    if (field.length < size) return null;
+    const seeded = field.map((t, i) => withSeed(t, i + 1));
+    // The play-in is the seeds after the byes, best against worst.
+    const playIn = seeded.slice(byes);
+    bracketOrder(playIn.length).forEach(([a, b], k) => {
+      const pair = [playIn[a - 1], playIn[b - 1]];
+      const mine = pair.findIndex(t => t.id === teamId);
+      firstRound[g.from + k] = mine === 1 ? [pair[1], pair[0]] : pair;
+      if (mine >= 0) playerMatchIdx = g.from + k;
+    });
+    if (byes > 0) {
+      // The second round: the bye seeds and one place for each play-in
+      // winner, who takes the seed of the higher team in the series that
+      // feeds it.
+      const slots = rounds[1].teams;
+      const holder = (seed) => (seed <= byes
+        ? { team: seeded[seed - 1] }
+        : { feed: firstRound.findIndex(pr => pr && Math.min(pr[0].seed, pr[1].seed) === seed) });
+      byeRound = bracketOrder(slots).map(([a, b], k) => {
+        const [x, y] = [holder(a), holder(b)];
+        if (x.feed != null && y.feed != null) return null;
+        const fixed = x.team || y.team;
+        const feed = x.feed ?? y.feed;
+        if (x.team?.id === teamId || y.team?.id === teamId) playerByeIdx = k;
+        return feed != null
+          ? { team1: fixed, team2: { name: 'TBD', id: 'TBD' }, feed }
+          : { team1: x.team.id === teamId ? x.team : (y.team.id === teamId ? y.team : x.team),
+              team2: x.team.id === teamId ? y.team : (y.team.id === teamId ? x.team : y.team) };
+      });
+      if (byeRound.some(m => !m)) return null;
+    }
+  }
+  if (firstRound.some(m => !m)) return null;
+  return { firstRound, playerMatchIdx, byeRound, playerByeIdx };
+}
+
+/** A league's playoff format, as the bracket builders read it. */
+export function bracketFormat(league) {
+  const spots = LEAGUE_CONFIG[league]?.playoffSpots ?? 16;
+  const rounds = getPlayoffRounds(league) || [];
+  const conferences = getConferences(league);
+  const hasConfs = conferences.length === 2;
+  const confs = !hasConfs ? [null, null] : conferences.includes('West') ? ['West', 'East'] : conferences;
+  const divs = getDivisions(league);
+  const firstRoundMatchups = rounds.length ? rounds[0].teams / 2 : 0;
+  const divisional = !!LEAGUE_CONFIG[league]?.divisionalPlayoffs && divs.length > 0 && firstRoundMatchups % divs.length === 0;
+  const perDiv = divisional ? firstRoundMatchups / divs.length : 0;
+  const byes = hasConfs ? 0 : playInByes(rounds);
+  return { spots, rounds, hasConfs, confs, divs, divisional, perDiv, byes };
+}
+
+// One series between two clubs of these strengths. The better club wins a
+// game a little over half the time for every tenth it's better by, and never
+// more than three in four.
+function playSeries(s1, s2, gamesPerMatchup) {
+  const q = Math.min(0.75, Math.max(0.25, 0.5 + 0.55 * (s1 - s2)));
+  const need = Math.ceil((gamesPerMatchup || 7) / 2);
+  let w1 = 0, w2 = 0;
+  while (w1 < need && w2 < need) { if (Math.random() < q) w1++; else w2++; }
+  return w1 > w2;
+}
+
+/**
+ * A league's playoffs, played out on strength alone. order is the final
+ * table as team objects, best first; strengthOf reads a club's strength.
+ * teamId is the player's club, kept in the field if he finished in a playoff
+ * place. Returns the series each qualifier won and the champion, or null for
+ * a league with no playoffs or a field it can't draw.
+ */
+export function simulateLeaguePlayoffs(league, order, strengthOf, teamId = null) {
+  const fmt = bracketFormat(league);
+  if (!fmt.spots || !fmt.rounds.length) return null;
+  const mine = teamId ? order.find(t => t.id === teamId) : null;
+  const seeding = seedBracket({ ...fmt, order, teamId: mine ? teamId : null, playerTeam: mine || null });
+  if (!seeding) return null;
+  const exits = {};
+  const play = (pairs, r) => pairs.map(([a, b]) => {
+    exits[a.id] ??= 0; exits[b.id] ??= 0;
+    const w = playSeries(strengthOf(a.id), strengthOf(b.id), fmt.rounds[r].gamesPerMatchup) ? a : b;
+    exits[w.id] += 1;
+    return w;
+  });
+  let winners = play(seeding.firstRound, 0);
+  for (let r = 1; r < fmt.rounds.length; r++) {
+    const pairs = r === 1 && seeding.byeRound
+      ? seeding.byeRound.map(slot => [slot.team1, slot.feed != null ? winners[slot.feed] : slot.team2])
+      : Array.from({ length: Math.floor(winners.length / 2) }, (_, k) => [winners[2 * k], winners[2 * k + 1]]);
+    if (!pairs.length) break;
+    winners = play(pairs, r);
+  }
+  return { exits, champion: winners.length === 1 ? winners[0].id : null };
+}

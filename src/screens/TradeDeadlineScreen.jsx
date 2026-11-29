@@ -11,7 +11,8 @@ import TeamLogo from '../components/TeamLogo';
 import { ACTION, CONTRACT, OUTLOOK, RUMOUR, SEASON, SEASON_AMATEUR, STAKES, SUBTITLE, TRADE_FEEDBACK, TRADE_TITLE, TRANSFER_TITLE, pickFlavor, tradeStanding, tradeStory } from '../data/deadlineFlavor';
 import { TITLE_MD } from '../utils/ui';
 import { capFor } from '../utils/contracts';
-import { teamStrengthOf } from '../utils/leagueState';
+import { placeIn, projectedTable, teamStrengthOf } from '../utils/leagueState';
+import { capRoom } from '../utils/capSheets';
 import { isElc, seasonYear } from '../utils/season';
 
 export default function TradeDeadlineScreen() {
@@ -232,6 +233,19 @@ export default function TradeDeadlineScreen() {
 
                     if (pool.length === 0) pool = [{ id: 'UNK', name: 'Unknown Team' }];
 
+                    // THE BUYERS. In the NHL it's a club in a playoff spot, and one
+                    // with the cap room to take his contract, or at least half of
+                    // it with a third club holding back the rest.
+                    const year = seasonYear(player);
+                    const salary = player.contract?.salary || 0;
+                    const roomOf = (id) => capRoom(player.capSheets, id, year);
+                    if (tradeLg === 'NHL' && !isAHL && player.capSheets && salary > 0) {
+                       const table = projectedTable(player.leagueState, nhlTeams || [], 'NHL');
+                       const buyers = pool.filter(t => (placeIn(table, t.id) ?? 99) <= playoffSpots);
+                       const fit = buyers.filter(t => roomOf(t.id) >= salary * 0.5);
+                       if (fit.length) pool = fit;
+                       else if (buyers.length) pool = buyers;
+                    }
                     const destTeam = pool[Math.floor(Math.random() * pool.length)];
                     const destStandings = Math.floor(Math.random() * (playoffSpots - 2)) + 1;
 
@@ -251,18 +265,20 @@ export default function TradeDeadlineScreen() {
                     });
                     // THE THIRD CLUB.
                     //
-                    // A contender that wants a big contract and can't fit it
+                    // A contender that wants him and can't fit his contract
                     // under the cap finds a third club, nearly always a
                     // rebuilding one, to hold back part of the salary for a
-                    // pick: a club can retain up to half of a player's salary.
-                    // About one NHL deadline deal in five for a player on a big
-                    // contract goes that way. His pay doesn't change (the
-                    // clubs split it between them), and the middle club never
-                    // had him, so it's no grudge of his (see grudgeAgainst).
-                    const year = seasonYear(player);
-                    const bigContract = (player.contract?.salary || 0) >= capFor(year) * 0.06;
+                    // pick: a club can retain up to half of a player's salary,
+                    // and it holds back a quarter when that's enough. His pay
+                    // doesn't change (the clubs split it between them), and
+                    // the middle club never had him, so it's no grudge of his
+                    // (see grudgeAgainst). A save from before the cap was kept
+                    // does it for one big contract in five.
+                    const bigContract = salary >= capFor(year) * 0.06;
+                    const destRoom = tradeLg === 'NHL' && player.capSheets ? roomOf(destTeam.id) : null;
+                    const needsHelp = destRoom !== null ? destRoom < salary : bigContract && Math.random() < 0.2;
                     let via = null;
-                    if (!isAHL && tradeLg === 'NHL' && bigContract && Math.random() < 0.2) {
+                    if (!isAHL && tradeLg === 'NHL' && needsHelp) {
                        const others = pool.filter(t => t.id !== destTeam.id && t.id !== 'UNK');
                        const weakest = [...others]
                          .sort((x, y) => teamStrengthOf(player.leagueState, x.id) - teamStrengthOf(player.leagueState, y.id))
@@ -272,7 +288,7 @@ export default function TradeDeadlineScreen() {
                           const PICKS = ['a third-round pick', 'a fourth-round pick', 'a fourth-round pick', 'a fifth-round pick', 'a sixth-round pick'];
                           via = {
                             team: mid.id, league: 'NHL',
-                            retained: Math.random() < 0.6 ? 50 : 25,
+                            retained: destRoom !== null ? (destRoom >= salary * 0.75 ? 25 : 50) : Math.random() < 0.6 ? 50 : 25,
                             pick: PICKS[Math.floor(Math.random() * PICKS.length)]
                           };
                        }

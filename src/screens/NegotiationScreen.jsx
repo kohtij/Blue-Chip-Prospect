@@ -4,6 +4,7 @@ import { getTeamData, readableAccent, teamAccent } from '../data/teams';
 import { getFullTeamName } from '../utils/appHelpers';
 import { proSeasonsOf } from '../utils/waivers';
 import { formatMoney3 } from '../utils/gameHelpers';
+import { leagueMinimumFor, seasonYear } from '../utils/season';
 import { bonusCeiling, SB_SHARE, veteranBonuses } from '../utils/bonuses';
 
 // CONTRACT TALKS.
@@ -186,6 +187,10 @@ export default function NegotiationScreen() {
   // Clauses only exist in the NHL here, and only take effect for a player who
   // could otherwise walk as an unrestricted free agent: 27, or seven seasons.
   const clauseLeague = lg === 'NHL';
+  // The lowest the deal can go: the NHL's minimum for an NHL contract, and
+  // otherwise nothing, since a European or minor-league deal is already below
+  // it and a move must never lift it there.
+  const salaryFloor = lg === 'NHL' ? leagueMinimumFor(seasonYear(player)) : 0;
   const ufaEligible = (player.age || 0) >= 27 || proSeasonsOf(player) >= 7;
   const ovr = player.ovr || 70;
 
@@ -236,7 +241,7 @@ export default function NegotiationScreen() {
         relationships: { ...p.relationships, coach: Math.max(0, (p.relationships?.coach ?? 50) - 40) }
       }));
       setNegotiation(prev => ({
-        ...prev, gmPatience: 0, currentSalary: Math.max(850000, prev.currentSalary - penalty),
+        ...prev, gmPatience: 0, currentSalary: Math.max(salaryFloor, prev.currentSalary - penalty),
         status: 'busted', history: [...prev.history, { label, success: false }],
         msg: `He walked out of the room, and the offer he left on the table is ${money(penalty)} a year lower. Word is getting round the league that you're greedy.`
       }));
@@ -246,7 +251,7 @@ export default function NegotiationScreen() {
     setNegotiation(prev => ({
       ...prev,
       gmPatience: patience,
-      currentSalary: Math.max(850000, prev.currentSalary + dSalary),
+      currentSalary: Math.max(salaryFloor, prev.currentSalary + dSalary),
       currentYears: prev.currentYears + dYears,
       ntc: grant === 'ntc' ? true : prev.ntc,
       // A no-movement clause includes everything a no-trade clause does.

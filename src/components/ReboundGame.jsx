@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
+import { momentEdge } from '../data/archetypes';
 import { SlotSheet, Marker, Puck, Surface } from './rink/Ice';
 import { SLOT, SLOT_VIEW, wavePath } from './rink/geometry';
 import { Stage, Hud, Pips, Verdict, Callout, ActionButton } from './minigame/Shell';
@@ -38,7 +39,7 @@ function crasherAt(cfg, p) {
 }
 
 export default function ReboundGame({ player, onComplete, difficulty = 0 }) {
-  const iq = getActiveStat(player, 'hockeyIQ');
+  const iq = getActiveStat(player, 'hockeyIQ') + momentEdge(player, 'rebound');
 
   // How long the shot takes to reach you, which is all the time there is to
   // read him. Reading the game buys a little more of it.

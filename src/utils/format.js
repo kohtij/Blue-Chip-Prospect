@@ -21,6 +21,19 @@ export const ordinal = (n) => {
   return `${num}${suffix}`;
 };
 
+// "a" or "an", by how the next word is said: an ankle, an 18-year-old, an
+// 8-1 loss, a 21-year-old. Numbers go by their first spoken word, so 8, 11,
+// 18 and the eighties take "an".
+export const article = (next) => {
+  const s = String(next ?? '').trim();
+  const num = s.match(/^\d+/);
+  if (num) {
+    const n = num[0];
+    return /^8/.test(n) || n === '11' || n === '18' ? 'an' : 'a';
+  }
+  return /^[aeiou]/i.test(s) ? 'an' : 'a';
+};
+
 // Contract figures, never more than three digits: $15.1M, $7.15M, $985K. Three
 // significant figures with trailing zeros dropped, the same on every screen.
 // The sign is the caller's.

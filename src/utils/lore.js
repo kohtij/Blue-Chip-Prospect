@@ -17,9 +17,12 @@
 // picked from his name, so the same man always has the same story.
 
 import { COACH_SYSTEMS } from './roster';
+import { archetypeNoun } from '../data/archetypes';
 import { HOME_LEAGUE } from './staffNames';
-import { NO_ARTICLE_LEAGUES } from './gameHelpers';
+import { article, NO_ARTICLE_LEAGUES } from './gameHelpers';
 import { juniorLeagues, tradeMarketOf } from '../data/teams';
+
+const capitalise = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const hashOf = (s) => {
   let h = 2166136261;
@@ -82,7 +85,7 @@ export function coachBackground(coach, archetype) {
   const fits = archetype && sys.likes.includes(archetype);
   const clashes = archetype && sys.dislikes.includes(archetype);
   const fitLine = fits ? `Your game is the kind he wants.`
-    : clashes ? `A ${archetype.toLowerCase()} isn't the kind of player he usually trusts, and you'll have to change his mind.`
+    : clashes ? `${capitalise(archetypeNoun(archetype))} isn't the kind of player he usually trusts, and you'll have to change his mind.`
       : `Where you fit in his lineup is still an open question.`;
   const homeLg = HOME_LEAGUE[coach.nat];
   const northAmerican = !coach.nat || coach.nat === 'CAN' || coach.nat === 'USA';
@@ -146,8 +149,11 @@ export function arrivalIntro(man, kind, { clubName, fromName, samePos, league })
   // or signed once his deal there ran out. "Signed X from the Boston Bruins"
   // is neither, and a kid isn't signed off another NHL roster at all: he's
   // the club's own draft pick, signed to his first deal. A junior club in
-  // North America trades or drafts; it signs nobody.
+  // North America trades or drafts; it signs nobody. And under the CBA an NHL
+  // player is only an unrestricted free agent from twenty-seven: younger, his
+  // old club keeps his rights when the deal runs out, so he arrives by trade.
   const market = tradeMarketOf(league);
+  const restricted = league === 'NHL' && (man.age || 0) < 27;
   const fromClub = fromName ? theClub(fromName, league) : null;
   const junior = juniorLeagues.includes(league);
   const move = market === 'picks' || market === 'players'
@@ -157,7 +163,9 @@ export function arrivalIntro(man, kind, { clubName, fromName, samePos, league })
         ? (junior ? `drafted ${man.name}` : `signed ${man.name}, their own draft pick, to his first contract`)
         : junior
           ? `picked up ${man.name}${fromClub ? ` from ${fromClub}` : ''}`
-          : `signed ${man.name} in free agency${fromClub ? `, after his deal with ${fromClub} ran out` : ''}`)
+          : restricted
+            ? `traded for ${man.name}${fromClub ? ` from ${fromClub}` : ''}`
+            : `signed ${man.name} in free agency${fromClub ? `, after his deal with ${fromClub} ran out` : ''}`)
     : market === 'fees'
       ? `${s % 2 === 0 ? 'bought' : 'signed'} ${man.name}${fromClub ? ` from ${fromClub}` : ''}`
       : `brought in ${man.name}${fromClub ? ` from ${fromClub}` : ''}`;
@@ -167,7 +175,7 @@ export function arrivalIntro(man, kind, { clubName, fromName, samePos, league })
 
   if (kind === 'star') return {
     title: '⭐ A STAR IN THE ROOM',
-    desc: `${Club} ${move} this summer. He's a ${man.age}-year-old ${pos} and one of the best players in the league.${rivalry} Every reporter at camp wants to know how the two of you will get on.`,
+    desc: `${Club} ${move} this summer. He's ${article(man.age)} ${man.age}-year-old ${pos} and one of the best players in the league.${rivalry} Every reporter at camp wants to know how the two of you will get on.`,
     choices: [
       { label: 'Welcome him', subLabel: 'Show him round and make him feel at home.', isRisky: false,
         feedback: 'You took him to dinner the first night. By the end of camp the two of you were the room\'s loudest table.',
@@ -181,7 +189,7 @@ export function arrivalIntro(man, kind, { clubName, fromName, samePos, league })
 
   if (kind === 'problem') return {
     title: '⚠️ A NEW FACE, AND A REPUTATION',
-    desc: `${Club} ${move}. He's a ${man.age}-year-old ${pos} with real talent, and he's also been suspended twice and fallen out with his last coach.${rivalry} The room's split on whether he's worth the trouble.`,
+    desc: `${Club} ${move}. He's ${article(man.age)} ${man.age}-year-old ${pos} with real talent, and he's also been suspended twice and fallen out with his last coach.${rivalry} The room's split on whether he's worth the trouble.`,
     choices: [
       { label: 'Give him a fair chance', subLabel: "Judge him on what he does here.", isRisky: true, successChance: 0.6,
         successFeedback: 'He turned out to be a lot better company than his reputation. He remembers who was decent to him.', successEffect: { fanStatus: 0, ovr: 0, rel: { teammates: 6 } },

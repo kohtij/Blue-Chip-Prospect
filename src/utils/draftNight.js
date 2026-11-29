@@ -91,36 +91,52 @@ export function runLottery(order) {
 }
 
 /**
- * Who owns each pick in the first two rounds.
+ * The picks that change hands in the first two rounds, worked out when the
+ * season ends and kept on its draft record: [{ from, round, to }].
  *
  * A club in its window trades picks for help, and how readily depends on the
  * man in the chair. The picks go mostly to rebuilding clubs, whose general
  * managers would rather have them than a veteran. Top-five picks almost never
- * move: nobody trades a chance at the best player in the draft.
+ * move: nobody trades a chance at the best player in the draft. Kept by the
+ * club that traded the pick rather than by slot, so the order can change once
+ * the playoffs are over and every deal still holds.
  */
-function pickOwners(round1, standard, office, leagueState) {
-  // Picks change hands in the first two rounds; the later ones stay home.
+export function pickTrades(round1, standard, office, leagueState) {
   const strength = (id) => teamStrengthOf(leagueState, id);
   const takers = standard.map(id => ({
-    id, weight: Math.pow(1 - strength(id), 2) * (0.6 + (1 - (office[id]?.gm?.dealer ?? 0.5)) * 0.4)
+    id, weight: Math.pow(1 - strength(id), 2) * (0.6 + (1 - (office?.[id]?.gm?.dealer ?? 0.5)) * 0.4)
   }));
-  const owners = [];
-  [round1, ...Array.from({ length: SIM_ROUNDS - 1 }, () => standard)].forEach((order, r) => {
+  const traded = [];
+  [round1, standard].forEach((order, r) => {
     order.forEach((teamId, i) => {
       const pick = r * ROUND + i + 1;
       const s = strength(teamId);
-      const dealer = office[teamId]?.gm?.dealer ?? 0.5;
+      const dealer = office?.[teamId]?.gm?.dealer ?? 0.5;
       let p = 0.1 + Math.max(0, s - 0.55) * 2.4 * (0.4 + dealer);
       if (r === 1) p *= 1.25;
       if (pick <= 5) p *= 0.15;
-      let owner = teamId;
-      if (r <= 1 && Math.random() < Math.min(0.55, p)) {
-        const pool = takers.filter(t => t.id !== teamId);
-        const total = pool.reduce((a, t) => a + t.weight, 0);
-        let roll = Math.random() * total;
-        for (const t of pool) { roll -= t.weight; if (roll <= 0) { owner = t.id; break; } }
+      if (Math.random() >= Math.min(0.55, p)) return;
+      const pool = takers.filter(t => t.id !== teamId);
+      const total = pool.reduce((a, t) => a + t.weight, 0);
+      let roll = Math.random() * total;
+      for (const t of pool) {
+        roll -= t.weight;
+        if (roll <= 0) { traded.push({ from: teamId, round: r + 1, to: t.id }); break; }
       }
-      owners.push({ pick, round: r + 1, team: owner, from: owner !== teamId ? teamId : null });
+    });
+  });
+  return traded;
+}
+
+// Who owns each pick, every round, once the deals are done. The later rounds
+// stay home.
+function pickOwners(round1, standard, traded) {
+  const owners = [];
+  [round1, ...Array.from({ length: SIM_ROUNDS - 1 }, () => standard)].forEach((order, r) => {
+    order.forEach((teamId, i) => {
+      const deal = traded.find(t => t.from === teamId && t.round === r + 1);
+      const owner = deal ? deal.to : teamId;
+      owners.push({ pick: r * ROUND + i + 1, round: r + 1, team: owner, from: owner !== teamId ? teamId : null });
     });
   });
   return owners;
@@ -148,7 +164,7 @@ function taste(office, c, avgGap) {
  * player is the player as he walks into the room, with his class on him.
  * combine is his combine score. Returns the picks, the lottery, his own pick
  * and club and the reason they took him, the class with its picks and clubs
- * set, and the front offices with the night's picks in their pools.
+ * set, and the front offices.
  */
 // classDone: the class was drafted in an earlier year (he was passed over
 // then and is in the room again as an over-ager). His classmates already have
@@ -156,10 +172,15 @@ function taste(office, c, avgGap) {
 // them as they are.
 export function runDraftNight(player, { combine = 0, year = 2026, classDone = false } = {}) {
   const leagueState = player.leagueState;
-  let office = ensureFrontOffices(player.frontOffice, leagueState, year);
-  const standard = draftOrder(leagueState, nhlTeams || []);
-  const lottery = runLottery(standard);
-  const owners = pickOwners(lottery.order, standard, office, leagueState);
+  const office = ensureFrontOffices(player.frontOffice, leagueState, year);
+  // The order, the lottery and the deals recorded when the season ended (see
+  // closeSeason), so this is the draft that season earned. A save from before
+  // seasons were recorded projects it from club strength.
+  const hist = player.leagueHistory;
+  const recorded = hist?.seasons?.[hist.latest]?.NHL?.draft;
+  const standard = recorded?.standard || draftOrder(leagueState, nhlTeams || []);
+  const lottery = recorded ? { order: recorded.order, winners: recorded.lottery || [] } : runLottery(standard);
+  const owners = pickOwners(lottery.order, standard, recorded?.traded || pickTrades(lottery.order, standard, office, leagueState));
 
   // THE ROOM.
   //
@@ -249,11 +270,11 @@ export function runDraftNight(player, { combine = 0, year = 2026, classDone = fa
 
   // THE PICKS.
   const picks = [];
-  const adds = [];
+  let nightOffice = office;
   let available = cands;
   let mine = null;
   for (const slot of owners) {
-    const o = office[slot.team];
+    const o = nightOffice[slot.team];
     let best = null;
     for (const c of available) {
       const t = taste(o, c, avgGap);
@@ -265,8 +286,7 @@ export function runDraftNight(player, { combine = 0, year = 2026, classDone = fa
     // does, and the caller tells him so.
     if (!best) break;
     available = available.filter(c => c !== best.c);
-    office = addToPool(office, slot.team, best.c.pos, slot.round);
-    adds.push({ team: slot.team, pos: best.c.pos, round: slot.round });
+    nightOffice = addToPool(nightOffice, slot.team, best.c.pos, slot.round);
     const row = {
       pick: slot.pick, round: slot.round, team: slot.team, from: slot.from,
       name: best.c.name, nat: best.c.nat, pos: best.c.pos,
@@ -308,10 +328,8 @@ export function runDraftNight(player, { combine = 0, year = 2026, classDone = fa
       undrafted: !mine
     },
     peers: nextPeers,
-    office,
-    // What the night put in each club's pool, so the caller can lay it on
-    // top of the offices as they stand when the result is saved.
-    adds
+    // The offices as the night found them, for a save that had none yet.
+    office
   };
 }
 

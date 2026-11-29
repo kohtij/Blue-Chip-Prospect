@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
+import { momentEdge } from '../data/archetypes';
 import { SlotSheet, Marker, Puck, Surface } from './rink/Ice';
 import { SLOT, SLOT_VIEW } from './rink/geometry';
 import { Stage, Hud, Clock, Verdict } from './minigame/Shell';
@@ -38,7 +39,7 @@ const ME_MIN = Math.ceil(GROUP_LEFT);
 const ME_MAX = Math.floor(100 - GROUP_RIGHT);
 
 export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
-  const physicality = getActiveStat(player, 'physicality');
+  const physicality = getActiveStat(player, 'physicality') + momentEdge(player, 'zone_battle');
   const gain = (1.0 + (physicality - 50) * 0.015) * lerpDifficulty(1.0, 0.86, difficulty);
 
   const [status, setStatus] = useState('live');

@@ -7,7 +7,7 @@
 // their numbers, so the player has something to argue with.
 
 import { compGroup, groupName, posGroup } from './peers';
-import { leagueMinimumFor } from './season';
+import { capFor, leagueMinimumFor } from './season';
 import { defensiveHalf, paceOf } from './production';
 import { careerAwardList } from './awardList';
 import { shopItems } from '../data/economy';
@@ -32,10 +32,9 @@ const FORM_WEIGHTS = [0.52, 0.31, 0.17];
 // top of that market is about ten.
 const POS_WORTH = { F: 1.00, D: 1.12, G: 1.00 };
 
-// The cap as a number rather than a multiplier, because every floor and
-// ceiling below is a share of it, and shares are how contracts get discussed.
-// The 2024 upper limit, carried forward at four per cent a year.
-export const capFor = (year) => 88000000 * (1 + Math.max(0, (year || 2026) - 2024) * 0.04);
+// Every floor and ceiling below is a share of the cap (utils/season.js),
+// because shares are how contracts get discussed.
+export { capFor };
 
 /**
  * One season's production as a rate, normalised for the league it was played

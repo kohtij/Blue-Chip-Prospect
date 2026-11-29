@@ -312,6 +312,16 @@ export default function TransferScreen() {
                                <span className="ml-auto shrink-0 whitespace-nowrap text-white">#{o.standing}</span>
                              </p>
                            )}
+                           {/* What the club has left under the cap once he signs,
+                               or that it has to move a contract to fit him. */}
+                           {o.capLeft != null && (
+                             <p className="flex items-baseline gap-1 font-bold uppercase tracking-wider">
+                               <span className="text-slate-500 shrink-0">Cap space after</span>
+                               <span className={`ml-auto min-w-0 break-words text-right ${o.capLeft < 0 ? 'text-[#F59E0B]' : 'text-white'}`}>
+                                 {o.capLeft < 0 ? 'Has to move a contract' : formatMoney3(o.capLeft)}
+                               </span>
+                             </p>
+                           )}
                            {dealContext && (
                              <p className="flex items-baseline gap-1 font-bold uppercase tracking-wider">
                                <span className="text-slate-500 shrink-0">Situation</span>

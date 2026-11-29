@@ -5,7 +5,6 @@
 //
 // It is handed what it reads from App (`app` in App.jsx) and returns the
 // handler itself.
-import { addToPool } from '../utils/frontOffice';
 import { fanGain } from '../utils/gameHelpers';
 import { nhlTeams } from '../data/teams';
 import { runDraftNight } from '../utils/draftNight';
@@ -46,9 +45,7 @@ export const handleDraftDay = ({
     setPlayer(p => ({
       ...p,
       peers: result.peers,
-      frontOffice: p.frontOffice && Object.keys(p.frontOffice).length
-        ? result.adds.reduce((o, a) => addToPool(o, a.team, a.pos, a.round), p.frontOffice)
-        : result.office,
+      frontOffice: p.frontOffice && Object.keys(p.frontOffice).length ? p.frontOffice : result.office,
       classDraftYear: p.classDraftYear || draftYear,
       passedOver: [...(p.passedOver || []), draftYear],
       combineRaw: rawCombine,
@@ -69,12 +66,7 @@ export const handleDraftDay = ({
     rights: draftedBy?.id,
     draftTeam: draftedBy?.id || null,
     peers: result.peers,
-    // The night's picks go into each club's pool. Laid on top of the offices
-    // as they are now, so a summer's changes made since the night was run
-    // aren't lost.
-    frontOffice: p.frontOffice && Object.keys(p.frontOffice).length
-      ? result.adds.reduce((o, a) => addToPool(o, a.team, a.pos, a.round), p.frontOffice)
-      : result.office,
+    frontOffice: p.frontOffice && Object.keys(p.frontOffice).length ? p.frontOffice : result.office,
     draftNight: result.night,
     draftLeague: p.league,
     draftPick: overallPick,

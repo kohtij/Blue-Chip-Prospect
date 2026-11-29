@@ -2,6 +2,7 @@ import { staffFor, staffName } from './staffNames';
 import { gaussianNoise, isDefence } from './production';
 import { juniorLeagues, EXTRA_LEAGUES, LEAGUE_COUNTRY } from '../data/teams';
 import { clubKey, clubOf } from './clubs';
+import { archetypeTraits, archetypesFor } from '../data/archetypes';
 
 // HOW OLD A ROOM CAN BE.
 //
@@ -472,9 +473,11 @@ export function roomTrust(room) {
  * the wrong sort of player for the man behind the bench, which happens to real
  * careers constantly and has never once happened in this game.
  */
+// Who each kind of coach likes and can't stand comes off the archetypes
+// themselves (coach and clashes in data/archetypes.js).
 export const COACH_SYSTEMS = {
-  attacking: { label: 'Attacking', likes: ['Sniper', 'Playmaker', 'Puck-Mover'], dislikes: ['Shutdown'] },
-  defensive: { label: 'Defensive', likes: ['Shutdown', 'Two-Way', 'Power Forward'], dislikes: ['Sniper'] },
+  attacking: { label: 'Attacking', likes: archetypesFor('coach', 'attacking'), dislikes: archetypesFor('clashes', 'attacking') },
+  defensive: { label: 'Defensive', likes: archetypesFor('coach', 'defensive'), dislikes: archetypesFor('clashes', 'defensive') },
   balanced:  { label: 'Balanced',  likes: [], dislikes: [] }
 };
 
@@ -651,7 +654,7 @@ export function summerAtClubs(player, { strengthOf = () => 0.5, barrenYears = 0,
   const myKey = here && lg ? clubKey(here, lg) : null;
   const before = here ? roomFor(rooms, here, lg) : null;
   for (const key of Object.keys(rooms)) {
-    rooms[key] = advanceRoom(rooms[key], { strength: strengthOf(clubOf(key).team), league: rooms[key].league });
+    rooms[key] = advanceRoom(rooms[key], { strength: strengthOf(clubOf(key).team, clubOf(key).league), league: rooms[key].league });
   }
   const news = roomNews(before, here && before ? roomFor(rooms, here, lg) : null, player);
 
@@ -670,7 +673,7 @@ export function summerAtClubs(player, { strengthOf = () => 0.5, barrenYears = 0,
     if (survived) coaches[key] = { ...c, years: (c.years || 0) + 1 };
     else {
       coaches[key] = makeCoach({
-        strength: strengthOf(id),
+        strength: strengthOf(id, c?.league || rooms[key]?.league || clubOf(key).league),
         league: c?.league || rooms[key]?.league || clubOf(key).league,
         avoid: Object.values(coaches).map(x => x?.name)
       });
@@ -753,10 +756,13 @@ export function roomNews(before, after, player) {
   return out;
 }
 
-/** The archetype the engine should read for the player himself, taken from the
- *  contract role he signed, so a coach can like or dislike what he is. */
+/** The archetype the engine should read for the player himself, so a coach can
+ *  like or dislike what he is. His own archetype where he has one, and
+ *  otherwise the one his signed role describes. */
 export function playerArchetype(player) {
-  const r = player?.archetype || player?.contract?.role || '';
+  const own = archetypeTraits(player?.archetype, player?.pos).archetype;
+  if (own) return own;
+  const r = player?.contract?.role || '';
   if (/Sniper/i.test(r)) return 'Sniper';
   if (/Playmaker/i.test(r)) return 'Playmaker';
   if (/Power/i.test(r)) return 'Power Forward';

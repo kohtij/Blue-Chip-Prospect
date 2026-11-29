@@ -4,11 +4,12 @@ import { arbitrationEligible, elcYears, gamesInLeague, getTransferImpact, isNhlF
 import { nhlGamesIn } from '../utils/rosterMoves';
 import { withOfferPerks } from '../data/offerPerks';
 import { getRole } from '../utils/appHelpers';
-import { clubOutlook, placeIn, projectedTable, teamStrengthOf } from '../utils/leagueState';
+import { clubOutlookOf, placeIn, projectedTable, teamStrengthOf } from '../utils/leagueState';
 import { leagueMinimumFor, nhlMarketValue } from '../utils/contracts';
 import { veteranBonuses } from '../utils/bonuses';
 import { elcSalaryFor } from '../utils/season';
 import { playedInLeagues } from '../utils/clubs';
+import { capFit } from '../utils/capSheets';
 
 // A club's projected finish, read out of one table for the whole league.
 // Ranking every club against every other club once means two clubs can never
@@ -17,6 +18,30 @@ const standingFromStrength = (leagueState, teamId) => {
   const table = projectedTable(leagueState, nhlTeams || []);
   return placeIn(table, teamId) ?? Math.round(((nhlTeams || []).length || 32) / 2);
 };
+
+// WHETHER HIS CLUB WANTS HIM BACK.
+//
+// null means it does. Otherwise the reason it doesn't: he's a problem in the
+// room, the club can't fit what he's worth under the cap, a restricted player
+// in the minors it won't qualify, a fringe player it lets go, or a veteran
+// it's moving on from. Decided once, either here in July or during his last
+// season (see handleTrain), so the hints he's had all year and the summer
+// agree. room is the most the club could pay him, moving a contract if it
+// had to, and ask what he's worth (see capFit).
+export function clubVerdict(player, { isRFA, coachTrust, room = null, ask = 0 }) {
+  if (coachTrust < 30 && player.ovr < 88 && Math.random() < 0.75) return 'room';
+  // A restricted player is kept anyway, on less (see generateOffers).
+  if (!isRFA && room !== null && ask > room && Math.random() < 0.85) return 'cap';
+  // A club qualifies the restricted players it means to keep. One who
+  // spent the year in the minors and isn't close to a job up top often
+  // isn't qualified at all, and becomes unrestricted.
+  if (isRFA && nhlGamesIn((player.seasonHistory || []).slice(-1)[0]) < 20 && player.ovr < 70
+      && Math.random() < (coachTrust > 75 ? 0.35 : 0.55)) return 'unqualified';
+  // High trust saves a fringe player from being cut.
+  if (player.ovr < 65 && Math.random() > (coachTrust > 75 ? 0.85 : 0.60)) return 'fringe';
+  if (!isRFA && Math.random() > 0.70 && player.ovr < 85 && coachTrust < 70) return 'direction';
+  return null;
+}
 
 export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null, overrideLeague = null, opts = {}) {
   const { currentYear, player, setEventFeedback, setFreeAgencyOffers, setScreen } = ctx;
@@ -240,7 +265,7 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
     
     const isAmateurGraduating = isAmateurLeague(actingLeague);
     
-    const coachTrust = player.relationships?.coach ?? 50; // B2: Front Office Consumer
+    const coachTrust = player.relationships?.coach ?? 50;
     let teamDidNotExtend = false;
 
     // The club that just bought him out isn't bidding to have him back.
@@ -248,26 +273,26 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
     if (cutBy && !isTradeRequest) teamDidNotExtend = true;
 
     if (!isTradeRequest && !isAmateurGraduating && !cutBy) {
-      // If Front Office trust is toxic, you are a liability and they let you walk (unless you're an elite superstar)
-      if (coachTrust < 30 && player.ovr < 88 && Math.random() < 0.75) {
+      // Decided during his last season if the club already let him know.
+      const planned = player.storylines?.clubIntent;
+      const ownFit = actingLeague === 'NHL' ? capFit(player.capSheets, actingTeam, currentYear, baseSalary) : null;
+      const verdict = planned && planned.team === actingTeam && planned.salary === (player.contract?.salary || 0)
+        ? planned.verdict
+        : clubVerdict(player, { isRFA, coachTrust, room: ownFit?.room == null ? null : ownFit.most, ask: baseSalary });
+      if (verdict === 'room') {
          setEventFeedback("The front office thinks you're a problem in the room, and they have told your agent there will be no extension. You're going to the open market.");
          teamDidNotExtend = true;
-      } 
-      // A club qualifies the restricted players it means to keep. One who
-      // spent the year in the minors and isn't close to a job up top often
-      // isn't qualified at all, and becomes unrestricted. Before this only a
-      // player under 65 could go unqualified, so every RFA was.
-      else if (isRFA && nhlGamesIn((player.seasonHistory || []).slice(-1)[0]) < 20 && player.ovr < 70
-               && Math.random() < (coachTrust > 75 ? 0.35 : 0.55)) {
+      } else if (verdict === 'cap') {
+         setEventFeedback("Your club can't fit what you're worth under the cap, and they've told your agent there's no offer coming. You're going to the open market.");
+         teamDidNotExtend = true;
+      } else if (verdict === 'unqualified') {
          setEventFeedback("Your club didn't send you a qualifying offer. You're an unrestricted free agent.");
          teamDidNotExtend = true;
-      }
-      // High Front Office trust saves fringe players from being cut
-      else if (player.ovr < 65 && Math.random() > (coachTrust > 75 ? 0.85 : 0.60)) {
-         setEventFeedback(isRFA ? "Your team elected not to extend a Qualifying Offer. You're now an Unrestricted Free Agent." : "Your team elected not to extend your contract. You're now a UFA.");
+      } else if (verdict === 'fringe') {
+         setEventFeedback(isRFA ? "Your club didn't send you a qualifying offer. You're an unrestricted free agent." : "Your club decided not to offer you a new contract. You're an unrestricted free agent.");
          teamDidNotExtend = true;
-      } else if (!isRFA && Math.random() > 0.70 && player.ovr < 85 && coachTrust < 70) {
-         setEventFeedback("Your current team has decided to move in a different direction and won't offer you an extension. You're heading to the open market.");
+      } else if (verdict === 'direction') {
+         setEventFeedback("Your club has decided to go in a different direction and won't offer you a new contract. You're heading to the open market.");
          teamDidNotExtend = true;
       } else {
          // QUALIFYING OFFER MATH
@@ -286,10 +311,16 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
          const currentClubStanding = actingLeague === 'NHL' ? standingFromStrength(player.leagueState, actingTeam) : null;
          let ccState = 'Current Club';
          if (actingLeague === 'NHL') {
-             ccState = clubOutlook(teamStrengthOf(player.leagueState, actingTeam)).label;
+             ccState = clubOutlookOf(player.leagueState, actingTeam, 'NHL').label;
          } else if (player.league === 'AHL' || player.ovr < 75) {
              ccState = 'Two-Way Contract';
          }
+
+         // A restricted player his club can't afford at full price is kept on
+         // a short deal for what it can pay, which is how a squeezed club
+         // bridges its kids.
+         const bridged = isRFA && ownFit && ownFit.room !== null && baseSalary > ownFit.most;
+         const extSalary = bridged ? Math.max(leagueMinimum, Math.floor(ownFit.most / 25000) * 25000) : baseSalary;
 
          // 1. Generate the true Fair-Market Extension (for everyone)
          offers.push({
@@ -298,8 +329,8 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
            type: 'EXTENSION', // FIX: Forces the UI to actually render this fair-market offer!
            // Never under the qualifying offer: he could simply take that.
            salary: actingLeague !== 'NHL' ? Math.max(85000, Math.floor(baseSalary * 0.15))
-             : isRFA ? Math.max(baseSalary, Math.round(qoSalary / 25000) * 25000) : baseSalary,
-           years: maxYears,
+             : isRFA ? Math.max(extSalary, Math.round(qoSalary / 25000) * 25000) : baseSalary,
+           years: bridged ? Math.min(maxYears, 2) : maxYears,
            // A two-way deal for a player in the minors or below an NHL job. It was
            // anyone under 75, which sent NHL regulars' extensions to the AHL.
            role: actingLeague !== 'NHL' ? 'Pro Roster' : ((player.league === 'AHL' || player.ovr < (player.pos === 'G' ? 75 : 68)) ? 'Two-Way Deal (AHL Start)' : getRole(baseSalary, { ...player, league: 'NHL' })),
@@ -371,10 +402,12 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
 
     if (isRFA && !teamDidNotExtend && !isTradeRequest && !isAmateurGraduating) {
       if (player.ovr >= 82 && Math.random() < 0.25) {
-        const pool = (nhlTeams || []).filter(t => t.id !== actingTeam);
+        // Only a club with the room to pay him can sign an offer sheet.
+        const osSalary = Math.min(13500000, Math.round((baseSalary * 1.3) / 25000) * 25000);
+        const pool = (nhlTeams || []).filter(t => t.id !== actingTeam
+          && capFit(player.capSheets, t.id, currentYear, osSalary).room >= osSalary);
         if (pool.length > 0) {
           const offerSheetTeam = pool[Math.floor(Math.random() * pool.length)].id;
-          const osSalary = Math.min(13500000, Math.round((baseSalary * 1.3) / 25000) * 25000);
           offers.push({
             team: offerSheetTeam, league: 'NHL', type: 'OFFER SHEET',
             salary: osSalary, years: 5, role: getRole(osSalary, { ...player, league: 'NHL' }),
@@ -463,7 +496,7 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
                 // clubOutlook said Contender / In the hunt / Middling /
                 // Struggling / Rebuilding, for the same underlying number.
                 const strength = teamStrengthOf(player.leagueState, t);
-                teamState = clubOutlook(strength).label;
+                teamState = clubOutlookOf(player.leagueState, t, 'NHL').label;
 
                 // A good club pays less because players want to be there, a
                 // bad one has to pay over the odds to get anyone to come.
@@ -494,6 +527,15 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
             if (firstNhlDeal) {
               offerSalary = elcSalaryFor(currentYear);
               offerYears = elcYears(player.age);
+            }
+
+            // A club without the room offers what it can, or nothing at all.
+            if (targetLg === 'NHL') {
+              const fit = capFit(player.capSheets, t, currentYear, offerSalary, { player });
+              if (!fit.fits) {
+                if (fit.most < offerSalary * 0.85 || fit.most < leagueMinimum) continue;
+                offerSalary = Math.floor(fit.most / 25000) * 25000;
+              }
             }
             
             offers.push({
@@ -581,7 +623,11 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
       // a smaller guarantee, paid up if he stays in the lineup.
       const veteranDeal = o.league === 'NHL' && (player.age || 0) >= 35 && o.years === 1
         && o.type !== 'QUALIFYING OFFER' && o.type !== 'OFFER SHEET';
-      const oWithPerks = withOfferPerks({ ...o, market, ...(veteranDeal ? { bonuses: veteranBonuses() } : {}) }, { pos: player.pos });
+      // What the club has left under the cap once he signs. Below zero, it
+      // has to move a contract to make it work.
+      const fit = o.league === 'NHL' ? capFit(player.capSheets, o.team, currentYear, o.salary, { player }) : null;
+      const capLeft = fit && fit.room !== null ? fit.room - o.salary : null;
+      const oWithPerks = withOfferPerks({ ...o, market, ...(veteranDeal ? { bonuses: veteranBonuses() } : {}), ...(capLeft !== null ? { capLeft } : {}) }, { pos: player.pos });
       
       // Inject NMC / Trade Protection directly into the perk arrays
       if (o.nmc && !oWithPerks.perks?.some(p => p.name?.includes('No-Move'))) {

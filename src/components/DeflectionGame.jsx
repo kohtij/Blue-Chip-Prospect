@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getActiveStat } from '../utils/gameHelpers';
+import { momentEdge } from '../data/archetypes';
 import { buildShot, judge } from '../utils/tipShot';
 import { SlotSheet, Marker, Surface } from './rink/Ice';
 import { SLOT, SLOT_VIEW, bez, wavePath } from './rink/geometry';
@@ -43,8 +44,8 @@ const TO = [50, SLOT.screenRow];
 const at = (frac) => bez(FROM, TO, CURVE, Math.max(0, Math.min(1, frac)));
 
 export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
-  const physicality = getActiveStat(player, 'physicality');
-  const iq = getActiveStat(player, 'hockeyIQ');
+  const physicality = getActiveStat(player, 'physicality') + momentEdge(player, 'deflect');
+  const iq = getActiveStat(player, 'hockeyIQ') + momentEdge(player, 'deflect');
 
   // Rolled once, lazily, so the shot is fixed before a finger goes down and the
   // roll never happens during a render.

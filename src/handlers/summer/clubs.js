@@ -14,10 +14,11 @@ import { teamStrengthOf } from '../../utils/leagueState';
 
 // THE FRONT OFFICES.
 //
-// Every NHL club's prospect pool turns over a little, and every owner looks
-// at his season and decides whether the general manager keeps his job. The
-// player only hears about the clubs that matter to him: the one he plays for
-// and the one holding his rights. See utils/frontOffice.js.
+// Every owner looks at his season and decides whether the general manager
+// keeps his job. The player only hears about the clubs that matter to him: the
+// one he plays for and the one holding his rights. See utils/frontOffice.js.
+// He hears about his own club's summer on the cap as well, which was settled
+// when the season ended (see utils/capSheets.js).
 export function frontOffices({
   mark, marks, officeNow, player, setPlayer, setSeasonEvents
 }) {
@@ -47,9 +48,47 @@ export function frontOffices({
         effect: { fanStatus: 0, ovr: 0, money: 0 }
       };
     });
+    const cap = capNews(player);
+    if (cap) news.push(cap);
     if (news.length) setSeasonEvents(prev => [...prev, ...news]);
   }
   return { officeNow };
+}
+
+// What the cap did to his NHL club this summer, when it touched the players
+// who matter: the stars, and a contract moved to get under it.
+function capNews(player) {
+  if (player.league !== 'NHL' || !player.team) return null;
+  const hist = player.leagueHistory;
+  const moves = (hist?.seasons?.[hist.latest]?.NHL?.capMoves || []).filter(m => m.team === player.team);
+  const name = (id) => withTeamArticle(getFullTeamName(id, 'NHL'), 'NHL');
+  const club = withTeamArticle(getFullTeamName(player.team, 'NHL'), 'NHL', true);
+  const lines = [];
+  for (const m of moves) {
+    const star = m.tier === 'superstar' || m.tier === 'star';
+    if (m.kind === 'raise' && star) {
+      lines.push(m.tier === 'superstar'
+        ? `${club} paid their best young player. His entry-level deal is done, and the new one runs eight years at the top of the market.`
+        : `${club} gave one of their young stars his first big contract now that his entry-level deal is done.`);
+    } else if (m.kind === 'left' && star) {
+      lines.push(m.other
+        ? `${club} lost one of their stars in free agency. He signed with ${name(m.other)}.`
+        : `${club} lost one of their stars in free agency.`);
+    } else if (m.kind === 'signed' && star) {
+      lines.push(`${club} signed a star in free agency, away from ${name(m.other)}.`);
+    } else if (m.kind === 'casualty') {
+      lines.push(m.other
+        ? `${club} were over the cap and moved a contract to ${name(m.other)} to get under it.`
+        : `${club} were over the cap and had to let a contract go to get under it.`);
+    }
+  }
+  if (!lines.length) return null;
+  return {
+    club: player.team,
+    title: '💰 THE CAP',
+    feedback: lines.slice(0, 3).join(' '),
+    effect: { fanStatus: 0, ovr: 0, money: 0 }
+  };
 }
 
 // PROMOTION AND RELEGATION.
@@ -151,7 +190,7 @@ export function clubsAndCoaches({
 }) {
   if (!marks.clubs) {
   const summer = summerAtClubs(player, {
-    strengthOf: (id) => teamStrengthOf(player.leagueState, id),
+    strengthOf: (id, league) => teamStrengthOf(player.leagueState, id, league),
     barrenYears,
     fanPressure: isTheGuy && barrenYears >= 3,
     // Titles at this club in the last three seasons.

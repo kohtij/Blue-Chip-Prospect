@@ -11,6 +11,7 @@ import { getFullTeamName, getPlayoffTitles, getWinsNeeded } from '../utils/appHe
 import { isDefence } from '../utils/production';
 import { leagueLabel } from '../utils/peers';
 import { recordTitle } from '../utils/titles';
+import { bracketResult, recordPlayoffResult } from '../utils/leagueYear';
 import { seasonYear } from '../utils/season';
 import { statBucketOf } from '../utils/gameHelpers';
 
@@ -131,6 +132,8 @@ export const proceedFromPlayoffs = ({
      leagueChampion: champion,
      eliminatedByName: poLoss ? getFullTeamName(poLoss.oppId, playoffs.currentLg) : null,
      eliminatedRound: poLoss ? poLoss.roundName : null,
+     // A one-game round can't be a sweep, so the recap says it differently.
+     eliminatedInOneGame: !!(poLoss && (poRounds[poLoss.rIdx]?.gamesPerMatchup || 7) === 1),
      lostToRival: !!(poLoss && rivalPoId && poLoss.oppId === rivalPoId),
      beatRivalRound: beatRival ? beatRival.roundName : null,
      beatRivalName: beatRival ? getFullTeamName(beatRival.oppId, playoffs.currentLg) : null,
@@ -206,6 +209,10 @@ export const proceedFromPlayoffs = ({
       return { 
          ...p, seasonHistory: newHistory,
          titleLedger: recordTitle(p.titleLedger, champTeam, Number(currentYearString)),
+         // What actually happened replaces the playoffs played out in the
+         // background when the season ended, and the NHL draft follows it.
+         leagueHistory: recordPlayoffResult(p.leagueHistory, playoffs.currentLg,
+           bracketResult(playoffs.bracket, r => getWinsNeeded(playoffs.currentLg, r))),
          stats: {
             ...p.stats, 
             titles: isCupWon && !alreadyAwarded ? (p.stats.titles || 0) + 1 : (p.stats.titles || 0),

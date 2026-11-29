@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
+import { momentEdge } from '../data/archetypes';
 import { SlotSheet, Marker, Puck, Surface } from './rink/Ice';
 import { SLOT, SLOT_VIEW } from './rink/geometry';
 import { Stage, Hud, Pips, Verdict, ActionButton } from './minigame/Shell';
@@ -37,7 +38,7 @@ function carrierAt(cfg, p) {
 }
 
 export default function OpenIceHitGame({ player, onComplete, difficulty = 0 }) {
-  const phys = getActiveStat(player, 'physicality');
+  const phys = getActiveStat(player, 'physicality') + momentEdge(player, 'hit');
 
   // How far away a hit still lands. A bigger man covers more ice when he steps
   // into it.

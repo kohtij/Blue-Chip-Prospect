@@ -4,50 +4,14 @@ import { getFullTeamName, getTrainingQuality, getTrainingTierLabel } from '../ut
 import { cap, recomputeOvr, withTeamArticle } from '../utils/gameHelpers';
 import { statPillClass } from '../utils/statColors';
 import { CHOICE_ROW, kickerClass, TITLE_MD, TITLE_SM } from '../utils/ui';
-import { isDefence } from '../utils/production';
+import { shuffleArray } from '../utils/luck';
+import { archetypeCards } from '../data/archetypes';
 import { withClub } from '../utils/clubs';
 
-// Your identity, chosen before your first game.
+// WHAT KIND OF PLAYER HE IS, PICKED BEFORE HIS FIRST GAME.
 //
-// This screen says the choice "will shape the foundation of your career", and it
-// did almost none of that. The stat bonus was handed to handleTrain as an ordinary
-// training card, so it only appeared months later at the end of the first season,
-// mixed in with normal progression and impossible to attribute. Worse, it never
-// set player.archetype at all: that is fixed at creation from your starting stat
-// spread and was never touched again, so a player who picked Power Forward stayed
-// labelled a Playmaker for his whole career, and never got the archetype's effects
-// on progression soft caps or on the minigames that check for one.
-//
-// The archetype is now applied the moment you pick it.
-const ARCHETYPE_POOLS = {
-  G: {
-    pool: [
-      { id: 'arch_bfly', archetype: 'Butterfly', tag: 'POS', name: 'Butterfly Specialist', flavor: 'You rely on perfect positioning and dropping to the ice efficiently to take away the lower half of the net.', desc: '+8 POS', effect: { skating: 8 } },
-      { id: 'arch_hyb', archetype: 'Hybrid', tag: 'REF', name: 'Athletic Hybrid', flavor: 'You combine technical positioning with explosive, athletic desperation saves when the play breaks down.', desc: '+8 REF', effect: { shooting: 8 } },
-      { id: 'arch_trk', archetype: 'Puck Tracker', tag: 'IQ', name: 'Puck Tracker', flavor: 'You read the play early, find the puck through traffic, and are often across before the pass is made.', desc: '+8 IQ', effect: { hockeyIQ: 8 } },
-      { id: 'arch_acr', archetype: 'Reflex', tag: 'AGI', name: 'Acrobatic', flavor: 'You rely on flexibility and athleticism, and you make saves that shouldn\'t be possible.', desc: '+8 AGI', effect: { physicality: 8 } }
-    ],
-    elite: { id: 'arch_all_g', archetype: 'Hybrid', tag: 'ELITE', name: 'Fundamentally Sound', flavor: 'You do everything in the crease well enough and nothing badly, and coaches like how little changes from night to night.', desc: '+4 ALL', effect: { shooting: 4, skating: 4, physicality: 4, hockeyIQ: 4, stamina: 4 } }
-  },
-  D: {
-    pool: [
-      { id: 'arch_ofd', archetype: 'Offensive Dynamo', tag: 'SKT', name: 'Offensive Dynamo', flavor: 'You act as a fourth forward, driving the rush and running the power play from the blue line.', desc: '+8 SKT', effect: { skating: 8 } },
-      { id: 'arch_dfd', archetype: 'Shutdown', tag: 'PHY', name: 'Shutdown Defender', flavor: 'You clear the crease, block shots, and make life miserable for opposing forwards.', desc: '+8 PHY', effect: { physicality: 8 } },
-      { id: 'arch_qb', archetype: 'Playmaker', tag: 'IQ', name: 'Powerplay QB', flavor: 'You see the ice well and move the puck to the forwards who can do something with it.', desc: '+8 IQ', effect: { hockeyIQ: 8 } },
-      { id: 'arch_bom', archetype: 'Point Bomber', tag: 'SHT', name: 'Point Bomber', flavor: 'You have a heavy slapshot, and forwards think twice before stepping in front of it.', desc: '+8 SHT', effect: { shooting: 8 } }
-    ],
-    elite: { id: 'arch_all_d', archetype: 'Two-Way', tag: 'ELITE', name: 'Two-Way Defender', flavor: 'You pride yourself on a complete 200-foot game. You can jump into the rush or lock down the opponent\'s top line.', desc: '+4 ALL', effect: { shooting: 4, skating: 4, physicality: 4, hockeyIQ: 4, stamina: 4 } }
-  },
-  F: {
-    pool: [
-      { id: 'arch_snp', archetype: 'Sniper', tag: 'SHT', name: 'Pure Sniper', flavor: 'You have a quick release, and you want the puck in the net more than anyone else on the ice.', desc: '+8 SHT', effect: { shooting: 8 } },
-      { id: 'arch_ply', archetype: 'Playmaker', tag: 'IQ', name: 'Elite Playmaker', flavor: 'You see the ice early and move defenders where you want them, so the passing lanes open up.', desc: '+8 IQ', effect: { hockeyIQ: 8 } },
-      { id: 'arch_spd', archetype: 'Speedster', tag: 'SKT', name: 'Speed Demon', flavor: 'You\'re the fastest player on the ice most nights, and defenders back off the moment you pick up the puck.', desc: '+8 SKT', effect: { skating: 8 } },
-      { id: 'arch_pwf', archetype: 'Power Forward', tag: 'PHY', name: 'Power Forward', flavor: 'You drop your shoulders, drive hard to the net, and physically overpower anyone who stands in your way.', desc: '+8 PHY', effect: { physicality: 8 } }
-    ],
-    elite: { id: 'arch_all_f', archetype: 'Two-Way', tag: 'ELITE', name: 'Two-Way Forward', flavor: 'You play a complete 200-foot game. You\'re just as comfortable backchecking as you are leading the rush.', desc: '+4 ALL', effect: { shooting: 4, skating: 4, physicality: 4, hockeyIQ: 4, stamina: 4 } }
-  }
-};
+// Three cards drawn from the eight for his position (data/archetypes.js),
+// applied the moment he picks one.
 
 export default function PreseasonScreen() {
   const { activeTrainings, advanceToOffseason, currentYear, handleTrain, player, setPlayer, setStatChanges, checkEarlyDemotion } = useAppContext();
@@ -55,17 +19,8 @@ export default function PreseasonScreen() {
   const [rosterMoveNotice, setRosterMoveNotice] = useState(null);
   const hasChecked = useRef(false);
 
-  // Lazily initialize random archetypes so they don't re-roll if the screen renders twice
-  const [randomizedArchetypes] = useState(() => {
-      const isGoalie = player.pos === 'G';
-      const isDef = isDefence(player.pos);
-      const posType = isGoalie ? 'G' : isDef ? 'D' : 'F';
-      
-      const data = ARCHETYPE_POOLS[posType];
-      const shuffled = [...data.pool].sort(() => 0.5 - Math.random());
-      
-      return [shuffled[0], shuffled[1], data.elite];
-  });
+  // Drawn once, so the cards don't change if the screen draws again.
+  const [randomizedArchetypes] = useState(() => shuffleArray(archetypeCards(player.pos)).slice(0, 3));
 
   // THE CUTS COME AFTER CAMP.
   //
@@ -198,7 +153,7 @@ export default function PreseasonScreen() {
                       <button
                         type="button"
                         key={t.id}
-                        // B1: Effort in training camp slightly bumps the coach's trust
+                        // Picking a card is work the coach sees, so it buys a little trust.
                         onClick={() => {
                             const bumped = (p) => ({
                                 ...p,

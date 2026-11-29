@@ -5,6 +5,7 @@ import { championsOf, getFullTeamName, getPlayoffTitles } from '../utils/appHelp
 import { amateurLeagues, getOpponentPool, getPlayoffRounds, getPrimaryRival, LEAGUE_CONFIG, ncaaTeams } from '../data/teams';
 import { splitPerk } from '../data/offerPerks';
 import { capFanStatus, formatMoney, ordinal, summariseStints } from '../utils/gameHelpers';
+import { playoffDrought } from '../utils/leagueYear';
 import { formatLeagueName, leagueWithArticle, withTeamArticle } from '../utils/gameHelpers';
 import { rateSeason, isDefence } from '../utils/production';
 import { recordLine } from '../utils/records';
@@ -186,13 +187,8 @@ export default function RecapScreen() {
                 : `${ncaaChamp || 'Another team'} won the ${ncaa.conf} tournament`}, and at ${ordinal(ncaa.npiRank)} in the NCAA Power Index you were outside the at-large places${ncaa.lastAtLargeRank ? ` (the last one went to the team ${ordinal(ncaa.lastAtLargeRank)})` : ''}.`;
           const pw = seasonRecap?.playoffWins || 0;
           const hasHardware = seasonRecap?.awards && seasonRecap.awards.length > 0;
-          // Was `Math.log2(playoffSpots) * 4`, which only matches a league whose
-          // bracket happens to be four best-of-7 rounds. It disagreed with the
-          // real bracket in seven leagues: it fell fractional in the Swiss NL,
-          // Czech and Slovak Extraliga, so `pw === maxWins - 1` could never be
-          // true and GAME 7 HEARTBREAK was unreachable there, and it read 16 for
-          // the NCAA where the title actually takes 8 wins. The bracket the
-          // playoffs are simulated from is the only authority on this.
+          // The wins a title takes, read off the bracket the playoffs were
+          // simulated from, since rounds and series lengths differ by league.
           // The league the playoffs were played in, which a move since can
           // have taken him out of.
           const poLg = (seasonRecap?.madePlayoffs && playoffs?.currentLg) || player.league;
@@ -281,6 +277,11 @@ export default function RecapScreen() {
               } else if (pw >= maxWins / 2) {
                   narrativeTitle = 'DEEP PLAYOFF RUN';
                   narrative = 'You ran out of gas at the end.';
+              } else if (pw === 0 && seasonRecap?.eliminatedInOneGame) {
+                  narrativeTitle = 'ONE AND DONE';
+                  narrative = topSeed
+                    ? 'One game, after the regular season you had. The papers haven\'t been kind.'
+                    : 'One game, and the season was over. You were outmatched from puck drop.';
               } else if (pw === 0) {
                   narrativeTitle = 'SWEPT';
                   narrative = topSeed 
@@ -581,6 +582,10 @@ export default function RecapScreen() {
                              sentence. */
                           : seasonRecap?.lostToRival
                             ? `💀 Knocked out by your arch-rivals, the ${seasonRecap?.eliminatedByName}, in the ${seasonRecap?.eliminatedRound}. That one will sit with you all summer.`
+                            : seasonRecap?.playoffWins === 0 && seasonRecap?.eliminatedInOneGame
+                              ? (seasonRecap?.eliminatedByName
+                                  ? `Knocked out by the ${seasonRecap.eliminatedByName} in the ${seasonRecap.eliminatedRound}, in one game.`
+                                  : 'Knocked out in one game.')
                             : seasonRecap?.playoffWins === 0
                               ? (seasonRecap?.eliminatedByName
                                   ? `🧹 Swept out of the first round by the ${seasonRecap.eliminatedByName}.`
@@ -861,6 +866,33 @@ export default function RecapScreen() {
                     {seasonRecap.injury}
                   </RecapRow>
                 )}
+                {/* Seasons running his club has missed the playoffs, from the
+                    record every season leaves (see utils/leagueYear.js). Said
+                    from the second one on, since one bad year is a bad year. */}
+                {(() => {
+                  const n = playoffDrought(player.leagueHistory, player.league, player.team);
+                  if (n < 2) return null;
+                  const words = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+                  return (
+                    <RecapRow accent="#F59E0B" label="📉 Out again">
+                      {`${withTeamArticle(getFullTeamName(player.team, player.league), player.league)} have missed the playoffs ${words[n] || n} years running.`}
+                    </RecapRow>
+                  );
+                })()}
+                {/* His club has already decided not to keep him (see clubVerdict),
+                    and the summer will carry it out. The second hint, after the
+                    one in February. */}
+                {(() => {
+                  const intent = player.storylines?.clubIntent;
+                  if (!intent?.verdict || intent.team !== player.team || intent.salary !== (player.contract?.salary || 0)) return null;
+                  return (
+                    <RecapRow accent="#F59E0B" label="📝 Next season">
+                      {intent.verdict === 'cap'
+                        ? `Your deal is up in July, and ${withTeamArticle(getFullTeamName(player.team, 'NHL'), 'NHL')} don't have the cap room to pay you what you're worth.`
+                        : `Your deal is up in July, and ${withTeamArticle(getFullTeamName(player.team, 'NHL'), 'NHL')} still haven't talked to your agent about a new one.`}
+                    </RecapRow>
+                  );
+                })()}
 
                 {/* The rest of your draft class, when there is anything to
                     say. Most summers there is not. */}

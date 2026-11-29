@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
+import { momentEdge } from '../data/archetypes';
 import { Marker, NetMouth, Goalie, Puck, Surface } from './rink/Ice';
 import { MOUTH, MOUTH_VIEW, MOUTH_ZONES } from './rink/geometry';
 import { Stage, Hud, Clock, Verdict } from './minigame/Shell';
@@ -19,7 +20,7 @@ import { useZoneKeys, ZONE_KEY_HINT } from '../utils/a11y';
 // answer. The stakes decide how fast he moves and how long you have.
 
 export default function ShootoutGame({ player, onComplete, difficulty = 0 }) {
-  const shooting = getActiveStat(player, 'shooting');
+  const shooting = getActiveStat(player, 'shooting') + momentEdge(player, 'shootout');
 
   // How long the attempt lasts, and how quickly he works across the mouth.
   const shotClock = Math.round(lerpDifficulty(5600, 3400, difficulty));

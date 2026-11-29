@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
+import { momentEdge } from '../data/archetypes';
 import { SlotSheet, Marker, Move, Surface } from './rink/Ice';
 import { SLOT_VIEW } from './rink/geometry';
 import { Stage, Hud, Verdict, ActionButton, Callout, Clock } from './minigame/Shell';
@@ -23,7 +24,7 @@ const CHOICES = [
 ];
 
 function OneBreakaway({ player, onComplete, difficulty = 0 }) {
-  const iq = getActiveStat(player, 'hockeyIQ');
+  const iq = getActiveStat(player, 'hockeyIQ') + momentEdge(player, 'breakaway');
 
   const [phase, setPhase] = useState('setup');   // setup, closing, deking, result
   const [plan, setPlan] = useState(null);
@@ -67,9 +68,7 @@ function OneBreakaway({ player, onComplete, difficulty = 0 }) {
       }
 
       setPhase('deking');
-      let window = Math.min(900, (450 + iq * 5) * lerpDifficulty(1.0, 0.72, difficulty));
-      const arch = player.archetype || '';
-      if (arch.includes('Reflex') || arch.includes('Butterfly')) window += 100;
+      const window = Math.min(900, (450 + iq * 5) * lerpDifficulty(1.0, 0.72, difficulty));
 
       const late = setTimeout(() => {
         if (doneRef.current) return;
@@ -81,7 +80,7 @@ function OneBreakaway({ player, onComplete, difficulty = 0 }) {
 
     timersRef.current.push(commit);
     return () => { clearInterval(skate); clearTimeout(commit); };
-  }, [phase, plan, iq, player.archetype, difficulty, finish]);
+  }, [phase, plan, iq, difficulty, finish]);
 
   const start = (id) => { setPlan(id); setPhase('closing'); };
 

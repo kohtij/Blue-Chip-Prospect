@@ -49,7 +49,7 @@ export const PRO_REL = [
 // A league's clubs from top to bottom, his own at the place he finished.
 const tableOf = (lg, state, me) => {
   const order = (getOpponentPool(lg) || [])
-    .map(t => ({ id: t.id, s: teamStrengthOf(state, t.id) + gaussianNoise() * 0.12 }))
+    .map(t => ({ id: t.id, s: teamStrengthOf(state, t.id, lg) + gaussianNoise() * 0.12 }))
     .sort((a, b) => b.s - a.s)
     .map(r => r.id);
   if (!me || me.league !== lg || !order.includes(me.team)) return order;

@@ -33,7 +33,7 @@ export function campIntroduction({
     let coaches = player.coaches || {};
     let openingCoach = null;
     if (team && (!roomFor(rooms, team, lg) || !coachFor(coaches, team, lg))) {
-      const club = ensureClub(player, { teamId: team, league: lg, strength: teamStrengthOf(player.leagueState, team), classmates: teammatesFrom(player.peers, team) });
+      const club = ensureClub(player, { teamId: team, league: lg, strength: teamStrengthOf(player.leagueState, team, lg), classmates: teammatesFrom(player.peers, team) });
       if (club?.fresh) {
         rooms = club.rooms; coaches = club.coaches;
         openingCoach = coachOpening(coachFor(coaches, team, lg), playerArchetype(player));

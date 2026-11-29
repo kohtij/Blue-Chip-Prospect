@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
+import { momentEdge } from '../data/archetypes';
 import { SlotSheet, Marker, Puck, Move, Surface } from './rink/Ice';
 import { SLOT, SLOT_VIEW, puckBeside } from './rink/geometry';
 import { Stage, Hud, Verdict, ActionButton } from './minigame/Shell';
@@ -25,7 +26,7 @@ const LANES = [
 ];
 
 export default function BreakoutGame({ player, onComplete, difficulty = 0 }) {
-  const iq = getActiveStat(player, 'hockeyIQ');
+  const iq = getActiveStat(player, 'hockeyIQ') + momentEdge(player, 'breakout');
 
   const [phase, setPhase] = useState('read');    // read, open, result
   const [openLane] = useState(() => Math.floor(Math.random() * LANES.length));

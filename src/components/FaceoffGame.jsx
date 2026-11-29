@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
+import { momentEdge } from '../data/archetypes';
 import { DotSheet, Surface, Puck } from './rink/Ice';
 import { DOT_VIEW } from './rink/geometry';
 import { Stage, Hud, Verdict, Callout } from './minigame/Shell';
@@ -15,7 +16,7 @@ import { useGameKeys } from '../utils/a11y';
 // and thrown out of the circle the second time.
 
 export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
-  const iq = getActiveStat(player, 'hockeyIQ');
+  const iq = getActiveStat(player, 'hockeyIQ') + momentEdge(player, 'faceoff');
 
   const [phase, setPhase] = useState('set');   // set, live, done
   const [outcome, setOutcome] = useState(null);
@@ -48,7 +49,7 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
       // person can answer.
       const theirs = Math.max(
         MIN_REACTION_MS,
-        (640 - iq * 2) * lerpDifficulty(1.15, 0.80, difficulty)
+        (540 + iq * 2) * lerpDifficulty(1.15, 0.80, difficulty)
       );
       loseRef.current = setTimeout(() => {
         finish(false, { kind: 'lost', note: 'his stick got there first' });

@@ -1,6 +1,6 @@
 // Extracted from App.jsx.
 // Takes an `ctx` object with the state, setters, and other handlers it needs.
-import { getOpponentPool, getPrimaryRival, inIihfEvents, isAmateurLeague, nhlAndAhl, tradeMarketOf } from '../data/teams';
+import { getOpponentPool, getPrimaryRival, inIihfEvents, isAmateurLeague, LEAGUE_COUNTRY, nhlAndAhl, tradeMarketOf } from '../data/teams';
 import { lastTitle } from '../utils/titles';
 import { eventDeck } from '../data/economy';
 import { getJournalistsForLeague, getFullTeamName } from '../utils/appHelpers';
@@ -856,12 +856,15 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         // a Vegas trip and a junior off an endorsement deal, and tradesOnly
         // keeps trade talk to leagues that trade players. College hockey,
         // the NTDP and the European junior leagues don't, and a European club
-        // sells a player rather than trading him.
+        // sells a player rather than trading him. northAmericaOnly is for the
+        // things that only happen there, like a bye-week trip to Vegas: every
+        // league with a country of its own is outside North America.
         const pro = !isAmateurLeague(currentLg);
+        const northAmerica = !LEAGUE_COUNTRY[currentLg];
         const market = tradeMarketOf(currentLg);
         const trades = !!market && market !== 'fees' && player.team !== 'NTDP';
         deck = deck.filter(e => (!e.minAge || (player.age || 0) >= e.minAge) && (!e.proOnly || pro)
-          && (!e.tradesOnly || trades));
+          && (!e.tradesOnly || trades) && (!e.northAmericaOnly || northAmerica));
         // A captain isn't in a captaincy vote.
         if (player.isCaptain) deck = deck.filter(e => e.title !== 'The Captaincy Vote');
 
