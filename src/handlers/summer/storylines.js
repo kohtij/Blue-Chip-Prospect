@@ -6,6 +6,7 @@
 import { capFor } from '../../utils/contracts';
 import { careerEndingVerdict, endingLabel } from '../../utils/injuries';
 import { getFullTeamName } from '../../utils/appHelpers';
+import { formatMoney } from '../../utils/gameHelpers';
 import { getOpponentPool, tradeMarketOf } from '../../data/teams';
 import { goaliePartner, roomFor } from '../../utils/roster';
 import { seasonYear } from '../../utils/season';
@@ -21,13 +22,15 @@ export function doctorsVerdict({
   const lastInjury = (player.injuryHistory || []).slice(-1)[0];
   if (lastInjury?.careerEnding && lastInjury.season === (player.stats?.seasonsPlayed ?? 0) - 1) {
     setPlayer(p => ({ ...p, storylines: { ...(p.storylines || {}), endedByInjury: { key: lastInjury.key, label: endingLabel(lastInjury), age: lastInjury.age } } }));
+    // His disability policy, if he kept one, pays out now.
+    const payout = player.cover?.kind === 'pro' ? player.cover.amount : 0;
     setActiveEvent({
       title: '🩺 THE DOCTORS\' VERDICT',
-      desc: careerEndingVerdict(lastInjury),
+      desc: careerEndingVerdict(lastInjury) + (payout ? ` Your disability policy pays out in full: ${formatMoney(payout)}.` : ''),
       choices: [
         { label: 'Announce your retirement', subLabel: 'Walk away while you still can.', isRisky: false,
           feedback: 'You told the room first, then everybody else. Nobody knew what to say, and neither did you.',
-          effect: { fanStatus: 40, ovr: 0, money: 0 }, action: 'FORCE_RETIRE' }
+          effect: { fanStatus: 40, ovr: 0, money: payout }, action: 'FORCE_RETIRE' }
       ],
       isOffseasonEvent: true
     });

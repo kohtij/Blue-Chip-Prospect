@@ -1,3 +1,4 @@
+import { ownershipLine } from '../utils/juniorClub';
 import { useMemo } from 'react';
 import { useAppContext } from '../AppContext';
 import { getFullTeamName, getPlayoffTitles, isLeagueCup } from '../utils/appHelpers';
@@ -666,6 +667,7 @@ export default function RetirementScreen() {
                 {home.games} games with {withTeamArticle(homeName, home.league)}
               </p>
               <p className="mt-0.5 text-[12px] sm:text-sm font-bold text-slate-400">{draftLine}</p>
+              {ownershipLine(player) && <p className="mt-0.5 text-[12px] sm:text-sm font-bold text-slate-400">{ownershipLine(player)}</p>}
               <p className="mt-4 text-[15px] sm:text-xl font-bold text-white leading-snug max-w-lg">
                 {sendOff}
               </p>
@@ -723,7 +725,7 @@ export default function RetirementScreen() {
                 {POS_NAME[player.pos] || player.pos}, {span}. {all.games} games across {history.length} seasons
                 {titles > 0 ? `, ${titles} ${titles === 1 ? 'championship' : 'championships'}` : ''}
                 {awards > 0 ? `, ${awards} individual ${awards === 1 ? 'trophy' : 'trophies'}` : ''}.
-                {' '}You made your name with {withTeamArticle(homeName, home.league)}.
+                <span className="block mt-1">You made your name with {withTeamArticle(homeName, home.league)}.</span>
               </p>
             </div>
           </section>
@@ -925,10 +927,13 @@ export default function RetirementScreen() {
             // the top while a long career goes by underneath them. On the page
             // they scrolled away after a few seasons, and GP, G, A and Pts were
             // four unlabelled numbers from then on.
+            // The headings stick a pixel above the top of the box: at some
+            // zoom levels the rows scrolling underneath showed through a
+            // one-pixel line above them.
             <div tabIndex={0} role="region" aria-label="Table, scrolls both ways"
                  className="-mx-4 sm:-mx-6 overflow-auto max-h-[75svh] overscroll-contain">
               <table className="w-full min-w-[620px] text-left whitespace-nowrap text-[12px] sm:text-[13px]">
-                <thead className="sticky top-0 z-10 bg-[#0a0d0a] shadow-[0_6px_10px_-6px_rgba(0,0,0,0.8)]">
+                <thead className="sticky -top-px z-10 bg-[#0a0d0a] shadow-[0_6px_10px_-6px_rgba(0,0,0,0.8)]">
                   <tr className="text-[10px] font-bold text-slate-600 bg-[#0a0d0a]">
                     <td colSpan={3} className="bg-[#0a0d0a]" />
                     <th colSpan={regCols} className="px-2 pt-2 pb-1 text-center border-l border-[rgba(255,255,255,0.06)] bg-[#0a0d0a]">Regular season</th>

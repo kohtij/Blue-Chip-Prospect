@@ -2,7 +2,8 @@
 //
 // A player whose contract has run out goes to the market.
 import { generateOffers } from '../generateOffers';
-import { isNhlFreeAgentEligible } from '../../utils/gameHelpers';
+import { formatMoney, isNhlFreeAgentEligible } from '../../utils/gameHelpers';
+import { availability, bankOf, feeOf, hasStaff, itemOf } from '../../utils/staff';
 
 // July 1. This OPENS the offseason, it does not end it: the pass stops here
 // so the transfer screen is not overwritten, and camp follows the signing.
@@ -10,13 +11,35 @@ import { isNhlFreeAgentEligible } from '../../utils/gameHelpers';
 // anything slips through here the market simply does not open and the summer
 // carries on into camp rather than stalling.
 export function freeAgency({
-  ctx, currentLeague, currentTeam, enterStage, isCurrentlyAmateur,
+  ctx, currentLeague, currentTeam, enterStage, isCurrentlyAmateur, mark, marks = {},
   isUnsignedProspect, player, safeJuniorLeagues, setActiveEvent, setPlayer,
   setScreen, SUMMER_DONE
 }) {
   const contractExpired = (player.contract?.years || 0) <= 0;
   const canHitTheMarket = !isCurrentlyAmateur && !isUnsignedProspect && contractExpired
       && isNhlFreeAgentEligible(player, safeJuniorLeagues);
+
+  // Before the market opens, a bigger agency asks to represent him, once a
+  // summer. See utils/staff.
+  const agency = itemOf('agency');
+  if (canHitTheMarket && !marks.agencyPitch && !hasStaff(player, 'agency') && availability(player, agency).ok
+      && bankOf(player) >= feeOf(player, agency)) {
+    mark('agencyPitch');
+    setActiveEvent({
+      title: '📞 A BIGGER AGENCY CALLS',
+      desc: `Your deal is up, and one of the big agencies wants to represent you before the market opens July 1. They talk to every GM in the league. They'd take 4% of your salary, about ${formatMoney(feeOf(player, agency))} on what you earn now.`,
+      choices: [
+        { label: 'Sign with them', subLabel: 'Better offers, and one more club bidding for you. They take 4% of every season you play.',
+          isRisky: false, flaws: [{ name: 'Every year', effect: `-${formatMoney(feeOf(player, agency))}` }], feedback: 'You signed with the agency. Your phone started ringing that afternoon.',
+          effect: { fanStatus: 0, ovr: 0 }, action: 'HIRE', actionData: { id: 'agency' } },
+        { label: 'Stay with your agent', subLabel: 'He knows you, and he costs less.',
+          isRisky: false, feedback: 'You told them you were happy where you were.', effect: { fanStatus: 0, ovr: 0 } }
+      ],
+      isOffseasonEvent: true
+    });
+    setScreen('event');
+    return;
+  }
 
   if (canHitTheMarket && generateOffers(ctx, false, currentTeam, currentLeague) !== false) {
     enterStage(SUMMER_DONE);

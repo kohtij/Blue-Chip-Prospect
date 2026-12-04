@@ -1,6 +1,6 @@
 import { ahlTeams, nhlTeams, echlTeams, sphlTeams, j20Teams, u20Teams, getOpponentPool, getTeamData, isAmateurLeague, euroLeagues, countryProLeagues, findClubLeague, LEAGUE_COUNTRY, nhlFarmLeagues, nhlAndAhl } from '../data/teams';
-import { shopItems } from '../data/economy';
-import { arbitrationEligible, elcYears, gamesInLeague, getTransferImpact, isNhlFreeAgentEligible, isRestricted, onNhlContract, rightsExpiryYear } from '../utils/gameHelpers';
+import { agencyLift, hasStaff } from '../utils/staff';
+import { arbitrationEligible, elcYears, gamesInLeague, getTransferImpact, isNhlFreeAgentEligible, isRestricted, isUnsignedPick, onNhlContract, rightsExpiryYear } from '../utils/gameHelpers';
 import { nhlGamesIn } from '../utils/rosterMoves';
 import { withOfferPerks } from '../data/offerPerks';
 import { getRole } from '../utils/appHelpers';
@@ -78,7 +78,7 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
     // can sign him out from under it. His summer is a choice between a new
     // deal in Europe (his own club, or another) and that club's entry-level
     // contract, if it offers one.
-    const rightsHeld = player.rights && !onNhlContract(player);
+    const rightsHeld = isUnsignedPick(player);
     if (!isTradeRequest && !opts.europeOnly && rightsHeld && euroLeagues.includes(overrideLeague || player.league)) {
       const lg = overrideLeague || player.league;
       const home = overrideTeam || player.team;
@@ -253,9 +253,8 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
        currentRights = actingTeam; // Sync rights to the active NHL club
     }
 
-    const agentItem = shopItems.find(i => i.id === 'agent');
-    const agentModifier = agentItem?.effect?.salaryModifier ?? 1.15;
-    const multi = (player.inventory || []).includes('agent') ? agentModifier : 1.0;
+    // A top agency lifts every number a little. See utils/staff.
+    const multi = agencyLift(player);
 
     const leagueMinimum = leagueMinimumFor(currentYear);
 
@@ -479,7 +478,8 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
         }
       }
     } else {
-      let offerCount = isTradeRequest ? 2 : (player.ovr >= 75 ? 4 : player.ovr >= 65 ? 3 : 2);
+      // A top agency has one more club on the phone.
+      let offerCount = isTradeRequest ? 2 : (player.ovr >= 75 ? 4 : player.ovr >= 65 ? 3 : 2) + (hasStaff(player, 'agency') ? 1 : 0);
       
       for (let i = 0; i < offerCount; i++) {
         let pool = nhlTeams || [];
@@ -538,6 +538,14 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
         // just let walk.
         if (player.rightsLapsedBy) {
           pool = pool.filter(t => t.id !== player.rightsLapsedBy);
+        }
+
+        // Only NHL clubs that could fit him are asked. One picked at random
+        // with no room used to cost the offer altogether, and a veteran could
+        // go through every try with nothing to show for it.
+        if (targetLg === 'NHL') {
+          pool = pool.filter(t => t.id !== actingTeam && !offers.some(o => o.team === t.id)
+            && capFit(player.capSheets, t.id, currentYear, baseSalary, { player }).most >= Math.max(leagueMinimum, baseSalary * 0.72));
         }
 
         if (pool.length > 0) {
@@ -664,17 +672,20 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
 
     if (offers.length === 0) {
       const isUnder18 = player.age < 18;
-      const fallbackPool = isUnder18 ? (getOpponentPool('SHL') || []) : (ahlTeams || []);
-      const fallbackLg = isUnder18 ? 'SHL' : 'AHL';
+      // A player still good enough for the NHL whom no NHL club can fit goes
+      // to Europe's best leagues on real money, not to the AHL on $85k.
+      const euroVet = !isUnder18 && (player.ovr || 0) >= 70;
+      const fallbackLg = isUnder18 ? 'SHL' : euroVet ? (Math.random() < 0.55 ? 'KHL' : 'SWISS') : 'AHL';
+      const fallbackPool = isUnder18 || euroVet ? (getOpponentPool(fallbackLg) || []) : (ahlTeams || []);
       offers = [{
-        team: (fallbackPool && fallbackPool.length > 0) ? fallbackPool[0].id : 'UNK',
+        team: fallbackPool.length > 0 ? fallbackPool[Math.floor(Math.random() * fallbackPool.length)].id : 'UNK',
         league: fallbackLg,
         type: 'FREE AGENCY',
-        salary: 85000,
+        salary: euroVet ? Math.round((1000000 + Math.max(0, player.ovr - 70) * 120000) / 25000) * 25000 : 85000,
         years: 1,
         role: 'Pro Roster',
         fanHit: 0,
-        state: 'Depth Opportunity'
+        state: euroVet ? 'Development Roster' : 'Depth Opportunity'
       }];
     }
 

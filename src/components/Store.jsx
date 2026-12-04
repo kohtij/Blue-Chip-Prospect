@@ -2,67 +2,159 @@ import { useRef, useState } from 'react';
 import { useDialog } from '../utils/a11y';
 import { shopItems } from '../data/economy';
 import { formatMoney } from '../utils/gameHelpers';
-import { NEUTRAL_PILL, NEUTRAL_PILL_DIM, statCode, statPillClass } from '../utils/statColors';
+import {
+  availability, DRAFT_COVER, familyBudget, feeOf, hasStaff, isPro, SUMMER_GROUPS, yearlyBill
+} from '../utils/staff';
+import { clubsForSale, clubValue, PLANS, STAKE } from '../utils/juniorClub';
+import { getFullTeamName } from '../utils/appHelpers';
 
 // The store.
 //
-// The balance is stated and named, the three kinds of thing are tabs rather
-// than a scroll, and each item is one row. Affordable rows are live and say
-// what they cost; the rest say how much short you are. Rows are sorted by
-// price so the ones within reach sit at the top.
+// Three shelves. Staff are people on his own payroll, paid each summer for the
+// season ahead. Cover is the one-off summer at a prep gym and the disability
+// policy. Ownership is a majority stake in a junior club. What a row costs is
+// always on the row, and so is why he can't take it yet.
 
 const SHELVES = [
-  { id: 'staff', label: 'Staff', blurb: 'People you hire once. What they give you, you keep.' },
-  { id: 'consumable', label: 'Boosts', blurb: 'Bought for a season or two, then gone.' },
-  { id: 'luxury', label: 'Lifestyle', blurb: 'What the money buys you away from the rink.' }
+  { id: 'staff', label: 'Staff', blurb: 'People on your own payroll. Each one is paid every summer for the season ahead.' },
+  { id: 'cover', label: 'Cover', blurb: 'Getting ready for the draft, and insuring what you earn.' },
+  { id: 'own', label: 'Ownership', blurb: 'A majority stake in a junior club. Its seasons go on without you, and you take the profit or cover the loss.' }
 ];
 
-// What an item does, in the shortest honest form, for the chips on its row.
-//
-// An attribute chip carries that attribute's colour, the same one the training
-// cards and the player card use. Everything else is neutral, so a coloured
-// chip always means one of the five.
-const effectChips = (item, isGoalie) => {
-  const e = item.effect || {};
-  const chips = ['stamina', 'hockeyIQ', 'physicality', 'shooting', 'skating']
-    .filter(k => e[k])
-    .map(k => {
-      const code = statCode(k, isGoalie);
-      return { text: `+${e[k]} ${code}`, code };
-    });
-  if (e.fanStatus) chips.push({ text: `+${e.fanStatus} fans`, code: null });
-  if (e.salaryModifier) chips.push({ text: `+${Math.round((e.salaryModifier - 1) * 100)}% offers`, code: null });
-  if (e.declineModifier) chips.push({ text: 'Slows decline', code: null });
-  return chips;
-};
+const ROW = 'w-full text-left p-3.5 rounded-xl border';
+const BTN = 'shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider cursor-pointer transition-colors';
 
-// A fan-status bump is a one-off award, so nothing about it persists, and
-// neither does a night of charity work. Anything else with no duration is a
-// gain the player keeps for the rest of the career.
-const lastsForever = (item) => {
-  if (item.duration) return false;
-  return Object.keys(item.effect || {}).some(k => k !== 'fanStatus' && k !== 'community');
-};
-
-export default function Store({ player, onBuy, onClose }) {
+export default function Store({ player, shop, onClose }) {
   const [shelf, setShelf] = useState('staff');
+  // A stake is a lot of money, so buying or selling one takes a second press.
+  const [confirm, setConfirm] = useState(null);
   const bank = player.stats?.earnings || 0;
-  const isGoalie = player.pos === 'G';
-
-  const owned = (item) =>
-    (player.inventory || []).includes(item.id) || (player.buffs || []).some(b => b.id === item.id);
-
-  // Cheapest first, and that is the whole rule. Owned items stay where they
-  // are, so buying something never moves the row you just pressed or shoves
-  // the rows below it up a place.
-  const items = (shopItems || [])
-    .filter(i => i.type === shelf)
-    .sort((a, b) => a.cost - b.cost);
-
-  const shelfMeta = SHELVES.find(s => s.id === shelf);
+  const bill = yearlyBill(player);
+  const family = familyBudget(player);
   const panelRef = useRef(null);
   useDialog(panelRef, onClose);
 
+  // What the row costs, in words.
+  const priceOf = (item) => {
+    if (item.share) return isPro(player) ? `${formatMoney(feeOf(player, item))} a year` : `${Math.round(item.share * 100)}% of your salary`;
+    if (item.id === 'insurance') {
+      return isPro(player) || player.cover?.kind === 'pro' ? `${formatMoney(feeOf(player, item))} a year` : `${formatMoney(Math.round(DRAFT_COVER * item.premium))} once`;
+    }
+    if (item.shelf === 'cover') return `${formatMoney(item.cost)} once`;
+    return `${formatMoney(item.fee)} a year`;
+  };
+  const costNow = (item) => (item.id === 'insurance' && !isPro(player) ? Math.round(DRAFT_COVER * item.premium) : feeOf(player, item));
+
+  const itemRow = (item) => {
+    const hired = hasStaff(player, item.id) || (item.id === 'insurance' && player.cover) || (item.id === 'pre_draft' && player.preDraft);
+    const { ok, why } = availability(player, item);
+    const short = costNow(item) - bank;
+    const live = hired || ok;
+    const note = item.id === 'insurance' && player.cover
+      ? `Covered for ${formatMoney(player.cover.amount)}`
+      : item.id === 'pre_draft' && player.preDraft ? 'Booked for the summer' : null;
+    return (
+      <div key={item.id} className={`${ROW} ${hired ? 'border-[#22E748]/40 bg-[#22E748]/[0.07]' : live ? 'border-[rgba(255,255,255,0.1)] bg-[#101410]' : 'border-[rgba(255,255,255,0.05)] bg-[#0d100d]'}`}>
+        <div className="flex items-start justify-between gap-3">
+          <p className={`font-black text-sm sports-font uppercase tracking-wide leading-tight ${hired ? 'text-[#22E748]' : live ? 'text-white' : 'text-slate-500'}`}>{item.name}</p>
+          <span className={`shrink-0 font-black number-font text-sm leading-tight text-right ${live ? 'text-slate-200' : 'text-slate-600'}`}>{priceOf(item)}</span>
+        </div>
+        <p className={`text-[11px] mt-1 leading-snug ${live ? 'text-slate-400' : 'text-slate-600'}`}>{item.desc}</p>
+        <div className="flex items-end justify-between gap-3 mt-2">
+          <p className={`text-[11px] font-bold leading-snug ${live ? 'text-slate-200' : 'text-slate-500'}`}>{item.effect}</p>
+          {hired ? (
+            note ? (
+              item.id === 'insurance'
+                ? <button type="button" onClick={() => shop.letGo(item.id)} className={`${BTN} text-slate-400 hover:text-white bg-[#151b15]`}>Cancel</button>
+                : <span className="shrink-0 text-[11px] font-bold text-[#22E748]">{note}</span>
+            ) : (
+              <button type="button" onClick={() => shop.letGo(item.id)} className={`${BTN} text-slate-400 hover:text-white bg-[#151b15]`}>Let go</button>
+            )
+          ) : !ok ? (
+            <span className="shrink-0 text-[11px] font-bold text-slate-500 text-right">{why}</span>
+          ) : short > 0 ? (
+            <span className="shrink-0 text-[11px] font-bold text-slate-500 text-right">{formatMoney(short)} short</span>
+          ) : (
+            <button type="button" onClick={() => shop.hire(item.id)} className={`${BTN} bg-[#22E748] text-black hover:bg-[#4dff6e]`}>
+              {item.shelf === 'staff' ? 'Hire' : item.id === 'insurance' ? 'Take out' : 'Book'}
+            </button>
+          )}
+        </div>
+        {note && item.id === 'insurance' && <p className="text-[11px] font-bold text-[#22E748] mt-1.5">{note}</p>}
+      </div>
+    );
+  };
+
+  const ownership = () => {
+    const c = player.club;
+    if (c) {
+      const stake = Math.round(clubValue(player, c.team, c.league) * STAKE / 100000) * 100000;
+      const selling = confirm === 'sell';
+      return (
+        <div className={`${ROW} border-[#22E748]/40 bg-[#22E748]/[0.07]`}>
+          <p className="font-black text-sm sports-font uppercase tracking-wide leading-tight text-[#22E748]">{getFullTeamName(c.team, c.league)}</p>
+          <p className="text-[11px] mt-1 text-slate-400">{c.league}, 51% yours since {c.since}</p>
+          {/* Three figures, a label over each: what the stake is worth, the
+              plan this season, and what it has made so far. */}
+          <div className="grid grid-cols-3 gap-2 mt-3">
+            {[
+              ['Stake', formatMoney(stake), 'text-white'],
+              ['This season', PLANS[c.plan]?.label, 'text-white'],
+              ['So far', c.seasons ? `${c.profit < 0 ? '-' : '+'}${formatMoney(Math.abs(c.profit))}` : 'Nothing yet', c.seasons && c.profit < 0 ? 'text-[#f87171]' : 'text-white']
+            ].map(([label, value, tone]) => (
+              <div key={label} className="rounded-lg bg-[#0d110d] px-2.5 py-2">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{label}</p>
+                <p className={`mt-0.5 text-[13px] font-black leading-tight ${tone}`}>{value}</p>
+              </div>
+            ))}
+          </div>
+          {(c.titles > 0 || c.memCups > 0 || c.drafted > 0) && (
+            <p className="text-[11px] mt-2 font-bold text-slate-300">
+              {[c.titles && `${c.titles} ${c.league} ${c.titles === 1 ? 'title' : 'titles'}`, c.memCups && `${c.memCups} Memorial ${c.memCups === 1 ? 'Cup' : 'Cups'}`, c.drafted && `${c.drafted} drafted`].filter(Boolean).join(', ')}
+            </p>
+          )}
+          <div className="flex items-center justify-between gap-3 mt-3">
+            <p className="text-[11px] text-slate-400">You choose the plan each summer.</p>
+            <button type="button" onClick={() => { if (selling) { shop.sellClub(); setConfirm(null); } else setConfirm('sell'); }}
+              className={`${BTN} ${selling ? 'bg-[#22E748] text-black' : 'bg-[#151b15] text-slate-300 hover:text-white'}`}>
+              {selling ? `Sell for ${formatMoney(stake)}` : 'Sell'}
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <>
+        <p className="text-[11px] text-slate-400 leading-snug px-0.5">These owners will sell you 51% this year. You can own one club at a time.</p>
+        {clubsForSale(player).map(o => {
+          const key = `${o.league}:${o.team}`;
+          const short = o.price - bank;
+          const buying = confirm === key;
+          return (
+            <div key={key} className={`${ROW} ${short > 0 ? 'border-[rgba(255,255,255,0.05)] bg-[#0d100d]' : 'border-[rgba(255,255,255,0.1)] bg-[#101410]'}`}>
+              <div className="flex items-start justify-between gap-3">
+                <p className={`font-black text-sm sports-font uppercase tracking-wide leading-tight ${short > 0 ? 'text-slate-500' : 'text-white'}`}>{o.name}</p>
+                <span className={`shrink-0 font-black number-font text-sm leading-tight ${short > 0 ? 'text-slate-600' : 'text-slate-200'}`}>{formatMoney(o.price)}</span>
+              </div>
+              <div className="flex items-end justify-between gap-3 mt-1">
+                <p className="text-[11px] leading-snug text-slate-500">{o.league}{o.mine ? ', your old club' : ''}</p>
+                {short > 0 ? (
+                  <span className="shrink-0 text-[11px] font-bold text-slate-500">{formatMoney(short)} short</span>
+                ) : (
+                  <button type="button" onClick={() => { if (buying) { shop.buyClub(o.team, o.league); setConfirm(null); } else setConfirm(key); }}
+                    className={`${BTN} bg-[#22E748] text-black hover:bg-[#4dff6e]`}>
+                    {buying ? `Pay ${formatMoney(o.price)}` : 'Buy'}
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </>
+    );
+  };
+
+  const shelfMeta = SHELVES.find(s => s.id === shelf);
   return (
     <div className="fixed inset-0 z-50 flex justify-start bg-black/50 p-3 sm:p-4 backdrop-blur-[2px]" onClick={onClose}>
       <div
@@ -70,9 +162,6 @@ export default function Store({ player, onBuy, onClose }) {
         className="w-full max-w-md game-panel h-full flex flex-col border border-[rgba(255,255,255,0.1)] overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
-        {/* The balance, named. A big green number on its own was the one thing
-            you could not interpret: it is career earnings, and it is what you
-            are spending. */}
         <div className="px-5 pt-5 pb-4 bg-[#101410] border-b border-[rgba(255,255,255,0.065)] shrink-0">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -91,98 +180,51 @@ export default function Store({ player, onBuy, onClose }) {
             <span className="text-3xl font-black number-font text-[#22E748] leading-none">{formatMoney(bank)}</span>
             <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">in the bank</span>
           </div>
+          {(bill > 0 || family > 0) && (
+            <p className="text-[11px] text-slate-400 font-bold mt-2 leading-snug">
+              {bill > 0 && <>Your payroll: {formatMoney(bill)} a year. </>}
+              {family > 0 && <>Your family puts {formatMoney(family)} toward each summer while you're a prospect.</>}
+            </p>
+          )}
         </div>
 
         <div className="px-4 pt-3 shrink-0">
           <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#0a0d0a] border border-[rgba(255,255,255,0.06)]">
-            {SHELVES.map(s => {
-              const n = (shopItems || []).filter(i => i.type === s.id && !owned(i)).length;
-              return (
-                <button
-                  key={s.id} type="button" onClick={() => setShelf(s.id)} aria-pressed={shelf === s.id}
-                  className={`py-2 rounded-lg text-[10px] font-black uppercase tracking-[0.14em] transition-colors cursor-pointer ${
-                    shelf === s.id ? 'bg-[#151b15] text-white shadow-inner' : 'text-slate-500 hover:text-slate-300'}`}
-                >
-                  {s.label}{n > 0 && <span className="text-slate-600 font-bold"> {n}</span>}
-                </button>
-              );
-            })}
+            {SHELVES.map(s => (
+              <button
+                key={s.id} type="button" onClick={() => { setShelf(s.id); setConfirm(null); }} aria-pressed={shelf === s.id}
+                className={`py-2 rounded-lg text-[10px] font-black uppercase tracking-[0.14em] transition-colors cursor-pointer ${
+                  shelf === s.id ? 'bg-[#151b15] text-white shadow-inner' : 'text-slate-500 hover:text-slate-300'}`}
+              >
+                {s.label}
+              </button>
+            ))}
           </div>
           <p className="text-[10px] text-slate-500 font-bold mt-2.5 px-0.5 leading-snug">{shelfMeta.blurb}</p>
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
-          {items.map(item => {
-            const isOwned = owned(item);
-            const canAfford = bank >= item.cost;
-            const short = item.cost - bank;
-            const chips = effectChips(item, isGoalie);
-            const desc = isGoalie && item.descGoalies ? item.descGoalies : (item.descSkaters || item.desc);
-
-            return (
-              <button
-                key={item.id}
-                type="button"
-                disabled={isOwned || !canAfford}
-                onClick={() => onBuy(item)}
-                className={`w-full text-left p-3.5 rounded-xl border transition-colors ${
-                  isOwned
-                    ? 'border-[#22E748]/40 bg-[#22E748]/[0.07] cursor-default'
-                    : canAfford
-                      ? 'border-[rgba(255,255,255,0.1)] bg-[#101410] hover:border-[#22E748]/60 hover:bg-[#22E748]/[0.06] cursor-pointer'
-                      : 'border-[rgba(255,255,255,0.05)] bg-[#0d100d] cursor-not-allowed'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <p className={`font-black text-sm sports-font uppercase tracking-wide leading-tight ${
-                    isOwned ? 'text-[#22E748]' : canAfford ? 'text-white' : 'text-slate-500'}`}>
-                    {item.name}
-                  </p>
-                  <span className={`shrink-0 font-black number-font text-sm leading-tight ${
-                    isOwned ? 'text-[#22E748]' : canAfford ? 'text-slate-200' : 'text-slate-600'}`}>
-                    {isOwned ? (item.duration ? '✓ Running' : '✓ Owned') : formatMoney(item.cost)}
-                  </span>
-                </div>
-
-                <p className={`text-[11px] mt-1 leading-snug ${canAfford || isOwned ? 'text-slate-400' : 'text-slate-600'}`}>
-                  {desc}
-                </p>
-
-                <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                  {chips.map(c => (
-                    <span key={c.text} className={`text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded border ${
-                      !isOwned && !canAfford
-                        ? NEUTRAL_PILL_DIM
-                        : c.code ? statPillClass(c.code) : NEUTRAL_PILL}`}>
-                      {c.text}
-                    </span>
-                  ))}
-                  {/* How long it lasts. The old cards never said. A season
-                      count for the boosts, and "permanent" wherever an
-                      attribute gain never expires. */}
-                  {item.duration ? (
-                    <span className={`text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded border ${
-                      !isOwned && !canAfford ? NEUTRAL_PILL_DIM : NEUTRAL_PILL}`}>
-                      {item.duration} season{item.duration === 1 ? '' : 's'}
-                    </span>
-                  ) : lastsForever(item) ? (
-                    <span className={`text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded border ${
-                      !isOwned && !canAfford ? NEUTRAL_PILL_DIM : NEUTRAL_PILL}`}>
-                      Permanent
-                    </span>
-                  ) : null}
-                  {/* The right-hand end of the chip row says what pressing
-                      the row does, since the row is the control now and there is
-                      no BUY button to point at. */}
-                  {!isOwned && (
-                    <span className={`text-[9px] font-bold ml-auto ${canAfford ? 'text-[#22E748]' : 'text-slate-500'}`}>
-                      {canAfford ? 'Tap to buy' : `${formatMoney(short)} short`}
-                    </span>
-                  )}
-                </div>
-              </button>
-            );
-          })}
+          {/* The standing summer plan, changed here and kept from next summer. */}
+          {shelf === 'staff' && isPro(player) && (
+            <div className={`${ROW} border-[rgba(255,255,255,0.1)] bg-[#101410]`}>
+              <p className="font-black text-sm sports-font uppercase tracking-wide leading-tight text-white">Your Summers</p>
+              <p className="text-[11px] mt-1 leading-snug text-slate-400">How you train every summer, from next summer on.</p>
+              <div className="grid grid-cols-3 gap-1.5 mt-2.5" role="radiogroup" aria-label="Your summers">
+                {SUMMER_GROUPS.map(g => {
+                  const on = (player.summerPlan ?? 0) === g.tier;
+                  return (
+                    <button key={g.tier} type="button" role="radio" aria-checked={on} onClick={() => shop.summerPlan(g.tier)}
+                      className={`px-2 py-2 rounded-lg border text-left cursor-pointer transition-colors ${on ? 'border-[#22E748]/60 bg-[#22E748]/[0.08]' : 'border-[rgba(255,255,255,0.08)] hover:border-[#22E748]/40'}`}>
+                      <span className={`block text-[11px] font-black uppercase tracking-wide ${on ? 'text-[#22E748]' : 'text-slate-200'}`}>{g.label}</span>
+                      <span className="block text-[11px] font-bold text-slate-500 number-font">{g.cost ? `${formatMoney(g.cost)}` : 'Free'}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] font-bold leading-snug text-slate-200 mt-2">{(SUMMER_GROUPS[player.summerPlan ?? 0] || SUMMER_GROUPS[0]).effect}</p>
+            </div>
+          )}
+          {shelf === 'own' ? ownership() : shopItems.filter(i => i.shelf === shelf && i.who !== (player.pos === 'G' ? 'skater' : 'goalie')).map(itemRow)}
         </div>
 
         <div className="p-4 bg-[#101410] border-t border-[rgba(255,255,255,0.065)] shrink-0">

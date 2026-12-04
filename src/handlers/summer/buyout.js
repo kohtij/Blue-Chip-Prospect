@@ -25,7 +25,9 @@ export function buyout({
     const yearsLeft = c.years || 0;
     const year = seasonYear(player);
     const eligible = player.league === 'NHL' && yearsLeft >= 1 && (c.salary || 0) >= 2500000
-      && !isElc(c) && !c.isScholarship && (player.age || 0) >= 28;
+      && !isElc(c) && !c.isScholarship && (player.age || 0) >= 28
+      // Not a deal that has only just started. See midSeasonTermination.
+      && !(c.startSeason != null && (player.stats?.seasonsPlayed || 0) + 1 - c.startSeason < 2);
     if (eligible) {
       const fair = priceOf(payRate(player), year, { age: player.age, awards: majorCount(player) });
       const ratio = fair > 0 ? c.salary / fair : 0;

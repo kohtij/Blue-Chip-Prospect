@@ -21,7 +21,7 @@ export const makeInitialPlayer = () => ({
   },
   seasonHistory: [],
   relationships: { coach: 50, teammates: 50, media: 50 },
-  fanStatus: 0, inventory: [], buffs: [], agentRerolls: 1, teamsPlayedFor: [], rights: null, startLeague: 'OHL',
+  fanStatus: 0, staff: [], teamsPlayedFor: [], rights: null, startLeague: 'OHL',
   // Storyline & generational trackers
   isGenerational: false,
   archetype: '',
@@ -256,9 +256,9 @@ export const MASTER_ACHIEVEMENTS = [
   { id: 'swept_exit', name: 'Humiliated', desc: 'Get swept 0-4 out of the first round of the playoffs', icon: '💀' },
 
   // ECONOMY & SHOP
-  { id: 'agent_hired', name: 'Super Agent', desc: 'Purchase the Agent upgrade from the shop', icon: '👔' },
-  { id: 'luxury_buyer', name: 'Living Large', desc: 'Purchase a Luxury item from the shop', icon: '⌚' },
-  { id: 'staff_hired', name: 'Personal Staff', desc: 'Hire a permanent staff member from the shop', icon: '💪' },
+  { id: 'agent_hired', name: 'Super Agent', desc: 'Sign with a top agency', icon: '👔' },
+  { id: 'luxury_buyer', name: 'Owner', desc: 'Buy a majority stake in a junior club', icon: '🏟️' },
+  { id: 'staff_hired', name: 'Personal Staff', desc: 'Hire someone onto your own payroll', icon: '💪' },
 
   // CAREER ENDINGS & META
   { id: 'hall_of_fame', name: 'First Ballot', desc: 'Retire with at least 3 Titles and 5 Individual Trophies', icon: '🏛️' },

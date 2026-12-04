@@ -1,9 +1,12 @@
-import { capFanStatus, elcYears, fanGain, recomputeOvr, applyOvrDelta, withLuck } from '../utils/gameHelpers';
+import { capFanStatus, elcYears, fanGain, recomputeOvr, applyOvrDelta, withLuck, withTeamArticle } from '../utils/gameHelpers';
+import { clubMatchesOfferSheet, offerSheetCompLong } from '../utils/contracts';
 import { getFullTeamName, getRole } from '../utils/appHelpers';
 import { getOpponentPool, isAmateurLeague, JUNIOR_PARENT_LEAGUE, LEAGUE_CONFIG, tradeMarketOf, nhlFarmLeagues } from '../data/teams';
 import { elcBonuses, salaryParts, veteranBonuses } from '../utils/bonuses';
 import { elcSalaryFor, leagueMinimumFor, seasonYear } from '../utils/season';
 import { withClub } from '../utils/clubs';
+import { hire, joinSummerGroup } from '../utils/staff';
+import { ownerPush, PLANS, sellClub } from '../utils/juniorClub';
 
 
 // WHO TRADED HIM. Kept so the club can be told apart from any other on the
@@ -50,6 +53,9 @@ export function handleEventChoice(ctx, choice) {
   }
 
   if (choice.action === 'FORCE_RETIRE') {
+    // A disability policy's payout is the one thing it carries. See doctorsVerdict.
+    const payout = choice.effect?.money || 0;
+    if (payout) setPlayer(p => ({ ...p, stats: { ...p.stats, earnings: (p.stats?.earnings || 0) + payout } }));
     setScreen('retirement');
     return; 
   }
@@ -76,6 +82,7 @@ export function handleEventChoice(ctx, choice) {
         years: choice.actionData.years + 1, // +1 because the current year is still running
         role: choice.actionData.role,
         nmc: true, // Mid-season extensions for core players usually carry an NMC
+        startSeason: (player.stats?.seasonsPlayed || 0) + 1,
         ...(typeof player.contract?.nhl === 'boolean' ? { nhl: player.contract.nhl } : {})
       };
     }
@@ -86,6 +93,15 @@ export function handleEventChoice(ctx, choice) {
     // so the year still adds up, and the recap line reads the new figure.
     const s0 = updated.season;
     const inj = s0?.injury;
+    // Rehab with a physio of his own, hired here: the injury comes down by a
+    // fifth now, as it will for every injury while he keeps him. Cover taken
+    // out here is for the next one.
+    const hired = choice.actionData?.hire;
+    if (hired) updated = hire(updated, hired);
+    if (inj && hired === 'physio' && updated.staff?.includes('physio')) {
+      const delta = -Math.max(1, Math.round(inj.games * 0.2));
+      updated.season = { ...s0, gamesMissed: Math.max(0, (s0.gamesMissed || 0) + delta), injury: { ...inj, games: Math.max(1, inj.games + delta) } };
+    }
     if (inj && choice.actionData?.plan === 'rush') {
       const worked = outcomeEffect === choice.successEffect;
       const delta = worked
@@ -141,6 +157,7 @@ export function handleEventChoice(ctx, choice) {
     if (updated.season && typeof boost === 'number') {
       updated.season = { ...updated.season, formBoost: boost, slumpShown: true };
     }
+    if (d.hire) updated = hire(updated, d.hire);
   } else if (actionStr === 'DECLINE_EXTENSION') {
     updated.storylines = { ...(updated.storylines || {}), declinedExtension: true };
   } else if (actionStr === 'VETERAN_EXTENSION') {
@@ -221,7 +238,7 @@ export function handleEventChoice(ctx, choice) {
     // The club he grew up cheering for. Never shown; free agency reads it.
     updated.boyhoodTeam = choice.actionData || null;
   } else if (actionStr === 'SIGN_ELC') {
-    updated.team = player.rights; updated.league = 'NHL';
+    updated.team = player.rights; updated.league = 'NHL'; updated.signedNhl = true;
     updated.contract = { salary: elcSalaryFor(seasonYear(player)), years: elcYears(player.age), role: getRole(elcSalaryFor(seasonYear(player)), player), bonuses: elcBonuses(player.pos), nhl: true, elc: true };
   } else if (actionStr === 'DEMOTE') {
     updated.team = choice.actionData.team; updated.league = choice.actionData.lg;
@@ -282,6 +299,32 @@ export function handleEventChoice(ctx, choice) {
     };
     updated.holdoutMissed = d.missed || 0;
     updated.holdout = null;
+    // An offer sheet his club didn't match: he joins the club that wrote it.
+    if (d.team && d.team !== updated.team) {
+      updated.team = d.team;
+      updated.league = 'NHL';
+      updated.teamsPlayedFor = withClub(updated.teamsPlayedFor, d.team, 'NHL');
+    }
+  } else if (actionStr === 'HIRE') {
+    // A hire offered inside an event: the agency before the market opens. See utils/staff.
+    updated = hire(updated, choice.actionData?.id);
+  } else if (actionStr === 'SUMMER_PLAN') {
+    // The summer plan: a training group, or a hire with the family's money.
+    // See summer/staffing.
+    const d = choice.actionData || {};
+    if (d.hire) updated = hire(updated, d.hire);
+    if (d.tier != null) updated = joinSummerGroup(updated, d.tier);
+    if (d.standing) updated.summerPlan = d.tier;
+    if (d.offered) updated.coachesOffered = [...(updated.coachesOffered || []), d.offered];
+  } else if (actionStr === 'CLUB_PLAN') {
+    const plan = choice.actionData?.plan === 'win' ? 'win' : 'build';
+    if (updated.club) {
+      updated.stats = { ...updated.stats, earnings: (updated.stats?.earnings || 0) - PLANS[plan].cost };
+      updated.club = { ...updated.club, plan, planPaid: PLANS[plan].cost };
+      updated.leagueState = ownerPush(updated.leagueState, updated.club);
+    }
+  } else if (actionStr === 'CLUB_SELL') {
+    updated = sellClub(updated);
   } else if (actionStr === 'HOLDOUT_WAIT') {
     // Still saying no. The GM calls again before the deadline.
     updated.holdout = { ...(updated.holdout || {}), calls: (updated.holdout?.calls || 0) + 1, last: choice.actionData?.last || updated.holdout?.last };
@@ -463,7 +506,7 @@ export function handleEventChoice(ctx, choice) {
     // work a community award is given for.
     communityWork: (withOvr.communityWork || 0) + (outcomeEffect?.community || 0),
     ovr: recomputeOvr(withOvr),
-    stats: { ...withOvr.stats, earnings: (withOvr.stats?.earnings || 0) + (outcomeEffect?.money || 0) },
+    stats: { ...withOvr.stats, earnings: Math.max(0, (withOvr.stats?.earnings || 0) + (outcomeEffect?.money || 0)) },
     relationships: {
       coach: Math.min(100, Math.max(0, (withOvr.relationships?.coach ?? 50) + (outcomeEffect?.rel?.coach ?? 0))),
       teammates: Math.min(100, Math.max(0, (withOvr.relationships?.teammates ?? 50) + (outcomeEffect?.rel?.teammates ?? 0))),
@@ -608,6 +651,41 @@ export function handleEventChoice(ctx, choice) {
           });
           setScreen('event');
       }
+  } else if (actionStr === 'HOLDOUT_OFFER_SHEET') {
+      // Seven days later: his club matches the sheet and keeps him on its
+      // terms, or takes the picks and lets him go.
+      const d = choice.actionData || {};
+      const matched = clubMatchesOfferSheet(d.salary, d.fair, finalPlayer.ovr);
+      const holderThe = withTeamArticle(getFullTeamName(d.holder, 'NHL'), 'NHL', true);
+      const suitor = getFullTeamName(d.suitor, 'NHL');
+      const terms = `${d.years} year${d.years > 1 ? 's' : ''} at $${d.salary.toLocaleString('en-US')} a year`;
+      const sign = { salary: d.salary, years: d.years, role: d.role, missed: d.missed, share: d.share };
+      setActiveEvent({
+          title: matched ? '✍️ OFFER SHEET MATCHED' : '✈️ OFFER SHEET NOT MATCHED',
+          desc: matched
+            ? `${holderThe} matched it. You're staying, on the terms ${withTeamArticle(suitor, 'NHL')} wrote: ${terms}. Everyone in that room knows you didn't want to come back.`
+            : `${holderThe} let the seven days run out and took ${offerSheetCompLong(d.salary, d.year)} from ${withTeamArticle(suitor, 'NHL')}. You're on your way, on a deal for ${terms}.`,
+          isMidSeasonEvent: true,
+          madePlayoffs: false,
+          choices: [matched
+            ? {
+                label: 'Report to the team',
+                subLabel: `You'd be in the lineup for game ${d.missed + 1}.`,
+                feedback: 'You were at the rink the next morning. Nobody said much.',
+                effect: { fanStatus: -10, ovr: 0, rel: { coach: -10, teammates: -10 } },
+                action: 'HOLDOUT_SIGN',
+                actionData: sign
+              }
+            : {
+                label: `Join the ${suitor}`,
+                subLabel: `You'd be in the lineup for game ${d.missed + 1}.`,
+                feedback: 'You flew out that night and met your new teammates at the morning skate.',
+                effect: { fanStatus: 10, ovr: 0, rel: { media: 5 } },
+                action: 'HOLDOUT_SIGN',
+                actionData: { ...sign, team: d.suitor }
+              }]
+      });
+      setScreen('event');
   } else if (actionStr === 'RESOLVE_DOUBLE_DOWN') {
       // The double down is a dice roll with big consequences, so show how the
       // standoff actually ended before moving on. Without this the result is

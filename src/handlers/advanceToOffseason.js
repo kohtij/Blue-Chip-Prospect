@@ -12,6 +12,7 @@ import { draftEntry, draftRights } from './summer/draft';
 import { freeAgency } from './summer/freeAgency';
 import { letters } from './summer/letters';
 import { campIntroduction, trainingCamp } from './summer/camp';
+import { ownersReport, summerBill } from './summer/staffing';
 
 export function advanceToOffseason(ctx) {
   const { player, seasonRecap, setActiveEvent, setPlayer, setScreen, safeEuroLeagues, safeJuniorLeagues, setSeasonEvents } = ctx;
@@ -216,7 +217,7 @@ export function advanceToOffseason(ctx) {
     })) return;
 
     if (!freeAgency({
-      ctx, currentLeague, currentTeam, enterStage, isCurrentlyAmateur,
+      ctx, currentLeague, currentTeam, enterStage, isCurrentlyAmateur, mark, marks,
       isUnsignedProspect, player, safeJuniorLeagues, setActiveEvent, setPlayer,
       setScreen, SUMMER_DONE
     })) return;
@@ -235,6 +236,10 @@ export function advanceToOffseason(ctx) {
     done, enterStage, LETTER, player, setActiveEvent, setPlayer, setScreen
   })) return;
 
+  // The season's fees and how he spends the summer, then the club he owns.
+  if (!summerBill({ done, mark, marks, player, setActiveEvent, setPlayer, setScreen, TRAINED })) return;
+  if (!ownersReport({ done, mark, marks, player, setActiveEvent, setPlayer, setScreen, TRAINED })) return;
+
   if (done < TRAINED) {
     enterStage(TRAINED);
     // A draft year, or joining a junior club or a college programme, hands out
@@ -242,7 +247,8 @@ export function advanceToOffseason(ctx) {
     // sets trainingGiven, and this beat then steps aside rather than offering a
     // second card once the rest of the summer has played out.
     if (!off.trainingGiven) {
-      if (ctx.generateTraining) ctx.generateTraining(player.pos, player);
+      // The live player: the summer plan may have just put him in a group.
+      if (ctx.generateTraining) ctx.generateTraining(player.pos, ctx.player || player);
       setScreen('preseason');
       return;
     }

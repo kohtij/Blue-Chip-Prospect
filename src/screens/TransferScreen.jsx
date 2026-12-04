@@ -21,8 +21,8 @@ import { hasPlayedFor } from '../utils/clubs';
 // Offer sheet compensation is written as rounds joined by a plus, because the
 // long form did not fit the row it is printed in. The table lives in
 // utils/contracts.js now, since the club deciding whether to match needs it.
-const getCompensation = (salary) => offerSheetComp(salary);
-const compensationLong = (salary) => offerSheetCompLong(salary);
+const getCompensation = (salary, year) => offerSheetComp(salary, year);
+const compensationLong = (salary, year) => offerSheetCompLong(salary, year);
 
 export default function TransferScreen() {
   const { freeAgencyOffers, player, signContract, startNegotiation, handleArbitration, setScreen } = useAppContext();
@@ -433,7 +433,7 @@ export default function TransferScreen() {
                            {o.type === 'OFFER SHEET' && (
                              <p className="flex items-baseline gap-1 font-bold uppercase tracking-wider">
                                <span className="text-slate-500 shrink-0">Compensation</span>
-                               <span className="ml-auto min-w-0 break-words text-right text-[#c084fc]" title={compensationLong(o.salary)}>{getCompensation(o.salary)}</span>
+                               <span className="ml-auto min-w-0 break-words text-right text-[#c084fc]" title={compensationLong(o.salary, summerNow)}>{getCompensation(o.salary, summerNow)}</span>
                              </p>
                            )}
                         </div>

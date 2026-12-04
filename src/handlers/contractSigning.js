@@ -41,7 +41,7 @@ export const signContract = ({
       return;
     }
     setSeasonEvents(prev => [...prev, {
-      feedback: `${holderName} declined to match the offer sheet and take ${offerSheetCompLong(o.salary)} as compensation.`,
+      feedback: `${holderName} declined to match the offer sheet and take ${offerSheetCompLong(o.salary, seasonYear(player))} as compensation.`,
       effect: { fanStatus: 0, ovr: 0, money: 0 }
     }]);
     signContract({ ...o, matchDecided: true });
@@ -112,8 +112,11 @@ export const signContract = ({
       ...(sbShare ? { sbShare } : {}),
       ...(perfBonuses ? { bonuses: perfBonuses } : {}),
       ...(o.elc ? { elc: true } : {}),
-      isScholarship: o.type === 'SCHOLARSHIP' || (o.league || '') === 'NCAA'
+      isScholarship: o.type === 'SCHOLARSHIP' || (o.league || '') === 'NCAA',
+      // The season the deal starts in. See midSeasonTermination.
+      startSeason: (p.stats?.seasonsPlayed || 0) + 1
     },
+    ...(nhlDeal ? { signedNhl: true } : {}),
     relationships: newRelationships,
     stats: {
       ...p.stats,

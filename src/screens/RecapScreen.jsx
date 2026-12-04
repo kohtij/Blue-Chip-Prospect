@@ -139,8 +139,8 @@ function awardReason(award, r, player, leagues) {
     case 'scoring': return `${pts} points, the most in the league.`;
     case 'goals': return `${r.g || 0} goals, the most in the league.`;
     case 'mvp': return player.pos === 'G'
-      ? `A ${sv} save percentage over ${gp} games, well clear of every other goalie.`
-      : `${pts} points in ${gp} games, ahead of the scoring champion's pace.`;
+      ? `Voted the player most valuable to your team by the league's writers: a ${sv} save percentage over ${gp} games${r.standings ? ` for a club that finished ${ordinal(r.standings)}` : ''}.`
+      : `Voted the player most valuable to your team by the league's writers: ${pts} points in ${gp} games${r.standings ? ` for a club that finished ${ordinal(r.standings)}` : ''}.`;
     case 'dman': return `${pts} points, ${r.blk || 0} blocked shots and ${pm} at ${clock(r.avgToi)} a night: the best all-round year by a defenceman.`;
     case 'goalie': return `A ${sv} save percentage over ${gp} games, the best among the league's starters.`;
     case 'rookie': return player.pos === 'G' ? `A ${sv} save percentage in your first season.` : `${pts} points in ${gp} games in your first season.`;
@@ -470,7 +470,9 @@ export default function RecapScreen() {
                           {club && (
                             <div className="mb-2 flex items-center flex-wrap gap-x-2 gap-y-1 text-xs sm:text-sm text-slate-400">
                               <span>With {withTeamArticle(getFullTeamName(club.team, club.league), club.league)}</span>
-                              <LeagueTag league={club.league} flagClass="w-[14px] h-[10px]" />
+                              <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-500">
+                                <LeagueTag league={club.league} flagClass="w-[14px] h-[10px]" inline />
+                              </span>
                             </div>
                           )}
                           <div className={`grid ${main.length === 4 ? 'grid-cols-4' : 'grid-cols-5'} gap-1.5 sm:gap-2`}>
@@ -577,7 +579,7 @@ export default function RecapScreen() {
                       {seasonRecap?.titleWon === 1 
                         ? `🏆 Won the ${titles?.cupName || 'Championship'}!` 
                         : seasonRecap?.confTitleWon
-                          ? `🏆 Crowned ${seasonRecap?.confName || 'Conference'} Champions before falling in the ${titles?.final || 'Finals'}.`
+                          ? <>🏆 Crowned {seasonRecap?.confName || 'Conference'} Champions before falling in the <strong className="text-white">{titles?.final || 'Finals'}</strong>.</>
                           /* Losing to the arch-rival is the one playoff exit a
                              player carries into the summer, so it gets its own
                              sentence. */

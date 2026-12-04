@@ -10,7 +10,7 @@ import { compGroup, groupName, posGroup } from './peers';
 import { capFor, leagueMinimumFor } from './season';
 import { defensiveHalf, paceOf } from './production';
 import { careerAwardList } from './awardList';
-import { shopItems } from '../data/economy';
+import { agencyLift } from './staff';
 
 // The player's own history writes goals/assists/games; a classmate's season
 // writes g/a/pts/gp. Both are read here, so neither caller has to care.
@@ -267,9 +267,8 @@ export function nhlMarketValue(player, year, { agentMulti = 1, rfa = null, minim
   return { salary, market, tier, cap };
 }
 
-/** What hiring the agent from the shop adds to every number. */
-export const agentMultiOf = (player) => ((player?.inventory || []).includes('agent')
-  ? (shopItems.find(i => i.id === 'agent')?.effect?.salaryModifier ?? 1.15) : 1);
+/** What a top agency adds to every number. See utils/staff. */
+export const agentMultiOf = (player) => agencyLift(player);
 
 // The league minimum lives with the rest of the CBA's fixed money.
 export { leagueMinimumFor };
@@ -291,18 +290,26 @@ export { money as formatComp, groupName };
 // for the card, which has about seventeen characters for it, and in full for
 // everything else. It lived in the free agency screen, and the club deciding
 // whether to match needs it too.
+//
+// The upper bound of each tier, as the league set them for 2026-27: one third-
+// round tier's width apart, so $9.5M is a first, a second and a third.
+// shortcut: later years scale the 2026 bounds with the cap; the league actually
+// indexes them to the average salary, which moves with it.
 const OFFER_SHEET_COMP = [
-  [1500000, 'None', 'no compensation'],
-  [2300000, '3rd', 'a third-round pick'],
-  [4600000, '2nd', 'a second-round pick'],
-  [6900000, '1st+3rd', 'a first- and a third-round pick'],
-  [9200000, '1st+2nd+3rd', 'a first-, a second- and a third-round pick'],
-  [11500000, '2×1st+2nd+3rd', 'two firsts, a second and a third'],
+  [1575969, 'None', 'no compensation'],
+  [2387832, '3rd', 'a third-round pick'],
+  [4775664, '2nd', 'a second-round pick'],
+  [7163496, '1st+3rd', 'a first- and a third-round pick'],
+  [9551328, '1st+2nd+3rd', 'a first-, a second- and a third-round pick'],
+  [11939167, '2×1st+2nd+3rd', 'two firsts, a second and a third'],
   [Infinity, '4×1st', 'four first-round picks']
 ];
-const compRow = (salary) => OFFER_SHEET_COMP.find(([cap]) => salary < cap) || OFFER_SHEET_COMP[6];
-export const offerSheetComp = (salary) => compRow(salary)[1];
-export const offerSheetCompLong = (salary) => compRow(salary)[2];
+const compRow = (salary, year = 2026) => {
+  const scale = capFor(year) / capFor(2026);
+  return OFFER_SHEET_COMP.find(([top]) => salary <= top * scale) || OFFER_SHEET_COMP[6];
+};
+export const offerSheetComp = (salary, year) => compRow(salary, year)[1];
+export const offerSheetCompLong = (salary, year) => compRow(salary, year)[2];
 
 // Whether the club holding his rights matches an offer sheet. A sheet near
 // what he's worth gets matched most of the time; the further over it goes,

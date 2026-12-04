@@ -323,13 +323,15 @@ export function trainingCamp({
                 },
                 {
                   label: 'Dominate scrimmages',
-                  subLabel: 'Push hard to set the tone, at some injury risk.',
+                  subLabel: 'Go flat out from the first day to set the tone. You could pull something.',
                   isRisky: true,
                   successChance: 0.75,
                   successFeedback: 'Nobody could handle you in camp, and the papers are calling for a career year.',
                   successEffect: { fanStatus: 50, ovr: 1, rel: { coach: 15 } },
-                  failFeedback: 'You pushed too hard in a meaningless drill and tweaked a muscle.',
-                  failEffect: { fanStatus: -10, ovr: -1, rel: { coach: -10 } }
+                  // A tweak in camp costs him the rest of camp, not a point of
+                  // rating for the season.
+                  failFeedback: 'You went flat out in the first scrimmage and tweaked a groin. You watched the rest of camp from the stands.',
+                  failEffect: { fanStatus: -5, ovr: 0, rel: { coach: -5 } }
                 }
             ],
             isOffseasonEvent: true

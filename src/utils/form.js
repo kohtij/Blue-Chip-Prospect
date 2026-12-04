@@ -8,6 +8,9 @@
 // formZ is how far the last stretch was from his normal, in standard
 // deviations, so a twenty-game run and a forty-game one are read the same way.
 
+import { bankOf, feeOf, hasStaff, isPro, itemOf } from './staff';
+import { formatMoney } from './format';
+
 const HOT = 0.8;
 const COLD = -0.8;
 // About one stretch in ten goes this badly. That is a slump in the sense
@@ -118,6 +121,20 @@ export function slumpEvent(player, seg) {
       action: 'SLUMP_RESPONSE', actionData: { successBoost: 1.15, failBoost: 0.93 }
     }
   ];
+
+  // A pro with the money is offered someone to work through it with, who
+  // stays on for the slumps after this one. See utils/staff.
+  const mental = itemOf('mental');
+  if (isPro(player) && !hasStaff(player, 'mental') && bankOf(player) >= feeOf(player, mental)) {
+    choices.push({
+      label: 'Hire a mental performance coach',
+      subLabel: 'Someone to take this one apart with, and the next one before it starts.',
+      isRisky: false, flaws: [{ name: 'Every year', effect: `-${formatMoney(feeOf(player, mental))}` }],
+      feedback: 'You hired a mental performance coach. The first session was mostly about sleep, and you slept better that week than you had all year.',
+      effect: { fanStatus: 0, ovr: 0 },
+      action: 'SLUMP_RESPONSE', actionData: { boost: 1.04, hire: 'mental' }
+    });
+  }
 
   return {
     title: isGoalie ? '🥅 THE SLUMP' : '🧊 THE SLUMP',

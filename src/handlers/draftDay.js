@@ -11,6 +11,18 @@ import { runDraftNight } from '../utils/draftNight';
 import { scoutingBoard } from '../utils/peers';
 import { seasonYear } from '../utils/season';
 
+// LOSS OF VALUE. A draft-year policy pays when an injury that season cost him
+// draft position against where the scouts had him when he took it out:
+// $500k a round, up to the $2M it covers.
+const lossOfValue = (p, round) => {
+  const c = p.cover;
+  if (c?.kind !== 'draft') return 0;
+  const hurt = (p.injuryHistory || []).some(i => i.season === (p.stats?.seasonsPlayed || 0) - 1 && (i.games || 0) >= 20);
+  const lost = round - (c.projRound || 8);
+  return hurt && lost > 0 ? Math.min(c.amount || 2000000, lost * 500000) : 0;
+};
+const paid = (p, amount) => (amount ? { stats: { ...p.stats, earnings: (p.stats?.earnings || 0) + amount } } : {});
+
 // rawCombine is the combine's own -4..+8 score, not a bucketed OVR nudge.
 // overridePlayer drafts a player other than the live one; nothing does that
 // at the moment, since the over-ager path sets its penalty first.
@@ -42,8 +54,11 @@ export const handleDraftDay = ({
   // on the draft screen, and he is eligible again next summer while his age
   // allows it.
   if (!overallPick) {
+    const insured = lossOfValue(who, 8);
     setPlayer(p => ({
       ...p,
+      ...paid(p, insured),
+      preDraft: null,
       peers: result.peers,
       frontOffice: p.frontOffice && Object.keys(p.frontOffice).length ? p.frontOffice : result.office,
       classDraftYear: p.classDraftYear || draftYear,
@@ -51,7 +66,7 @@ export const handleDraftDay = ({
       combineRaw: rawCombine,
       scoutRank: finalBoard?.myRank ?? p.scoutRank
     }));
-    setSeasonRecap(r => ({ ...r, draftPick: null, draftRound: null, draftedBy: null, undrafted: true, draftYear, juniorTeam: who.team, juniorLeague: who.league }));
+    setSeasonRecap(r => ({ ...r, draftPick: null, draftRound: null, draftedBy: null, undrafted: true, draftYear, juniorTeam: who.team, juniorLeague: who.league, insurancePaid: insured }));
     setScreen('draft');
     return;
   }
@@ -61,8 +76,11 @@ export const handleDraftDay = ({
   // Going early is a bigger story than going late.
   const fanBoost = overallPick === 1 ? 25 : overallPick <= 10 ? 20 : overallPick <= 32 ? 15 : overallPick <= 96 ? 8 : 5;
 
+  const insured = lossOfValue(who, round);
   setPlayer(p => ({
     ...p,
+    ...paid(p, insured),
+    preDraft: null,
     rights: draftedBy?.id,
     draftTeam: draftedBy?.id || null,
     peers: result.peers,
@@ -86,6 +104,6 @@ export const handleDraftDay = ({
   // Nothing here for the NCAA: the National Champion achievement is awarded
   // where the title is won.
 
-  setSeasonRecap(r => ({ ...r, draftPick: overallPick, draftRound: round, draftedBy: draftedBy, undrafted: false, draftYear, classDone, juniorTeam: who.team, juniorLeague: who.league }));
+  setSeasonRecap(r => ({ ...r, draftPick: overallPick, draftRound: round, draftedBy: draftedBy, undrafted: false, draftYear, classDone, juniorTeam: who.team, juniorLeague: who.league, insurancePaid: insured }));
   setScreen('draft');
 };

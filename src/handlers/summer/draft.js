@@ -5,7 +5,7 @@
 import { generateOffers } from '../generateOffers';
 import { getFullTeamName } from '../../utils/appHelpers';
 import {
-  hasProContract, lastDraftAge, leagueWithArticle, onNhlContract,
+  hasProContract, isUnsignedPick, lastDraftAge, leagueWithArticle,
   rightsExpiryYear
 } from '../../utils/gameHelpers';
 import { juniorLeagues } from '../../data/teams';
@@ -106,7 +106,7 @@ export function draftRights({
   isCurrentlyAmateur, isNcaaAgedOut, isUnsignedProspect, player,
   safeEuroLeagues, setActiveEvent, setScreen, SUMMER_DONE, thisSummer
 }) {
-  const unsignedPick = !!player.rights && !onNhlContract(player);
+  const unsignedPick = isUnsignedPick(player);
   const rightsEnd = unsignedPick ? rightsExpiryYear(player) : null;
   const inCollege = currentLeague === 'NCAA' && !isNcaaAgedOut;
   const inEurope = safeEuroLeagues.includes(currentLeague);

@@ -1,3 +1,4 @@
+import { hasStaff } from '../utils/staff';
 import { useAppContext } from '../AppContext';
 import TeamLogo from '../components/TeamLogo';
 import { getTeamData, readableAccent, teamAccent } from '../data/teams';
@@ -167,7 +168,7 @@ const Line = ({ label, children, tone = 'text-white' }) => (
 
 export default function NegotiationScreen() {
   const { finishNegotiation, startHoldout, negotiation, setNegotiation, player, setPlayer } = useAppContext();
-  const hasAgent = (player.inventory || []).includes('agent');
+  const hasAgent = hasStaff(player, 'agency');
   const n = negotiation;
   const offer = n.originalOffer;
   // The one-off cash bonus from the offer's perks, if it carried one.

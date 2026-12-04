@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAppContext } from '../AppContext';
 import { getFullTeamName } from '../utils/appHelpers';
-import { leagueWithArticle, ordinal, rightsExpiryYear, withTeamArticle } from '../utils/gameHelpers';
+import { formatMoney, leagueWithArticle, ordinal, rightsExpiryYear, withTeamArticle } from '../utils/gameHelpers';
 import { classSalt, compGroup, draftBoard, flagFor, groupName, positionDraftSlot, roomProspect } from '../utils/peers';
 import LeagueTag from '../components/LeagueTag';
 import { euroLeagues, getTeamData, juniorLeagues, readableAccent, teamAccent } from '../data/teams';
@@ -65,6 +65,11 @@ export default function DraftScreen() {
               ? "You're eligible again next summer, and clubs take a second look at a player who's still getting better a year later. Plenty of NHL players were never drafted at all."
               : "That was your last draft. The way in from here is a free-agent deal, and plenty of NHL players were never drafted at all."}
           </p>
+          {seasonRecap.insurancePaid > 0 && (
+            <p className="mt-3 text-sm sm:text-base text-[#22E748] leading-relaxed max-w-lg">
+              Your loss-of-value policy pays out {formatMoney(seasonRecap.insurancePaid)} for the draft position the injury cost you.
+            </p>
+          )}
         </div>
         <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center">
           <button onClick={() => handleDraftChoice('UNDRAFTED')} className="btn-primary py-4 px-6 rounded-xl text-sm sm:text-base cursor-pointer sports-font tracking-widest w-full sm:w-auto">
@@ -194,6 +199,11 @@ export default function DraftScreen() {
           told against those same players: how many of them went before him. A
           player passed over in an earlier year has no board in this draft, so
           he gets the plain story instead. */}
+      {seasonRecap?.insurancePaid > 0 && (
+        <p className="text-xs sm:text-sm text-[#22E748] leading-relaxed max-w-xl mx-auto mb-6 px-2">
+          Your loss-of-value policy pays out {formatMoney(seasonRecap.insurancePaid)} for the draft position the injury cost you.
+        </p>
+      )}
       {seasonRecap?.draftPick && seasonRecap?.classDone && (player.passedOver || []).length > 0 && (
         <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-xl mx-auto mb-6 px-2">
           Passed over in {player.passedOver.join(' and ')}, you went {ordinal(seasonRecap.draftPick)} overall in {seasonRecap.draftYear}.

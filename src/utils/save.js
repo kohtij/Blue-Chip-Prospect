@@ -8,10 +8,11 @@
 // version goes up and an upgrade step is added to UPGRADES below, so a career
 // started on an older version still loads.
 
+import { upgradeOldShop } from './staff';
 import { clubKey } from './clubs';
 
 const KEY = 'hockey_career_save';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 // One step per version: UPGRADES[n] turns a version-n save into version n+1,
 // taking the whole save and returning it changed.
@@ -35,6 +36,12 @@ const UPGRADES = {
     const rooms = p.rooms || {};
     p.rooms = rekey(rooms, (id, room) => room?.league);
     p.coaches = rekey(p.coaches, (id, coach) => coach?.league || rooms[id]?.league);
+    return save;
+  },
+  // Version 3 replaces the old store: staff move to their new versions with
+  // this season paid, and everything else is refunded. See utils/staff.
+  2: (save) => {
+    if (save.state?.player) save.state.player = upgradeOldShop(save.state.player);
     return save;
   }
 };

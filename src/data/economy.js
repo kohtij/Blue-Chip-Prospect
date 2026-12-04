@@ -1,31 +1,46 @@
 // --- ECONOMY & EVENTS ---
 
-// What you can spend career earnings on.
+// WHAT A PLAYER PAYS FOR.
 //
-// The desc fields say what the thing actually is; the store's effect chips
-// carry the numbers, so the desc doesn't repeat them.
+// The people and the cover real players pay for out of their own pocket. Staff
+// are paid every season and stay until they're let go; each one changes
+// something the game actually runs (development, injuries, slumps, offers,
+// community work). Nothing here buys rating points. The rules, the prices
+// that depend on the player and the effects live in utils/staff.js.
 export const shopItems = [
-  // Affordable Fatigue & Training (Consumables)
-  { id: 'cryo', type: 'consumable', name: 'Cryotherapy Sessions', cost: 15000, desc: 'Three minutes at minus 140 after every game. You stop feeling the back-to-backs.', duration: 1, effect: { stamina: 2 } },
-  { id: 'chef', type: 'consumable', name: 'Private Nutritionist', cost: 45000, desc: 'Every meal weighed and timed around the schedule. You carry weight you can use.', duration: 2, effect: { physicality: 3 } },
-  { id: 'skills_camp', type: 'consumable', name: 'Off-Season Skills Camp', cost: 80000, descSkaters: 'Six weeks of edge work with a skating coach who fixes what nobody told you was broken.', descGoalies: 'Six weeks rebuilding your depth and your push with a goalie coach who films everything.', duration: 1, effect: { skating: 3 } },
-  { id: 'video_coach', type: 'consumable', name: 'Personal Video Coach', cost: 30000, desc: 'Someone cuts your shifts every night and makes you watch the bad ones first.', duration: 1, effect: { hockeyIQ: 2 } },
-
-  // Staff (Permanent but scaled down costs)
-  { id: 'physio', type: 'staff', name: 'Full-Time Physio', cost: 150000, desc: 'Travels with you, treats you daily, and catches the small things before they become injuries.', effect: { stamina: 5 } },
-  { id: 'psych', type: 'staff', name: 'Sports Psychologist', cost: 120000, desc: 'The slumps get shorter when you have someone to take them apart with.', effect: { hockeyIQ: 5 } },
-  { id: 'agent', type: 'staff', name: 'Super Agent', cost: 250000, desc: 'He has the GMs on speed dial and he never takes the first offer.', effect: { salaryModifier: 1.15 } },
-  { id: 'coach', type: 'staff', name: 'Elite Off-Season Trainer', cost: 400000, desc: 'Keeps your thirties looking like your twenties for a few years longer than they should.', effect: { declineModifier: 0.5 } },
-
-  // Luxury & Lifestyle (Fan Status Sinks)
-  { id: 'watch', type: 'luxury', name: 'Designer Watch', cost: 25000, desc: 'It shows up in every arrival photo and the kids notice.', effect: { fanStatus: 15 } },
-  { id: 'sports_car', type: 'luxury', name: 'Custom Sports Car', cost: 180000, desc: 'Parked where the fans wait after games, which is half the point.', effect: { fanStatus: 100 } },
-  { id: 'charity_gala', type: 'luxury', name: 'Host Charity Gala', cost: 75000, desc: 'A black-tie night for the children\'s hospital. The city remembers who put it on.', effect: { fanStatus: 250, community: 1 } },
-  { id: 'hyperbaric', type: 'luxury', name: 'Hyperbaric Chamber', cost: 120000, desc: 'An hour under pressure in your own basement, every day, for the rest of your career.', effect: { stamina: 3 } },
-
-  // The "Millionaire" Legacy Tier
-  { id: 'penthouse', type: 'luxury', name: 'City Penthouse', cost: 2500000, desc: 'Top floor, downtown, walking distance from the rink. You\'re a resident now, not a rental.', effect: { fanStatus: 800 } },
-  { id: 'junior_team', type: 'luxury', name: 'Own a Junior Team', cost: 8000000, desc: 'You buy the club, sit in on the draft, and learn more about the game than you did playing it.', effect: { hockeyIQ: 4, fanStatus: 1500 } }
+  { id: 'skating_coach', shelf: 'staff', name: 'Skating Coach', fee: 15000, who: 'skater',
+    desc: 'Edge work and stride work with someone who fixes what nobody told you was broken.',
+    effect: 'Skating grows faster until 26' },
+  { id: 'goalie_coach', shelf: 'staff', name: 'Goalie Coach', fee: 15000, who: 'goalie',
+    desc: 'A private coach who films every session and rebuilds your depth and your push.',
+    effect: 'Positioning grows faster until 26' },
+  { id: 'strength', shelf: 'staff', name: 'Strength Coach', fee: 40000, pro: true,
+    desc: 'Your own trainer, all year. The summer builds you, the winter keeps it.',
+    effect: 'Power and stamina grow faster until 28, and fade half as fast after 30' },
+  { id: 'video', shelf: 'staff', name: 'Video Coach', fee: 40000, pro: true,
+    desc: 'Someone cuts your shifts every night and makes you watch the bad ones first.',
+    effect: 'Hockey IQ grows faster until 30' },
+  { id: 'nutritionist', shelf: 'staff', name: 'Nutritionist', fee: 50000, pro: true,
+    desc: 'Every meal weighed and timed around the schedule.',
+    effect: 'Fewer injuries, and stamina fades slower after 30' },
+  { id: 'mental', shelf: 'staff', name: 'Mental Performance Coach', fee: 80000, pro: true,
+    desc: 'Someone to take the slumps apart with, before they turn into a month.',
+    effect: 'Cold streaks are shorter, and slumps less likely' },
+  { id: 'physio', shelf: 'staff', name: 'Full-Time Physio', fee: 150000, pro: true,
+    desc: 'Travels with you, treats you every day, and catches the small things early.',
+    effect: 'Fewer injuries, and less time out when one happens' },
+  { id: 'agency', shelf: 'staff', name: 'Top Agency', share: 0.04, pro: true,
+    desc: 'A bigger agency with more GMs on the phone. It takes its cut of every season you play.',
+    effect: 'Better offers, and one more club bidding in free agency' },
+  { id: 'foundation', shelf: 'staff', name: 'Your Own Foundation', fee: 100000, pro: true,
+    desc: 'A charity in your name, in your club\'s city.',
+    effect: 'Community work every season, and the fans notice' },
+  { id: 'pre_draft', shelf: 'cover', name: 'Pre-Draft Training', cost: 8000,
+    desc: 'A summer at a gym that gets prospects ready for the Combine tests.',
+    effect: 'Better Combine tests' },
+  { id: 'insurance', shelf: 'cover', name: 'Disability Insurance', premium: 0.01,
+    desc: 'A policy that pays out if an injury ends your career. Before the draft it covers a fall in your draft position too.',
+    effect: 'Pays out on a career-ending injury' }
 ];
 
 export const skaterTrainingPool = [
@@ -207,7 +222,7 @@ export const eventDeck = [
     title: 'Family Investment Opportunity', proOnly: true, minAge: 22,
     desc: 'Your brother wants you to invest heavily in his new "revolutionary" tech startup. Your financial advisor strongly advises against it.',
     choices: [
-      { label: 'Fund the startup', subLabel: "Back your brother against your advisor's judgement.", isRisky: true, successChance: 0.35, successFeedback: 'The company took off. You doubled your money, and your brother hasn\'t stopped mentioning it.', successEffect: { fanStatus: 0, ovr: 0, money: 250000 }, failFeedback: 'The company went bankrupt in six months. You lost millions, and Thanksgiving dinner is going to be awkward.', failEffect: { fanStatus: 0, ovr: -1, money: -125000 } },
+      { label: 'Fund the startup', subLabel: "Back your brother against your advisor's judgement.", isRisky: true, successChance: 0.35, successFeedback: 'The company took off, and your stake came back four times over. Your brother hasn\'t stopped mentioning it.', successEffect: { fanStatus: 0, ovr: 0, money: 375000 }, failFeedback: 'The company went bankrupt in six months. You lost every dollar you put in, and Thanksgiving dinner is going to be awkward.', failEffect: { fanStatus: 0, ovr: -1, money: -125000 } },
       { label: 'Trust the advisor and pass', subLabel: "Say no and accept the awkward family dinners.", isRisky: false, feedback: 'You politely declined. Your brother is angry, but your bank account is safe.', effect: { fanStatus: 0, ovr: 0, money: 0 } }
     ]
   },
@@ -220,7 +235,7 @@ export const eventDeck = [
     ]
   },
   {
-    title: 'The Hometown Charity Gala',
+    title: 'The Hometown Charity Gala', proOnly: true,
     desc: 'Your hometown is holding a charity gala in your honour, on the night before the hardest day of training camp.',
     choices: [
       { label: 'Fly home for the kids', subLabel: "Make the trip the night before the hardest day of camp.", isRisky: true, successChance: 0.60, successFeedback: 'You made the trip, the hometown loved it, and you still led the bag skate the next morning.', successEffect: { fanStatus: 75, ovr: 1, money: -50000, rel: { coach: 10 }, community: 1 }, failFeedback: 'You flew home, but your flight back was delayed. You missed the start of camp and the coach is furious.', failEffect: { fanStatus: 50, ovr: -2, money: -50000, rel: { coach: -30, teammates: -10 }, community: 1 } },

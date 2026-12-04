@@ -68,6 +68,13 @@ export const rightsExpiryYear = (p) => {
 // he likes.
 export const lastDraftAge = (p) => (['CAN', 'USA'].includes(p?.nat) ? 20 : 21);
 
+// AN UNSIGNED PICK. A club holds his draft rights and he has never been under
+// an NHL contract. Once he has signed one, or played in the league, the
+// drafting club's rights are spent for good, even when a later deal is in the
+// minors or in Europe.
+export const isUnsignedPick = (p) => !!p?.rights && !p.signedNhl && !onNhlContract(p)
+  && !(p.seasonHistory || []).some(s => s.league === 'NHL' || (s.stints || []).some(st => st.league === 'NHL'));
+
 export const onNhlContract = (p) => {
   const c = p?.contract;
   if (!c || !((c.salary || 0) > 0) || c.isScholarship) return false;

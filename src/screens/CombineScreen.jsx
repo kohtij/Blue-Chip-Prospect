@@ -211,6 +211,8 @@ export default function CombineScreen() {
   const [interviewResult, setInterviewResult] = useState(saved?.interviewResult || null);
 
   const posGroup = player.pos === 'G' ? 'G' : isDefence(player.pos) ? 'D' : 'F';
+  // A summer at a combine-prep gym is worth a point on the test. See utils/staff.
+  const prep = player.preDraft ? 1 : 0;
 
   // ==========================================
   // FORWARD STATE: Bench Press
@@ -260,8 +262,8 @@ export default function CombineScreen() {
     else if (finalReps >= 3) { pts = 1; msg = "Solid showing. You have pro-level power."; }
     else if (finalReps >= 1) { pts = 0; msg = "Average strength. Nothing special."; }
     else { pts = -1; msg = "You completely missed the lift. An embarrassing showing."; }
-    setCombineScore(s => s + pts);
-    setBpResult({ pts, msg, finalScore: finalReps, unit: 'REPS' });
+    setCombineScore(s => s + pts + prep);
+    setBpResult({ pts: pts + prep, msg: prep ? `${msg} The summer at the prep gym showed.` : msg, finalScore: finalReps, unit: 'REPS' });
   };
 
   // ==========================================
@@ -282,9 +284,9 @@ export default function CombineScreen() {
     else if (score >= 16) { pts = 1; msg = "Solid motor. You can handle top-four minutes."; }
     else if (score >= 10) { pts = 0; msg = "Average cardio. Better hit the bike this summer."; }
     else { pts = -1; msg = "You gassed out completely. Scouts are concerned."; }
-    setCombineScore(s => s + pts);
-    setVo2Result({ pts, msg, finalScore: score, unit: 'PEDAL STROKES' });
-  }, [setCombineScore]);
+    setCombineScore(s => s + pts + prep);
+    setVo2Result({ pts: pts + prep, msg: prep ? `${msg} The summer at the prep gym showed.` : msg, finalScore: score, unit: 'PEDAL STROKES' });
+  }, [setCombineScore, prep]);
 
   // EFFECT 1: Pure timer tick (uninterrupted by button mashing)
   useEffect(() => {
@@ -338,9 +340,9 @@ export default function CombineScreen() {
     else if (score >= 12) { pts = 1; msg = "Great quickness and eye tracking."; }
     else if (score >= 7) { pts = 0; msg = "Average reaction time for a prospect."; }
     else { pts = -1; msg = "Slow reads. The puck beats you cleanly."; }
-    setCombineScore(s => s + pts);
-    setRxResult({ pts, msg, finalScore: score, unit: 'HITS' });
-  }, [setCombineScore]);
+    setCombineScore(s => s + pts + prep);
+    setRxResult({ pts: pts + prep, msg: prep ? `${msg} The summer at the prep gym showed.` : msg, finalScore: score, unit: 'HITS' });
+  }, [setCombineScore, prep]);
 
   // EFFECT 1: Pure timer tick (uninterrupted by target clicking)
   useEffect(() => {

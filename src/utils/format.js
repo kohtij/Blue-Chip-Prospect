@@ -52,6 +52,7 @@ export const formatMoney3 = (amount) => {
 };
 
 export const formatMoney = (amount) => {
+  if (amount < 0) return `-${formatMoney(-amount)}`;
   if (amount >= 1000000) return `$${(amount / 1000000).toFixed(1)}M`;
   if (amount >= 1000) return `$${(amount / 1000).toFixed(0)}K`;
   return `$${amount}`;

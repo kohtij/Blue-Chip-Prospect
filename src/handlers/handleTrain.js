@@ -2,8 +2,8 @@ import { simulateSeason, isNineGameCandidate, nineGameVerdict, madeAllStarGame, 
 import { resolveNatDivision } from '../utils/international';
 import { buildRun } from '../utils/intlRun';
 import { getFullTeamName, getRole } from '../utils/appHelpers';
-import { priceOf, payRate, majorCount, agentMultiOf, leagueMinimumFor, nhlMarketValue } from '../utils/contracts';
-import { getOpponentPool, inIihfEvents, isAmateurLeague, LEAGUE_CONFIG, chlLeagues, nhlAndAhl } from '../data/teams';
+import { priceOf, payRate, majorCount, agentMultiOf, leagueMinimumFor, nhlMarketValue, offerSheetCompLong } from '../utils/contracts';
+import { getOpponentPool, inIihfEvents, isAmateurLeague, LEAGUE_CONFIG, chlLeagues, nhlAndAhl, nhlTeams } from '../data/teams';
 import { rollInjury, injuryLine, injuryEvent } from '../utils/injuries';
 import { coachFor, coachOpening, ensureClub, playerArchetype, recordSeason, roomFor, roomTrust } from '../utils/roster';
 import { teamStrengthOf } from '../utils/leagueState';
@@ -18,6 +18,7 @@ import { isElc, seasonYear } from '../utils/season';
 import { ncaaSelection } from '../utils/ncaaTournament';
 import { isDefence } from '../utils/production';
 import { clubKey, withClub } from '../utils/clubs';
+import { slumpOdds } from '../utils/staff';
 
 // --- CUT LOOSE IN FEBRUARY -------------------------------------------------
 //
@@ -32,10 +33,19 @@ function midSeasonTermination(p, seg, year) {
   const c = p.contract || {};
   if (p.league !== 'NHL' || p.storylines?.terminated) return null;
   if ((p.age || 0) < 29 || (c.years || 0) < 2 || (c.salary || 0) < 2500000 || isElc(c)) return null;
+  // Nobody tears up a deal in its first two seasons, and a man who is still
+  // scoring isn't cut loose whatever he's paid.
+  if (c.startSeason != null && (p.stats?.seasonsPlayed || 0) - c.startSeason < 2) return null;
+  if ((seg?.games || 0) >= 10) {
+    if (p.pos === 'G') {
+      if (seg.shots > 0 && seg.saves / seg.shots >= 0.9) return null;
+    } else if (((seg.g || 0) + (seg.a || 0)) / seg.games >= (isDefence(p.pos) ? 0.3 : 0.45)) return null;
+  }
   const fair = priceOf(payRate(p), year, { age: p.age, awards: majorCount(p) });
   const ratio = fair > 0 ? c.salary / fair : 0;
   const coach = p.relationships?.coach ?? 50;
-  const odds = Math.min(0.3, Math.max(0, (ratio - 1.8) * 0.25) + (coach < 35 ? 0.08 : 0));
+  const base = Math.max(0, (ratio - 2.2) * 0.2);
+  const odds = base > 0 ? Math.min(0.25, base + (coach < 35 ? 0.06 : 0)) : 0;
   if (!(odds > 0) || Math.random() >= odds) return null;
 
   const club = getFullTeamName(p.team, 'NHL');
@@ -88,7 +98,7 @@ function midSeasonTermination(p, seg, year) {
   const calls = choices.length - 1;
   return {
     title: '✂️ CUT LOOSE',
-    desc: `The GM called you in before practice. The ${club} are done with you, and they want to put you on unconditional waivers and terminate your contract. If you agree, you give up what's left on it and you're free to sign anywhere today. Your agent already has ${calls === 1 ? 'a club' : 'two clubs'} on the phone.`,
+    desc: `The GM called you in before practice. The ${club} are done with you, and they want to put you on unconditional waivers and tear up your contract. It isn't a buyout, and it only happens if you agree: you'd give up what's left on the deal and be free to sign anywhere today. Your agent already has ${calls === 1 ? 'a club' : 'two clubs'} on the phone.`,
     choices,
     madePlayoffs: false,
     isMidSeasonEvent: true
@@ -183,7 +193,23 @@ export function midSeasonLetter(player, seg) {
 // November, because under the CBA an RFA who hasn't signed by December 1 can't
 // play in the NHL that season. Clubs rarely move much on a holdout, so the
 // number goes up a little, if at all.
+//
+// Until the deadline another club can still sign him to an offer sheet, and
+// his own club then has seven days to match it or take the picks. A good
+// young player sitting at home is exactly who that's for.
 const round25k = (n) => Math.round(n / 25000) * 25000;
+function holdoutOfferSheet(player, holder, last) {
+  if (player.ovr < 76) return null;
+  if (Math.random() > (player.ovr >= 84 ? 0.75 : player.ovr >= 80 ? 0.55 : 0.35)) return null;
+  const year = seasonYear(player);
+  const value = nhlMarketValue(player, year);
+  const salary = Math.min(value.cap * 0.2, round25k(Math.max(last.salary * 1.12, value.salary * (1 + Math.random() * 0.2))));
+  // Short, because the point of it is getting out.
+  const years = 1 + Math.floor(Math.random() * 3);
+  const pool = (nhlTeams || []).filter(t => t.id !== holder && capFit(player.capSheets, t.id, year, salary).room >= salary);
+  if (!pool.length) return null;
+  return { team: pool[Math.floor(Math.random() * pool.length)].id, salary, years, fair: value.market?.anchor || Math.round(salary / 1.3) };
+}
 export function holdoutCall(player) {
   const ho = player.holdout;
   if (!ho) return null;
@@ -238,11 +264,35 @@ export function holdoutCall(player) {
       isMidSeasonEvent: true
     };
   }
+  const holder = ho.team || player.team;
+  const os = (ho.league || 'NHL') === 'NHL' ? holdoutOfferSheet(player, holder, last) : null;
+  const osClub = os && withTeamArticle(getFullTeamName(os.team, 'NHL'), 'NHL');
+  // "The Edmonton Oilers' offer sheet", not "Oilers's".
+  const osClubs = os && (osClub.endsWith('s') ? `${osClub}'` : `${osClub}'s`);
+  // Seven days for the club to decide is another few games gone.
+  const osMissed = missed + 3;
+  const sheet = os && {
+    label: `Sign ${osClubs} offer sheet`,
+    subLabel: `The ${club} get seven days to match it, or they take ${offerSheetCompLong(os.salary, seasonYear(player))} and you go.`,
+    contract: {
+      salary: os.salary, years: os.years, exact: true, role: getRole(os.salary, { ...player, league: 'NHL' }),
+      flaws: [{ name: 'Missed games', effect: `${osMissed} unpaid` }]
+    },
+    isRisky: true,
+    feedback: `You signed it the morning of the deadline. Now it's up to the ${club}.`,
+    effect: { fanStatus: -10, ovr: 0, rel: { coach: -10, teammates: -5 } },
+    action: 'HOLDOUT_OFFER_SHEET',
+    actionData: {
+      suitor: os.team, holder, salary: os.salary, years: os.years, fair: os.fair, year: seasonYear(player),
+      role: getRole(os.salary, { ...player, league: 'NHL' }), missed: osMissed, share: Math.max(0, 1 - osMissed / schedule)
+    }
+  };
   return {
     title: '🗓️ THE DECEMBER 1 DEADLINE',
-    desc: `It's the last week of November and you've missed ${missed} games. An RFA who hasn't signed by December 1 can't play in the NHL this season, and the GM knows it as well as you do. He's called with what he says is his final offer: a ${terms}. ${improved ? 'He found a little more money.' : 'He hasn\'t moved a dollar.'}`,
+    desc: `It's the last week of November and you've missed ${missed} games. An RFA who hasn't signed by December 1 can't play in the NHL this season, and the GM knows it as well as you do. He's called with what he says is his final offer: a ${terms}. ${improved ? 'He found a little more money.' : 'He hasn\'t moved a dollar.'}${os ? ` Your agent has another call on hold: ${osClub} will sign you to an offer sheet, ${os.years} year${os.years > 1 ? 's' : ''} at $${os.salary.toLocaleString('en-US')} a year.` : ''}`,
     choices: [
       sign,
+      ...(sheet ? [sheet] : []),
       {
         label: 'Sit out the season',
         subLabel: 'Don\'t sign. You won\'t play this year, and the club still holds your rights next summer.',
@@ -517,7 +567,9 @@ export function handleTrain(ctx, t) {
       safeNationalities: ctx.safeNationalities,
       context,
       division: resolveNatDivision(player, ctx.safeNationalities, context),
-      year: ctx.currentYear
+      // Named for the year it's played in: the World Juniors over New Year and
+      // the Olympics in February both fall in the second half of the season.
+      year: ctx.currentYear + 1
     });
     advanceTo(stints, nextStage);
     setPlayer(prev => ({ ...prev, intlRun: run, isOlympicYear }));
@@ -727,7 +779,7 @@ export function handleTrain(ctx, t) {
 
     // THE SLUMP. A stretch bad enough that the reporters are counting, once a
     // year at most. Whatever he does about it sets the form he carries on.
-    if (inSlump(seg) && !season?.slumpShown && Math.random() < 0.7) {
+    if (inSlump(seg) && !season?.slumpShown && Math.random() < slumpOdds(livePlayer)) {
       advanceTo(stints, 1);
       setPlayer(p => ({ ...p, season: { ...(p.season || {}), slumpShown: true } }));
       ctx.setActiveEvent(slumpEvent(livePlayer, seg));
@@ -743,7 +795,7 @@ export function handleTrain(ctx, t) {
     // half: the season parks at this stage and comes straight back here, so
     // nothing after it is skipped.
     if (thisYearInjury && !season?.injuryShown) {
-      const ev = injuryEvent(thisYearInjury);
+      const ev = injuryEvent(thisYearInjury, livePlayer);
       if (ev) {
         setPlayer(prev => ({
           ...prev, trial: null, debut: null,
@@ -783,7 +835,7 @@ export function handleTrain(ctx, t) {
     const seg = playNext(0.333);
     if (seg) {
       if (tryRosterMove(seg, 2)) return;
-      const isOlympicYear = ctx.currentYear % 4 === 2;
+      const isOlympicYear = (ctx.currentYear + 1) % 4 === 2;
 
       if (isOlympicYear) {
         const isTopDiv = resolveNatDivision(player, ctx.safeNationalities) === 'Top Division';
@@ -950,7 +1002,7 @@ export function handleTrain(ctx, t) {
 
       // THE SLUMP. A stretch bad enough that the reporters are counting, once a
       // year at most. Whatever he does about it sets the form he carries on.
-      if (inSlump(seg) && !season?.slumpShown && Math.random() < 0.7) {
+      if (inSlump(seg) && !season?.slumpShown && Math.random() < slumpOdds(livePlayer)) {
         advanceTo(stints, 2);
         setPlayer(p => ({ ...p, season: { ...(p.season || {}), slumpShown: true } }));
         ctx.setActiveEvent(slumpEvent(livePlayer, seg));
@@ -1200,7 +1252,7 @@ export function handleTrain(ctx, t) {
   } else {
      setPendingSeasonResult(result);
 
-     // Winter Olympics fall on 2026, 2030, 2034 (year % 4 === 2)
+     // Winter Olympics fall in February 2030, 2034, 2038 (year % 4 === 2).
      // The All-Star GAME already happened, back at the break in January. The
      // All-Star TEAM in recap.awards is a post-season honour, reported in the
      // recap, not a reason to send the player to an exhibition played two months

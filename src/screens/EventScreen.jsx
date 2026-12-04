@@ -141,6 +141,23 @@ export default function EventScreen() {
                   effect: { ...(c.effect || {}) }
               };
 
+              // Money a choice pays shows as a chip, the way the commercials
+              // show their fee, unless it already has one. What it costs or
+              // puts at risk has its own chip below (WHAT IT COSTS).
+              // A gamble whose two outcomes pay differently shows both, and
+              // no separate "At risk" chip.
+              if (![...displayChoice.perks, ...displayChoice.flaws].some(x => String(x?.effect || '').includes('$'))) {
+                  const won = c.isRisky ? (c.successEffect?.money || 0) : (c.effect?.money || 0);
+                  const lost = c.isRisky ? (c.failEffect?.money || 0) : won;
+                  const chip = (name, m) => (m > 0 ? displayChoice.perks : displayChoice.flaws).push({ name, effect: `${m > 0 ? '+' : '-'}${formatMoney(Math.abs(m))}` });
+                  if (won === lost) { if (won > 0) chip('Money', won); }
+                  else {
+                      displayChoice.splitOutcome = true;
+                      if (won) chip('If it works', won);
+                      if (lost) chip('If it fails', lost);
+                  }
+              }
+
               let isRival = false;
 
               // APPLY TRADE LOGIC, RIVALRY, AND DETERMINISTIC TRAITS
@@ -480,7 +497,7 @@ export default function EventScreen() {
                 // it, otherwise what it costs (or puts at risk, on a gamble).
                 const lead = [];
                 if (shortBy > 0) lead.push({ perk: { name: "Can't afford", effect: `${formatMoney(shortBy)} short` }, flaw: true });
-                else if (cost > 0) lead.push({ perk: { name: displayChoice.isRisky ? 'At risk' : 'Cost', effect: formatMoney(cost) }, flaw: true });
+                else if (cost > 0 && !displayChoice.splitOutcome) lead.push({ perk: { name: displayChoice.isRisky ? 'At risk' : 'Cost', effect: `-${formatMoney(cost)}` }, flaw: true });
                 if (!isRivalryNight && displayChoice.isDevBoost && shortBy <= 0) lead.push({ perk: { name: 'Development boost' }, flaw: false });
                 const perks = displayChoice.perks || [];
                 const flaws = displayChoice.flaws || [];
@@ -514,9 +531,50 @@ export default function EventScreen() {
                     : <span className="leading-tight">{activeEvent.title}</span>;
                 })()}
               </h2>
-              <p className="text-sm sm:text-lg text-slate-300 mb-6 sm:mb-8 w-full font-sans text-left leading-relaxed pr-2 sm:pr-4">
+              <p className={`text-sm sm:text-lg text-slate-300 w-full font-sans text-left leading-relaxed pr-2 sm:pr-4 ${activeEvent.bill ? 'mb-4' : 'mb-6 sm:mb-8'}`}>
                 {renderDesc(activeEvent.desc)}
               </p>
+              {/* The summer plan's payroll: the year's total, a bar split by
+                  person and coloured by group, then a line each with its share. */}
+              {activeEvent.bill && (() => {
+                const { lines, total, salary } = activeEvent.bill;
+                const GROUPS = [['biz', 'Business', '#22E748'], ['health', 'Health', '#60a5fa'], ['dev', 'Development', '#f59e0b']];
+                const colour = Object.fromEntries(GROUPS.map(([k, , c]) => [k, c]));
+                const shown = GROUPS.filter(([k]) => lines.some(l => l.group === k));
+                return (
+                  <div className="w-full mb-6 sm:mb-8 rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#0d110d] px-4 py-3 text-left flex flex-col gap-3">
+                    <div className="flex items-end justify-between gap-3">
+                      <div>
+                        <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">Your Payroll</p>
+                        <p className="mt-1 leading-none"><span className="text-2xl font-black text-white number-font">{formatMoney3(total)}</span> <span className="text-[13px] font-semibold text-slate-400">a year</span></p>
+                      </div>
+                      {salary > 0 && (
+                        <p className="text-xs font-semibold text-slate-400 text-right leading-snug">{(total / salary * 100).toFixed(1)}% of your<br />{formatMoney3(salary)} salary</p>
+                      )}
+                    </div>
+                    {lines.length > 1 && <div className="flex gap-0.5 rounded-md overflow-hidden" role="img" aria-label="Your payroll, split by person">
+                      {lines.map(l => <div key={l.label} className="h-3 min-w-[3px]" style={{ flex: `${l.amount} 1 0`, background: colour[l.group] }} />)}
+                    </div>}
+                    {shown.length > 1 && (
+                      <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-[11px] font-bold text-slate-400">
+                        {shown.map(([k, name, c]) => (
+                          <span key={k} className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm" style={{ background: c }} />{name}</span>
+                        ))}
+                      </div>
+                    )}
+                    <ul>
+                      {lines.map(l => (
+                        <li key={l.label} className="flex items-center gap-2 text-[13px] leading-7">
+                          <span className="w-2 h-2 rounded-sm shrink-0" style={{ background: colour[l.group] }} />
+                          <span className="flex-1 min-w-0 text-slate-300">{l.label}</span>
+                          {lines.length > 1 && <span className="w-9 text-right text-slate-400 number-font">{Math.round(l.amount / total * 100)}%</span>}
+                          <span className="w-12 text-right font-bold text-slate-200 number-font">{formatMoney3(l.amount)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })()}
 
               {/* Two cards a row at most, as on the free agency screen, so the
                   college and trade cards have room for their text. */}

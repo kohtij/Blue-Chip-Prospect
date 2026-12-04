@@ -10,7 +10,6 @@ export function turnTheYear({
   currentLeague, currentTeam, player, setPlayer, setSeasonEvents,
   updatedContract
 }) {
-  const newBuffs = (player.buffs || []).map(b => ({ ...b, duration: b.duration - 1 })).filter(b => b.duration > 0);
 
 
   // Always report to NHL Training Camp if you are on an NHL contract.
@@ -87,7 +86,6 @@ export function turnTheYear({
           ...p,
           team: currentTeam,
           league: currentLeague,
-          buffs: newBuffs,
           contract: updatedContract || p.contract,
           skating: nextSkt,
           physicality: nextPhy

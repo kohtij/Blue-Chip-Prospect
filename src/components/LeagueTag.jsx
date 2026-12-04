@@ -20,13 +20,16 @@ import LeagueLogo from './LeagueLogo';
  *
  * `logoClass` swaps the flag for the league's own logo, at that size. A league
  * without one keeps its flag.
+ *
+ * `inline` drops that empty box, for a tag in a sentence rather than a column,
+ * where it would only leave a gap before the code.
  */
-export default function LeagueTag({ league, flagClass = 'w-[14px] h-[10px]', logoClass = null }) {
+export default function LeagueTag({ league, flagClass = 'w-[14px] h-[10px]', logoClass = null, inline = false }) {
   if (!league) return <span className="text-slate-600">&mdash;</span>;
   const flag = leagueFlag(league);
   const flagImg = flag
     ? <img src={flag} alt="" className={`${flagClass} shrink-0 object-cover rounded-[1px]`} />
-    : <span className={`${flagClass} shrink-0`} aria-hidden="true" />;
+    : inline ? null : <span className={`${flagClass} shrink-0`} aria-hidden="true" />;
   if (logoClass) {
     return (
       <>

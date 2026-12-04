@@ -4,7 +4,7 @@ import { nhlTeams, ohlTeams, whlTeams, qmjhlTeams, ushlTeams, shlTeams, liigaTea
 import { skaterTrainingPool, goalieTrainingPool } from './data/economy';
 import { isDefence } from './utils/production';
 import {
-  cap, elcYears, fanGain, getFanTier, recomputeOvr, statBucketOf
+  elcYears, getFanTier, recomputeOvr, statBucketOf
 } from './utils/gameHelpers';
 import { createDraftClass } from './utils/peers';
 import { warmImages } from './utils/images';
@@ -53,6 +53,8 @@ import { proceedToNextScreen as _proceedToNextScreen } from './handlers/proceedT
 import { elcSalaryFor, seasonYear } from './utils/season';
 import { clearSave, readSave, writeSave } from './utils/save';
 import { withClub } from './utils/clubs';
+import { hire as hireStaff, itemOf, letGo as letGoStaff, summerGroupTier } from './utils/staff';
+import { buyClub, sellClub } from './utils/juniorClub';
 import { lazyScreen, preloadScreens } from './utils/lazyScreen';
 
 // Loaded when first needed, and in the background before that. See
@@ -441,6 +443,14 @@ function App() {
         return true;
       };
 
+      // A summer group he paid for guarantees one or two of the stronger
+      // cards. See summerGroupTier in utils/staff.
+      const strong = summerGroupTier(contextPlayer);
+      for (let t = 0; hand.length < strong && t < 40; t++) {
+        const pool = epics.length && Math.random() < 0.25 ? epics : rares;
+        if (pool.length) tryPush(pool[Math.floor(Math.random() * pool.length)], t < 20);
+      }
+
       while (hand.length < 3 && tries < 60) {
         tries++;
         if (!commons.length && !rares.length && !epics.length) break;
@@ -553,7 +563,7 @@ function App() {
      const actionName = typeof choice === 'string' ? choice : (choice?.action || String(choice));
 
      if (actionName === 'ELC' && draftedBy) {
-       setPlayer(p => ({ ...p, team: draftedBy.id, league: 'NHL', teamsPlayedFor: withClub(p.teamsPlayedFor, draftedBy.id, 'NHL'), contract: { salary: elcSalaryFor(currentYear), years: elcYears(p.age), role: getRole(elcSalaryFor(currentYear), p), bonuses: elcBonuses(p.pos), nhl: true, elc: true } }));
+       setPlayer(p => ({ ...p, signedNhl: true, team: draftedBy.id, league: 'NHL', teamsPlayedFor: withClub(p.teamsPlayedFor, draftedBy.id, 'NHL'), contract: { salary: elcSalaryFor(currentYear), years: elcYears(p.age), role: getRole(elcSalaryFor(currentYear), p), bonuses: elcBonuses(p.pos), nhl: true, elc: true } }));
        setEventFeedback("You signed your ELC and are heading to your first NHL training camp.");
      } else if (actionName === 'EXPLORE_OPTIONS' || actionName === 'EXPLORE' || actionName === 'DECLINE') {
        let offers = [];
@@ -725,33 +735,21 @@ function App() {
 
   const startHoldout = (...args) => _startHoldout(app)(...args);
   
-  const buyItem = (item) => {
-    if (item.type === 'staff') unlockAchievement('staff_hired');
-    if (item.type === 'luxury') unlockAchievement('luxury_buyer');
-    if (item.id === 'agent') unlockAchievement('agent_hired');
-
-    setPlayer(p => {
-      if ((p.stats?.earnings || 0) < item.cost || (p.inventory || []).includes(item.id)) return p;
-      const stats = { ...p.stats, earnings: (p.stats?.earnings || 0) - item.cost };
-      if (item.type === 'consumable') return { ...p, stats, buffs: [...(p.buffs || []), item] };
-      const next = { ...p, stats, inventory: [...(p.inventory || []), item.id] };
-      
-      // Apply the intended stats
-      if (item.effect?.stamina) next.stamina = cap((next.stamina ?? 50) + item.effect.stamina);
-      if (item.effect?.hockeyIQ) next.hockeyIQ = cap((next.hockeyIQ ?? 50) + item.effect.hockeyIQ);
-      if (item.effect?.fanStatus) next.fanStatus = fanGain(next.fanStatus, item.effect.fanStatus);
-      if (item.effect?.community) next.communityWork = (next.communityWork || 0) + item.effect.community;
-      if (item.effect?.physicality) next.physicality = cap((next.physicality ?? 50) + item.effect.physicality);
-      if (item.effect?.shooting) next.shooting = cap((next.shooting ?? 50) + item.effect.shooting);
-      if (item.effect?.skating) next.skating = cap((next.skating ?? 50) + item.effect.skating);
-      
-      // Safety net: Catch the "power" typo and route it to physicality
-      if (item.effect?.power) next.physicality = cap((next.physicality ?? 50) + item.effect.power);
-      
-      // Recompute OVR so the upgrade instantly reflects on the player card
-      next.ovr = recomputeOvr(next);
-      return next;
-    });
+  // THE STORE'S FOUR ACTIONS. See utils/staff and utils/juniorClub.
+  const shop = {
+    hire: (id) => {
+      if (id === 'agency') unlockAchievement('agent_hired');
+      else if (itemOf(id)?.shelf === 'staff') unlockAchievement('staff_hired');
+      setPlayer(p => hireStaff(p, id));
+    },
+    letGo: (id) => setPlayer(p => letGoStaff(p, id)),
+    buyClub: (team, league) => {
+      unlockAchievement('luxury_buyer');
+      setPlayer(p => buyClub(p, team, league));
+    },
+    sellClub: () => setPlayer(p => sellClub(p)),
+    // Kept every summer from the next one on.
+    summerPlan: (tier) => setPlayer(p => ({ ...p, summerPlan: tier }))
   };
 
   // Opening the preseason screen from outside the offseason machine.
@@ -865,7 +863,7 @@ function App() {
         <Suspense fallback={null}>
           <Store
             player={player}
-            onBuy={buyItem}
+            shop={shop}
             onClose={() => setIsShopOpen(false)}
           />
         </Suspense>
@@ -881,8 +879,8 @@ function App() {
           <aside aria-label="Your player" className="w-full lg:w-[440px] shrink-0 z-40 flex flex-col lg:sticky lg:top-6 lg:self-start">
             <Dashboard
               player={player} tier={tier} statChanges={statChanges} 
-              lgKey={lgKey} isJunior={isJunior} isAHL={isAHL} 
-              onOpenShop={() => setIsShopOpen(true)} 
+              lgKey={lgKey} isAHL={isAHL} 
+              onOpenShop={screen === 'event' ? null : () => setIsShopOpen(true)} 
               hasDemandedTrade={hasDemandedTrade} 
               setHasDemandedTrade={setHasDemandedTrade} 
               onRetire={() => setScreen('retirement')}
@@ -932,20 +930,29 @@ function App() {
               one line. */}
           <span>Blue Chip Prospect</span>
           <span aria-hidden="true" className="h-3 w-px bg-[rgba(255,255,255,0.1)] max-[359px]:hidden" />
-          <a
-            href="https://x.com/ferreirahockey"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Send feedback to @ferreirahockey"
-            className="inline-flex items-center gap-1.5 py-2 text-slate-500 transition-colors hover:text-[#22E748]"
-          >
+          {/* Feedback by email or on X: two small links, so nobody is sent
+              off to X who'd rather write an email. */}
+          <span className="inline-flex items-center gap-1 text-slate-500">
             Send feedback
-            <svg viewBox="0 0 10 10" className="w-2.5 h-2.5" fill="none" stroke="currentColor"
-                 strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M3 7 L7 3" />
-              <path d="M3.7 3 H7 V6.3" />
-            </svg>
-          </a>
+            <a
+              href="mailto:ferreirahockey@gmail.com?subject=Blue%20Chip%20Prospect%20feedback"
+              aria-label="Send feedback by email"
+              title="ferreirahockey@gmail.com"
+              className="ml-1 px-1.5 py-2 text-[13px] leading-none normal-case tracking-normal transition-colors hover:text-[#22E748]"
+            >
+              @
+            </a>
+            <a
+              href="https://x.com/ferreirahockey"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Send feedback on X"
+              title="@ferreirahockey on X"
+              className="px-1.5 py-2 text-[13px] leading-none normal-case tracking-normal transition-colors hover:text-[#22E748]"
+            >
+              {'\u{1D54F}'}
+            </a>
+          </span>
           {/* On a phone the two page links go on a line of their own. */}
           <span aria-hidden="true" className="h-3 w-px bg-[rgba(255,255,255,0.1)] max-sm:hidden" />
           <span aria-hidden="true" className="basis-full h-0 sm:hidden" />

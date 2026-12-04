@@ -375,37 +375,6 @@ export default function PlayoffsScreen() {
                 <div className="w-full min-h-[40px] sm:min-h-[48px] flex items-center justify-center mt-3 px-2">{resultLine}</div>
               )}
 
-              {/* THE FINAL, DECIDED. Winning it gets the trophy, rising into a
-                  gold panel, and losing it gets a panel too, in red. */}
-              {finalResult && !activeMatch.badBloodFeedback && (
-                <div className={`relative w-full overflow-hidden rounded-2xl border mt-5 sm:mt-6 ${finalResult.won ? 'border-[#F59E0B]/50' : 'border-[#ef4444]/35'}`}
-                     style={{ background: finalResult.won
-                       ? 'radial-gradient(120% 110% at 50% 0%, rgba(245,158,11,0.34), rgba(245,158,11,0.07) 55%, transparent 85%), linear-gradient(180deg, #1c1405, #0b0906)'
-                       : 'radial-gradient(120% 110% at 50% 0%, rgba(239,68,68,0.18), transparent 70%), linear-gradient(180deg, #140909, #0a0707)' }}>
-                  {finalResult.won && (
-                    <span aria-hidden="true" className="champ-sheen absolute inset-y-0 left-0 w-1/3 pointer-events-none"
-                          style={{ background: 'linear-gradient(90deg, transparent, rgba(255,236,179,0.22), transparent)' }} />
-                  )}
-                  <div className="relative flex flex-col items-center text-center px-4 sm:px-8 py-5 sm:py-7">
-                    {finalResult.won && (
-                      <div className="trophy-rise w-16 h-20 sm:w-24 sm:h-28 flex items-end justify-center mb-3">
-                        <TrophyImage league={playoffs.currentLg} className="max-w-full max-h-full object-contain drop-shadow-[0_0_26px_rgba(245,158,11,0.6)]" />
-                      </div>
-                    )}
-                    <h3 className={`text-[1.7rem] sm:text-4xl font-black sports-font uppercase leading-[0.95] tracking-tight ${finalResult.won ? 'text-[#F59E0B]' : 'text-slate-200'}`}
-                        style={finalResult.won ? { textShadow: '0 0 30px rgba(245,158,11,0.35)' } : undefined}>
-                      {finalResult.won ? championsOf(finalResult.cup) : `${finalResult.cup} Final`}
-                    </h3>
-                    {finalResult.score && (
-                      <p className={`mt-2 text-[12px] sm:text-sm font-black ${finalResult.won ? 'text-[#fcd34d]' : 'text-[#f87171]'}`}>{finalResult.score}</p>
-                    )}
-                    <p className={`mt-2 text-sm sm:text-base font-bold leading-snug max-w-md ${finalResult.won ? 'text-[#fef3c7]' : 'text-slate-300'}`}>
-                      {finalResult.line}
-                      {finalResult.trophyLine && <span className="block mt-1">{finalResult.trophyLine}</span>}
-                    </p>
-                  </div>
-                </div>
-              )}
             </div>
 
            {isSidelined ? (
@@ -501,7 +470,41 @@ export default function PlayoffsScreen() {
                      </button>
                    </>
                  ) : (
-                   <div className="w-full max-w-xs mx-auto animate-fade-in mt-4">
+                   <div className="w-full animate-fade-in">
+              {/* THE FINAL, DECIDED. Winning it gets the trophy, rising into a
+                  gold panel, and losing it gets a panel too, in red. It fills
+                  the space the shift held, so the bracket stays where it was
+                  and no gap opens above it. */}
+              {finalResult && !activeMatch.badBloodFeedback && (
+                <div className={`relative w-full overflow-hidden rounded-2xl border ${finalResult.won ? 'border-[#F59E0B]/50' : 'border-[#ef4444]/35'}`}
+                     style={{ background: finalResult.won
+                       ? 'radial-gradient(120% 110% at 50% 0%, rgba(245,158,11,0.34), rgba(245,158,11,0.07) 55%, transparent 85%), linear-gradient(180deg, #1c1405, #0b0906)'
+                       : 'radial-gradient(120% 110% at 50% 0%, rgba(239,68,68,0.18), transparent 70%), linear-gradient(180deg, #140909, #0a0707)' }}>
+                  {finalResult.won && (
+                    <span aria-hidden="true" className="champ-sheen absolute inset-y-0 left-0 w-1/3 pointer-events-none"
+                          style={{ background: 'linear-gradient(90deg, transparent, rgba(255,236,179,0.22), transparent)' }} />
+                  )}
+                  <div className="relative flex flex-col items-center text-center px-4 sm:px-8 py-5 sm:py-7">
+                    {/* Lost, it's the trophy he didn't get, in grey, and the
+                        panel is the same height either way. */}
+                    <div className={`${finalResult.won ? 'trophy-rise' : ''} w-16 h-20 sm:w-24 sm:h-28 flex items-end justify-center mb-3`}>
+                      <TrophyImage league={playoffs.currentLg} className={`max-w-full max-h-full object-contain ${finalResult.won ? 'drop-shadow-[0_0_26px_rgba(245,158,11,0.6)]' : 'grayscale opacity-30'}`} />
+                    </div>
+                    <h3 className={`text-[1.7rem] sm:text-4xl font-black sports-font uppercase leading-[0.95] tracking-tight ${finalResult.won ? 'text-[#F59E0B]' : 'text-slate-200'}`}
+                        style={finalResult.won ? { textShadow: '0 0 30px rgba(245,158,11,0.35)' } : undefined}>
+                      {finalResult.won ? championsOf(finalResult.cup) : `${finalResult.cup} Final`}
+                    </h3>
+                    {finalResult.score && (
+                      <p className={`mt-2 text-[12px] sm:text-sm font-black ${finalResult.won ? 'text-[#fcd34d]' : 'text-[#f87171]'}`}>{finalResult.score}</p>
+                    )}
+                    <p className={`mt-2 text-sm sm:text-base font-bold leading-snug max-w-md ${finalResult.won ? 'text-[#fef3c7]' : 'text-slate-300'}`}>
+                      {finalResult.line}
+                      {finalResult.trophyLine && <span className="block mt-1">{finalResult.trophyLine}</span>}
+                    </p>
+                  </div>
+                </div>
+              )}
+                   <div className={`w-full max-w-xs mx-auto ${finalResult && !activeMatch.badBloodFeedback ? 'mt-5 sm:mt-6' : 'mt-4'}`}>
                      {resultLine && <div className="mb-4">{resultLine}</div>}
                      <button 
                         onClick={proceedFromPlayoffs} 
@@ -513,6 +516,7 @@ export default function PlayoffsScreen() {
                       >
                         {playoffs.overallStatus === 'won_cup' ? 'LIFT THE TROPHY' : 'PROCEED TO RECAP'}
                       </button>
+                   </div>
                    </div>
                  )}
               </div>

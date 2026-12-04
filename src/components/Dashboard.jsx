@@ -98,7 +98,7 @@ const Bar = ({ pct, color, className = '' }) => (
   </div>
 );
 
-const Dashboard = ({ player, tier, statChanges, isJunior, isAHL, onOpenShop, onRetire, setActiveEvent, setScreen, compact = false, onToggleCompact = null }) => {
+const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, setActiveEvent, setScreen, compact = false, onToggleCompact = null }) => {
   const [showMore, setShowMore] = useState(false);
   const safeNationalities = nationalities || [];
   const currentYear = seasonYear(player);
@@ -247,7 +247,10 @@ const Dashboard = ({ player, tier, statChanges, isJunior, isAHL, onOpenShop, onR
   const inProgress = !!live;
   const toi = `${Math.floor(ls.avgToi || 0)}:${Math.round(((ls.avgToi || 0) % 1) * 60).toString().padStart(2, '0')}`;
 
-  const canShop = !isJunior && player.league !== 'NCAA';
+  // Open to juniors and college players too, for pre-draft training and
+  // draft cover. Not in the middle of an event: an event's choices are the
+  // whole of what's on offer at that moment (the summer plan, say).
+  const canShop = !!onOpenShop;
   const showMeeting = player.isCaptain && player.storylines?.lastMeetingYear !== currentYear;
 
   const callMeeting = () => {

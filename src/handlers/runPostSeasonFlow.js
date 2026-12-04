@@ -860,11 +860,15 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         // things that only happen there, like a bye-week trip to Vegas: every
         // league with a country of its own is outside North America.
         const pro = !isAmateurLeague(currentLg);
+        // An event whose every road costs money he hasn't got isn't dealt.
+        const bank = player.stats?.earnings || 0;
+        const cost = (c) => -Math.min(0, ...[c.effect, c.successEffect, c.failEffect].map(x => x?.money || 0));
+        const affordable = (e) => (e.choices || []).every(c => cost(c) <= bank);
         const northAmerica = !LEAGUE_COUNTRY[currentLg];
         const market = tradeMarketOf(currentLg);
         const trades = !!market && market !== 'fees' && player.team !== 'NTDP';
         deck = deck.filter(e => (!e.minAge || (player.age || 0) >= e.minAge) && (!e.proOnly || pro)
-          && (!e.tradesOnly || trades) && (!e.northAmericaOnly || northAmerica));
+          && (!e.tradesOnly || trades) && (!e.northAmericaOnly || northAmerica) && affordable(e));
         // A captain isn't in a captaincy vote.
         if (player.isCaptain) deck = deck.filter(e => e.title !== 'The Captaincy Vote');
 

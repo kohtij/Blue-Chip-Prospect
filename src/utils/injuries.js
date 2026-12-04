@@ -1,4 +1,6 @@
 import { gaussianNoise } from './production';
+import { availability, bankOf, feeOf, hasStaff, injuryGamesFactor, injuryOddsFactor, isPro, itemOf, proCoverFor } from './staff';
+import { formatMoney } from './format';
 
 // WHAT ACTUALLY HAPPENS TO A HOCKEY PLAYER'S BODY.
 //
@@ -132,7 +134,8 @@ export function injuryOdds(player, { games = 82 } = {}) {
   // A short season is fewer chances to get hurt.
   odds *= clamp(games / 82, 0.25, 1);
 
-  return clamp(odds, 0.04, 0.80);
+  // A physio and a nutritionist keep some of it from happening. See utils/staff.
+  return clamp(odds * injuryOddsFactor(player), 0.04, 0.80);
 }
 
 /** Draw one, weighted, with a goaltender's own tilt applied. */
@@ -182,7 +185,7 @@ export function rollInjury(player, { games = 82 } = {}) {
 
   // Older bodies and worn ones heal slower, so the same injury costs more.
   const drag = 1 + Math.min(0.55, past * 0.09) + (age >= 32 ? 0.18 : 0);
-  let out = Math.round((lo + Math.random() * (hi - lo)) * drag + gaussianNoise());
+  let out = Math.round(((lo + Math.random() * (hi - lo)) * drag + gaussianNoise()) * injuryGamesFactor(player));
   out = clamp(out, 2, Math.max(2, Math.round(games)));
 
   // The rest of the season, and then the summer decides.
@@ -230,7 +233,7 @@ export function injuryLine(inj, seasonGames = 82) {
  * can save a few games or cost a lot more and leave it lingering. A concussion
  * does not offer that choice, because nobody responsible would.
  */
-export function injuryEvent(inj) {
+export function injuryEvent(inj, player = null) {
   if (!inj) return null;
   // A week out with a bruised foot is a line in the recap, not a stop in the
   // middle of the season.
@@ -262,10 +265,29 @@ export function injuryEvent(inj) {
       isMidSeasonEvent: true
     };
   }
+  // A pro who's never needed one is offered his own physio for the rehab, and
+  // cover against the next one. See utils/staff.
+  const extras = [];
+  const can = (id) => player && isPro(player) && !hasStaff(player, id) && availability({ ...player, season: { ...(player.season || {}), injury: inj } }, itemOf(id)).ok
+    && bankOf(player) >= feeOf(player, itemOf(id));
+  if (can('physio')) {
+    extras.push({ ...wait, label: 'Do the rehab with a physio of your own',
+      subLabel: 'Hire a full-time physio. Back sooner, and fewer injuries after this one.',
+      flaws: [{ name: 'Every year', effect: `-${formatMoney(feeOf(player, itemOf('physio')))}` }],
+      feedback: 'You hired a physio of your own. He was at your door at seven the next morning, and every morning after.',
+      actionData: { plan: 'wait', hire: 'physio' } });
+  }
+  if (can('insurance') && !player.cover) {
+    extras.push({ ...wait, label: 'Do the rehab, and insure your career',
+      subLabel: `It pays out ${formatMoney(proCoverFor(player))} if an injury ever ends your career.`,
+      flaws: [{ name: 'Every year', effect: `-${formatMoney(feeOf(player, itemOf('insurance')))}` }],
+      feedback: 'You did the rehab, and you signed the policy. Lying on a table for a month makes you think about these things.',
+      actionData: { plan: 'wait', hire: 'insurance' } });
+  }
   if (inj.key === 'head') {
     return {
       title, desc,
-      choices: [{ ...wait, label: 'Follow the protocol', subLabel: 'There\'s no rushing a concussion. You go back when the doctors say so.' }],
+      choices: [{ ...wait, label: 'Follow the protocol', subLabel: 'There\'s no rushing a concussion. You go back when the doctors say so.' }, ...extras],
       isMidSeasonEvent: true
     };
   }
@@ -284,7 +306,8 @@ export function injuryEvent(inj) {
         failEffect: { fanStatus: -5, ovr: -1 },
         action: 'INJURY_RETURN',
         actionData: { plan: 'rush' }
-      }
+      },
+      ...extras
     ],
     isMidSeasonEvent: true
   };

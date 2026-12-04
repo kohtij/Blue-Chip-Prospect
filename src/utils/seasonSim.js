@@ -15,7 +15,7 @@ import { capFor, seasonYear } from './season';
 import { majorCount, payRate, priceOf } from './contracts';
 import { advancePeers, ensureClass, scoringBar, goalieBar, dmanBar, scoutingBoard, classBestAt, classNews } from './peers';
 import { claimRecords, advanceRecords } from './records';
-import { shopItems } from '../data/economy';
+import { declineMods, softenColdCarry, staffGrowth } from './staff';
 import { salaryParts, earnedBonuses } from './bonuses';
 import { getActiveStat, recomputeOvr, cap } from './rating';
 import { resolveRole } from './role';
@@ -26,7 +26,7 @@ import { fanGain, fanFade } from './fame';
 import { archetypeTraits } from '../data/archetypes';
 
 // Takes the whole player, because his archetype decides where his growth stops.
-function _computeProgressionDelta({ player, trainingEffect, rating, newAge, coachModifier }) {
+function _computeProgressionDelta({ player, trainingEffect, rating, newAge, decline }) {
   const st = {
     shooting:    trainingEffect.shooting    || 0,
     skating:     trainingEffect.skating     || 0,
@@ -70,13 +70,13 @@ function _computeProgressionDelta({ player, trainingEffect, rating, newAge, coac
   if (newAge >= 31) {
     const agePenalty = Math.min(1.8, (newAge - 30) * 0.24);
     
-    st.skating     -= Math.floor((4 * agePenalty) * coachModifier);
-    st.stamina     -= Math.floor((5 * agePenalty) * coachModifier);
-    st.physicality -= Math.floor((3 * agePenalty) * coachModifier);
+    st.skating     -= Math.floor((4 * agePenalty) * decline.skating);
+    st.stamina     -= Math.floor((5 * agePenalty) * decline.stamina);
+    st.physicality -= Math.floor((3 * agePenalty) * decline.physicality);
     
     if (newAge >= 33) {
-        st.shooting -= Math.floor((2 * agePenalty) * coachModifier);
-        st.hockeyIQ -= Math.floor((1 * agePenalty) * coachModifier);
+        st.shooting -= Math.floor((2 * agePenalty) * decline.shooting);
+        st.hockeyIQ -= Math.floor((1 * agePenalty) * decline.hockeyIQ);
     }
   }
 
@@ -424,7 +424,8 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   // him, so a cold November makes a cold December likelier and the card can
   // say he's in a slump. formCarry is that last stretch's multiplier, or
   // whatever the answer to a slump event set in its place.
-  const carry = typeof options.formCarry === 'number' && options.formCarry > 0 ? options.formCarry : 1;
+  // A mental performance coach halves how far a cold stretch carries.
+  const carry = softenColdCarry(p, typeof options.formCarry === 'number' && options.formCarry > 0 ? options.formCarry : 1);
   const carryMul = Math.pow(carry, 0.3);
   form.goals *= carryMul;
   form.assists *= carryMul;
@@ -797,11 +798,10 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
     : { book: p.recordBook || {}, broken: [] };
   const nextRecordBook = advanceRecords(recordClaim.book);
 
-  const coachItem = shopItems.find(i => i.id === 'coach');
-  // A player who has never bought anything has no inventory array at all, and
-  // this threw rather than simply finding no trainer.
-  const coachModifier = (p.inventory || []).includes('coach') ? (coachItem?.effect?.declineModifier ?? 0.5) : 1;
-  const st = _computeProgressionDelta({ player: tempPlayer, trainingEffect, rating, newAge, coachModifier });
+  // His staff: the coaches' extra points, and the strength coach and the
+  // nutritionist taking some of the fall out of his thirties. See utils/staff.
+  const st = _computeProgressionDelta({ player: tempPlayer, trainingEffect, rating, newAge, decline: declineMods(p) });
+  for (const [stat, n] of Object.entries(staffGrowth(p, newAge))) st[stat] = (st[stat] || 0) + n;
 
   // --- TOI DEVELOPMENT IMPACT ---
   if (p.pos !== 'G') {
@@ -857,7 +857,6 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   const decayedValue = Math.floor((p.stats.value || 50000) * 0.65);
   let newVal = Math.min(maxVal, Math.max(50000, decayedValue + valIncrease));
   
-  if (coachModifier < 1) newVal = Math.max(50000, newVal - 500000);
   // From the stored values, not the raw sums: the sums can run below the
   // floor, and the rating must agree with the stats stored beside it.
   const nextOvr = recomputeOvr({ pos: p.pos, shooting: cap(newSht), skating: cap(newSkt), physicality: cap(newPhy), hockeyIQ: cap(newIq), stamina: cap(newSta) });

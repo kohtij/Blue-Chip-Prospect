@@ -11,11 +11,7 @@ export const ATTR_FLOOR = 20;
 export const cap = (val) => Math.min(100, Math.max(ATTR_FLOOR, val));
 
 export const getActiveStat = (p, stat) => {
-  let val = p[stat];
-  // A player carries no buffs until the first one lands, and an older save has
-  // no buffs array at all, so this read tolerates both.
-  (p.buffs || []).forEach(b => { if (b?.effect?.[stat]) val += b.effect[stat]; });
-  return cap(val);
+  return cap(p[stat]);
 };
 
 export const recomputeOvr = (p) => {

@@ -194,8 +194,9 @@ body::before {
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
   position: relative;
   overflow: hidden;
-  /* Panels drop in on mount — small but big impact on feel */
-  animation: bcp-fade-up .32s ease-out both;
+  /* Panels settle in on mount. Short, and never from fully transparent, so
+     changing screens doesn't read as a fade to black. */
+  animation: bcp-panel-in .18s ease-out both;
 }
 
 /* The strip across the top of every panel, in the club's colour.
@@ -418,6 +419,10 @@ input:focus-visible { outline-offset: 4px; }
    ============================================================ */
 
 /* Entry animations */
+@keyframes bcp-panel-in {
+  0%   { opacity: .45; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
 @keyframes bcp-fade-up {
   0%   { opacity: 0; transform: translateY(10px); }
   100% { opacity: 1; transform: translateY(0); }
