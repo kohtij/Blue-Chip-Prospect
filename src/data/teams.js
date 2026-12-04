@@ -492,7 +492,7 @@ export const ahlTeams = [
   { id: 'ABB', conf: 'West', div: 'Pacific', city: 'Abbotsford', name: 'Canucks', bg: '#00205B', color: '#00843D', rival: 'CGY_AHL', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/abbotsford_canucks.png' },
   { id: 'CGY_AHL', conf: 'West', div: 'Pacific', city: 'Calgary', name: 'Wranglers', bg: '#C8102E', color: '#F15A24', rival: 'ABB', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/calgary_wranglers.png' },
   // The Islanders' farm club moved from Bridgeport to Hamilton for 2026-27.
-  { id: 'HAM', conf: 'East', div: 'Atlantic', city: 'Hamilton', name: 'Hammers', bg: '#00539B', color: '#F47D30', rival: 'HFD', logo: '' },
+  { id: 'HAM', conf: 'East', div: 'Atlantic', city: 'Hamilton', name: 'Hammers', bg: '#00539B', color: '#F47D30', rival: 'HFD', logo: '/img/sl/logos/2/6977/full/hamilton-hammers-logo-primary-2027-697773652027.png' },
   { id: 'CLT', conf: 'East', div: 'Atlantic', city: 'Charlotte', name: 'Checkers', bg: '#000000', color: '#C8102E', rival: 'HER', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/Charlotte_Checkers.png' },
   { id: 'HFD', conf: 'East', div: 'Atlantic', city: 'Hartford', name: 'Wolf Pack', bg: '#C8102E', color: '#0038A8', rival: 'HAM', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/Hartford_Wolf_Pack.png' },
   { id: 'LVP', conf: 'East', div: 'Atlantic', city: 'Lehigh Valley', name: 'Phantoms', bg: '#000000', color: '#F26522', rival: 'WBS', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/Lehigh_Valley_Phantoms.png' },

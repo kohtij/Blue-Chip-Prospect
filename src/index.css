@@ -131,6 +131,12 @@ html, body, #root {
     linear-gradient(180deg, #050706 0%, var(--page-bg) 52%, #020303 100%);
 }
 
+/* A paragraph never ends with one word on a line of its own. Firefox has no
+   pretty yet, and gets the same from utils/widows.js. */
+p, li {
+  text-wrap: pretty;
+}
+
 /* Ambient stage — pinned to viewport, sits behind everything else,
    picks up club colors when they're populated. This is the biggest
    single visual upgrade: the game stops being flat black and starts

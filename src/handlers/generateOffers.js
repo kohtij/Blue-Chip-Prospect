@@ -1,4 +1,4 @@
-import { ahlTeams, nhlTeams, echlTeams, sphlTeams, j20Teams, u20Teams, getOpponentPool, isAmateurLeague, euroLeagues, countryProLeagues, LEAGUE_COUNTRY, nhlFarmLeagues, nhlAndAhl } from '../data/teams';
+import { ahlTeams, nhlTeams, echlTeams, sphlTeams, j20Teams, u20Teams, getOpponentPool, getTeamData, isAmateurLeague, euroLeagues, countryProLeagues, findClubLeague, LEAGUE_COUNTRY, nhlFarmLeagues, nhlAndAhl } from '../data/teams';
 import { shopItems } from '../data/economy';
 import { arbitrationEligible, elcYears, gamesInLeague, getTransferImpact, isNhlFreeAgentEligible, isRestricted, onNhlContract, rightsExpiryYear } from '../utils/gameHelpers';
 import { nhlGamesIn } from '../utils/rosterMoves';
@@ -166,6 +166,34 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
           ...(opts.reason === 'relegation' ? {} : { twilight: true })
         };
       });
+
+      // THE CLUB HE STARTED WITH. A career that began in Europe ends with a
+      // call from home: the club he first played for, or the men's team of
+      // the junior club he came up through, wherever it plays now.
+      const first = (player.seasonHistory || [])[0];
+      const country = first && LEAGUE_COUNTRY[first.league];
+      if (opts.reason !== 'relegation' && country) {
+        const firstClub = getTeamData(first.team, first.league);
+        const homeId = firstClub?.seniorId || first.team;
+        const homeLeague = findClubLeague(homeId, countryProLeagues(country));
+        if (homeLeague && homeId !== player.team) {
+          const entry = EURO.find(e => e.lg === homeLeague);
+          const best = Math.max(0, ...euroOffers.map(o => o.salary));
+          const salary = Math.round(Math.max(best, base * (entry?.pay || 0.6)) * 1.1 / 5000) * 5000;
+          euroOffers.unshift({
+            team: homeId,
+            league: homeLeague,
+            salary,
+            years: 1 + Math.floor(Math.random() * 2),
+            role: 'Veteran Leader',
+            fanHit: 0,
+            state: 'Coming home',
+            twilight: true,
+            perks: [{ text: '🏠 Where it started (+50 Fans)', fanStatus: 50, ovr: 0, money: 0, color: 'text-[#F59E0B] bg-[#F59E0B]/10 border-[#F59E0B]/30' }]
+          });
+          if (euroOffers.length > count) euroOffers.splice(count, 1);
+        }
+      }
 
       setFreeAgencyOffers(euroOffers.map(o => withOfferPerks(o, { pos: player.pos })));
       if (setEventFeedback) {

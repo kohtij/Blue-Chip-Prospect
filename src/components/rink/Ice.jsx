@@ -141,14 +141,15 @@ export function NetMouth({ children }) {
       <rect x={x1} y={yTop} width={x2 - x1} height={yBot - yTop} fill="rgba(6,10,9,0.72)" />
       <rect x={x1} y={yTop} width={x2 - x1} height={yBot - yTop} fill="url(#mesh)" clipPath="url(#mouthClip)" />
 
-      {children}
-
-      {/* posts and crossbar last, so nothing draws over the frame */}
+      {/* posts and crossbar, then whoever is in the mouth: a goalie stands in
+          front of his net, so the frame never draws over him */}
       <g stroke="#e8453f" strokeWidth="2.4" strokeLinecap="round" fill="none">
         <line x1={x1} y1={yTop} x2={x1} y2={yBot} />
         <line x1={x2} y1={yTop} x2={x2} y2={yBot} />
         <line x1={x1} y1={yTop} x2={x2} y2={yTop} />
       </g>
+
+      {children}
     </g>
   );
 }
@@ -161,88 +162,149 @@ export function NetMouth({ children }) {
 // and the five hole shuts, or they stand upright with daylight between them.
 // That read is what the shootout is built on.
 //
+// He's drawn the way he's dressed: mask and throat guard, a sweater over the
+// chest protector with the sleeves running out to his hands, breezers, and pads
+// with their knee rolls and a stripe across the knee. He stands in front of the
+// goal, so he's drawn over the frame, never behind it.
+//
 // `shift` moves him off centre, -1 to 1. His glove is stage left, his blocker
 // stage right, and they are drawn differently so you can tell which side he
 // has pushed to.
+const GEAR = {
+  live: { gear: '#e8edf3', shade: '#b9c3d0', line: '#1b2533', sweater: '#34568c', stripe: '#e8edf3', pants: '#24324a', pantsLine: '#5d6d88', accent: '#34568c', cage: '#2a3342', skate: '#0f151d' },
+  beaten: { gear: '#6f7987', shade: '#5c6573', line: '#2a313b', sweater: '#4a5463', stripe: '#6f7987', pants: '#3a414c', pantsLine: '#4f5764', accent: '#4a5463', cage: '#333a44', skate: '#1f242b' }
+};
+
 export function Goalie({ shift = 0, down = false, beaten = false }) {
   const cx = 50 + shift * 17;
-  const body = beaten ? 'rgba(120,130,145,0.5)' : 'rgba(203,213,225,0.92)';
-  const trim = beaten ? 'rgba(120,130,145,0.6)' : 'rgba(241,245,249,0.96)';
-  const dark = beaten ? 'rgba(80,88,100,0.5)' : 'rgba(30,41,59,0.85)';
+  const c = beaten ? GEAR.beaten : GEAR.live;
   const ice = MOUTH.yBot;
+  const op = beaten ? 0.75 : 1;
 
   // Everything hangs off the hips, since they move least between the two
   // stances.
-  const hipY = down ? 41 : 36;
-  const chestY = down ? 31 : 22;
-  const headY = down ? 26.5 : 17.5;
+  const hipY = down ? 41 : 34;
+  const shoulderY = down ? 28.5 : 21.5;
+  const headY = down ? 24 : 17.2;
+  const handY = shoulderY + (down ? 6.5 : 5.5);
+
+  // One pad, on the right of the hips; the left is the same shape mirrored.
+  const pad = down
+    // Flat along the ice, knee at the middle, toe flared up at the end.
+    ? (
+      <g>
+        <path d={`M 0.8 ${ice - 8.6} L 19.5 ${ice - 7.4} Q 22.6 ${ice - 7.2} 22.8 ${ice - 4.4} L 22.4 ${ice - 1.4}
+                  Q 22.2 ${ice} 20.4 ${ice} L 0.8 ${ice} Z`}
+              fill={c.gear} stroke={c.line} strokeWidth="0.5" />
+        {/* the outer roll along the top edge */}
+        <path d={`M 0.8 ${ice - 8.6} L 19.5 ${ice - 7.4} Q 22.6 ${ice - 7.2} 22.8 ${ice - 4.4}`}
+              fill="none" stroke={c.shade} strokeWidth="1.1" />
+        {/* knee block stripe and the breaks */}
+        <rect x="4.2" y={ice - 8.3} width="2.6" height="8.3" fill={c.accent} />
+        {[11, 16.5].map(k => (
+          <line key={k} x1={k} y1={ice - 7.9} x2={k} y2={ice - 0.4} stroke={c.line} strokeWidth="0.4" />
+        ))}
+      </g>
+    )
+    // Standing: upright, the five hole between them.
+    : (
+      <g>
+        <path d={`M 1.5 ${hipY + 2.6} Q 1.5 ${hipY + 0.4} 3.8 ${hipY + 0.4} L 7.6 ${hipY + 0.4}
+                  Q 9.8 ${hipY + 0.4} 9.8 ${hipY + 2.6} L 9.6 ${ice - 1.8} Q 9.6 ${ice - 0.6} 8.4 ${ice - 0.6}
+                  L 2.6 ${ice - 0.6} Q 1.6 ${ice - 0.6} 1.6 ${ice - 1.8} Z`}
+              fill={c.gear} stroke={c.line} strokeWidth="0.5" />
+        {/* the outer roll */}
+        <path d={`M 8.4 ${hipY + 1.2} L 8.3 ${ice - 1.6}`} stroke={c.shade} strokeWidth="1.3" strokeLinecap="round" />
+        {/* knee stripe and the breaks above and below it */}
+        <rect x="1.6" y={hipY + 6.4} width="8.1" height="2.4" fill={c.accent} />
+        {[hipY + 4.6, hipY + 12.6].map(k => (
+          <line key={k} x1="1.7" y1={k} x2="9.7" y2={k} stroke={c.line} strokeWidth="0.4" />
+        ))}
+        {/* the skate under the toe */}
+        <path d={`M 2.4 ${ice - 0.6} L 9 ${ice - 0.6} L 8.6 ${ice + 0.4} L 2.8 ${ice + 0.4} Z`} fill={c.skate} />
+      </g>
+    );
+
+  // The sweater: broad at the shoulders, falling over the breezers.
+  const sw = down ? 9 : 9.6;
+  const hem = hipY + (down ? 0.5 : 0);
+  const sweater = `M ${cx - sw} ${shoulderY + 3.2} Q ${cx - sw} ${shoulderY} ${cx - sw + 3.4} ${shoulderY}
+    L ${cx + sw - 3.4} ${shoulderY} Q ${cx + sw} ${shoulderY} ${cx + sw} ${shoulderY + 3.2}
+    L ${cx + sw - 0.8} ${hem} L ${cx - sw + 0.8} ${hem} Z`;
+
+  const gx = cx - (down ? 14 : 12.8);
+  const bx = cx + (down ? 14 : 12.8);
 
   return (
-    <g style={{ transition: 'transform 110ms linear' }}>
-      {/* Leg pads. Standing they are upright with the five hole between them;
-          in the butterfly they lie out along the ice, flared slightly up at the
-          toe the way a real pad sits. */}
-      {/* Each pad is drawn once, on the right, and the left one is the same
-          shape mirrored through the hips. Rotating a single shape for both
-          sides sent them the same way and folded the butterfly into one slab
-          pointing at the corner. */}
+    <g opacity={op} style={{ transition: 'transform 110ms linear' }}>
+      {/* his shadow on the ice */}
+      <ellipse cx={cx} cy={ice + 0.4} rx={down ? 24 : 12} ry="1.5" fill="rgba(0,0,0,0.45)" />
+
       {[-1, 1].map(side => (
-        <g key={side} transform={`translate(${cx} ${hipY}) scale(${side} 1)`}>
-          <g transform={`rotate(${down ? -5 : 2})`}>
-            <rect
-              x={1.5} y={down ? 5.5 : 0}
-              width={down ? 21 : 7.9} height={down ? 9.2 : 18}
-              rx="2" fill={body} stroke={dark} strokeWidth="0.5"
-            />
-            {/* the knee stack, so a pad reads as a pad and not a slab */}
-            {(down ? [8, 15] : [6, 12]).map(k => (
-              <line
-                key={k}
-                x1={down ? k : 1.5} y1={down ? 5.5 : k}
-                x2={down ? k : 9.4} y2={down ? 14.7 : k}
-                stroke={dark} strokeWidth="0.5"
-              />
-            ))}
-          </g>
+        <g key={side} transform={`translate(${cx} 0) scale(${side} 1)`}>{pad}</g>
+      ))}
+
+      {/* breezers */}
+      <path d={`M ${cx - 9.4} ${hipY - 3} L ${cx + 9.4} ${hipY - 3} L ${cx + 10} ${hipY + 3.6}
+                Q ${cx + 10} ${hipY + 4.6} ${cx + 8.8} ${hipY + 4.6} L ${cx + 1.2} ${hipY + 4.6} L ${cx} ${hipY + 2.8}
+                L ${cx - 1.2} ${hipY + 4.6} L ${cx - 8.8} ${hipY + 4.6} Q ${cx - 10} ${hipY + 4.6} ${cx - 10} ${hipY + 3.6} Z`}
+            fill={c.pants} stroke={c.pantsLine} strokeWidth="0.5" />
+
+      {/* sleeves out to the hands, under the sweater's shoulders */}
+      <path d={`M ${cx - sw + 1.6} ${shoulderY + 2} L ${gx + 1.2} ${handY + 0.5}`}
+            stroke={c.sweater} strokeWidth="4.4" strokeLinecap="round" />
+      <path d={`M ${cx + sw - 1.6} ${shoulderY + 2} L ${bx - 1.2} ${handY + 0.8}`}
+            stroke={c.sweater} strokeWidth="4.4" strokeLinecap="round" />
+      <path d={sweater} fill={c.sweater} stroke={c.line} strokeWidth="0.5" />
+      {/* the stripe at the hem, and the shoulder yoke */}
+      <path d={`M ${cx - sw + 0.6} ${hem - 3.6} L ${cx + sw - 0.6} ${hem - 3.6} L ${cx + sw - 0.7} ${hem - 2.2} L ${cx - sw + 0.7} ${hem - 2.2} Z`}
+            fill={c.stripe} />
+      <path d={`M ${cx - sw + 2.2} ${shoulderY + 1.6} Q ${cx} ${shoulderY + 3.4} ${cx + sw - 2.2} ${shoulderY + 1.6}`}
+            fill="none" stroke={c.stripe} strokeWidth="0.7" />
+
+      {/* Mask: the shell, the cage over the face, and the throat guard. */}
+      <path d={`M ${cx - 2.6} ${headY + 4.4} Q ${cx} ${headY + 7.2} ${cx + 2.6} ${headY + 4.4} L ${cx + 2.2} ${headY + 3.6} L ${cx - 2.2} ${headY + 3.6} Z`}
+            fill={c.shade} stroke={c.line} strokeWidth="0.4" />
+      <ellipse cx={cx} cy={headY} rx="4.2" ry="4.8" fill={c.gear} stroke={c.line} strokeWidth="0.5" />
+      <path d={`M ${cx - 3.9} ${headY - 1.6} Q ${cx} ${headY - 3.2} ${cx + 3.9} ${headY - 1.6}`}
+            fill="none" stroke={c.accent} strokeWidth="1" />
+      <path d={`M ${cx - 3} ${headY - 0.4} L ${cx + 3} ${headY - 0.4} L ${cx + 2.4} ${headY + 3.4} Q ${cx} ${headY + 4.6} ${cx - 2.4} ${headY + 3.4} Z`}
+            fill={c.cage} />
+      <g stroke={c.shade} strokeWidth="0.35">
+        {[-1.6, 0, 1.6].map(dx => (
+          <line key={dx} x1={cx + dx} y1={headY - 0.4} x2={cx + dx * 0.85} y2={headY + 4} />
+        ))}
+        <line x1={cx - 2.8} y1={headY + 1.4} x2={cx + 2.8} y2={headY + 1.4} />
+      </g>
+
+      {/* The stick: shaft down from the blocker, the wide paddle, and the blade
+          flat on the ice, across the five hole when he's down. */}
+      {[{ w: 0.9, col: c.line }, { w: 0, col: c.gear }].map(({ w, col }) => (
+        <g key={col} stroke={col} strokeLinecap="round" strokeLinejoin="round" fill="none">
+          <path d={`M ${bx - 1.4} ${handY + 3} L ${cx + (down ? 7 : 8)} ${ice - (down ? 9 : 9.5)}`} strokeWidth={1.1 + w} />
+          <path d={`M ${cx + (down ? 7 : 8)} ${ice - (down ? 9 : 9.5)} L ${cx + (down ? 6.2 : 7.4)} ${ice - 1.2}
+                    L ${cx - (down ? 9 : 4.6)} ${ice - 1.2}`} strokeWidth={1.7 + w} />
         </g>
       ))}
 
-      {/* Chest and arm protector, narrowing to the shoulders. */}
-      <path
-        d={`M ${cx - 8.2} ${chestY + 13} L ${cx - 7.4} ${chestY + 2.2}
-            Q ${cx - 7} ${chestY} ${cx - 4.8} ${chestY}
-            L ${cx + 4.8} ${chestY} Q ${cx + 7} ${chestY} ${cx + 7.4} ${chestY + 2.2}
-            L ${cx + 8.2} ${chestY + 13} Z`}
-        fill={body} stroke={dark} strokeWidth="0.5"
-      />
-
-      {/* Mask, with a cage. */}
-      <circle cx={cx} cy={headY} r="4.6" fill={trim} stroke={dark} strokeWidth="0.5" />
-      <path d={`M ${cx - 3.4} ${headY + 0.6} L ${cx + 3.4} ${headY + 0.6}
-                M ${cx - 3.9} ${headY + 2.2} L ${cx + 3.9} ${headY + 2.2}
-                M ${cx} ${headY - 3.4} L ${cx} ${headY + 3.9}`}
-            stroke={dark} strokeWidth="0.45" fill="none" />
-
-      {/* Catching glove, stage left: a mitt with a cuff, held up and open. */}
-      <g transform={`translate(${cx - 11.4} ${chestY + (down ? 5.5 : 4)})`}>
-        <path d="M -3.6 -3.4 Q -4.6 0.4 -2.6 3.2 L 2.6 3.2 Q 4 0 2.4 -3.4 Z"
-              fill={trim} stroke={dark} strokeWidth="0.5" />
-        <rect x="-2.6" y="3.2" width="5.2" height="2.6" rx="0.8" fill={body} stroke={dark} strokeWidth="0.4" />
+      {/* Catching glove, stage left: the mitt open to the shooter, the web
+          across the top and the cuff below. */}
+      <g transform={`translate(${gx} ${handY})`}>
+        <rect x="-2.6" y="2.6" width="5.6" height="2.8" rx="0.8" fill={c.accent} stroke={c.line} strokeWidth="0.4" />
+        {/* the mitt, with the thumb out to the side */}
+        <path d="M -2.4 3 Q -4.4 1.4 -4.6 -1.4 Q -4.6 -3 -3.4 -3.2 Q -2.6 -5.2 0.4 -5.4 Q 4 -5.4 4.4 -2 L 4.4 1.6 Q 4.2 3 2.8 3 Z"
+              fill={c.gear} stroke={c.line} strokeWidth="0.5" />
+        {/* the pocket, and the T of the web across the top */}
+        <path d="M -1.8 1.8 Q -2.6 -0.8 -1.2 -2.2 L 2.4 -2.2 Q 3.4 -0.6 2.6 1.8 Z" fill={c.shade} />
+        <path d="M -2 -3.6 L 3 -3.6 M 0.5 -3.6 L 0.5 -1.6" stroke={c.line} strokeWidth="0.6" strokeLinecap="round" />
       </g>
 
-      {/* Blocker, stage right: a flat rectangular paddle. */}
-      <g transform={`translate(${cx + 11.4} ${chestY + (down ? 6 : 4.6)})`}>
-        <rect x="-3.4" y="-3.6" width="6.8" height="7.6" rx="0.8"
-              fill={trim} stroke={dark} strokeWidth="0.5" />
-        <line x1="-3.4" y1="0.2" x2="3.4" y2="0.2" stroke={dark} strokeWidth="0.4" />
+      {/* Blocker, stage right: the board facing out, his hand behind it. */}
+      <g transform={`translate(${bx} ${handY + 0.6})`}>
+        <rect x="-3.4" y="-4.2" width="6.8" height="8.6" rx="0.9" fill={c.gear} stroke={c.line} strokeWidth="0.5" />
+        <rect x="-2.4" y="-3.2" width="4.8" height="6.6" rx="0.5" fill="none" stroke={c.shade} strokeWidth="0.5" />
+        <rect x="-3.4" y="1.6" width="6.8" height="1.4" fill={c.accent} />
       </g>
-
-      {/* The stick: paddle down off the blocker hand, blade flat on the ice and
-          covering the five hole when he is down. */}
-      <path d={`M ${cx + 10.4} ${chestY + (down ? 8 : 7)} L ${cx + 7.6} ${ice - 1.2}
-                L ${cx - (down ? 9 : 5)} ${ice - 1.2}`}
-            stroke={trim} strokeWidth="1.3" fill="none"
-            strokeLinejoin="round" strokeLinecap="round" />
     </g>
   );
 }

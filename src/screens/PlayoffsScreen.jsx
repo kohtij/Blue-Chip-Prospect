@@ -67,28 +67,30 @@ export default function PlayoffsScreen() {
 
     return (
       <div className={`flex items-center text-[9px] sm:text-[10px] ${isWinner ? 'text-[#22E748]' : 'text-slate-300'}`}>
-        <div className="w-3.5 h-3.5 mr-1.5 shrink-0 flex items-center justify-center overflow-hidden">
-          {!tbd && teamData?.logo ? (
-            <img 
-              src={teamData.logo} 
-              alt="" 
-              style={{ width: '14px', height: '14px', objectFit: 'contain' }} 
-              className="shrink-0 block" 
-            />
-          ) : !tbd ? (
-            <span className="text-[7px] font-black text-slate-500">{label.substring(0, 2)}</span>
-          ) : null}
+        {/* The rival's flame sits on the corner of the logo rather than in
+            the row, where the seed and the score leave it no room. */}
+        <div className="relative w-3.5 h-3.5 mr-1.5 shrink-0">
+          <div className="w-3.5 h-3.5 flex items-center justify-center overflow-hidden">
+            {!tbd && teamData?.logo ? (
+              <img 
+                src={teamData.logo} 
+                alt="" 
+                style={{ width: '14px', height: '14px', objectFit: 'contain' }} 
+                className="shrink-0 block" 
+              />
+            ) : !tbd ? (
+              <span className="text-[7px] font-black text-slate-500">{label.substring(0, 2)}</span>
+            ) : null}
+          </div>
+          {isRival && <span className="absolute -top-1.5 -right-1.5 text-[8px] leading-none" title="Arch-Rival">🔥</span>}
         </div>
-        {/* The NCAA seeds its field one to sixteen, and the seed is how a
-            college bracket is read. */}
+        {/* Every bracket is seeded, and the seed is how a bracket is read. */}
         {!tbd && team?.seed && <span className="text-slate-500 font-bold tabular-nums mr-1">{team.seed}</span>}
         <span className={`font-bold whitespace-nowrap text-left ${tbd ? 'text-slate-500 italic' : ''}`}>
           {label}
         </span>
-        {isRival && <span className="text-[10px] ml-1 shrink-0 leading-none" title="Arch-Rival">🔥</span>}
-        
         {!hideScore && (
-          <span className="font-black sports-font ml-auto">{wins ?? 0}</span>
+          <span className="font-black sports-font ml-auto pl-1 shrink-0">{wins ?? 0}</span>
         )}
       </div>
     );

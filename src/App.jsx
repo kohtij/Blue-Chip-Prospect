@@ -926,8 +926,7 @@ function App() {
           same place at every width. */}
       <footer className="mt-auto w-full px-4 pt-5 pb-7">
         <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-600">
-          {/* No version number here: the feedback link is the only thing in
-              this footer a player needs. The constants are still defined in
+          {/* No version number here. The constants are still defined in
               vite.config.js and declared in eslint.config.js, so showing it is
               one line. */}
           <span>Blue Chip Prospect</span>
@@ -946,6 +945,9 @@ function App() {
               <path d="M3.7 3 H7 V6.3" />
             </svg>
           </a>
+          <span aria-hidden="true" className="h-3 w-px bg-[rgba(255,255,255,0.1)] max-[359px]:hidden" />
+          <a href="/privacy.html" className="py-2 text-slate-500 transition-colors hover:text-[#22E748]">Privacy</a>
+          <a href="/terms.html" className="py-2 text-slate-500 transition-colors hover:text-[#22E748]">Terms</a>
         </div>
       </footer>
     </div>

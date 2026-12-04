@@ -318,9 +318,11 @@ function nationalLetter(player, nation, context) {
 // and a couple of extra skaters, and the man at the bottom of the chart
 // watches more than he plays. So the run works out where he stands against
 // the level of the room he's in: a goalie short of it is the backup and gets
-// one group game, a skater well short of it is the extra man and sits two of
-// them. If the team loses a game he watched, the staff puts him in for the
-// next one and he keeps the spot.
+// one group game, a skater well short of it is the extra man and sits some of
+// them. How many turns on the room: on one of the best teams in the world the
+// extra man can watch three group games, on a middling one two, and on a
+// small nation, short of players, one at most. If the team loses a game he
+// watched, the staff puts him in for the next one and he keeps the spot.
 //
 // The bar is the rating a regular in that room has: higher for the strongest
 // nations, lower at the Worlds (half the best players are in the playoffs),
@@ -342,7 +344,10 @@ function squadRole(player, me, context, letter) {
     // He plays the second group game, and the fourth in a lower division.
     return ovr < bar ? { role: 'backup', dress: ['G2', 'G4'] } : null;
   }
-  return ovr < bar - 4 ? { role: 'extra', bench: ['G1', 'G3'] } : null;
+  const gap = bar - 4 - ovr;
+  if (gap <= 0) return null;
+  const sits = rank <= 4 ? (gap > 5 ? 3 : 2) : rank <= 7 ? 2 : rank <= 12 ? (gap > 5 ? 2 : 1) : 1;
+  return { role: 'extra', bench: [['G1'], ['G1', 'G3'], ['G1', 'G2', 'G3']][sits - 1] };
 }
 
 // Whether he's out of the lineup for this round.

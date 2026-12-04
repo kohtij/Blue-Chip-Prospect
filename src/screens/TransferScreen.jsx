@@ -73,7 +73,7 @@ export default function TransferScreen() {
     const here = getFullTeamName(player.team, player.league);
     const offered = freeAgencyOffers.some(o => o.league === 'NHL');
     return offered
-      ? `Your contract with ${here} is up. The ${nhlName} hold your NHL rights${until ? ` until the summer of ${until}` : ''}, so they're the only NHL club you can sign with. Take their entry-level contract now, or sign again in Europe and they keep your rights.`
+      ? `Your contract with ${here} is up, and the ${nhlName} want you over here. They've offered you your entry-level contract, and they hold your NHL rights${until ? ` until the summer of ${until}` : ''}, so no other NHL club can. Sign it, or give Europe another season and they keep your rights while they wait.`
       : `Your contract with ${here} is up. The ${nhlName} hold your NHL rights${until ? ` until the summer of ${until}` : ''}, but they haven't offered you a contract this year. Pick where you play next season.`;
   })();
 

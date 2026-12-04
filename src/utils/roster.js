@@ -570,7 +570,10 @@ export function ensureClub(player, { teamId, league = 'NHL', strength = 0.5, cla
     fresh = true;
   }
   if (!coaches[key] || stale || (coaches[key].league && coaches[key].league !== league)) {
-    coaches[key] = makeCoach({ strength, league, avoid: Object.values(coaches).map(x => x?.name) });
+    // A club he's never been near already has a coach, who may have been
+    // there for years. About one in four was hired this summer.
+    const tenure = stale || Math.random() < 0.25 ? 0 : Math.min(9, 1 + Math.floor(-Math.log(1 - Math.random()) * 2));
+    coaches[key] = { ...makeCoach({ strength, league, avoid: Object.values(coaches).map(x => x?.name) }), years: tenure };
     fresh = true;
   }
   return { rooms, coaches, fresh };

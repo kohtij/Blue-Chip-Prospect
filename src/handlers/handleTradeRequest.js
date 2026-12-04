@@ -102,7 +102,7 @@ export function handleTradeRequest(ctx, { res, playoffSpots }) {
           effect: { fanStatus: -30, ovr: -1, money: 0 }
         },
         {
-          label: 'Hold out (refuse to play)',
+          label: 'Hold out and refuse to play',
           subLabel: 'Force a trade, at a cost to your fans and your game.',
           isRisky: true,
           successChance: 0.35,

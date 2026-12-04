@@ -102,9 +102,16 @@ export function coachIntro(coach, { clubName, archetype, league }) {
   if (!coach) return null;
   const sys = COACH_SYSTEMS[coach.system] || COACH_SYSTEMS.balanced;
   const fits = archetype && sys.likes.includes(archetype);
+  // How long he's been there: new this summer like the player, or a man who
+  // already runs the place.
+  const years = coach.years || 0;
+  const SEASONS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  const tenure = years === 0 ? ", and he's new there this season too"
+    : years === 1 ? ", going into his second season behind the bench"
+      : `, who has been behind the bench there for ${SEASONS[years] || years} seasons`;
   return {
-    title: '👔 THE NEW COACH',
-    desc: `Your coach with ${theClub(clubName, league)} is ${coach.name}. ${coachBackground(coach, archetype)}`,
+    title: years === 0 ? '👔 THE NEW COACH' : '👔 YOUR NEW COACH',
+    desc: `Your coach with ${theClub(clubName, league)} is ${coach.name}${tenure}. ${coachBackground(coach, archetype)}`,
     choices: [
       { label: 'Ask what he wants from you', subLabel: 'Knock on his door before camp starts.', isRisky: false,
         feedback: 'He talked for forty minutes and drew three diagrams. You left knowing exactly where you stand.',

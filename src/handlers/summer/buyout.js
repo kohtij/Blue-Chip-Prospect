@@ -5,7 +5,7 @@ import { buyoutTerms } from '../../utils/bonuses';
 import { formatMoney } from '../../utils/gameHelpers';
 import { getFullTeamName } from '../../utils/appHelpers';
 import { isElc, seasonYear } from '../../utils/season';
-import { majorCount, priceOf, recentForm } from '../../utils/contracts';
+import { majorCount, payRate, priceOf } from '../../utils/contracts';
 
 // THE BUYOUT.
 //
@@ -27,7 +27,7 @@ export function buyout({
     const eligible = player.league === 'NHL' && yearsLeft >= 1 && (c.salary || 0) >= 2500000
       && !isElc(c) && !c.isScholarship && (player.age || 0) >= 28;
     if (eligible) {
-      const fair = priceOf(recentForm(player).rate, year, { age: player.age, awards: majorCount(player) });
+      const fair = priceOf(payRate(player), year, { age: player.age, awards: majorCount(player) });
       const ratio = fair > 0 ? c.salary / fair : 0;
       const odds = Math.min(0.55, Math.max(0, (ratio - 1.6) * 0.35)) * (1 - 0.6 * (c.sbShare || 0));
       if (odds > 0 && Math.random() < odds) {

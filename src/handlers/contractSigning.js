@@ -50,7 +50,11 @@ export const signContract = ({
 
   const rivalObj = getPrimaryRival(player.team, player.league);
   if (rivalObj && (rivalObj.id === o.team || rivalObj.name === o.team)) unlockAchievement('betrayal');
-  if (player.draftTeam === o.team && player.team !== o.team) {
+  // Coming back: he played for the club that drafted him, left, and signs with
+  // it again. Signing his first deal with the club holding his rights is
+  // nothing of the sort.
+  const playedForDrafters = (player.seasonHistory || []).some(s => s.team === o.team && s.league === 'NHL');
+  if (player.draftTeam === o.team && player.team !== o.team && playedForDrafters) {
      unlockAchievement('return_home');
      setSeasonEvents(prev => [...prev, { feedback: `You're back with ${withTeamArticle(getFullTeamName(o.team, o.league), o.league)}, the team that drafted you.`, effect: { fanStatus: 50, ovr: 0, money: 0 } }]);
   }

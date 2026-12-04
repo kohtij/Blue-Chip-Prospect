@@ -12,7 +12,7 @@ import { recordTitle } from './titles';
 import { gaussianNoise, iceTime, zoneStarts, zoneEffect, ageFactor, seasonForm, curvesFor, goalieAgeAdjust, isDefence, soften, formReading, D_TOI_REF, shotsOnGoal, faceoffs, penaltyMinutes, paceOf, rateSeason } from './production';
 import { ncaaSelection } from './ncaaTournament';
 import { capFor, seasonYear } from './season';
-import { majorCount, priceOf, recentForm } from './contracts';
+import { majorCount, payRate, priceOf } from './contracts';
 import { advancePeers, ensureClass, scoringBar, goalieBar, dmanBar, scoutingBoard, classBestAt, classNews } from './peers';
 import { claimRecords, advanceRecords } from './records';
 import { shopItems } from '../data/economy';
@@ -288,7 +288,7 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   const salary = p.contract?.salary || 0;
   if (currentLg === 'NHL' && salary > 0) {
       const year = seasonYear(p);
-      const worth = priceOf(recentForm(p).rate, year, { age: p.age, awards: majorCount(p) });
+      const worth = priceOf(payRate(p), year, { age: p.age, awards: majorCount(p) });
       playerImpact += Math.max(-0.12, Math.min(0.12, ((worth - salary) / capFor(year)) * 1.2));
   }
   if (p.isGenerational) playerImpact += 0.20;

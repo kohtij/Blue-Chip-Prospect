@@ -113,6 +113,21 @@ export function recentForm(subject) {
   };
 }
 
+/**
+ * The rate a club pays for. A veteran is priced on the longer run of his
+ * career as well as his last seasons: a thirty-five-year-old who has one big
+ * year after ten ordinary ones is paid for the ten as much as the one, because
+ * the club is buying the seasons ahead of him.
+ */
+export function payRate(player) {
+  const recent = recentForm(player).rate;
+  if ((player.age || 0) < 32 || !player.seasonHistory) return recent;
+  const long = (player.seasonHistory || []).filter(s => gpOf(s) > 0).slice(-8);
+  if (long.length < 4) return recent;
+  const career = long.reduce((n, s) => n + seasonWorth(s, player.pos), 0) / long.length;
+  return Math.min(recent, 0.5 * recent + 0.5 * career);
+}
+
 // Trophies that move a price, as opposed to selections and participation.
 const MAJORS = ['Hart', 'Norris', 'Vezina', 'Art Ross', 'Maurice Richard', 'Conn Smythe', 'Calder'];
 
@@ -139,8 +154,8 @@ export function priceOf(rate, year, { age = 26, awards = 0 } = {}) {
   // A thirty-four-year-old and a twenty-six-year-old producing identically are
   // not the same contract: one is being paid for the years ahead of him and
   // the other for the ones behind.
-  const ageMod = age <= 23 ? 0.92 : age <= 28 ? 1.00 : age <= 31 ? 0.97
-    : age <= 34 ? 0.90 : age <= 36 ? 0.80 : 0.68;
+  const ageMod = age <= 23 ? 0.92 : age <= 28 ? 1.00 : age <= 31 ? 0.95
+    : age <= 33 ? 0.85 : age <= 34 ? 0.78 : age <= 36 ? 0.65 : 0.52;
 
   // Hardware is leverage. It is not production and it does not expire.
   const awardMod = 1 + Math.min(0.14, awards * 0.035);
@@ -171,7 +186,7 @@ export function comparables(player, peers, year, limit = 4) {
   // depend on which side he plays.
   const group = compGroup(player.pos);
   const isGoalie = posGroup(player.pos) === 'G';
-  const mine = priceOf(recentForm(player).rate, year, {
+  const mine = priceOf(payRate(player), year, {
     age: player.age, awards: majorCount(player)
   });
 

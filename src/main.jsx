@@ -3,10 +3,14 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 import { installImageFallback } from './utils/images'
+import { installWidowFix } from './utils/widows'
 
 // A logo or flag that hasn't been downloaded into public/img loads from where
 // it came from instead. See utils/images.
 installImageFallback()
+
+// No paragraph ends with one word on a line of its own. See utils/widows.
+installWidowFix()
 
 // Catches any render-time exception in App and shows the actual error
 // instead of a black screen. Without this, one undefined variable in any

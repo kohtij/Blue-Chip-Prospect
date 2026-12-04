@@ -83,6 +83,8 @@ export default function DraftScreen() {
   // The night around him: the lottery, and why the club that took him did.
   const clubName = (id) => withTeamArticle(getFullTeamName(id, 'NHL'), 'NHL');
   const ClubName = (id) => withTeamArticle(getFullTeamName(id, 'NHL'), 'NHL', true);
+  // The Maple Leafs' scouts, the Wild's scouts.
+  const possessive = (name) => (name.endsWith('s') ? `${name}'` : `${name}'s`);
   const lotteryLine = night?.lottery?.length
     ? night.lottery.map(w => {
       const drew = w.draw === 2 ? 'the second draw' : 'the draft lottery';
@@ -217,7 +219,7 @@ export default function DraftScreen() {
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl mx-auto mb-6 px-2">
             {takenLine}
             {player.scoutRank
-              ? ` The scouts had you ${ordinal(player.scoutRank)} of ${onBoard} on their board${tail}`
+              ? ` ${clubId ? possessive(ClubName(clubId)) : 'The'} scouts had you ${ordinal(player.scoutRank)} of ${onBoard} on their board${tail}`
               : null}
           </p>
         );

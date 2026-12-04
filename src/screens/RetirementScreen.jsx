@@ -381,15 +381,24 @@ export default function RetirementScreen() {
     t.poSaves += r.playoffSaves; t.poShots += r.playoffShots; t.poShutouts += r.playoffShutouts;
   });
 
-  // The club he is remembered at: the one he played most games for.
+  // THE CLUB HE IS REMEMBERED AT. Games count, NHL games most, but so does
+  // what he did there: a Cup with a club he gave a few seasons to outweighs a
+  // longer stay where nothing happened. A title only counts at a club he
+  // played a full season's worth of games for, so a deadline rental who wins
+  // isn't hung in that club's rafters.
+  const LEVEL = (lg) => (lg === 'NHL' ? 1 : isAmateurLeague(lg) ? 0.4 : 0.6);
+  const TITLE = (lg) => (lg === 'NHL' ? 250 : isAmateurLeague(lg) ? 50 : 100);
   const byClub = {};
   clubRows.forEach(r => {
     const k = `${r.team}|${r.league}`;
-    byClub[k] = byClub[k] || { team: r.team, league: r.league, games: 0, first: r.year, last: r.year };
+    byClub[k] = byClub[k] || { team: r.team, league: r.league, games: 0, titles: 0, marks: 0, first: r.year, last: r.year };
     byClub[k].games += r.games || 0;
+    byClub[k].titles += r.titleWon ? 1 : 0;
+    byClub[k].marks += (r.isCaptain ? 25 : 0) + (r.awards || []).filter(aw => !isLeagueCup(aw) && !/all-star/i.test(String(aw))).length * 40;
     byClub[k].last = Math.max(byClub[k].last, r.year);
   });
-  const home = Object.values(byClub).sort((a, b) => b.games - a.games)[0]
+  const standing = (c) => c.games * LEVEL(c.league) + c.marks + (c.games >= 82 ? c.titles * TITLE(c.league) : 0);
+  const home = Object.values(byClub).sort((a, b) => standing(b) - standing(a))[0]
     || { team: player.team, league: player.league, games: 0 };
   const homeName = getFullTeamName(home.team, home.league);
   const homeData = getTeamData(home.team, home.league);

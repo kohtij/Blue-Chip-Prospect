@@ -14,6 +14,7 @@ import LeagueLogo from '../components/LeagueLogo';
 import { awardsFor } from '../data/leagueAwards';
 import { TITLE_MD } from '../utils/ui';
 import TrophyImage from '../components/TrophyImage';
+import AdSlot from '../components/AdSlot';
 import { FIRST_SEASON, seasonYear } from '../utils/season';
 
 // Leagues that don't count toward a player's pro season number.
@@ -1065,6 +1066,8 @@ export default function RecapScreen() {
                    </button>
                 )}
               </div>
+
+              <AdSlot />
             </div>
           );
         })();

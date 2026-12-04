@@ -9,12 +9,8 @@ import { useGameKeys } from '../utils/a11y';
 
 // The screened shot.
 //
-// A grey box with the word "Traffic" written across it in faded capitals, three
-// columns underneath, and a hockey-stick emoji that appeared in one of them. It
-// is a good idea, badly dressed: a shot through a double screen really is a
-// thing you pick up late and have to move to on instinct.
-//
-// You are in your net. There is a body in front of you and the point shot is
+// A shot through a double screen is a thing you pick up late and have to move
+// to on instinct. You are in your net. There is a body in front of you and the point shot is
 // already on its way somewhere behind him. You see it when it clears the screen
 // and then it is a race to that side of the mouth.
 
@@ -128,7 +124,14 @@ export default function ScreenedShotGame({ player, onComplete, difficulty = 0 })
           />
         </NetMouth>
 
-        {/* The puck, once it has cleared the screen. */}
+        {/* The screen: two players planted in front of the mouth, seen from
+            behind, which is what you are looking through. Their forward parked
+            on your doorstep, and your own defenceman, a step further out,
+            wrestling with him. */}
+        <Skater cx={37} feet={64} scale={0.9} sweater="#c23030" trim="#f1f5f9" num="17" tag="Their forward" tagSide={-1} />
+        <Skater cx={63} feet={70} scale={1} sweater="#34568c" trim="#f1f5f9" num="4" tag="Your defenceman" stickSide={-1} tagSide={1} />
+
+        {/* The puck, once it has cleared the screen, in front of everything. */}
         {visible && side !== null && (
           <g>
             <line
@@ -141,15 +144,6 @@ export default function ScreenedShotGame({ player, onComplete, difficulty = 0 })
                     stroke="rgba(0,0,0,0.6)" strokeWidth="0.8" />
           </g>
         )}
-
-        {/* The screen: two bodies planted in front of the mouth, which is what
-            you are looking through. They were two plain rounded boxes, one red
-            and one blue, and nobody could tell they were meant to be people.
-            Drawn as players now, helmet and shoulders, and labelled: their
-            forward parked on your doorstep and your own defenceman wrestling
-            with him. */}
-        <Body cx={38.5} top={MOUTH.yBot - 7} w={17} fill="rgba(200,44,44,0.9)" num="17" tag="THEIRS" />
-        <Body cx={60} top={MOUTH.yBot - 4} w={16} fill="rgba(56,120,220,0.9)" num="4" tag="YOUR D" />
       </Surface>
 
       {phase === 'hidden' && <Callout text="Can't see it" y="22%" />}
@@ -175,22 +169,59 @@ export default function ScreenedShotGame({ player, onComplete, difficulty = 0 })
   );
 }
 
-// A skater seen from the net: helmet, shoulders, a sweater with a number on it.
-function Body({ cx, top, w, fill, num, tag }) {
-  const half = w / 2;
-  const head = 3.1;
-  const sh = top + head * 2 + 0.6;
-  const torso = `M ${cx - half} ${sh + 3.5} Q ${cx - half} ${sh} ${cx - half + 3.5} ${sh}`
-    + ` L ${cx + half - 3.5} ${sh} Q ${cx + half} ${sh} ${cx + half} ${sh + 3.5}`
-    + ` L ${cx + half - 1.2} ${sh + 22} L ${cx - half + 1.2} ${sh + 22} Z`;
+// A skater seen from behind, standing on the ice: helmet, the number on his
+// back, sleeves down to his gloves, breezers, socks and skates, and his stick
+// down on the ice. Drawn about his feet, so `feet` is where he stands and
+// `scale` how close to you he is.
+function Skater({ cx, feet, scale = 1, sweater, trim, num, tag, stickSide = 1, tagSide = 0 }) {
+  const line = 'rgba(0,0,0,0.6)';
+  const pants = '#1b2230';
+  const glove = '#2a2a2e';
   return (
-    <g>
-      <path d={torso} fill={fill} stroke="rgba(0,0,0,0.55)" strokeWidth="0.7" />
-      <circle cx={cx} cy={top + head} r={head} fill="#1c2128" stroke="rgba(0,0,0,0.6)" strokeWidth="0.6" />
-      <text x={cx} y={sh + 7.4} textAnchor="middle" fontSize="5.6" fontWeight="900"
-            fill="rgba(255,255,255,0.92)" style={{ fontFamily: 'inherit' }}>{num}</text>
-      <text x={cx} y={sh + 11.6} textAnchor="middle" fontSize="2.5" fontWeight="900"
-            letterSpacing="0.3" fill="rgba(255,255,255,0.8)" style={{ fontFamily: 'inherit' }}>{tag}</text>
+    <g transform={`translate(${cx} ${feet}) scale(${scale})`}>
+      {/* his shadow */}
+      <ellipse cx="0" cy="0.6" rx="10" ry="1.6" fill="rgba(0,0,0,0.45)" />
+      {/* the stick, blade flat on the ice */}
+      <path d={`M ${stickSide * 9.6} -22 L ${stickSide * 13} -1 L ${stickSide * 19} -0.6`}
+            fill="none" stroke="#c9a46a" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+      {/* skates */}
+      {[-1, 1].map(sd => (
+        <path key={`s${sd}`} d={`M ${sd * 1.2} -1.8 L ${sd * 5.6} -1.8 L ${sd * 5.8} 0 L ${sd * 1} 0 Z`} fill="#0d1117" />
+      ))}
+      {/* socks, with the stripe round the calf */}
+      {[-1, 1].map(sd => (
+        <g key={`l${sd}`}>
+          <path d={`M ${sd * 1.4} -14.5 L ${sd * 5.8} -14.5 L ${sd * 5.2} -1.8 L ${sd * 1.6} -1.8 Z`}
+                fill={sweater} stroke={line} strokeWidth="0.4" />
+          <rect x={sd > 0 ? 1.5 : -5.6} y="-9.4" width="4.1" height="1.5" fill={trim} />
+        </g>
+      ))}
+      {/* breezers */}
+      <path d="M -7 -21.5 L 7 -21.5 L 7.4 -14.4 L 0.8 -14.4 L 0 -15.6 L -0.8 -14.4 L -7.4 -14.4 Z"
+            fill={pants} stroke={line} strokeWidth="0.4" />
+      {/* sleeves down to the gloves */}
+      {[-1, 1].map(sd => (
+        <g key={`a${sd}`}>
+          <path d={`M ${sd * 7.4} -35.6 L ${sd * 9.6} -24.4`} stroke={sweater} strokeWidth="4.2" strokeLinecap="round" />
+          <path d={`M ${sd * 8.4} -30.6 L ${sd * 9.1} -27.8`} stroke={trim} strokeWidth="4.3" />
+          <circle cx={sd * 9.8} cy="-22.6" r="2.3" fill={glove} stroke={line} strokeWidth="0.4" />
+        </g>
+      ))}
+      {/* the sweater: broad at the shoulder pads, a stripe at the hem */}
+      <path d="M -8.8 -35 Q -8.8 -38.4 -5.4 -38.4 L 5.4 -38.4 Q 8.8 -38.4 8.8 -35 L 7.8 -20.6 L -7.8 -20.6 Z"
+            fill={sweater} stroke={line} strokeWidth="0.5" />
+      <rect x="-7.9" y="-24.2" width="15.8" height="1.6" fill={trim} />
+      <text x="0" y="-27.6" textAnchor="middle" fontSize="8" fontWeight="900"
+            fill={trim} stroke={line} strokeWidth="0.3" style={{ fontFamily: 'inherit' }}>{num}</text>
+      {/* the back of his helmet */}
+      <rect x="-1.6" y="-40.2" width="3.2" height="2.4" fill="#d8b89a" />
+      <path d="M -3.8 -42 Q -3.8 -46.6 0 -46.6 Q 3.8 -46.6 3.8 -42 L 3.6 -40 L -3.6 -40 Z"
+            fill={sweater} stroke={line} strokeWidth="0.5" />
+      <path d="M -3.7 -41.2 L 3.7 -41.2" stroke={line} strokeWidth="0.5" />
+      {/* who he is, over his head, leaning away from the other man's */}
+      <text x={tagSide * -3} y="-49.4" textAnchor={tagSide < 0 ? 'end' : tagSide > 0 ? 'start' : 'middle'} fontSize="3.2" fontWeight="800" letterSpacing="0.1"
+            fill="rgba(255,255,255,0.92)" stroke="rgba(0,0,0,0.75)" strokeWidth="0.6" paintOrder="stroke"
+            style={{ fontFamily: 'inherit' }}>{tag}</text>
     </g>
   );
 }

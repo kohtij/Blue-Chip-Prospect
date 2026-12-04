@@ -9,7 +9,9 @@ export const IMAGE_SOURCES = {
   '/img/gh/': 'https://raw.githubusercontent.com/',
   '/img/flags/': 'https://flagcdn.com/',
   '/img/wiki/': 'https://upload.wikimedia.org/',
-  '/img/nhl/': 'https://assets.nhle.com/'
+  '/img/nhl/': 'https://assets.nhle.com/',
+  // Clubs too new for the logo pack, such as the Hamilton Hammers.
+  '/img/sl/': 'https://content.sportslogos.net/'
 };
 
 /** The outside address of a local image path, or null if it isn't one. */

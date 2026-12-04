@@ -2,7 +2,7 @@ import { simulateSeason, isNineGameCandidate, nineGameVerdict, madeAllStarGame, 
 import { resolveNatDivision } from '../utils/international';
 import { buildRun } from '../utils/intlRun';
 import { getFullTeamName, getRole } from '../utils/appHelpers';
-import { priceOf, recentForm, majorCount, agentMultiOf, leagueMinimumFor, nhlMarketValue } from '../utils/contracts';
+import { priceOf, payRate, majorCount, agentMultiOf, leagueMinimumFor, nhlMarketValue } from '../utils/contracts';
 import { getOpponentPool, inIihfEvents, isAmateurLeague, LEAGUE_CONFIG, chlLeagues, nhlAndAhl } from '../data/teams';
 import { rollInjury, injuryLine, injuryEvent } from '../utils/injuries';
 import { coachFor, coachOpening, ensureClub, playerArchetype, recordSeason, roomFor, roomTrust } from '../utils/roster';
@@ -32,7 +32,7 @@ function midSeasonTermination(p, seg, year) {
   const c = p.contract || {};
   if (p.league !== 'NHL' || p.storylines?.terminated) return null;
   if ((p.age || 0) < 29 || (c.years || 0) < 2 || (c.salary || 0) < 2500000 || isElc(c)) return null;
-  const fair = priceOf(recentForm(p).rate, year, { age: p.age, awards: majorCount(p) });
+  const fair = priceOf(payRate(p), year, { age: p.age, awards: majorCount(p) });
   const ratio = fair > 0 ? c.salary / fair : 0;
   const coach = p.relationships?.coach ?? 50;
   const odds = Math.min(0.3, Math.max(0, (ratio - 1.8) * 0.25) + (coach < 35 ? 0.08 : 0));
