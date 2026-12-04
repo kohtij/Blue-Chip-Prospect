@@ -378,7 +378,7 @@ export default function PlayoffsScreen() {
               {/* THE FINAL, DECIDED. Winning it gets the trophy, rising into a
                   gold panel, and losing it gets a panel too, in red. */}
               {finalResult && !activeMatch.badBloodFeedback && (
-                <div className={`relative w-full overflow-hidden rounded-2xl border mt-2 ${finalResult.won ? 'border-[#F59E0B]/50' : 'border-[#ef4444]/35'}`}
+                <div className={`relative w-full overflow-hidden rounded-2xl border mt-5 sm:mt-6 ${finalResult.won ? 'border-[#F59E0B]/50' : 'border-[#ef4444]/35'}`}
                      style={{ background: finalResult.won
                        ? 'radial-gradient(120% 110% at 50% 0%, rgba(245,158,11,0.34), rgba(245,158,11,0.07) 55%, transparent 85%), linear-gradient(180deg, #1c1405, #0b0906)'
                        : 'radial-gradient(120% 110% at 50% 0%, rgba(239,68,68,0.18), transparent 70%), linear-gradient(180deg, #140909, #0a0707)' }}>

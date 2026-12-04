@@ -926,7 +926,7 @@ function App() {
           `relative` keeps it above the creation screen's backdrop, which is
           its own layer and would otherwise paint over it. */}
       <footer className="relative mt-auto w-full px-4 pt-5 pb-7">
-        <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-600">
+        <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-0 sm:gap-y-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-600">
           {/* No version number here. The constants are still defined in
               vite.config.js and declared in eslint.config.js, so showing it is
               one line. */}
@@ -946,8 +946,9 @@ function App() {
               <path d="M3.7 3 H7 V6.3" />
             </svg>
           </a>
-          {/* On a phone the two page links wrap to a line of their own. */}
+          {/* On a phone the two page links go on a line of their own. */}
           <span aria-hidden="true" className="h-3 w-px bg-[rgba(255,255,255,0.1)] max-sm:hidden" />
+          <span aria-hidden="true" className="basis-full h-0 sm:hidden" />
           <span className="inline-flex gap-x-3">
             <a href="/privacy.html" className="py-2 text-slate-500 transition-colors hover:text-[#22E748]">Privacy</a>
             <a href="/terms.html" className="py-2 text-slate-500 transition-colors hover:text-[#22E748]">Terms</a>

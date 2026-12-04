@@ -10,6 +10,7 @@ import { veteranBonuses } from '../utils/bonuses';
 import { elcSalaryFor } from '../utils/season';
 import { playedInLeagues } from '../utils/clubs';
 import { capFit } from '../utils/capSheets';
+import { rateSeason } from '../utils/production';
 
 // A club's projected finish, read out of one table for the whole league.
 // Ranking every club against every other club once means two clubs can never
@@ -41,6 +42,25 @@ export function clubVerdict(player, { isRFA, coachTrust, room = null, ask = 0 })
   if (player.ovr < 65 && Math.random() > (coachTrust > 75 ? 0.85 : 0.60)) return 'fringe';
   if (!isRFA && Math.random() > 0.70 && player.ovr < 85 && coachTrust < 70) return 'direction';
   return null;
+}
+
+// HOW HE PLAYED FOR THEM. His grade with this club over the seasons he has
+// just spent there, up to three, on the recap's 1 to 10 scale, or null if he
+// barely played for it.
+function formWith(player, team, league) {
+  const hist = player.seasonHistory || [];
+  const run = [];
+  for (let i = hist.length - 1; i >= 0 && run.length < 3; i--) {
+    const s = hist[i];
+    if (s.team !== team || s.league !== league) break;
+    if ((s.games || 0) >= 15) run.push(s);
+  }
+  if (!run.length) return null;
+  const grades = run.map(s => rateSeason({
+    league, pos: player.pos, games: s.games, g: s.goals || 0, a: s.assists || 0, pm: s.plusMinus || 0,
+    blk: s.blocks ?? null, saves: s.saves || 0, shots: s.shots || 0, toi: s.toi ?? null
+  }));
+  return grades.reduce((a, b) => a + b, 0) / grades.length;
 }
 
 export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null, overrideLeague = null, opts = {}) {
@@ -295,19 +315,34 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
     
     const coachTrust = player.relationships?.coach ?? 50;
     let teamDidNotExtend = false;
+    // Where he stands with his own club, carried onto the offers so the
+    // screen can tell him.
+    const form = formWith(player, actingTeam, actingLeague);
+    let ownVerdict = null;
 
     // The club that just bought him out isn't bidding to have him back.
     const cutBy = player.rightsLapsedBy && player.rightsLapsedBy === actingTeam;
-    if (cutBy && !isTradeRequest) teamDidNotExtend = true;
+    if (cutBy && !isTradeRequest) { teamDidNotExtend = true; ownVerdict = 'bought'; }
 
     if (!isTradeRequest && !isAmateurGraduating && !cutBy) {
       // Decided during his last season if the club already let him know.
       const planned = player.storylines?.clubIntent;
       const ownFit = actingLeague === 'NHL' ? capFit(player.capSheets, actingTeam, currentYear, baseSalary) : null;
-      const verdict = planned && planned.team === actingTeam && planned.salary === (player.contract?.salary || 0)
+      let verdict = planned && planned.team === actingTeam && planned.salary === (player.contract?.salary || 0)
         ? planned.verdict
         : clubVerdict(player, { isRFA, coachTrust, room: ownFit?.room == null ? null : ownFit.most, ask: baseSalary });
-      if (verdict === 'room') {
+      // A European club keeps a veteran for what he has just done for it.
+      // Played well, and it wants him back whatever it thought before; played
+      // badly, and it may well let him go.
+      if (euroLeagues.includes(actingLeague) && form !== null) {
+        if (form >= 6.5 && verdict !== 'room') verdict = null;
+        else if (!verdict && form < 5 && Math.random() < (form < 4 ? 0.8 : 0.45)) verdict = 'form';
+      }
+      ownVerdict = verdict;
+      if (verdict === 'form') {
+         setEventFeedback("Your club didn't like what it saw from you this year and won't offer a new contract. You're going to the open market.");
+         teamDidNotExtend = true;
+      } else if (verdict === 'room') {
          setEventFeedback("The front office thinks you're a problem in the room, and they have told your agent there will be no extension. You're going to the open market.");
          teamDidNotExtend = true;
       } else if (verdict === 'cap') {
@@ -655,7 +690,7 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
       // has to move a contract to make it work.
       const fit = o.league === 'NHL' ? capFit(player.capSheets, o.team, currentYear, o.salary, { player }) : null;
       const capLeft = fit && fit.room !== null ? fit.room - o.salary : null;
-      const oWithPerks = withOfferPerks({ ...o, market, ...(veteranDeal ? { bonuses: veteranBonuses() } : {}), ...(capLeft !== null ? { capLeft } : {}) }, { pos: player.pos });
+      const oWithPerks = withOfferPerks({ ...o, market, situation: { verdict: ownVerdict, form }, ...(veteranDeal ? { bonuses: veteranBonuses() } : {}), ...(capLeft !== null ? { capLeft } : {}) }, { pos: player.pos });
       
       // Inject NMC / Trade Protection directly into the perk arrays
       if (o.nmc && !oWithPerks.perks?.some(p => p.name?.includes('No-Move'))) {

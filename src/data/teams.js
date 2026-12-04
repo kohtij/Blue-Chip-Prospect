@@ -919,6 +919,13 @@ export const getTeamData = (teamId, league) => {
   const hit = pool.find(t => t.id === teamId) || homePool(league).find(t => t.id === teamId);
   if (hit) return hit;
 
+  // A club promoted or relegated since is no longer in this league's pool,
+  // but its seasons here still ask for it by this league. Find it in its own
+  // list among the leagues of the same country.
+  const country = LEAGUE_COUNTRY[league];
+  const moved = country && countryProLeagues(country).map(lg => homePool(lg).find(t => t.id === teamId)).find(Boolean);
+  if (moved) return moved;
+
   // A year spent on NHL paper in the minors gets recorded in places against the
   // parent club's id with the AHL as the league, and there is no AHL club whose
   // id is NHL. Everything downstream then fell through to the placeholder

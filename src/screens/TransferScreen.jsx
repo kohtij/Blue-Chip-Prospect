@@ -63,6 +63,56 @@ export default function TransferScreen() {
       ? "Your college hockey is done and nobody drafted you, so you're free to sign with any club. These are the clubs that want you."
       : "You've aged out of junior hockey without being drafted, so you're free to sign with any club. These are the clubs that want you.";
   })();
+  // WHERE HE STANDS. His own club's side first, then the market's, read off
+  // what generateOffers decided and the offers on the table.
+  const situationText = (() => {
+    const s = freeAgencyOffers.find(o => o.situation)?.situation;
+    if (!s) return null;
+    const club = withTeamArticle(owningTeamName, owningLeague);
+    const own = freeAgencyOffers.find(o => o.team === owningTeam && !['HOMETOWN DISCOUNT', 'QUALIFYING OFFER'].includes(o.type));
+    const discount = freeAgencyOffers.some(o => o.team === owningTeam && o.type === 'HOMETOWN DISCOUNT');
+    const outside = freeAgencyOffers.filter(o => o.team !== owningTeam);
+    const n = new Set(outside.map(o => o.team)).size;
+    const best = Math.max(0, ...outside.map(o => o.salary || 0));
+    const last = player.contract?.salary || 0;
+    const f = s.form;
+
+    let first;
+    // A junior or college club can't sign him to a pro deal, so it hasn't
+    // passed on anything.
+    if (isAmateurLeague(owningLeague)) first = `Your ${owningLeague === 'NCAA' ? 'college' : 'junior'} hockey with ${club} is done.`;
+    else if (s.verdict === 'room') first = `${OwnerThe} told your agent you won't be back. They think you've become a problem in the room.`;
+    else if (s.verdict === 'cap') first = `${OwnerThe} wanted to keep you but couldn't fit you under the cap, so there's no offer from them.`;
+    else if (s.verdict === 'form') first = `${OwnerThe} didn't like what they saw from you this year and didn't offer a new contract.`;
+    else if (s.verdict === 'fringe') first = `${OwnerThe} don't see a place for you next season and didn't offer a new contract.`;
+    else if (s.verdict === 'direction') first = `${OwnerThe} are going in a different direction and didn't offer you a new contract.`;
+    else if (s.verdict === 'bought') first = `${OwnerThe} bought you out, so they won't be bidding.`;
+    else if (!own) first = `${OwnerThe} didn't offer you a new contract.`;
+    else {
+      const pay = !last ? '' : own.salary >= last * 1.1 ? ', with a raise'
+        : own.salary <= last * 0.8 ? `, but for less than the ${formatMoney3(last)} you were making` : '';
+      first = f != null && f >= 7
+        ? `${OwnerThe} made it clear they want you back${pay}${discount ? ", and they'd sign you long-term at a discount if you'd take it" : ''}.`
+        : f != null && f < 4.5
+          ? `${OwnerThe} offered you a new contract, but after the year you had, they aren't fighting to keep you.`
+          : `${OwnerThe} offered you a new contract${pay}.`;
+    }
+
+    const words = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+    let second;
+    if (n === 0) second = 'Nobody else has called.';
+    else if (owningLeague === 'NHL' && !outside.some(o => o.league === 'NHL')) {
+      second = `No other NHL club has called. ${n === 1 ? 'The other offer is' : 'The others are'} from the minors or overseas.`;
+    } else {
+      const other = isAmateurLeague(owningLeague) ? '' : 'other ';
+      second = n >= 4 ? `Your phone hasn't stopped: ${(words[n] || String(n)).toLowerCase()} ${other}clubs want you.`
+        : n === 1 ? `One ${other}club has called.` : `${words[n]} ${other}clubs have called.`;
+    }
+    if (own && best > own.salary * 1.15) second += ` The best of them pays ${formatMoney3(best - own.salary)} a year more than ${club}.`;
+
+    return `${first} ${second}`;
+  })();
+
   // An unsigned draft pick between contracts in Europe. Not a free agent: one
   // NHL club holds his rights. See generateOffers.
   const rightsBoard = freeAgencyOffers.some(o => o.rightsSummer);
@@ -102,10 +152,12 @@ export default function TransferScreen() {
                       })()
                     : leavingAmateur
                       ? leavingAmateur
+                    : teamDidNotOffer && isRestricted(player)
+                        ? `${OwnerThe} elected not to extend a Qualifying Offer. You're now an Unrestricted Free Agent testing the open market.`
+                    : situationText
+                      ? situationText
                     : teamDidNotOffer
-                        ? (isRestricted(player)
-                            ? `${OwnerThe} elected not to extend a Qualifying Offer. You're now an Unrestricted Free Agent testing the open market.`
-                            : `${OwnerThe} elected not to offer you a new contract. You're on the open market.`)
+                        ? `${OwnerThe} elected not to offer you a new contract. You're on the open market.`
                         : "You have reached Unrestricted Free Agency. You can re-sign with your current club or explore options elsewhere."}
             </p>
 

@@ -430,7 +430,7 @@ export default function RetirementScreen() {
   const draftedBy = player.draftTeam || player.rights || null;
   const draftLine = pick
     ? `Drafted #${pick} overall${draftedBy ? ` by ${withTeamArticle(getFullTeamName(draftedBy, 'NHL'), 'NHL')}` : ''}`
-    : draftedBy ? `Drafted by ${withTeamArticle(getFullTeamName(draftedBy, 'NHL'), 'NHL')}` : 'Never drafted';
+    : draftedBy ? `Drafted by ${withTeamArticle(getFullTeamName(draftedBy, 'NHL'), 'NHL')}` : 'Undrafted';
 
   // ── The trophy case ────────────────────────────────────────────────────────
 

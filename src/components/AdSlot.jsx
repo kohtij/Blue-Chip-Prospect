@@ -7,12 +7,10 @@ export default function AdSlot() {
     <aside aria-label="From the game" className="panel-surface-xl mt-6 min-h-24 px-5 py-4 flex flex-col justify-center gap-1">
       <p className="text-sm text-slate-300">Enjoying your career? Tell me what you'd like to see in the game next.</p>
       <a
-        href="https://x.com/ferreirahockey"
-        target="_blank"
-        rel="noopener noreferrer"
+        href="mailto:ferreirahockey@gmail.com?subject=Blue%20Chip%20Prospect%20feedback"
         className="w-fit py-1 text-sm font-bold text-[#22E748] hover:underline"
       >
-        Send feedback
+        Email feedback
       </a>
     </aside>
   );
