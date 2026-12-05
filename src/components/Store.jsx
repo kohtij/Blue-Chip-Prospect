@@ -7,6 +7,8 @@ import {
 } from '../utils/staff';
 import { clubsForSale, clubValue, PLANS, STAKE } from '../utils/juniorClub';
 import { getFullTeamName } from '../utils/appHelpers';
+import TeamLogo from './TeamLogo';
+import LeagueLogo from './LeagueLogo';
 
 // The store.
 //
@@ -92,8 +94,14 @@ export default function Store({ player, shop, onClose }) {
       const selling = confirm === 'sell';
       return (
         <div className={`${ROW} border-[#22E748]/40 bg-[#22E748]/[0.07]`}>
-          <p className="font-black text-sm sports-font uppercase tracking-wide leading-tight text-[#22E748]">{getFullTeamName(c.team, c.league)}</p>
-          <p className="text-[11px] mt-1 text-slate-400">{c.league}, 51% yours since {c.since}</p>
+          <div className="flex items-center gap-3">
+            <TeamLogo teamId={c.team} league={c.league} size="row" />
+            <div className="min-w-0 flex-1">
+              <p className="font-black text-sm sports-font uppercase tracking-wide leading-tight text-[#22E748]">{getFullTeamName(c.team, c.league)}</p>
+              <p className="text-[11px] mt-1 text-slate-400">51% yours since {c.since}</p>
+            </div>
+            <LeagueLogo league={c.league} className="w-7 h-7" />
+          </div>
           {/* Three figures, a label over each: what the stake is worth, the
               plan this season, and what it has made so far. */}
           <div className="grid grid-cols-3 gap-2 mt-3">
@@ -132,12 +140,13 @@ export default function Store({ player, shop, onClose }) {
           const buying = confirm === key;
           return (
             <div key={key} className={`${ROW} ${short > 0 ? 'border-[rgba(255,255,255,0.05)] bg-[#0d100d]' : 'border-[rgba(255,255,255,0.1)] bg-[#101410]'}`}>
-              <div className="flex items-start justify-between gap-3">
-                <p className={`font-black text-sm sports-font uppercase tracking-wide leading-tight ${short > 0 ? 'text-slate-500' : 'text-white'}`}>{o.name}</p>
+              <div className="flex items-center gap-3">
+                <TeamLogo teamId={o.team} league={o.league} size="row" />
+                <p className={`min-w-0 flex-1 font-black text-sm sports-font uppercase tracking-wide leading-tight ${short > 0 ? 'text-slate-500' : 'text-white'}`}>{o.name}</p>
                 <span className={`shrink-0 font-black number-font text-sm leading-tight ${short > 0 ? 'text-slate-600' : 'text-slate-200'}`}>{formatMoney(o.price)}</span>
               </div>
-              <div className="flex items-end justify-between gap-3 mt-1">
-                <p className="text-[11px] leading-snug text-slate-500">{o.league}{o.mine ? ', your old club' : ''}</p>
+              <div className="flex items-center justify-between gap-3 mt-2">
+                <p className="flex items-center gap-2 text-[11px] leading-snug text-slate-500"><LeagueLogo league={o.league} className="w-5 h-5" />{o.mine ? 'Your old club' : ''}</p>
                 {short > 0 ? (
                   <span className="shrink-0 text-[11px] font-bold text-slate-500">{formatMoney(short)} short</span>
                 ) : (
@@ -221,7 +230,8 @@ export default function Store({ player, shop, onClose }) {
                   );
                 })}
               </div>
-              <p className="text-[11px] font-bold leading-snug text-slate-200 mt-2">{(SUMMER_GROUPS[player.summerPlan ?? 0] || SUMMER_GROUPS[0]).effect}</p>
+              {/* Two lines held for every option, so picking one doesn't move the rows below. */}
+              <p className="text-[11px] font-bold leading-snug text-slate-200 mt-2 min-h-[2.75em]">{(SUMMER_GROUPS[player.summerPlan ?? 0] || SUMMER_GROUPS[0]).effect}</p>
             </div>
           )}
           {shelf === 'own' ? ownership() : shopItems.filter(i => i.shelf === shelf && i.who !== (player.pos === 'G' ? 'skater' : 'goalie')).map(itemRow)}

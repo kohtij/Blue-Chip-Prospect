@@ -118,6 +118,19 @@ export function computeCareerScore(player) {
   if (calderCup > 0) addPoints(calderCup * 100, times(calderCup, 'Calder Cup'));
   if (memCup > 0) addPoints(memCup * 100, times(memCup, 'Memorial Cup'));
   if (ncaaTitle > 0) addPoints(ncaaTitle * 100, times(ncaaTitle, 'NCAA Title'));
+
+  // BACK TO BACK.
+  //
+  // A title won the year after another is worth more than the same title on
+  // its own: each one in an unbroken run after the first adds a third of a
+  // title again. Three Stanley Cups in a row add two of these.
+  const streakBonus = (name, worth) => {
+    const years = [...new Set(awards.filter(a => a.includes(name))
+      .map(a => Number((String(a).match(/\b(?:19|20)\d{2}\b/) || [0])[0])).filter(Boolean))].sort((a, b) => a - b);
+    return years.filter((y, i) => i > 0 && years[i - 1] === y - 1).length * worth;
+  };
+  const repeats = streakBonus('Stanley Cup', 200) + streakBonus('Calder Cup', 35) + streakBonus('Memorial Cup', 35);
+  if (repeats > 0) addPoints(repeats, 'Back-to-back championships');
   if (olyGold > 0) addPoints(olyGold * 250, times(olyGold, 'Olympic Gold'));
   if (wjcGold > 0) addPoints(wjcGold * 100, times(wjcGold, 'World Juniors Gold'));
   if (minorAwards > 0) addPoints(minorAwards * 50, times(minorAwards, 'Junior or College Award'));
@@ -260,7 +273,13 @@ export function computeCareerScore(player) {
   // both are marked out of ten on the same scale. It was points per game, so
   // a four-hundred-goal power forward could not reach either gate.
   const iconRate = isGoalieScore ? svPct >= 0.925 : isDefenceScore ? dGrade >= 7.3 : fGrade >= 7.3;
-  const fameRate = isGoalieScore ? svPct >= 0.915 : isDefenceScore ? dGrade >= 6.1 : fGrade >= 6.1;
+  // The Hall also inducts winners: every Stanley Cup past the second lowers the
+  // rate it asks for, as it did for Kevin Lowe's six. A fourth Cup brings a
+  // skater's bar from 6.1 to 5.7, never below 5.5.
+  const winnerEase = Math.max(0, stanleyCup - 2);
+  const fameRate = isGoalieScore
+    ? svPct >= Math.max(0.905, 0.915 - 0.004 * winnerEase)
+    : (isDefenceScore ? dGrade : fGrade) >= Math.max(5.5, 6.1 - 0.2 * winnerEase);
 
   let tier = "Minor Leaguer";
   let color = "text-slate-400";

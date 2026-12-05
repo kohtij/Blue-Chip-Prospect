@@ -43,8 +43,31 @@ const unit = (s) => {
   }
   return ((h >>> 0) % 10000) / 10000;
 };
-// Pulled toward the middle: most clubs are ordinary, a few are not.
-const seedFor = (key) => 0.5 + (unit(key) - 0.5) * 0.7;
+// COLLEGE PEDIGREE.
+//
+// A college program's money, rink and name decide how good it tends to be,
+// year in and year out: Denver, Boston College or Michigan can have a down
+// year, but they don't stay down. Each program here has the level its club
+// drifts back to and starts near, where every other club drifts back to the
+// middle. Programs not listed sit at the middle too.
+const NCAA_PEDIGREE = {
+  DU: 0.74, BC: 0.73, BU: 0.72, UMICH: 0.73, MINN: 0.73, UND: 0.72, WIS: 0.68, MSU: 0.7, QU: 0.7,
+  UMD: 0.66, WMU: 0.65, ND: 0.64, PROV: 0.62, MSUM: 0.62, SCSU: 0.61, COR: 0.62, UMASS: 0.62,
+  MAINE: 0.59, HAR: 0.58, UML: 0.58, PSU: 0.58, NU: 0.56, OSU: 0.56, CC: 0.55, CLK: 0.55,
+  UCONN: 0.52, MTU: 0.52, UNH: 0.5, OMA: 0.5, COLG: 0.5,
+  BSU: 0.47, RIT: 0.45, NMU: 0.45, BGSU: 0.45, RPI: 0.45, SLU: 0.45, UNI: 0.45, YALE: 0.45, MER: 0.45,
+  AIC: 0.42, LSSU: 0.42, FSU: 0.42, DAR: 0.42, PRI: 0.42, UVM: 0.4, MIA: 0.4, AFA: 0.4, HC: 0.4,
+  RMU: 0.4, AUG: 0.4, STT: 0.4, BRN: 0.38, ARMY: 0.38, BEN: 0.38, CAN: 0.38, MERC: 0.38, SHU: 0.38,
+  UAF: 0.38, NIAE: 0.36, LIND: 0.32, UAA: 0.3, STO: 0.3
+};
+const PEDIGREE = Object.fromEntries(Object.entries(NCAA_PEDIGREE).map(([id, v]) => [clubKey(id, 'NCAA'), v]));
+const meanFor = (key) => PEDIGREE[key] ?? MEAN;
+
+// Pulled toward the middle, or toward a program's own level: most clubs are
+// ordinary, a few are not.
+const seedFor = (key) => (PEDIGREE[key] !== undefined
+  ? PEDIGREE[key] + (unit(key) - 0.5) * 0.3
+  : 0.5 + (unit(key) - 0.5) * 0.7);
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -117,8 +140,10 @@ export function advanceLeagueState(state, clubs = [], season = null, futures = {
     if (pooled !== undefined) p += (dealt.get(key) || 0) + (nudges[key] || 0);
     else if (p > 0.66 && f > 0.3 && Math.random() < 0.5) { p += 0.02; f -= 0.05; }
     const ageing = clamp(-0.016 * (a - 27.5), -0.06, 0.04);
-    const p2 = MEAN + (p - MEAN) * 0.8 + 0.34 * (f - 0.5) + ageing + gaussianNoise() * 0.06;
-    const f2 = pooled !== undefined ? pooled : 0.6 * f + 0.4 * youth + gaussianNoise() * 0.05;
+    const mean = meanFor(key);
+    const p2 = mean + (p - mean) * 0.8 + 0.34 * (f - 0.5) + ageing + gaussianNoise() * 0.06;
+    // A big program recruits like one, whatever last season was.
+    const f2 = pooled !== undefined ? pooled : 0.6 * f + 0.4 * youth + (mean - MEAN) * 0.1 + gaussianNoise() * 0.05;
     // The kids coming through make the core younger, and a bad club sells
     // its veterans. A club can only stay old or young for so long.
     const a2 = a + 1 - 2.5 * (f - 0.1) - (p < 0.3 ? 0.5 : 0) + (27.5 - a) * 0.1;

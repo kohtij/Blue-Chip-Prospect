@@ -9,7 +9,6 @@ import { playoffDrought } from '../utils/leagueYear';
 import { formatLeagueName, leagueWithArticle, withTeamArticle } from '../utils/gameHelpers';
 import { rateSeason, isDefence } from '../utils/production';
 import { recordLine } from '../utils/records';
-import LeagueTag from '../components/LeagueTag';
 import LeagueLogo from '../components/LeagueLogo';
 import { awardsFor } from '../data/leagueAwards';
 import { TITLE_MD } from '../utils/ui';
@@ -470,8 +469,8 @@ export default function RecapScreen() {
                           {club && (
                             <div className="mb-2 flex items-center flex-wrap gap-x-2 gap-y-1 text-xs sm:text-sm text-slate-400">
                               <span>With {withTeamArticle(getFullTeamName(club.team, club.league), club.league)}</span>
-                              <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-500">
-                                <LeagueTag league={club.league} flagClass="w-[14px] h-[10px]" inline />
+                              <span className="inline-flex items-center text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-500">
+                                <LeagueLogo league={club.league} className="w-5 h-5 sm:w-6 sm:h-6" />
                               </span>
                             </div>
                           )}

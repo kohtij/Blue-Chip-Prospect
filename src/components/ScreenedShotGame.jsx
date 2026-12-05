@@ -127,9 +127,10 @@ export default function ScreenedShotGame({ player, onComplete, difficulty = 0 })
         {/* The screen: two players planted in front of the mouth, seen from
             behind, which is what you are looking through. Their forward parked
             on your doorstep, and your own defenceman, a step further out,
-            wrestling with him. */}
-        <Skater cx={37} feet={64} scale={0.9} sweater="#c23030" trim="#f1f5f9" num="17" tag="Their forward" tagSide={-1} />
-        <Skater cx={63} feet={70} scale={1} sweater="#34568c" trim="#f1f5f9" num="4" tag="Your defenceman" stickSide={-1} tagSide={1} />
+            wrestling with him. No labels: your defenceman wears your sweater,
+            the same blue as your own, and theirs is red. */}
+        <Skater cx={37} feet={64} scale={0.9} sweater="#b52a2a" trim="#f8fafc" num="17" />
+        <Skater cx={63} feet={70} scale={1} sweater="#34568c" trim="#e8edf3" num="4" stickSide={-1} />
 
         {/* The puck, once it has cleared the screen, in front of everything. */}
         {visible && side !== null && (
@@ -173,7 +174,7 @@ export default function ScreenedShotGame({ player, onComplete, difficulty = 0 })
 // back, sleeves down to his gloves, breezers, socks and skates, and his stick
 // down on the ice. Drawn about his feet, so `feet` is where he stands and
 // `scale` how close to you he is.
-function Skater({ cx, feet, scale = 1, sweater, trim, num, tag, stickSide = 1, tagSide = 0 }) {
+function Skater({ cx, feet, scale = 1, sweater, trim, num, stickSide = 1 }) {
   const line = 'rgba(0,0,0,0.6)';
   const pants = '#1b2230';
   const glove = '#2a2a2e';
@@ -218,10 +219,6 @@ function Skater({ cx, feet, scale = 1, sweater, trim, num, tag, stickSide = 1, t
       <path d="M -3.8 -42 Q -3.8 -46.6 0 -46.6 Q 3.8 -46.6 3.8 -42 L 3.6 -40 L -3.6 -40 Z"
             fill={sweater} stroke={line} strokeWidth="0.5" />
       <path d="M -3.7 -41.2 L 3.7 -41.2" stroke={line} strokeWidth="0.5" />
-      {/* who he is, over his head, leaning away from the other man's */}
-      <text x={tagSide * -3} y="-49.4" textAnchor={tagSide < 0 ? 'end' : tagSide > 0 ? 'start' : 'middle'} fontSize="3.2" fontWeight="800" letterSpacing="0.1"
-            fill="rgba(255,255,255,0.92)" stroke="rgba(0,0,0,0.75)" strokeWidth="0.6" paintOrder="stroke"
-            style={{ fontFamily: 'inherit' }}>{tag}</text>
     </g>
   );
 }

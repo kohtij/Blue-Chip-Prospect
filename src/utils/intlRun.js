@@ -69,15 +69,10 @@ const LOWER_LADDER = [
 // for a win in regulation, two for a win in overtime or a shootout, one for a
 // loss in overtime or a shootout, and nothing for a loss in regulation.
 const PTS = { win: 3, otWin: 2, otLoss: 1, loss: 0 };
-// How often a group game is still tied after sixty minutes. Roughly one in five
-// at these tournaments; a game the other side was ready for is a little likelier
-// to be close.
-const OT_WIN_CHANCE = 0.18;
-const OT_LOSS_CHANCE = 0.25;
-const groupResult = (won) => {
-  const ot = Math.random() < (won ? OT_WIN_CHANCE : OT_LOSS_CHANCE);
-  return { ot, pts: won ? (ot ? PTS.otWin : PTS.win) : (ot ? PTS.otLoss : PTS.loss) };
-};
+// His own games go to overtime only through the escape, the last-chance
+// moment (see resolvePick), so a group game of his is won or lost in sixty
+// minutes. The other groups' games still go long now and then.
+const groupResult = (won) => ({ ot: false, pts: won ? PTS.win : PTS.loss });
 
 // What gets you out of the group is where you finish in it, the way it works
 // at the real tournaments, not a points total on your own.

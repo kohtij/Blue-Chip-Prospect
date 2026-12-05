@@ -1,3 +1,4 @@
+import LeagueLogo from '../components/LeagueLogo';
 import { useState, useEffect } from 'react';
 import { useAppContext } from '../AppContext';
 import { MASTER_ACHIEVEMENTS, getFullTeamName } from '../utils/appHelpers';
@@ -436,6 +437,10 @@ export default function CreationScreen() {
                         aria-pressed={player.startLeague === lg.id}
                         className={`relative pt-3.5 pb-2.5 px-2 rounded-xl border transition-colors cursor-pointer ${player.startLeague === lg.id ? 'border-[#3b82f6] bg-[#3b82f6]/10' : 'border-[rgba(255,255,255,0.065)] bg-[#101410] hover:border-slate-500'}`}
                       >
+                        {/* The league's logo over its name; a league without one shows the name alone. */}
+                        <span className="flex justify-center mb-1.5 h-8 sm:h-9">
+                          <LeagueLogo league={lg.id} className="w-8 h-8 sm:w-9 sm:h-9" fallback={false} />
+                        </span>
                         <span className="block text-sm sm:text-base font-black text-white sports-font tracking-wide">{lg.label}</span>
                         {lg.id === homeLeague && (
                           <span className="absolute top-1 right-1.5 text-[7px] font-black uppercase tracking-widest text-[#22E748]">Home</span>

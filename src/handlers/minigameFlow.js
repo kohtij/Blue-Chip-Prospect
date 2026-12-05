@@ -11,6 +11,7 @@ import { applyStakesToReward, getStakes } from '../utils/stakes';
 import { findMinigame, getMinigamePool } from '../data/minigames';
 import { getWinsNeeded } from '../utils/appHelpers';
 import { seasonYear } from '../utils/season';
+import { playCard } from './handleGridClick';
 
 export const triggerMinigame = ({
   minigameLockedRef, playerRef, proceedToNextScreen, setActiveMinigame,
@@ -147,7 +148,7 @@ export const handleMinigameChoice = ({
 };
 
 export const handleInteractiveResult = ({
-  activeEvent, memCup, minigameContext, minigameLockedRef, playerRef,
+  activeEvent, memCup, playoffs, minigameContext, minigameLockedRef, playerRef,
   proceedToNextScreen, setMemCup, setMinigameContext, setPlayer, setPlayoffs,
   setScreen, setSeasonEvents, unlockAchievement
 }) => (isWin, reward, successMsg, failMsg, moment = null) => {
@@ -191,6 +192,30 @@ export const handleInteractiveResult = ({
   };
   
   // THE FINALS.
+  // A final played as a series: the shift was played off a card, and the
+  // result turns that card over as a W or an L.
+  const finIdx = (playoffs?.bracket?.length || 0) - 1;
+  const finPIdx = finIdx >= 0 ? playoffs.bracket[finIdx].findIndex(m => m.isPlayerSeries) : -1;
+  const shiftMatch = finPIdx >= 0 ? playoffs.bracket[finIdx][finPIdx] : null;
+  if (minigameContext === 'finals' && shiftMatch?.pendingShift != null) {
+    setMinigameContext('season');
+    const game = shiftMatch.wins1 + shiftMatch.wins2 + 1;
+    const decided = isWin || shiftMatch.wins2 + 1 >= getWinsNeeded(playoffs.currentLg || player.league, finIdx);
+    // Winning the Cup adds 30 more when the card is played, so a win is 100 in all.
+    const fan = isWin ? 70 : decided ? -25 : 0;
+    updatedPlayer.fanStatus = fanGain(updatedPlayer.fanStatus || 0, fan);
+    setPlayer(updatedPlayer);
+    playCard({ get player() { return playerRef.current; }, playoffs, setPlayer, setPlayoffs, unlockAchievement },
+      finIdx, finPIdx, shiftMatch.pendingShift, isWin);
+    const finalMsg = isWin ? `Your shift in Game ${game} won the championship.`
+      : decided ? `They scored late in Game ${game}, and the season was over.`
+        : `They scored late in Game ${game}. The series goes on.`;
+    setSeasonEvents(prev => [...prev, { ...(moment || {}), feedback: finalMsg, effect: { fanStatus: isWin ? 100 : fan, ovr: 0, money: 0 } }]);
+    setScreen('playoffs');
+    return;
+  }
+
+  // A one-game final: the shift is the whole game.
   if (minigameContext === 'finals') {
     // 1. Immediately reset context so it never leaks into offseason or camp minigames
     setMinigameContext('season');
@@ -228,7 +253,7 @@ export const handleInteractiveResult = ({
     updatedPlayer.fanStatus = fanGain(updatedPlayer.fanStatus || 0, isWin ? 100 : -25);
 
     setPlayer(updatedPlayer);
-    const finalMsg = isWin ? "Your last shift of the season won the championship." : "They scored in the last minute of Game 7, and the season was over.";
+    const finalMsg = isWin ? "Your last shift of the season won the championship." : "They scored in the last minute, and the season was over.";
     setSeasonEvents(prev => {
       if (prev.length > 0 && prev[prev.length - 1].feedback === finalMsg) return prev;
       return [...prev, { ...(moment || {}), feedback: finalMsg, effect: { fanStatus: isWin ? 100 : -25, ovr: 0, money: 0 } }];

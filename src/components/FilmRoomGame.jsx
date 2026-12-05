@@ -431,7 +431,11 @@ export default function FilmRoomGame({ onComplete, difficulty = 0 }) {
             {current.frame}
           </p>
         </div>
-        <Board diagram={current.diagram} />
+        {/* A little narrower than the card, so the question and the options
+            are on screen with it. */}
+        <div className="mx-auto w-[86%] sm:w-[80%]">
+          <Board diagram={current.diagram} />
+        </div>
       </div>
 
       <h3 className="mt-5 text-lg sm:text-xl font-black text-white sports-font uppercase tracking-tight leading-tight text-center">

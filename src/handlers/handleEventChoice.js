@@ -66,8 +66,16 @@ export function handleEventChoice(ctx, choice) {
     title: activeEvent?.title || null,
     feedback: outcomeFeedback,
     effect: outcomeEffect || {},
-    perks: choice.perks || [],
-    flaws: choice.flaws || []
+    // A gamble's "If it works" and "If it fails" chips: only the one that
+    // happened is kept, as plain money.
+    ...(() => {
+      const keep = (list) => (list || []).flatMap(c => {
+        if (c?.name === 'If it works') return rolledSuccess ? [{ ...c, name: 'Money' }] : [];
+        if (c?.name === 'If it fails') return rolledSuccess === false ? [{ ...c, name: 'Cost' }] : [];
+        return [c];
+      });
+      return { perks: keep(choice.perks), flaws: keep(choice.flaws) };
+    })()
   }]);
   
   let updated = { ...player };

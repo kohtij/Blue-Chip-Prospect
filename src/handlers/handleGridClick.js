@@ -3,17 +3,60 @@
 import { fanGain, generatePlayoffDeck, singleGameScore } from '../utils/gameHelpers';
 import { getGamesPerMatchup, getWinsNeeded } from '../utils/appHelpers';
 import { seedNextRound } from './checkPlayoffs';
+import { getMinigamePool } from '../data/minigames';
+
+// THE FINAL SHIFT.
+//
+// A final played as a series is played on the cards like any other round,
+// except for the card that would win the Cup: that one sends him out for the
+// final shift, and the shift decides whether it turns into a W or an L. Once
+// the series is level going into the last game, every card is a final shift,
+// whatever it was dealt as.
+export function finalShiftDue(playoffs, rIndex, match, card) {
+  if (playoffs.board || rIndex !== playoffs.bracket.length - 1) return false;
+  if (getGamesPerMatchup(playoffs.currentLg, rIndex) === 1) return false;
+  const wN = getWinsNeeded(playoffs.currentLg, rIndex);
+  const lastGame = match.wins1 === wN - 1 && match.wins2 === wN - 1;
+  return lastGame || (!!(card.isWin || card.win) && match.wins1 + 1 >= wN);
+}
 
 export function handleGridClick(ctx, rIndex, mIndex, cIndex) {
-  const { player, playoffs, setPlayer, setPlayoffs, unlockAchievement } = ctx;
+  const { player, playoffs, setPlayoffs, triggerMinigame } = ctx;
+  if (playoffs.overallStatus !== 'playing' || rIndex !== playoffs.activeRoundIndex) return;
+  const currentRound = playoffs.bracket[rIndex];
+  const match = currentRound?.[mIndex];
+  if (!match?.isPlayerSeries || match.status !== 'playing') return;
+  const deck = playoffs.board ? playoffs.board.deck : match.deck;
+  const revealed = (playoffs.board ? playoffs.board.revealed : match.revealed) || [];
+  if (revealed.includes(cIndex) || !deck?.[cIndex]) return;
 
-    if (playoffs.overallStatus !== 'playing' || rIndex !== playoffs.activeRoundIndex) return;
+  if (finalShiftDue(playoffs, rIndex, match, deck[cIndex])) {
+    // A different game each time the shift comes round in the same final.
+    const used = match.shiftGames || [];
+    const pool = getMinigamePool(player.pos, 'finals') || [];
+    const fresh = pool.filter(g => !used.includes(g.id));
+    const from = fresh.length ? fresh : pool;
+    const pick = from[Math.floor(Math.random() * from.length)];
+    const newRound = [...currentRound];
+    newRound[mIndex] = { ...match, pendingShift: cIndex, shiftGames: pick ? [...used, pick.id] : used };
+    const newBracket = [...playoffs.bracket];
+    newBracket[rIndex] = newRound;
+    setPlayoffs({ ...playoffs, bracket: newBracket });
+    triggerMinigame('finals', pick?.id || null);
+    return;
+  }
+  playCard(ctx, rIndex, mIndex, cIndex);
+}
+
+// Turns a card over and plays out what it means for the series and the
+// bracket. A final shift passes its result as shiftWon, and the card becomes
+// whatever the shift made it.
+export function playCard(ctx, rIndex, mIndex, cIndex, shiftWon = null) {
+  const { playoffs, setPlayer, setPlayoffs, unlockAchievement } = ctx;
 
     const currentRound = playoffs.bracket[rIndex];
-    if (!currentRound || !currentRound[mIndex]) return;
-
-    const match = currentRound[mIndex];
-    if (!match.isPlayerSeries || match.status !== 'playing') return;
+    const match = currentRound?.[mIndex];
+    if (!match?.isPlayerSeries || match.status !== 'playing') return;
 
     // THE TOURNAMENT BOARD.
     //
@@ -32,7 +75,7 @@ export function handleGridClick(ctx, rIndex, mIndex, cIndex) {
     const winsNeeded = getWinsNeeded(playoffs.currentLg, rIndex);
     const isFrozenFour = getGamesPerMatchup(playoffs.currentLg, rIndex) === 1;
 
-    const card = deck[cIndex];
+    const card = shiftWon == null ? deck[cIndex] : { ...deck[cIndex], isWin: shiftWon, win: shiftWon, shift: true };
     const isWin = card.isWin || card.win;
     const newWins = isWin ? match.wins1 + 1 : match.wins1;
     const newLosses = !isWin ? match.wins2 + 1 : match.wins2;
@@ -78,6 +121,19 @@ export function handleGridClick(ctx, rIndex, mIndex, cIndex) {
       status: matchStatus,
       ...(scoreline || {})
     };
+    if (shiftWon != null) {
+      const newDeck = [...match.deck];
+      newDeck[cIndex] = card;
+      // A lost shift used up a W card without giving him the win, so one of
+      // the L cards still face down becomes a W. The deck keeps the wins he
+      // needs, and the next chance at the Cup is a real one.
+      if (!shiftWon && matchStatus === 'playing') {
+        const spare = newDeck.findIndex((c, i) => i !== cIndex && !newMatch.revealed.includes(i) && !(c.isWin || c.win));
+        if (spare !== -1) newDeck[spare] = { ...newDeck[spare], isWin: true, win: true };
+      }
+      newMatch.deck = newDeck;
+      delete newMatch.pendingShift;
+    }
 
     const newRound = [...currentRound];
     newRound[mIndex] = newMatch;
@@ -175,7 +231,7 @@ export function handleGridClick(ctx, rIndex, mIndex, cIndex) {
             ...p,
             fanStatus: fanGain(p.fanStatus, 30)
           });
-          const lg = playoffs.currentLg || player.league;
+          const lg = playoffs.currentLg || ctx.player.league;
           if (lg === 'NHL') unlockAchievement('stanley_cup');
           if (lg === 'AHL') unlockAchievement('ahl_champ');
           if (lg === 'NCAA') unlockAchievement('ncaa_champ');
@@ -192,4 +248,4 @@ export function handleGridClick(ctx, rIndex, mIndex, cIndex) {
       ...(newBoard ? { board: newBoard } : {})
     });
     if (playerUpdates) setPlayer(playerUpdates);
-}
+}

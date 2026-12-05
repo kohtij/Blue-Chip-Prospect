@@ -53,6 +53,7 @@ import { proceedToNextScreen as _proceedToNextScreen } from './handlers/proceedT
 import { elcSalaryFor, seasonYear } from './utils/season';
 import { clearSave, readSave, writeSave } from './utils/save';
 import { withClub } from './utils/clubs';
+import { VERSION } from './version';
 import { hire as hireStaff, itemOf, letGo as letGoStaff, summerGroupTier } from './utils/staff';
 import { buyClub, sellClub } from './utils/juniorClub';
 import { lazyScreen, preloadScreens } from './utils/lazyScreen';
@@ -925,11 +926,10 @@ function App() {
           its own layer and would otherwise paint over it. */}
       <footer className="relative mt-auto w-full px-4 pt-5 pb-7">
         <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-0 sm:gap-y-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-600">
-          {/* No version number here. The constants are still defined in
-              vite.config.js and declared in eslint.config.js, so showing it is
-              one line. */}
-          <span>Blue Chip Prospect</span>
-          <span aria-hidden="true" className="h-3 w-px bg-[rgba(255,255,255,0.1)] max-[359px]:hidden" />
+          <span>Blue Chip Prospect <span className="normal-case tabular-nums">v{VERSION}</span></span>
+          {/* On a phone the name and version get a line of their own. */}
+          <span aria-hidden="true" className="h-3 w-px bg-[rgba(255,255,255,0.1)] max-sm:hidden" />
+          <span aria-hidden="true" className="basis-full h-0 sm:hidden" />
           {/* Feedback by email or on X: two small links, so nobody is sent
               off to X who'd rather write an email. */}
           <span className="inline-flex items-center gap-1 text-slate-500">

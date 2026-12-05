@@ -207,11 +207,23 @@ export default function PreseasonScreen() {
                             // Either way the cuts are made first. See leaveCamp.
                             leaveCamp(applied);
                         }}
-                        className={`bg-[#101410] border border-[rgba(255,255,255,0.065)] rounded-xl cursor-pointer transition-all hover:-translate-y-1 flex flex-col sm:grid sm:grid-rows-subgrid sm:row-span-3 sm:gap-y-0 p-5 sm:p-6 min-h-[12rem] text-left relative z-30 ${isArchetypeChoice ? 'hover:border-[#c084fc]' : 'hover:border-[#22E748]'}`}
+                        className={`bg-[#101410] border border-[rgba(255,255,255,0.065)] rounded-xl cursor-pointer transition-all hover:-translate-y-1 flex flex-col sm:grid sm:grid-rows-subgrid sm:row-span-3 sm:gap-y-0 p-5 sm:p-6 min-h-[12rem] text-left relative z-30 ${isArchetypeChoice ? 'hover:border-[#c084fc]' : t.rarity === 'Epic' ? 'hover:border-[#F59E0B]' : t.rarity === 'Rare' ? 'hover:border-[#3b82f6]' : 'hover:border-[#22E748]'}`}
                       >
                         <div className="contents pointer-events-none">
                           <div className="contents">
                             <div className="mb-3 flex flex-col items-start gap-1">
+                              {t.rarity && (
+                                <div className={`flex items-center gap-2 w-full ${
+                                  t.rarity === 'Epic' ? 'text-[#F59E0B]' :
+                                  t.rarity === 'Rare' ? 'text-[#3b82f6]' :
+                                  'text-[#22E748] opacity-80'
+                                }`}>
+                                  <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] leading-none">
+                                    {t.rarity}
+                                  </span>
+                                  <div className="flex-1 h-px bg-current opacity-30"></div>
+                                </div>
+                              )}
                               <h3 className="text-lg xl:text-xl tracking-tight font-black text-white uppercase leading-tight text-left sports-font mt-1">
                                 {t.name}
                               </h3>

@@ -48,7 +48,7 @@ export default function CreaseGame({ player, onComplete, difficulty = 0 }) {
     // be reachable by a person.
     const pace = lerpDifficulty(1.0, 0.7, difficulty);
     const gap = Math.max(420, (700 + iq * 4) * pace);
-    const life = Math.max(MIN_REACTION_MS + 150, (1050 + physicality * 3) * pace);
+    const life = Math.max(MIN_REACTION_MS + 150, (900 + physicality * 3) * pace);
 
     const timers = timersRef.current;
     const spawn = setInterval(() => {
@@ -72,12 +72,17 @@ export default function CreaseGame({ player, onComplete, difficulty = 0 }) {
       timers.add(kill);
     }, gap);
 
-    return () => {
-      clearInterval(spawn);
-      timers.forEach(clearTimeout);
-      timers.clear();
-    };
+    // Only the spawning stops when a save or a goal re-runs this. A puck
+    // already in the air keeps its own clock: clearing those here gave every
+    // puck on screen a fresh life after each save, so a miss took far too long
+    // to count as a goal.
+    return () => clearInterval(spawn);
   }, [status, saves, beaten, iq, physicality, difficulty, finish]);
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => { timers.forEach(clearTimeout); timers.clear(); };
+  }, []);
 
   const save = (shot) => {
     if (doneRef.current) return;

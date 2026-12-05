@@ -1000,17 +1000,21 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                       {isDman && (
                         <p className="text-[10px] text-slate-600 leading-tight mt-0.5 ">{row.line}</p>
                       )}
-                      {!row.mine && (rival.career.titles > 0 || rival.retired) && (
-                        <p className="text-[10px] leading-tight mt-0.5">
-                          {rival.career.titles > 0 && (
-                            <span className="text-[#F59E0B] font-bold">
-                              {rival.career.titles === 1 ? '1 cup' : `${rival.career.titles} cups`}
-                            </span>
-                          )}
-                          {rival.career.titles > 0 && rival.retired && <span className="text-slate-700"> · </span>}
-                          {rival.retired && <span className="text-slate-600">retired</span>}
-                        </p>
-                      )}
+                      {/* Cups and trophies, for him and for you alike. */}
+                      {(() => {
+                        const mineT = careerTrophies(player);
+                        const cups = row.mine ? mineT.team : (rival.career.titles || 0);
+                        const awards = row.mine ? mineT.individual : (rival.career.trophies || 0);
+                        const retired = !row.mine && rival.retired;
+                        const bits = [
+                          cups > 0 && <span key="c" className="text-[#F59E0B] font-bold">{cups === 1 ? '1 cup' : `${cups} cups`}</span>,
+                          awards > 0 && <span key="t" className="text-[#F59E0B] font-bold">{awards === 1 ? '1 trophy' : `${awards} trophies`}</span>,
+                          retired && <span key="r" className="text-slate-600">retired</span>
+                        ].filter(Boolean);
+                        return bits.length > 0 && (
+                          <p className="text-[10px] leading-tight mt-0.5 flex flex-wrap gap-x-2">{bits}</p>
+                        );
+                      })()}
                     </div>
                     {/* A DEFENCEMAN GETS NO BLENDED NUMBER.
                         His rank comes from points plus a quarter of his

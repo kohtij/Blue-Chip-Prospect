@@ -17,25 +17,21 @@ const STAT_LABEL = {
   stamina: 'STAMINA'
 };
 
-// --- the stakes chip -------------------------------------------------------
-// What the moment is worth should be legible at a glance, so it is graded:
-// routine moments are quiet, a final is not.
+// --- the stakes kicker -----------------------------------------------------
+// What the moment is worth should be legible at a glance, so it is graded by
+// how many of the three bars are lit: routine moments are quiet, a final is not.
 export function StakesChip({ label, difficulty = 0 }) {
-  const tier = difficulty >= 0.8 ? 'high' : difficulty >= 0.5 ? 'mid' : 'low';
-  const cls = tier === 'high'
-    ? 'text-[#ef4444] border-[#ef4444]/50 bg-[#ef4444]/10'
-    : tier === 'mid'
-      ? 'text-[#F59E0B] border-[#F59E0B]/40 bg-[#F59E0B]/[0.07]'
-      : 'text-slate-400 border-[rgba(255,255,255,0.10)] bg-[#0a0d0a]';
+  const lit = difficulty >= 0.8 ? 3 : difficulty >= 0.5 ? 2 : 1;
+  const bar = lit > 1 ? 'bg-[#F59E0B]' : 'bg-slate-500';
 
   return (
-    <span className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-[10px] sm:text-xs font-black uppercase tracking-[0.18em] ${cls}`}>
-      <span className="flex gap-[3px]" aria-hidden="true">
+    <span className="inline-flex items-center gap-2.5 text-xs sm:text-sm font-extrabold uppercase tracking-[0.12em] text-slate-100">
+      <span className="flex items-end gap-[2px] h-3" aria-hidden="true">
         {[0, 1, 2].map(i => (
           <span
             key={i}
-            className={`w-[3px] rounded-full ${i <= (tier === 'high' ? 2 : tier === 'mid' ? 1 : 0) ? 'bg-current' : 'bg-current opacity-25'}`}
-            style={{ height: `${6 + i * 3}px`, alignSelf: 'flex-end' }}
+            className={`w-[3px] rounded-[1px] ${bar} ${i < lit ? '' : 'opacity-25'}`}
+            style={{ height: `${5 + i * 3.5}px` }}
           />
         ))}
       </span>
