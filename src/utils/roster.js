@@ -12,7 +12,7 @@ import { archetypeTraits, archetypesFor } from '../data/archetypes';
 // runs about eighteen to twenty-four. Anyone who ages past his league's limit
 // leaves in the summer, which also clears the older men out of saves made
 // before this.
-function ageBand(league) {
+export function ageBand(league) {
   if (juniorLeagues.includes(league)) return { lo: 16, hi: 20, spread: 1.4, fresh: () => 16 + Math.floor(Math.random() * 3) };
   if (league === 'NCAA') return { lo: 18, hi: 24, spread: 1.8, fresh: () => 18 + Math.floor(Math.random() * 3) };
   return { lo: 19, hi: 38, spread: 4.5, fresh: () => Math.random() < 0.55 ? 19 + Math.floor(Math.random() * 4) : 24 + Math.floor(Math.random() * 7) };
@@ -162,7 +162,7 @@ const peakFrom = (today, age, peakAge) => {
 
 // The same curve the draft class ages on, so a man in the room and a man on
 // the board are the same kind of creature and neither can out-live the other.
-const ovrAt = (m) => {
+export const ovrAt = (m) => {
   const gap = m.peak - 52;
   const up = Math.min(1, Math.max(0, (m.age - 17) / Math.max(3, m.peakAge - 17)));
   const rising = 52 + gap * (0.35 + 0.65 * up);
@@ -187,7 +187,7 @@ const planFor = (pos) => {
   return [wings[0], wings[1], pos, pos, 'LD', 'RD', 'G'];
 };
 
-const makeMan = (seed, { pos, strength, slot, size, league, age }) => {
+export const makeMan = (seed, { pos, strength, slot, size, league, age }) => {
   const { name, nat } = nameFor(roomNat(league));
   const peakAge = 25 + Math.round(gaussianNoise() * 2);
   const peak = peakFrom(drawToday(strength, slot, size, league), age, peakAge);

@@ -35,7 +35,7 @@ import { isElc, seasonYear } from '../utils/season';
 // the fan requirement, the milestone labels) is one line each.
 
 // One cell of a stat strip.
-const Cell = ({ value, label, tone = 'text-white', hint, children }) => (
+export const Cell = ({ value, label, tone = 'text-white', hint, children }) => (
   <div className="relative px-1 py-2 flex flex-col justify-center items-center min-h-[48px]">
     {children}
     {/* A goalie's record is three numbers and two dashes in a cell built for
@@ -52,7 +52,7 @@ const Cell = ({ value, label, tone = 'text-white', hint, children }) => (
 
 // The heading over a group: a name, and nothing else. Anything beside it would
 // repeat something the card already says better.
-const Heading = ({ children }) => (
+export const Heading = ({ children }) => (
   <p className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-500 mb-1.5 px-0.5">{children}</p>
 );
 
@@ -76,7 +76,7 @@ const FAN_LADDER = [
   { label: 'Legend', at: 1000 }
 ];
 
-const Strip = ({ title, children, cols = 5, footer = null }) => (
+export const Strip = ({ title, children, cols = 5, footer = null }) => (
   <div>
     {title && <Heading>{title}</Heading>}
     <div className="bg-[#101410] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden shadow-lg">
@@ -91,7 +91,7 @@ const Strip = ({ title, children, cols = 5, footer = null }) => (
   </div>
 );
 
-const Bar = ({ pct, color, className = '' }) => (
+export const Bar = ({ pct, color, className = '' }) => (
   <div className={`h-1.5 w-full bg-[#0a0d0a] rounded-full overflow-hidden border border-[rgba(255,255,255,0.05)] ${className}`}>
     <div className="h-full rounded-full transition-all duration-500"
          style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: color }} />

@@ -1,0 +1,331 @@
+import { useState } from 'react';
+import { useAppContext } from '../AppContext';
+import { Bar, Cell, Heading, Strip } from '../components/Dashboard';
+import TeamLogo from '../components/TeamLogo';
+import { getTeamData, nationalities } from '../data/teams';
+import { getFullTeamName } from '../utils/appHelpers';
+import { formatMoney, ordinal } from '../utils/format';
+import { clubRecord } from '../utils/leagueState';
+import { leagueFlag, leagueLabel } from '../utils/peers';
+import { leagueHue } from '../utils/statColors';
+import { ARCHETYPES, OFFER_TRAITS, PERKS, SYSTEMS } from './data';
+import { REP_TIERS, castOf, lineupOf, repTier, rosterStrength, standings, teamRatings } from './engine';
+import { coachingSummary } from './legacy';
+
+// THE COACH'S CARD.
+//
+// The player card's layout and its own pieces (Cell, Strip, Bar, Heading from
+// components/Dashboard), with a coach's numbers in them: Coach OVR where OVR
+// was, the team's ratings where the attributes were, the season's record, how
+// he coaches, his contract, and Reputation and the three bars where the fans
+// and relationships were. On a phone it folds the same way, after the team
+// strip (the bcp-compact rules in index.css).
+
+const byId = (list, id) => list.find(x => x.id === id);
+const yearLabel = (y) => `${y}/${String(y + 1).slice(2)}`;
+
+// A cell for words. Cell keeps a number on one line; a system's name has to wrap.
+const Words = ({ value, label, tone = 'text-white' }) => (
+  <div className="px-1 py-2 flex flex-col justify-center items-center min-h-[48px]">
+    <p className={`text-[11px] sm:text-xs font-black leading-tight break-words ${tone}`}>{value}</p>
+    <p className="mt-1 break-words text-[7px] md:text-[8px] font-black uppercase tracking-wide text-slate-400">{label}</p>
+  </div>
+);
+
+const BARS = [
+  { key: 'room', label: 'Dressing Room', color: '#22E748' },
+  { key: 'owner', label: 'Owner', color: '#3b82f6' },
+  { key: 'press', label: 'Press & Fans', color: '#F59E0B' }
+];
+
+const ROLE_TAGS = {
+  captain: ['Captain', 'text-slate-300'], star: ['Your best forward', 'text-[#22E748]'],
+  kid: ['The kid', 'text-sky-400'], vet: ['The veteran', 'text-[#F59E0B]'], goalie: ['Your starter', 'text-[#c084fc]']
+};
+
+const GRIPE_TAGS = {
+  icetime: 'Wants more ice time', deployment: 'Wants to be let loose', linemates: 'Wants new linemates', dislike: "Isn't listening"
+};
+const UNITS = [['F', 'Forwards'], ['D', 'Defence'], ['G', 'Goaltenders']];
+
+export default function CoachDashboard({ compact = false, onToggleCompact = null }) {
+  const { player, setPlayer } = useAppContext();
+  const [showMore, setShowMore] = useState(false);
+  const coach = player?.coach;
+  if (!coach) return null;
+
+  const job = coach.job;
+  const s = coach.season;
+  const year = coach.since + coach.seasons;
+  const teamObj = job ? getTeamData(job.team, job.league) : null;
+  const teamBg = teamObj?.bg || '#101410';
+  const frameColor = coach.ovr >= 80 ? '#F59E0B' : coach.ovr >= 70 ? '#e2e8f0' : coach.ovr >= 60 ? '#c98a4b' : '#8a95a1';
+  const flagImg = (nationalities || []).find(n => n.id === player.nat)?.img;
+  const ratings = s?.ratings || (job && (coach.men?.length ? rosterStrength(coach.men, job.league) : teamRatings(clubRecord(player.leagueState, job.team, job.league).p, job.team)));
+  const arch = byId(ARCHETYPES, coach.archetype);
+
+  // This season's record while it's being played, last season's after.
+  const live = s?.sim && s.sim.segment > 0;
+  const mine = live ? standings(s.sim).find(r => r.id === s.team) : null;
+  const last = coach.history?.at(-1);
+  const line = mine
+    ? { gp: mine.w + mine.l + mine.otl, w: mine.w, l: mine.l, otl: mine.otl, pts: mine.pts, place: mine.place, size: s.size, target: s.target }
+    : last?.w != null ? { gp: last.w + last.l + last.otl, w: last.w, l: last.l, otl: last.otl, pts: 2 * last.w + last.otl, place: last.place, size: last.size, target: last.target } : null;
+
+  const edge = s?.edge || 0;
+  const form = !s?.sim ? null : edge >= 1.5 ? ['Hot', 'text-[#22E748]'] : edge <= -1.5 ? ['Cold', 'text-[#ef4444]'] : ['Steady', 'text-white'];
+
+  const tier = repTier(coach.reputation);
+  const tierIdx = REP_TIERS.findIndex(t => t.label === tier.label);
+  const repPct = tier.next ? ((coach.reputation - tier.at) / (tier.next - tier.at)) * 100 : 100;
+
+  const cast = s?.cast || castOf(coach.men || []);
+  const roleOf = Object.fromEntries(Object.entries(cast).map(([role, id]) => [id, role]));
+  const men = (coach.men || []).filter(m => !m.gone);
+  // The lineup as the ratings set it, top line first.
+  const lineup = lineupOf(men);
+  const byUnit = UNITS.map(([u, label]) => [label, men.filter(m => lineup[m.id]?.unit === u).sort((a, b) => lineup[a.id].line - lineup[b.id].line || b.ovr - a.ovr)]);
+  const sum = coachingSummary(coach);
+
+  const longestWord = Math.max(...player.name.split(/[\s-]+/).map(w => w.length));
+  const nameSize = longestWord > 14 ? 'text-sm sm:text-base' : longestWord > 10 ? 'text-base sm:text-lg' : 'text-lg sm:text-xl';
+
+  const retire = () => {
+    if (window.confirm('Retire from coaching? This ends the career.')) {
+      setPlayer(p => ({ ...p, coach: { ...p.coach, backTo: p.coach.phase, phase: 'retired' } }));
+    }
+  };
+
+  return (
+    <div className={`w-full max-w-[440px] md:max-w-2xl lg:max-w-[440px] mx-auto mb-0 z-10 relative drop-shadow-2xl mt-1 lg:mt-2 flex-1 flex flex-col ${compact ? 'bcp-compact' : ''}`}>
+      <div
+        className="border border-[rgba(255,255,255,0.08)] border-t-0 rounded-[14px] overflow-hidden relative p-4 sm:p-5 flex-1 flex flex-col"
+        style={{ background: `linear-gradient(180deg, color-mix(in srgb, ${teamBg} 12%, #12161c) 0%, #0a0d0a 38%)` }}
+      >
+        <div className="absolute top-0 left-0 right-0 h-[3px] opacity-90 z-0" style={{ background: `linear-gradient(90deg, transparent, ${frameColor}, transparent)` }} />
+
+        <div className="relative z-10 flex flex-col gap-3.5 h-full w-full flex-1">
+
+          {/* WHO HE IS. */}
+          <div className="flex items-center justify-between gap-3 w-full min-w-0 shrink-0">
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+              <div className="flex flex-col items-center shrink-0">
+                <span className="number-font text-5xl sm:text-6xl text-white leading-none">{coach.ovr}</span>
+                <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-slate-500 mt-1 leading-none">Coach OVR</p>
+              </div>
+              <div className="flex flex-col min-w-0 flex-1 justify-center gap-1">
+                <div className="flex items-start gap-2 min-w-0">
+                  {flagImg && <img src={flagImg} alt={player.nat} className="h-3.5 md:h-4 w-[21px] md:w-[26px] shrink-0 mt-[3px] rounded-[2px] object-cover border border-slate-700 shadow-sm" />}
+                  <p className={`min-w-0 font-black sports-font leading-[1.05] text-white uppercase break-words tracking-tight ${nameSize}`}>{player.name}</p>
+                </div>
+                <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 leading-tight break-words">
+                  {job ? getFullTeamName(job.team, job.league) : 'Between jobs'}
+                </p>
+                <p className="text-[11px] font-black uppercase tracking-tight leading-tight break-words text-white">
+                  <span className="text-slate-500">Head coach · Age </span>{player.age}
+                  {arch && <><span className="text-slate-500"> · </span>{arch.name}</>}
+                </p>
+              </div>
+            </div>
+            <div className="shrink-0 flex flex-col items-center gap-1 translate-y-1.5 sm:translate-y-2">
+              {job && (
+                <div className="w-12 h-12 sm:w-16 sm:h-16 flex items-center justify-center">
+                  <TeamLogo teamId={job.team} league={job.league} isAHL={job.league === 'AHL'} />
+                </div>
+              )}
+              {job && (
+                <p className="mt-0.5 flex items-center gap-1 text-[10px] font-black uppercase tracking-wider leading-none" style={{ color: leagueHue(job.league) }}>
+                  {leagueFlag(job.league) && <img src={leagueFlag(job.league)} alt="" className="w-[13px] h-[9px] object-cover rounded-[1px]" />}
+                  {leagueLabel(job.league)}
+                </p>
+              )}
+              <span className="text-[9px] font-black uppercase tracking-widest text-slate-500 number-font leading-none whitespace-nowrap">{yearLabel(year)}</span>
+            </div>
+          </div>
+
+          {/* WHAT HE HAS TO WORK WITH, where a player's attributes are. */}
+          <div className="bcp-attrs">
+            <Strip title="Your team" cols={4}>
+              <Cell value={ratings?.team ?? '--'} label="Team" tone="text-white" />
+              <Cell value={ratings?.forwards ?? '--'} label="Forwards" tone="text-[#22E748]" />
+              <Cell value={ratings?.defence ?? '--'} label="Defence" tone="text-sky-400" />
+              <Cell value={ratings?.goaltending ?? '--'} label="Goaltending" tone="text-[#c084fc]" />
+            </Strip>
+          </div>
+          {onToggleCompact && (
+            <button type="button" onClick={onToggleCompact} aria-expanded={!compact}
+                    className="bcp-toggle lg:hidden -mt-1 w-full flex items-center justify-center gap-2 min-h-[40px] text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 hover:text-white cursor-pointer">
+              <span>{compact ? 'Season, contract and standing' : 'Hide the rest of your card'}</span>
+              <span aria-hidden="true" className={`transition-transform ${compact ? '' : 'rotate-180'}`}>▾</span>
+            </button>
+          )}
+
+          {/* THE RECORD. */}
+          {line && (
+            <Strip title={live ? 'This season' : 'Last season'} cols={6} footer={(
+              <div className="grid grid-cols-2 divide-x divide-[rgba(255,255,255,0.05)] border-t border-[rgba(255,255,255,0.05)] text-center">
+                <div className="py-1.5 px-1">
+                  <p className="text-sm font-black number-font leading-none text-[#F59E0B]">{ordinal(line.target)}</p>
+                  <p className="text-[8px] font-black uppercase tracking-normal text-slate-500 mt-1">Owner's target</p>
+                </div>
+                <div className="py-1.5 px-1">
+                  <p className="text-sm font-black number-font leading-none text-white">{line.gp ? ((line.pts / (2 * line.gp)) * 100).toFixed(1) : '--'}</p>
+                  <p className="text-[8px] font-black uppercase tracking-normal text-slate-500 mt-1">Points %</p>
+                </div>
+              </div>
+            )}>
+              <Cell value={line.gp} label="Games" />
+              <Cell value={line.w} label="Wins" tone="text-[#22E748]" />
+              <Cell value={line.l} label="Losses" />
+              <Cell value={line.otl} label="OTL" />
+              <Cell value={line.pts} label="Points" />
+              <Cell value={ordinal(line.place)} label={`of ${line.size}`} tone={line.place <= line.target ? 'text-[#22E748]' : 'text-[#ef4444]'} />
+            </Strip>
+          )}
+
+          {/* HOW HE COACHES. */}
+          {s && (
+            <Strip title="How you coach" cols={3}>
+              <Words value={byId(SYSTEMS, s.system)?.name || 'Not picked'} label="System" tone={s.system ? 'text-white' : 'text-slate-600'} />
+              <Words value={byId(PERKS, s.perk)?.name || 'Not picked'} label="Perk" tone={s.perk ? 'text-white' : 'text-slate-600'} />
+              <Words value={form ? form[0] : '--'} label="Form" tone={form ? form[1] : 'text-slate-600'} />
+            </Strip>
+          )}
+
+          {/* WHAT HE IS PAID. */}
+          <div>
+            <Heading>Contract &amp; earnings</Heading>
+            <div className="grid grid-cols-3 bg-[#101410] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden divide-x divide-[rgba(255,255,255,0.05)] text-center shadow-lg">
+              <Cell value={formatMoney(player.stats?.earnings || 0)} label="In the bank" tone="text-amber-300" />
+              <Cell value={job ? formatMoney(job.salary) : '--'} label={job ? 'Salary / yr' : 'No deal'} tone={job ? 'text-white' : 'text-slate-600'} />
+              <Cell value={job ? Math.max(0, job.years) : '--'} label={job?.years === 1 ? 'Year left' : 'Years left'} tone={job?.years <= 1 ? 'text-[#F59E0B]' : 'text-white'} />
+            </div>
+            {byId(OFFER_TRAITS, job?.trait) && (
+              <p className="mt-2 px-1 text-[10px] font-bold leading-snug text-slate-300">{byId(OFFER_TRAITS, job.trait).name}: {byId(OFFER_TRAITS, job.trait).line}</p>
+            )}
+          </div>
+
+          {/* WHERE HE STANDS. Reputation where the fans were, on rungs that
+              are the leagues that call him. */}
+          <div>
+            <Heading>Where you stand</Heading>
+            <div className="bg-[#101410] border border-[rgba(255,255,255,0.08)] rounded-xl p-3 shadow-lg flex flex-col gap-3">
+              <div>
+                <div className="flex items-baseline justify-between gap-2 mb-2.5">
+                  <span className="text-2xl font-black number-font text-white leading-none">
+                    {coach.reputation}
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-1.5">reputation</span>
+                  </span>
+                  <span className="text-[11px] font-black uppercase tracking-widest text-[#F59E0B]">{tier.label}</span>
+                </div>
+                <div className="grid grid-cols-5 gap-1">
+                  {REP_TIERS.map((t, i) => (
+                    <div key={t.label} className="text-center">
+                      <div className={`h-[3px] rounded-full mb-1.5 ${i === tierIdx ? 'bg-[#F59E0B]' : i < tierIdx ? 'bg-[#22E748]/60' : 'bg-[rgba(255,255,255,0.08)]'}`} />
+                      <p className={`text-[8px] font-black uppercase tracking-wide leading-none break-words ${i === tierIdx ? 'text-[#F59E0B]' : i < tierIdx ? 'text-slate-300' : 'text-slate-600'}`}>{t.label}</p>
+                      <p className={`text-[7px] font-bold number-font mt-0.5 leading-none ${i === tierIdx ? 'text-[#F59E0B]/70' : 'text-slate-600'}`}>{t.at}</p>
+                    </div>
+                  ))}
+                </div>
+                <Bar pct={repPct} color="linear-gradient(90deg, color-mix(in srgb, #F59E0B 55%, #78350f), #fbbf24)" className="mt-2.5" />
+                <p className="text-[10px] font-bold leading-snug mt-1.5 text-slate-500">
+                  {tier.next ? `${tier.next - coach.reputation} more to hear from ${tier.opens}.` : <span className="text-[#F59E0B]">Every club in the league knows your name.</span>}
+                </p>
+              </div>
+              <div className="pt-2.5 border-t border-[rgba(255,255,255,0.06)]">
+                <div className="grid grid-cols-3 gap-2.5">
+                  {BARS.map(b => (
+                    <div key={b.key}>
+                      <div className="flex items-baseline justify-between gap-1 mb-1">
+                        <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest break-words">{b.label}</span>
+                        <span className={`text-[9px] font-black number-font shrink-0 ${coach[b.key] < 30 ? 'text-[#ef4444]' : 'text-slate-300'}`}>{coach[b.key]}</span>
+                      </div>
+                      <Bar pct={coach[b.key]} color={coach[b.key] < 30 ? '#ef4444' : b.color} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* THE ROOM AND THE CAREER, one tap away as on the player card. */}
+          <div>
+            <button type="button" onClick={() => setShowMore(v => !v)} aria-expanded={showMore}
+                    className="w-full flex items-center justify-between py-2 px-1 text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 hover:text-slate-300 cursor-pointer">
+              <span>{showMore ? 'Show less' : 'The room and your coaching career'}</span>
+              <span aria-hidden="true" className={`transition-transform ${showMore ? 'rotate-180' : ''}`}>▾</span>
+            </button>
+            {showMore && (
+              <div className="flex flex-col gap-4 pt-1">
+                {!!men.length && (
+                  <div>
+                    <Heading>In the Room</Heading>
+                    <div className="space-y-3">
+                      {byUnit.filter(([, list]) => list.length).map(([label, list]) => (
+                        <div key={label} className="space-y-1.5">
+                          <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-widest text-slate-600">
+                            <span className="min-w-0 flex-1">{label}</span>
+                            <span className="shrink-0 w-7 text-right">Pos</span>
+                            <span className="shrink-0 w-6 text-right">Age</span>
+                            <span className="shrink-0 w-6 text-right">Ovr</span>
+                            <span className="shrink-0 w-12 text-right">His view</span>
+                          </div>
+                          {list.map(m => {
+                            const tag = ROLE_TAGS[roleOf[m.id]];
+                            const t = m.trust ?? 50;
+                            return (
+                              <div key={m.id} className="flex items-center gap-2">
+                                <span className="min-w-0 flex-1">
+                                  <span className="block break-words text-[11px] text-slate-300 font-medium leading-tight">{m.name}</span>
+                                  {tag && <span className={`block break-words text-[9px] font-bold leading-tight ${tag[1]}`}>{tag[0]}</span>}
+                                  {m.gripe && <span className="block break-words text-[9px] font-bold leading-tight text-[#ef4444]">{GRIPE_TAGS[m.gripe]}</span>}
+                                </span>
+                                <span className="shrink-0 text-[9px] font-black uppercase tracking-widest text-slate-600 w-7 text-right">{m.pos}</span>
+                                <span className="shrink-0 number-font text-[10px] text-slate-400 w-6 text-right">{m.age}</span>
+                                <span className="shrink-0 number-font text-[10px] text-slate-400 w-6 text-right">{m.ovr}</span>
+                                <span className="shrink-0 w-12"><Bar pct={t} color={t >= 60 ? '#22E748' : t >= 40 ? '#F59E0B' : '#ef4444'} /></span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <div>
+                  <Heading>Coaching career</Heading>
+                  <div className="grid grid-cols-4 bg-[#101410] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden divide-x divide-[rgba(255,255,255,0.05)] text-center shadow-lg">
+                    <Cell value={sum.seasons} label="Seasons" />
+                    <Cell value={`${sum.w}-${sum.l}-${sum.otl}`} label="W-L-OTL" />
+                    <Cell value={sum.titles} label="Titles" tone="text-[#F59E0B]" />
+                    <Cell value={sum.awards} label="Trophies" tone="text-[#F59E0B]" />
+                  </div>
+                  {!!coach.history?.length && (
+                    <ul className="mt-2 space-y-1 px-1">
+                      {[...coach.history].reverse().map(h => (
+                        <li key={h.year} className="flex items-center justify-between gap-2 text-[10px] font-bold">
+                          <span className="text-slate-500 number-font shrink-0">{yearLabel(h.year)}</span>
+                          <span className="min-w-0 flex-1 break-words text-slate-300">{getFullTeamName(h.team, h.league)}</span>
+                          <span className={`shrink-0 ${h.champion ? 'text-[#F59E0B]' : h.place <= h.target ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>
+                            {h.champion ? 'Champions' : `${ordinal(h.place)} of ${h.size}`}{h.fired ? ', let go' : ''}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {coach.phase !== 'retired' && (
+            <button type="button" onClick={retire}
+                    className="self-center text-[9px] font-black uppercase tracking-[0.2em] text-slate-600 hover:text-[#ef4444] transition-colors cursor-pointer py-1 px-3 min-h-[28px] shrink-0">
+              Retire Now
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

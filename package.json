@@ -9,7 +9,10 @@
     "lint": "eslint .",
     "check": "node scripts/check.mjs",
     "images": "node scripts/fetch-images.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:coach": "node scripts/check-coach.mjs",
+    "dev:coach": "vite --mode coach --port 5174 --strictPort",
+    "test:coach": "node --test \"src/coach/*.test.js\""
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -6,6 +6,7 @@ import { seasonYear } from '../utils/season';
 import { formatMoney } from '../utils/gameHelpers';
 import TeamLogo from '../components/TeamLogo';
 import { leagueNation } from '../utils/peers';
+import { COACH } from '../coach/flag';
 
 export default function CreationScreen() {
   const { continueCareer, handleStart, player, safeNationalities, savedCareer, setPlayer, setShowAchievementsMenu, showAchievementsMenu, unlockedAchievements } = useAppContext();
@@ -290,7 +291,9 @@ export default function CreationScreen() {
                     <p className="text-[10px] font-black tracking-[0.18em] text-[#22E748] uppercase">Your Saved Career</p>
                     <p className="mt-1 text-lg font-black text-white uppercase sports-font break-words">{saved.name || 'Unnamed'}</p>
                     <p className="text-sm text-slate-300 break-words">
-                      {[saved.pos, `Age ${saved.age}`, saved.team ? getFullTeamName(saved.team, saved.league) : null, `${savedYear}/${String(savedYear + 1).slice(2)}`].filter(Boolean).join(' · ')}
+                      {COACH && saved.coach
+                        ? `Coach · OVR ${saved.coach.ovr}`
+                        : [saved.pos, `Age ${saved.age}`, saved.team ? getFullTeamName(saved.team, saved.league) : null, `${savedYear}/${String(savedYear + 1).slice(2)}`].filter(Boolean).join(' · ')}
                     </p>
                     <button
                       onClick={continueCareer}
@@ -604,6 +607,11 @@ export default function CreationScreen() {
                                  {c.awards !== undefined && <span className="text-[#c084fc]">{c.awards} AWARDS</span>}
                                  <span className="text-slate-300 hidden sm:inline">{formatMoney(c.earnings)}</span>
                                </div>
+                               {COACH && c.coaching && (
+                                 <p className="mt-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400 break-words">
+                                   Coach · {c.coaching.seasons} {c.coaching.seasons === 1 ? 'season' : 'seasons'} · {c.coaching.w}-{c.coaching.l}-{c.coaching.otl}{c.coaching.titles ? ` · ${c.coaching.titles} ${c.coaching.titles === 1 ? 'title' : 'titles'}` : ''}{c.coaching.awards ? ` · ${c.coaching.awards} ${c.coaching.awards === 1 ? 'award' : 'awards'}` : ''}{c.coaching.tier ? ` · ${c.coaching.tier}` : ''}
+                                 </p>
+                               )}
                              </div>
                            </div>
                          ))}

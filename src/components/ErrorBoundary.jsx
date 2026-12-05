@@ -75,7 +75,7 @@ export default class ErrorBoundary extends Component {
               onClick={this.handleRecover}
               className="btn-primary py-3 px-6 rounded-xl font-black sports-font tracking-widest text-sm sm:text-base uppercase shadow-lg cursor-pointer transition-transform hover:scale-105"
             >
-              Return to Preseason
+              {this.props.recoverLabel || 'Return to Preseason'}
             </button>
             <button
               onClick={this.handleReload}

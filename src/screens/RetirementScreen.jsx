@@ -14,6 +14,9 @@ import TeamLogo from '../components/TeamLogo';
 import LeagueLogo from '../components/LeagueLogo';
 import TrophyImage from '../components/TrophyImage';
 import { isDefence } from '../utils/production';
+import { seasonYear } from '../utils/season';
+import { COACH } from '../coach/flag';
+import { canCoach, makeCoachRecord } from '../coach/record';
 
 // THE END OF A CAREER, ON ONE PAGE.
 //
@@ -63,7 +66,7 @@ const Dash = () => <span className="text-slate-600">-</span>;
 
 // ── The three pieces ─────────────────────────────────────────────────────────
 
-function Section({ title, meta, children, className = '' }) {
+export function Section({ title, meta, children, className = '' }) {
   return (
     <section className={`game-panel p-4 sm:p-6 ${className}`}>
       <header className="flex items-baseline justify-between gap-3 mb-4">
@@ -105,7 +108,7 @@ const titleCase = (str) => String(str).split(' ').map((w, i) =>
   (i > 0 && SMALL_WORDS.has(w.toLowerCase())) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1)
 ).join(' ');
 
-function Honour({ name, count, years, img, league, kind = 'major', metal = null }) {
+export function Honour({ name, count, years, img, league, kind = 'major', metal = null }) {
   const k = KINDS[kind] || KINDS.major;
   const hex = metal ? METAL_HEX[metal] : k.hex;
   return (
@@ -240,13 +243,15 @@ function saveCareer(entry) {
   const read = () => {
     try { return JSON.parse(localStorage.getItem('hockey_career_history') || '[]'); } catch { return []; }
   };
+  const id = Date.now();
   try {
-    localStorage.setItem('hockey_career_history', JSON.stringify([{ id: Date.now(), ...entry }, ...read()]));
+    localStorage.setItem('hockey_career_history', JSON.stringify([{ id, ...entry }, ...read()]));
   } catch { /* storage unavailable: the career still ends, it just is not filed */ }
+  return id;
 }
 
 export default function RetirementScreen() {
-  const { handleNewGame, player, safeNationalities } = useAppContext();
+  const { handleNewGame, player, safeNationalities, setPlayer, setScreen } = useAppContext();
   const score = useMemo(() => computeCareerScore(player), [player]);
 
   const natObj = (safeNationalities || []).find(n => n.id === player.nat);
@@ -548,9 +553,9 @@ export default function RetirementScreen() {
 
   // ── Saving it to the Hall of Records ───────────────────────────────────────
 
-  const finish = () => {
+  const fileCareer = () => {
     const nhl = player.stats?.nhl || {};
-    saveCareer({
+    return saveCareer({
       name: player.name, pos: player.pos, number: player.number,
       games: nhl.games || 0,
       points: isGoalie ? sv3(nhl.saves || 0, nhl.shots || 0) : (nhl.goals || 0) + (nhl.assists || 0),
@@ -559,7 +564,20 @@ export default function RetirementScreen() {
       team: homeName, logo: home.team, league: home.league,
       isLegend, careerScore: score.total
     });
+  };
+
+  const finish = () => {
+    fileCareer();
     handleNewGame();
+  };
+
+  // The playing career is filed as he leaves it, so the coach can't file it again.
+  // Its Hall of Records entry is remembered, so the coaching career can be
+  // added to it when that ends too.
+  const takeTheBench = () => {
+    const hallId = fileCareer();
+    setPlayer(p => ({ ...p, coach: { ...makeCoachRecord({ fanStatus: p.fanStatus, year: seasonYear(p) }), hallId } }));
+    setScreen('coach');
   };
 
   // ── The page ───────────────────────────────────────────────────────────────
@@ -1261,6 +1279,12 @@ export default function RetirementScreen() {
                   className="btn-primary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase">
             Start a new career
           </button>
+          {COACH && canCoach(player) && (
+            <button onClick={takeTheBench}
+                    className="btn-secondary block mx-auto mt-3 px-5 py-2.5 rounded-lg text-sm cursor-pointer">
+              Get behind the bench
+            </button>
+          )}
         </div>
       </div>
     </div>

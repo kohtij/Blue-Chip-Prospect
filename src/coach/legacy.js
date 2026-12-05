@@ -1,0 +1,110 @@
+// WHAT A COACHING CAREER ADDS UP TO, and where it's kept when it ends.
+
+/** The totals of every finished season, and the season that beat its target by most. */
+export function coachingSummary(coach) {
+  const h = coach.history || [];
+  const sum = (k) => h.reduce((a, s) => a + (s[k] || 0), 0);
+  const best = h.length ? [...h].sort((a, b) => ((b.target - b.place) - (a.target - a.place)) || (a.place - b.place))[0] : null;
+  return {
+    seasons: h.length,
+    clubs: new Set(h.map(s => `${s.league}:${s.team}`)).size,
+    w: sum('w'), l: sum('l'), otl: sum('otl'),
+    titles: h.filter(s => s.champion).length,
+    rounds: sum('roundsWon'),
+    awards: (coach.awards || []).length,
+    best
+  };
+}
+
+/**
+ * Adds the coaching career to the playing career's entry in the Hall of
+ * Records, the one filed when he took the bench. A coach from before the
+ * entry was remembered is matched on his name.
+ */
+export function fileCoachingCareer(coach, name) {
+  try {
+    const list = JSON.parse(localStorage.getItem('hockey_career_history') || '[]');
+    const entry = list.find(e => e.id === coach.hallId) || list.find(e => e.name === name);
+    if (!entry) return;
+    const { seasons, w, l, otl, titles, awards } = coachingSummary(coach);
+    entry.coaching = { seasons, w, l, otl, titles, awards, ovr: coach.ovr, tier: coachingTier(coach).name };
+    localStorage.setItem('hockey_career_history', JSON.stringify(list));
+  } catch { /* storage unavailable: the career still ends, it just isn't filed */ }
+}
+
+// THE TROPHY CASE. Cups by the name on them, first place by the trophy each
+// league gives for it, and his coach-of-the-year awards. The kinds are the
+// player retirement screen's shelves: the NHL's own, other pro leagues, and
+// junior, college and the minors.
+const FIRST_PLACE = {
+  NHL: "Presidents' Trophy", AHL: 'Macgregor Kilpatrick Trophy', ECHL: 'Brabham Cup',
+  OHL: 'Hamilton Spectator Trophy', WHL: 'Scotty Munro Memorial Trophy', QMJHL: 'Jean Rougeau Trophy', USHL: 'Anderson Cup'
+};
+const MINORS = ['AHL', 'ECHL', 'SPHL', 'OHL', 'WHL', 'QMJHL', 'USHL', 'NCAA'];
+const kindOf = (league) => (league === 'NHL' ? 'major' : MINORS.includes(league) ? 'minor' : 'pro');
+const SHELF = { cup: 0, major: 1, pro: 2, minor: 3 };
+const WEIGHT = { NHL: 2, AHL: 1.3, SHL: 1.3, LIIGA: 1.3, NCAA: 1.2, SWISS: 1.2, DEL: 1.1 };
+
+export function trophyCase(coach) {
+  const items = [];
+  const add = (name, kind, league, year) => {
+    const hit = items.find(x => x.name === name);
+    if (hit) hit.years.push(year);
+    else items.push({ name, kind, league, years: [year], order: items.length });
+  };
+  for (const h of coach.history || []) if (h.champion) add(h.cup || `${h.league} Championship`, 'cup', h.league, h.year);
+  for (const a of coach.awards || []) add(a.name === 'Coach of the Year' ? `${a.league} Coach of the Year` : a.name, kindOf(a.league), a.league, a.year);
+  for (const h of coach.history || []) if (h.place === 1 && !h.firedMidSeason) add(FIRST_PLACE[h.league] || `${h.league} Regular-Season Title`, kindOf(h.league), h.league, h.year);
+  return items
+    .sort((a, b) => (SHELF[a.kind] - SHELF[b.kind]) || ((WEIGHT[b.league] || 1) - (WEIGHT[a.league] || 1)) || (a.order - b.order))
+    .map(x => { const out = { ...x }; delete out.order; return out; });
+}
+
+/** His best seasons, his longest spell at one club, and his NHL totals if he got there. */
+export function coachingRecords(coach) {
+  const h = coach.history || [];
+  if (!h.length) return { mostWins: null, biggestBeat: null, longestSpell: null, seriesWon: 0, nhl: null };
+  const best = (f) => h.reduce((a, s) => (f(s) > f(a) ? s : a));
+  const w = best(s => s.w || 0);
+  const beat = best(s => s.target - s.place);
+  let spell = null;
+  h.forEach((s, i) => {
+    let n = 1;
+    while (i - n >= 0 && h[i - n].team === s.team && h[i - n].league === s.league) n++;
+    if (!spell || n > spell.seasons) spell = { seasons: n, team: s.team, league: s.league };
+  });
+  const nhl = h.filter(s => s.league === 'NHL');
+  return {
+    mostWins: { w: w.w || 0, year: w.year, team: w.team, league: w.league },
+    biggestBeat: { delta: beat.target - beat.place, year: beat.year, team: beat.team, league: beat.league },
+    longestSpell: spell,
+    seriesWon: h.reduce((a, s) => a + (s.roundsWon || 0), 0),
+    nhl: nhl.length ? {
+      games: nhl.reduce((a, s) => a + (s.w || 0) + (s.l || 0) + (s.otl || 0), 0),
+      wins: nhl.reduce((a, s) => a + (s.w || 0), 0),
+      cups: nhl.filter(s => s.champion).length
+    } : null
+  };
+}
+
+// What a coaching career adds up to, bottom to top. Wins, series and titles
+// count for more in a bigger league.
+export const COACH_TIERS = [
+  { name: 'Journeyman', from: 0, hex: '#cbd5e1' },
+  { name: 'Respected Bench Boss', from: 600, hex: '#22E748' },
+  { name: 'Proven Winner', from: 1800, hex: '#3b82f6' },
+  { name: 'Hall of Famer', from: 2700, hex: '#c084fc' },
+  { name: 'Coaching Legend', from: 4100, hex: '#F59E0B' }
+];
+
+export function coachingTier(coach) {
+  const score = Math.round((coach.history || []).reduce((a, s) =>
+    a + (WEIGHT[s.league] || 1) * ((s.w || 0) + (s.roundsWon || 0) * 15 + (s.champion ? 120 : 0) + (s.place === 1 ? 30 : 0)), 0)
+    + (coach.awards || []).length * 80);
+  // A Stanley Cup puts a coach among the winners whatever else he did, and
+  // three put him in the Hall.
+  const cups = (coach.history || []).filter(s => s.champion && s.league === 'NHL').length;
+  const floor = cups >= 3 ? 3 : cups >= 1 ? 2 : 0;
+  const reached = COACH_TIERS.findLastIndex(t => score >= t.from);
+  return { ...COACH_TIERS[Math.max(reached, floor)], score };
+}

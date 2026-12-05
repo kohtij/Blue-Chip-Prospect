@@ -53,7 +53,8 @@ import { proceedToNextScreen as _proceedToNextScreen } from './handlers/proceedT
 import { elcSalaryFor, seasonYear } from './utils/season';
 import { clearSave, readSave, writeSave } from './utils/save';
 import { withClub } from './utils/clubs';
-import { VERSION } from './version';
+import { COACH_VERSION, VERSION } from './version';
+import { COACH } from './coach/flag';
 import { hire as hireStaff, itemOf, letGo as letGoStaff, summerGroupTier } from './utils/staff';
 import { buyClub, sellClub } from './utils/juniorClub';
 import { lazyScreen, preloadScreens } from './utils/lazyScreen';
@@ -92,6 +93,8 @@ const IntlTournamentScreen = lazyScreen(() => import('./screens/IntlTournamentSc
 const RecapScreen = lazyScreen(() => import('./screens/RecapScreen'));
 const PlayoffsScreen = lazyScreen(() => import('./screens/PlayoffsScreen'));
 const TransferScreen = lazyScreen(() => import('./screens/TransferScreen'));
+const CoachApp = COACH ? lazyScreen(() => import('./coach/CoachApp')) : null;
+const CoachDashboard = COACH ? lazyScreen(() => import('./coach/CoachDashboard')) : null;
 
 function App() {
   const [screen, setScreen] = useState('creation');
@@ -820,6 +823,11 @@ function App() {
     setSeasonEvents, setSeasonRecap, signContract, unlockAchievement
   };
 
+  // The card sits beside every screen of a career: the player's, or the coach's.
+  // A coach who has just retired gets the whole page, as a player does.
+  const coaching = COACH && screen === 'coach' && player?.coach?.phase !== 'retired';
+  const showPlayerCard = !['creation', 'retirement', 'coach'].includes(screen) || coaching;
+
   return (
       <AppContext.Provider value={contextValue}>
     <div className="min-h-svh p-2 sm:p-6 flex flex-col font-sans bg-[#040505] text-white relative">
@@ -874,10 +882,16 @@ function App() {
           index.css: a strip across the top and a faint wash under it, so a
           season with one club looks like that club, and a trade or a call-up
           changes the room you're standing in. */}
-      <div className={`w-full mx-auto pb-10 flex-1 ${screen !== 'creation' && screen !== 'retirement' ? 'max-w-7xl flex flex-col lg:flex-row gap-2 lg:gap-6 items-stretch' : 'max-w-5xl'}`}
+      <div className={`w-full mx-auto pb-10 flex-1 ${showPlayerCard ? 'max-w-7xl flex flex-col lg:flex-row gap-2 lg:gap-6 items-stretch' : 'max-w-5xl'}`}
            style={player?.team ? { '--club': teamAccent(getTeamData(player.team, player.league)) } : undefined}>
-        {screen !== 'creation' && screen !== 'retirement' && (
-          <aside aria-label="Your player" className="w-full lg:w-[440px] shrink-0 z-40 flex flex-col lg:sticky lg:top-6 lg:self-start">
+        {showPlayerCard && (
+          <aside aria-label={coaching ? 'Your coach' : 'Your player'} className="w-full lg:w-[440px] shrink-0 z-40 flex flex-col lg:sticky lg:top-6 lg:self-start">
+            {/* COACH tested here directly, so the built game drops the coach card. */}
+            {COACH && coaching ? (
+              <Suspense fallback={null}>
+                <CoachDashboard compact={!sheetOpen} onToggleCompact={() => setSheetOpen(o => !o)} />
+              </Suspense>
+            ) : (
             <Dashboard
               player={player} tier={tier} statChanges={statChanges} 
               lgKey={lgKey} isAHL={isAHL} 
@@ -890,14 +904,16 @@ function App() {
               compact={!sheetOpen}
               onToggleCompact={() => setSheetOpen(o => !o)}
             />
+            )}
           </aside>
         )}
 
         <main id="main" ref={mainRef} tabIndex={-1} className="w-full flex-1 min-w-0 flex flex-col gap-4 mt-0 outline-none">
           {/* Every screen titles itself with a second-level heading, so the
               page needs one first-level heading above them all. */}
-          {screen !== 'creation' && screen !== 'retirement' && <h1 className="sr-only">Blue Chip Prospect</h1>}
-          <ErrorBoundary key={screen} onRecover={() => setScreen('preseason')}>
+          {showPlayerCard && <h1 className="sr-only">Blue Chip Prospect</h1>}
+          <ErrorBoundary key={screen} onRecover={() => setScreen(screen === 'coach' ? 'coach' : 'preseason')}
+                         recoverLabel={COACH && screen === 'coach' ? 'Back to the Bench' : undefined}>
             <Suspense fallback={null}>
             {screen === 'creation' && <CreationScreen />}
             {screen === 'retirement' && <RetirementScreen />}
@@ -917,6 +933,7 @@ function App() {
             {screen === 'transfer' && <TransferScreen />}
             {screen === 'negotiation' && <NegotiationScreen />}
             {screen === 'all-star' && <AllStarScreen />}
+            {COACH && screen === 'coach' && <CoachApp />}
             </Suspense>
           </ErrorBoundary>
         </main>
@@ -926,7 +943,7 @@ function App() {
           its own layer and would otherwise paint over it. */}
       <footer className="relative mt-auto w-full px-4 pt-5 pb-7">
         <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-0 sm:gap-y-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-600">
-          <span>Blue Chip Prospect <span className="normal-case tabular-nums">v{VERSION}</span></span>
+          <span>Blue Chip Prospect <span className="normal-case tabular-nums">v{COACH ? COACH_VERSION : VERSION}</span></span>
           {/* On a phone the name and version get a line of their own. */}
           <span aria-hidden="true" className="h-3 w-px bg-[rgba(255,255,255,0.1)] max-sm:hidden" />
           <span aria-hidden="true" className="basis-full h-0 sm:hidden" />

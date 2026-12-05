@@ -1,0 +1,520 @@
+// THE COACHING ENGINE.
+//
+// Plain functions, no React and nothing from the rest of the game, so they can
+// be tested on their own (npm run test:coach). The screen hands in the clubs
+// and their strengths from the world the game already keeps (utils/leagueState).
+//
+// Club strength runs from 0 to 1. A coach moves his club's strength by a few
+// hundredths, which is a few places in a table: a good coach drags a weak team
+// into the race, a poor one wastes a good team.
+
+import { EVENTS, MOMENTS, OFFER_TRAITS, PERKS, SYSTEMS } from './data.js';
+
+export { OFFER_TRAITS };
+
+export const OVR_CAP = 85;
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const bar = (v) => clamp(Math.round(v), 0, 100);
+const pick = (list, rand) => list[Math.floor(rand() * list.length)];
+const unit = (s) => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % 10000) / 10000;
+};
+const gauss = (rand) => (rand() + rand() + rand() - 1.5) / 0.5;
+
+/** The club's rating on the card, and its three units around it. */
+export function teamRatings(p, id) {
+  const team = Math.round(45 + p * 50);
+  const unitOf = (k) => clamp(Math.round(team + (unit(`${id}|${k}`) - 0.5) * 12), 30, 99);
+  return { team, forwards: unitOf('F'), defence: unitOf('D'), goaltending: unitOf('G') };
+}
+
+// Who calls a coach, by reputation. He hears from the top two rungs he has
+// reached, so a big name stops getting ECHL calls.
+const LADDER = [
+  [0, ['ECHL', 'USHL', 'SPHL', 'ICEHL']],
+  [120, ['OHL', 'WHL', 'QMJHL', 'DEL', 'SWISS']],
+  [260, ['AHL', 'SHL', 'LIIGA', 'NCAA']],
+  [500, ['AHL', 'NHL']],
+  [750, ['NHL']]
+];
+
+// The rungs of a coach's name, named, with what reaching the next one opens.
+const TIERS = [
+  { label: 'Newcomer', at: 0 },
+  { label: 'Known', at: 120, opens: 'major junior and Europe' },
+  { label: 'Respected', at: 260, opens: 'the AHL, the top of Europe and college' },
+  { label: 'Sought After', at: 500, opens: 'the NHL' },
+  { label: 'Elite', at: 750, opens: 'NHL clubs only' }
+];
+export const REP_TIERS = TIERS;
+
+/** The rung he's on, and the next one. */
+export function repTier(reputation) {
+  const i = Math.max(0, TIERS.findLastIndex(t => reputation >= t.at));
+  const next = TIERS[i + 1];
+  return { label: TIERS[i].label, at: TIERS[i].at, next: next?.at ?? null, nextLabel: next?.label ?? null, opens: next?.opens ?? null };
+}
+
+export const leaguesFor = (reputation) => {
+  const reached = LADDER.filter(([min]) => reputation >= min);
+  // The top rung is the NHL and nothing else.
+  if (reached.length === LADDER.length) return [...LADDER.at(-1)[1]];
+  return [...new Set(reached.slice(-2).flatMap(([, lgs]) => lgs))];
+};
+
+const PAY = { NHL: 2500000, AHL: 350000, SHL: 300000, LIIGA: 280000, SWISS: 320000, DEL: 260000, NCAA: 300000, OHL: 160000, WHL: 160000, QMJHL: 150000, USHL: 140000, ICEHL: 150000, ECHL: 110000, SPHL: 70000 };
+export const salaryFor = (league, ovr) => Math.round((PAY[league] || 150000) * (1 + (ovr - 50) / 50) / 5000) * 5000;
+
+/**
+ * Three clubs that want him. Openings come up at bad clubs more than good
+ * ones, so each pick is the weaker of two.
+ */
+export function jobOffers({ reputation, ovr, clubsByLeague, exclude = null, rand = Math.random }) {
+  const leagues = leaguesFor(reputation).filter(lg => clubsByLeague[lg]?.length);
+  const offers = [];
+  for (let tries = 0; offers.length < 3 && tries < 60; tries++) {
+    let league = pick(leagues, rand);
+    // Thirty-two NHL benches open up less often than the leagues below them.
+    if (league === 'NHL' && leagues.length > 1 && rand() < 0.6) league = pick(leagues.filter(l => l !== 'NHL'), rand);
+    const pool = clubsByLeague[league].filter(c => c.id !== exclude && !offers.some(o => o.team === c.id && o.league === league));
+    if (!pool.length) continue;
+    const a = pick(pool, rand), b = pick(pool, rand);
+    const club = a.p <= b.p ? a : b;
+    const trait = pick(traitsFor(league, club.id), rand);
+    offers.push({ team: club.id, league, years: rand() < 0.5 ? 2 : 3, trait: trait.id, salary: Math.round(salaryFor(league, ovr) * (trait.pay || 1) / 5000) * 5000 });
+  }
+  return offers;
+}
+
+// Where a coach's every word makes the papers, and where hardly anyone's
+// watching. Market size is the club's own, so it's never drawn at random.
+const BIG_MARKETS = ['TOR', 'MTL', 'NYR', 'BOS', 'CHI', 'PHI', 'DET', 'VAN', 'EDM'];
+const SMALL_MARKETS = ['CBJ', 'NSH', 'ANA', 'UTA', 'SJS', 'CAR'];
+const traitsFor = (league, team) => OFFER_TRAITS.filter(t =>
+  t.id === 'bigmarket' ? league === 'NHL' && BIG_MARKETS.includes(team)
+    : t.id === 'smallmarket' ? league === 'NHL' && SMALL_MARKETS.includes(team)
+      : true);
+
+/** Where the bars start at a new club, after what comes with the job. */
+export function startingBars(traitId, archetype, league) {
+  const t = OFFER_TRAITS.find(x => x.id === traitId) || {};
+  return { owner: bar((league === 'NHL' ? 50 : 60) + (t.owner || 0)), room: bar((archetype === 'players' ? 65 : 55) + (t.room || 0)), press: bar(50 + (t.press || 0)) };
+}
+
+/**
+ * What the owner expects before he hears the coach out: the club's
+ * projection, eased for a rebuild, raised after a season that beat it, and
+ * raised for a coach with a big rating, who's expected to add places.
+ */
+export const ownerTarget = ({ projected, lastDelta = 0, shift = 0, ovr = 50, size }) =>
+  clamp(projected + shift - clamp(Math.floor(lastDelta / 2), 0, 2) - clamp(Math.round((ovr - 55) / 8), 0, 2), 1, size);
+
+/** The finish the owner asks for. Promising more raises it, asking for patience lowers it. */
+export const targetFor = (projected, expectation, size) =>
+  expectation === 'promise' ? Math.max(1, projected - 2)
+    : expectation === 'patience' ? Math.min(size, projected + 2)
+      : projected;
+
+// THE SEASON. Every club gets a true strength for the year, a little off its
+// paper strength, and plays a third of its schedule each stretch.
+
+/** A new season for every club in the league. */
+export function newSeason({ clubs, team, games, rand = Math.random }) {
+  const strengths = {}, records = {};
+  for (const c of clubs) {
+    strengths[c.id] = c.id === team ? c.p : clamp(c.p + gauss(rand) * 0.04, 0.02, 0.98);
+    records[c.id] = [0, 0, 0];
+  }
+  return { team, games, strengths, records, segment: 0 };
+}
+
+const winChance = (s, mean) => clamp(0.5 + (s - mean) * 1.1, 0.15, 0.85);
+
+/** One stretch of the schedule. mine is the coach's club's strength for it. */
+export function playSegment(season, mine, rand = Math.random) {
+  const n = season.segment < 2 ? Math.round(season.games / 3) : season.games - 2 * Math.round(season.games / 3);
+  const all = Object.values(season.strengths);
+  const mean = all.reduce((a, b) => a + b, 0) / all.length;
+  const records = {};
+  for (const [id, base] of Object.entries(season.strengths)) {
+    const pct = winChance(id === season.team ? mine : base, mean);
+    let [w, l, otl] = season.records[id];
+    for (let g = 0; g < n; g++) {
+      if (rand() < pct) w++;
+      else if (rand() < 0.22) otl++;
+      else l++;
+    }
+    records[id] = [w, l, otl];
+  }
+  return { ...season, records, segment: season.segment + 1 };
+}
+
+/** The table as it stands, best first. */
+export function standings(season) {
+  return Object.entries(season.records)
+    .map(([id, [w, l, otl]]) => ({ id, w, l, otl, pts: 2 * w + otl }))
+    .sort((a, b) => (b.pts - a.pts) || (b.w - a.w) || (a.id < b.id ? -1 : 1))
+    .map((r, i) => ({ ...r, place: i + 1 }));
+}
+
+/**
+ * One playoff series. Game by game until one side has enough. With decider,
+ * it stops when the next game settles it, so the coach can make the call.
+ */
+export function playSeries({ mine, theirs, bestOf, rand = Math.random, decider = false }) {
+  const need = Math.ceil(bestOf / 2);
+  const pct = clamp(0.5 + (mine - theirs) * 1.3, 0.1, 0.9);
+  let wins = 0, losses = 0;
+  while (wins < need && losses < need) {
+    if (decider && bestOf > 1 && wins === need - 1 && losses === need - 1) return { won: false, wins, losses, decider: true };
+    rand() < pct ? wins++ : losses++;
+  }
+  return { won: wins === need, wins, losses, decider: false };
+}
+
+/** The deciding game. A call that works is worth a lot in one game. */
+export const playDecider = ({ mine, theirs, success, rand = Math.random }) =>
+  rand() < clamp(0.5 + (mine - theirs) * 1.3 + (success ? 0.12 : -0.12), 0.1, 0.9);
+
+// WHAT THE COACH ADDS.
+
+const systemOf = (id) => SYSTEMS.find(s => s.id === id);
+const perkOf = (id) => PERKS.find(p => p.id === id);
+const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+
+/** How much a system suits this roster, in strength. */
+export function systemFit(systemId, ratings) {
+  const s = systemOf(systemId);
+  if (!s || !ratings) return 0;
+  const lean = avg((s.leans.length ? s.leans : ['forwards', 'defence', 'goaltending']).map(k => ratings[k]));
+  const risk = s.risk.length ? avg(s.risk.map(k => ratings[k])) : lean;
+  return 0.01 + (lean - risk) / 100 * 0.25;
+}
+
+/**
+ * Everything the coach adds to his club's strength right now: his OVR, the
+ * dressing room, the system, the perk, his archetype and the calls he has made
+ * this season (edge). playoffs for the spring, moment odds aside.
+ */
+export function coachBonus(coach, { playoffs = false } = {}) {
+  const s = coach.season || {};
+  const arch = coach.archetype;
+  let b = (coach.ovr - 50) / 35 * 0.07;
+  if (arch === 'benchboss' && !playoffs) b *= 0.6;
+  b += ((coach.room ?? 50) - 50) / 50 * 0.04;
+  const fit = systemFit(s.system, s.ratings);
+  b += fit * (arch === 'tactician' ? 1.5 : arch === 'players' ? 0.6 : 1);
+  const sys = systemOf(s.system);
+  if (sys?.start && s.segment === 0 && !playoffs) b += sys.start;
+  const perk = perkOf(s.perk);
+  b += perk?.strength || 0;
+  if (playoffs) b += (perk?.playoffs || 0) + (sys?.playoffs || 0) + (arch === 'benchboss' ? 0.02 : 0);
+  if (arch === 'taskmaster' && (s.clubSeasons || 0) < 2) b += 0.02;
+  if (arch === 'developer') b += s.clubAge < 26.5 ? 0.02 : s.clubAge > 28.5 ? -0.01 : 0;
+  b += (s.help || 0) + (s.edge || 0) / 100;
+  return b;
+}
+
+/** The extra chance a coach has of a game moment going his way. */
+export const momentOdds = (coach) =>
+  (coach.archetype === 'benchboss' ? 0.1 : 0) + (perkOf(coach.season?.perk)?.moments || 0);
+
+/** A call made on an event or in a game moment, rolled. */
+export function resolveOption(option, bonus = 0, rand = Math.random) {
+  if (option.odds === undefined) return { success: true, effects: option.effects || {}, text: option.result, story: option.story || null };
+  const success = rand() < clamp(option.odds + bonus, 0.05, 0.95);
+  if (option.win !== undefined) return { success, effects: { edge: success ? option.win : option.lose }, text: success ? option.winText : option.loseText, story: null };
+  return success
+    ? { success, effects: option.effects || {}, text: option.result, story: option.story || null }
+    : { success, effects: option.fail.effects || {}, text: option.fail.result, story: option.fail.story || null };
+}
+
+/**
+ * A call that starts a story about one man ({ key, role }), kept by his name
+ * as well as his id, so it can still be told after he's left the club.
+ */
+export function storiesAfter(stories = {}, story, cast = {}, men = [], year) {
+  const m = story && men.find(x => x.id === cast[story.role]);
+  return m ? { ...stories, [story.key]: { id: m.id, name: m.name, year } } : stories;
+}
+
+// THE ROOM. The men are the ones the game's own rooms are made of
+// (utils/roster makeRoom), and each season names five of them.
+
+const isSkater = (m) => m.pos !== 'G';
+const isForward = (m) => ['C', 'LW', 'RW'].includes(m.pos);
+
+/** Who the room's stories are about: the captain, the star, the kid, the veteran and the goalie. */
+export function castOf(all = []) {
+  const men = all.filter(m => !m.gone);
+  const cast = {};
+  const used = new Set();
+  const take = (role, m) => { if (m) { cast[role] = m.id; used.add(m.id); } };
+  const free = (m) => !used.has(m.id);
+  take('captain', men.find(m => m.captain && isSkater(m)));
+  take('kid', [...men].filter(m => isSkater(m) && free(m)).sort((a, b) => a.age - b.age)[0]);
+  take('vet', [...men].filter(m => isSkater(m) && free(m) && m.age >= 29).sort((a, b) => b.age - a.age)[0]);
+  take('star', [...men].filter(m => isForward(m) && free(m)).sort((a, b) => b.ovr - a.ovr)[0]);
+  take('goalie', men.find(m => m.pos === 'G'));
+  return cast;
+}
+
+/** Full names and surnames by role, for the text. */
+export function namesOf(men = [], cast = {}, story = null) {
+  const out = {};
+  if (story) { out.story = story.name; out.story_last = story.name.split(' ').slice(1).join(' ') || story.name; }
+  for (const [role, id] of Object.entries(cast)) {
+    const m = men.find(x => x.id === id);
+    if (!m) continue;
+    out[role] = m.name;
+    out[`${role}_last`] = m.name.split(' ').slice(1).join(' ') || m.name;
+  }
+  return out;
+}
+
+/** {kid} and {kid_last} in event text, filled in. */
+export const fillText = (text, names) => String(text || '').replace(/\{(\w+)\}/g, (all, k) => names[k] ?? all);
+
+const rolesIn = (ev) => [...new Set([...JSON.stringify(ev).matchAll(/\{(captain|star|kid|vet|goalie)(?:_last)?\}/g)].map(m => m[1]))];
+
+/** Whether an event can happen with this room. */
+export const eventFits = (ev, ctx) => {
+  const roles = rolesIn(ev);
+  if (!ctx) return !roles.length && !ev.when && !ev.story;
+  if (ev.story) {
+    // A story picks up a season later at the earliest. Most need their man
+    // still in the room; one about him leaving needs him gone.
+    const rec = ctx.stories?.[ev.story];
+    if (!rec || !(ctx.year > rec.year) || ctx.year - rec.year > 3) return false;
+    const here = (ctx.men || []).some(m => m.id === rec.id && !m.gone);
+    if (ev.gone ? here : !here) return false;
+  }
+  return roles.every(r => ctx.cast?.[r]) && (!ev.when || ev.when(ctx));
+};
+
+/** A second call for a stretch: a story that's due, or any fresh event this room can have, never one already dealt. */
+export function drawExtraEvent(seen = {}, year, rand = Math.random, ctx, exclude = []) {
+  const fits = EVENTS.filter(e => !e.late && !exclude.includes(e.id) && !(seen[e.id] > year - 3) && eventFits(e, ctx));
+  const due = fits.filter(e => e.story);
+  if (due.length && rand() < 0.85) return pick(due, rand).id;
+  return fits.length ? pick(fits, rand).id : null;
+}
+
+/**
+ * The stretch run's event, drawn when it comes, from the ones that read the
+ * table as it stands: null if none fits, and the card drawn in the summer
+ * stays.
+ */
+export function drawLateEvent(seen = {}, year, rand = Math.random, ctx, exclude = []) {
+  const fits = EVENTS.filter(e => e.late && !exclude.includes(e.id) && !(seen[e.id] > year - 3) && eventFits(e, ctx));
+  return fits.length ? pick(fits, rand).id : null;
+}
+
+/** The bars, the season edge and the men's views after a call. A Players' Coach loses room at half speed. */
+export function applyEffects(coach, effects, cast = {}) {
+  const room = (effects.room || 0) < 0 && coach.archetype === 'players' ? effects.room / 2 : (effects.room || 0);
+  const trust = effects.trust || {};
+  const ids = Object.fromEntries(Object.entries(trust).map(([role, d]) => [cast[role], d]));
+  // A man traded or let go stays on the list, marked gone, until the summer.
+  const leaving = effects.leaves && cast[effects.leaves];
+  let men = coach.men && (Object.keys(ids).length || leaving)
+    ? coach.men.map(m => ({ ...m, ...(ids[m.id] ? { trust: bar((m.trust ?? 50) + ids[m.id]) } : {}), ...(m.id === leaving ? { gone: true } : {}) }))
+    : coach.men;
+  // The C taken away goes to the best senior skater left.
+  const stripped = effects.stripC && cast[effects.stripC];
+  if (men && stripped) {
+    const others = men.filter(m => m.id !== stripped && !m.gone && isSkater(m));
+    const next = [...others].sort((a, b) => (b.age >= 25) - (a.age >= 25) || b.ovr - a.ovr)[0];
+    men = men.map(m => ({ ...m, captain: m.id === next?.id }));
+  }
+  return {
+    ...coach,
+    men,
+    room: bar(coach.room + room),
+    owner: bar(coach.owner + (effects.owner || 0)),
+    press: bar(coach.press + (effects.press || 0)),
+    season: coach.season && { ...coach.season, edge: (coach.season.edge || 0) + (effects.edge || 0) }
+  };
+}
+
+/**
+ * The season's three cards: an event, a game moment, an event. An event he
+ * has had in the last three seasons stays in the deck.
+ */
+export function drawCards(seen = {}, year, rand = Math.random, ctx = null) {
+  const fits = EVENTS.filter(e => !e.late && eventFits(e, ctx));
+  const fresh = fits.filter(e => !(seen[e.id] > year - 3));
+  // A story that's due is told first most of the time, as the player
+  // career's storylines are. Events only this room can have come next.
+  const due = fresh.filter(e => e.story);
+  const special = fresh.filter(e => e.when);
+  const deck = fresh.length >= 2 ? fresh : fits;
+  const first = due.length && rand() < 0.85 ? pick(due, rand)
+    : special.length && rand() < 0.5 ? pick(special, rand)
+      : pick(deck, rand);
+  const second = pick(deck.filter(e => e !== first), rand);
+  return [
+    { kind: 'event', id: first.id },
+    { kind: 'moment', id: pick(MOMENTS, rand).id },
+    { kind: 'event', id: second.id }
+  ];
+}
+
+// Bigger leagues count for more on a coach's name.
+const WEIGHT = { NHL: 2, AHL: 1.3, SHL: 1.3, LIIGA: 1.3, SWISS: 1.2, NCAA: 1.2, DEL: 1.1 };
+
+/**
+ * The end-of-season review: places beaten or missed against the target, and
+ * what that does to his OVR, his name and the owner's patience. A promise that
+ * isn't kept costs twice as much. Coach OVR never goes down.
+ */
+export function reviewSeason({ coach, target, place, expectation, roundsWon, champion, league, growth = 0, youngRoster = false, jobSeasons = 1, repScale = 1, madePlayoffs = false, droughtYears = 0, rand = Math.random }) {
+  const delta = target - place;
+  const good = delta >= 0 || champion;
+  let gain = !good ? 0 : (delta >= 3 || champion || roundsWon >= 2) ? 2 : 1;
+  if (good && coach.archetype === 'developer' && youngRoster && rand() < 0.5) gain += 1;
+  if (good) gain += growth;
+  const ovr = Math.min(OVR_CAP, coach.ovr + gain);
+
+  const miss = delta < 0 && expectation === 'promise' ? 2 : 1;
+  // A miss costs more than a beat earns, and a spring without playoffs wears
+  // on any owner.
+  // An NHL owner takes it harder, and after four seasons anywhere the message
+  // starts to go stale unless he's winning it all.
+  const nhl = league === 'NHL';
+  const stale = jobSeasons >= 4 && !champion ? (nhl ? 6 : 3) : 0;
+  const owner = bar(coach.owner + (delta < 0 ? delta * 6 * miss * (nhl ? 1.5 : 1) : delta * 3) + roundsWon * 3 + (champion ? 15 : 0)
+    - (madePlayoffs ? 0 : nhl ? 10 : 5) - stale
+    // Owners read the papers: loved by the fans buys time, booed costs it.
+    + Math.round((coach.press - 50) / 8)
+    // Three springs in a row without playoffs and the fans have had enough,
+    // whatever the roster was supposed to do.
+    - (droughtYears >= 3 ? 8 * (droughtYears - 2) : 0));
+  const press = bar(coach.press + delta * 3 + roundsWon * 3 + (champion ? 10 : 0) - (madePlayoffs ? 0 : 3));
+  // A name is made by results, not by years on the job.
+  const repGain = Math.max(-30, Math.round((delta * 8 + (madePlayoffs ? 10 : 0) + roundsWon * 12 + (champion ? 50 : 0)) * (WEIGHT[league] || 1) * repScale));
+  const reputation = clamp(coach.reputation + repGain, 0, 1000);
+  // An owner gives a new coach a year unless it's a disaster. NHL owners have less patience.
+  const fired = owner < (nhl ? 40 : 25) && (jobSeasons >= 1 || owner < 15);
+  return { ovr, ovrGain: ovr - coach.ovr, owner, press, reputation, repGain, delta, fired };
+}
+
+// What each league calls its coach of the year. The rest just call it that.
+const COACH_AWARDS = {
+  NHL: 'Jack Adams Award', AHL: 'Louis A. R. Pieri Award', ECHL: 'John Brophy Award',
+  OHL: 'Matt Leyden Trophy', WHL: 'Dunc McCallum Memorial Trophy', QMJHL: 'Ron Lapointe Trophy'
+};
+
+/** The league's coach of the year, if it's him: a club that beat its target by a distance. */
+export function coachOfYear({ delta, champion, league, rand = Math.random }) {
+  if (delta < 2) return null;
+  const chance = (delta >= 6 ? 0.45 : delta >= 4 ? 0.25 : 0.08) + (champion ? 0.15 : 0);
+  return rand() < chance ? (COACH_AWARDS[league] || 'Coach of the Year') : null;
+}
+
+/**
+ * Where his spring starts. In a league with a play-in round the top seeds
+ * wait it out; everyone else meets the seed that mirrors his own.
+ */
+export function playoffStart(seed, spots, rounds) {
+  const byes = Math.max(0, spots - (rounds[0]?.teams || spots));
+  if (seed <= byes) return { round: 1, bye: true, opponentSeed: null };
+  return { round: 0, bye: false, opponentSeed: spots + byes + 1 - seed };
+}
+
+/** An owner remembers last season less with every summer, the NHL's fastest of all. */
+export const summerOwner = (owner, league) => Math.round(owner + (50 - owner) * (league === 'NHL' ? 0.35 : 0.2));
+
+// THE FULL ROSTER. Twenty men: four lines, three pairs and two goalies, drawn
+// the way utils/roster draws a man, so their ratings say how strong each unit
+// is. Nobody here picks a line: the lineup follows the ratings, and the
+// players have views about where it puts them.
+
+const isF = (m) => ['C', 'LW', 'RW'].includes(m.pos);
+const unitOf = (m) => (m.pos === 'G' ? 'G' : isF(m) ? 'F' : 'D');
+
+/** What his view of the coach does to his game: a man who's given up plays down, a happy one a little up. */
+export const trustShift = (t = 50) => (t < 35 ? -Math.min(4, (35 - t) / 5) : t > 70 ? Math.min(2, (t - 70) / 15) : 0);
+const playing = (m) => m.ovr + trustShift(m.trust);
+
+/** Who plays where: each position's men in order of how they're playing. */
+export function lineupOf(men = []) {
+  const out = {};
+  const groups = {};
+  for (const m of men.filter(x => !x.gone)) (groups[m.pos] ||= []).push(m);
+  for (const list of Object.values(groups)) {
+    list.sort((a, b) => playing(b) - playing(a)).forEach((m, line) => { out[m.id] = { unit: unitOf(m), line }; });
+  }
+  return out;
+}
+
+// The league's step down from the NHL in utils/roster's drawToday.
+// shortcut: copied from roster.js, change both together if that ever moves.
+const LEAGUE_SHIFT = (league) => (league === 'NHL' ? 0 : league === 'AHL' ? -8 : -14);
+const LINE_WEIGHT = { F: [1, 0.85, 0.65, 0.4], D: [1, 0.8, 0.55], G: [1, 0] };
+const LINE_SHARE = { F: 4, D: 3, G: 2 };
+
+/**
+ * How strong the club is, from its players: each man's rating, as he's
+ * playing, turned back into the club strength it was drawn from, weighted
+ * toward the top of the lineup. Forwards, Defence and Goaltending on the
+ * card's scale, and p for the season.
+ */
+export function rosterStrength(men = [], league = 'NHL') {
+  const lineup = lineupOf(men);
+  const units = { F: [0, 0], D: [0, 0], G: [0, 0] };
+  for (const m of men.filter(x => !x.gone && lineup[x.id])) {
+    const { unit, line } = lineup[m.id];
+    const w = LINE_WEIGHT[unit][line] ?? 0;
+    if (!w) continue;
+    const s = 0.5 + (playing(m) - 76 - LEAGUE_SHIFT(league) + 16 * (line / LINE_SHARE[unit])) / 22;
+    units[unit][0] += s * w;
+    units[unit][1] += w;
+  }
+  const s = (u) => (units[u][1] ? units[u][0] / units[u][1] : 0.5);
+  const p = clamp(0.45 * s('F') + 0.3 * s('D') + 0.25 * s('G'), 0.02, 0.98);
+  const rate = (v) => clamp(Math.round(45 + v * 50), 30, 99);
+  return { p, team: rate(p), forwards: rate(s('F')), defence: rate(s('D')), goaltending: rate(s('G')) };
+}
+
+const OFFENSIVE = ['Sniper', 'Playmaker', 'Puck-Mover'];
+const DEFENSIVE_SYSTEMS = ['trap', 'collapse', 'heavy', 'counter'];
+
+/**
+ * A stretch of the season, as the players feel it. Men down the lineup want
+ * more ice time, scorers stuck in a defensive system want to be let loose,
+ * and now and then a forward falls out with his linemates or a man simply
+ * stops responding to the coach. A gripe stays until he's happy again.
+ */
+export function driftTrust(men = [], { system, archetype }, rand = Math.random) {
+  const lineup = lineupOf(men);
+  return men.map(m => {
+    if (m.gone || !lineup[m.id]) return m;
+    const { unit, line } = lineup[m.id];
+    const depth = line >= LINE_SHARE[unit] - 1;
+    let d = 0;
+    let why = null;
+    if (depth) { d -= 2; why = 'icetime'; } else if (line <= (unit === 'F' ? 1 : 0)) d += 1;
+    if (!depth && OFFENSIVE.includes(m.archetype) && DEFENSIVE_SYSTEMS.includes(system)) { d -= 2; why ||= 'deployment'; }
+    if (rand() < 0.1) { d -= 4; why ||= archetype === 'taskmaster' || unit !== 'F' ? 'dislike' : 'linemates'; }
+    if (d < 0 && archetype === 'players') d /= 2;
+    const trust = bar((m.trust ?? 50) + d);
+    const gripe = trust >= 55 ? null : trust < 45 && d < 0 ? why : (m.gripe || null);
+    return { ...m, trust, gripe };
+  });
+}
+
+/** The unhappiest man with a gripe who hasn't had his say this season. */
+export function gripeFor(men = [], called = []) {
+  const list = men.filter(m => m.gripe && !m.gone && !called.includes(m.id)).sort((a, b) => (a.trust ?? 50) - (b.trust ?? 50));
+  return list[0]?.id || null;
+}
+
+/** The men who have given up on the coach and ask to leave in the summer. */
+export const leaversOf = (men = []) => men.filter(m => !m.gone && (m.trust ?? 50) < 25).map(m => m.id);
+
+/** Whether the GM takes the coach's word on a draft pick. */
+export const gmFollows = (owner, rand = Math.random) => rand() < Math.min(0.95, 0.55 + owner / 200);
