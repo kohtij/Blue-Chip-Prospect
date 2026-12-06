@@ -722,8 +722,8 @@ export function roomNews(before, after, player) {
       : isD(pos) && isD(m.pos) ? 'your defence partner'
       : 'your linemate';
     const why = m.retired
-      ? `${m.name}, ${role}, retired over the summer after ${span} in the same room as you.`
-      : `${m.name}, ${role}, left over the summer after ${span} in the same room as you.`;
+      ? `${m.name}, ${role}, retired over the summer. You'd been teammates for ${span}.`
+      : `${m.name}, ${role}, left the club over the summer. You'd been teammates for ${span}.`;
     out.push({
       // Which room this is about. The news is written at the start of the
       // summer and read in next season's recap, and by then he may have
@@ -731,7 +731,7 @@ export function roomNews(before, after, player) {
       club: player.team || null,
       title: '🚪 OUT OF THE ROOM',
       feedback: (m.lineYears || 0) >= 2
-        ? `${why} Whoever plays beside you now starts from scratch.`
+        ? `${why} You'll start the season next to someone new.`
         : why,
       effect: { fanStatus: 0, ovr: 0, money: 0 }
     });

@@ -253,7 +253,7 @@ const handleQuickSim = () => {
              </p>
              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                {[
-                 { key: 'safe', tag: 'Safe', tagCls: TAG_GREEN, title: 'Sign autographs', blurb: "Sign for the kids until they run out of things to sign." },
+                 { key: 'safe', tag: 'Safe', tagCls: TAG_GREEN, title: 'Sign autographs', blurb: "Sign hockey sticks and posters for the kids until the Sharpie runs out." },
                  { key: 'risky', tag: 'Risky', tagCls: TAG_RED, title: 'Drip check', blurb: 'Wear an absurdly flashy designer outfit.' },
                  { key: 'classy', tag: 'Classy', tagCls: TAG_GREEN, title: 'Charity gala', blurb: 'Attend the host city hospital fundraiser.' },
                  { key: 'spicy', tag: 'Spicy', tagCls: TAG_AMBER, title: 'Rivalry banter', blurb: 'Talk some trash about your division rivals.' }

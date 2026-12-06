@@ -129,7 +129,7 @@ export function careerMilestones(before = {}, after = {}, pos = 'C') {
 
   for (const m of crossed(GOAL_MARKS, n(before.goals), n(after.goals))) {
     out.push(m === 1
-      ? 'You scored your first NHL goal. They got the puck back for you.'
+      ? 'You scored your first NHL goal. The veteran got the puck back for you. You\'ll remember this moment for the rest of your life.'
       : `You scored your ${m}th NHL goal.`);
   }
   for (const m of crossed(ASSIST_MARKS, n(before.assists), n(after.assists))) {

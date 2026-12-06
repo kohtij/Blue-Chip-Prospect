@@ -66,7 +66,7 @@ export function turnTheYear({
           const newOvr = recomputeOvr(tempPlayer);
           const ovrDiff = newOvr - player.ovr;
 
-          const declineMsg = `You aren't as quick as you were. Something went over the summer, and you felt it in the first week of skating.`;
+          const declineMsg = `You aren't as quick as you used to be. Your body couldn't handle training as hard over the summer, and you felt it in the first week of camp.`;
 
           // The rating drop and the raw stat drops go on the event's effect.
           setSeasonEvents(prev => [...prev, {

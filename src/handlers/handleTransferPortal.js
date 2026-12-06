@@ -58,7 +58,7 @@ export function handleTransferPortal(ctx, { res }) {
       label: 'Withdraw your name and stay',
       subLabel: 'Pull out of the portal and finish what you started here.',
       isRisky: false,
-      feedback: 'You pulled your name back out. The staff said the right things, but they know now.',
+      feedback: 'You pulled your name out of the portal and stayed. The coaches were polite about it, but they know you were ready to leave.',
       effect: { fanStatus: 5, ovr: 0, money: 0, rel: { coach: -10 } }
     });
 
@@ -78,7 +78,7 @@ export function handleTransferPortal(ctx, { res }) {
           label: 'Withdraw and finish the season here',
           subLabel: 'Pull your name and go back to work.',
           isRisky: false,
-          feedback: 'You pulled your name and went back to work. The room noticed, and so did the staff.',
+          feedback: 'You pulled your name and went back to work. The room will remember this, and so will the staff.',
           effect: { fanStatus: -15, ovr: 0, money: 0, rel: { coach: -20 } }
         },
         {

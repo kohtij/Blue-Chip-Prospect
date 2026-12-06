@@ -304,7 +304,8 @@ function Board({ diagram }) {
 
 const KEYS = ['A', 'B', 'C', 'D'];
 
-export default function FilmRoomGame({ onComplete, difficulty = 0 }) {
+// pool and copy let another career mode bring its own clips and wording.
+export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, copy = null }) {
   const { player } = useAppContext();
   const [step, setStep] = useState(0);
   const [score, setScore] = useState(0);
@@ -313,8 +314,8 @@ export default function FilmRoomGame({ onComplete, difficulty = 0 }) {
   const [finished, setFinished] = useState(false);
 
   const [scenarios] = useState(() => {
-    const pool = player?.pos === 'G' ? GOALIE_SCENARIOS : SKATER_SCENARIOS;
-    return [...pool].sort(() => 0.5 - Math.random()).slice(0, 3);
+    const list = pool || (player?.pos === 'G' ? GOALIE_SCENARIOS : SKATER_SCENARIOS);
+    return [...list].sort(() => 0.5 - Math.random()).slice(0, 3);
   });
 
   // opt is null when the clock ran out: the coach stops the tape and moves on,
@@ -373,9 +374,10 @@ export default function FilmRoomGame({ onComplete, difficulty = 0 }) {
             <Pips label="Reads" filled={marks.filter(Boolean).length} total={scenarios.length} />
           </div>
           <p className="mt-5 text-sm sm:text-base text-slate-300 leading-relaxed">
-            {score === 3 ? 'Three from three. The staff have you down as a player who has done the reading.'
-              : score === 2 ? 'You made the right read where it mattered and the staff noticed.'
-                : 'You were guessing, and everyone in the room could tell.'}
+            {copy ? copy[score === 3 ? 'three' : score === 2 ? 'two' : 'fail']
+              : score === 3 ? 'Three from three. The staff have you down as a player who has done the reading.'
+                : score === 2 ? 'You made the right read where it mattered and the staff noticed.'
+                  : 'You were guessing, and everyone in the room could tell.'}
           </p>
         </div>
         <button
@@ -383,7 +385,7 @@ export default function FilmRoomGame({ onComplete, difficulty = 0 }) {
           onClick={() => onComplete(win)}
           className="mt-6 w-full btn-primary py-4 rounded-xl text-base sm:text-lg cursor-pointer sports-font tracking-[0.18em]"
         >
-          LEAVE THE FILM ROOM
+          {copy?.leave || 'LEAVE THE FILM ROOM'}
         </button>
       </div>
     );
@@ -420,7 +422,7 @@ export default function FilmRoomGame({ onComplete, difficulty = 0 }) {
             so the eye went straight past it to the diagram and then to the
             question. It is the setup for both, so it is given the weight of a
             caption: a label, full width, in white, and allowed to wrap. */}
-        <div className="px-4 py-3 border-b border-[rgba(255,255,255,0.06)] bg-[rgba(239,68,68,0.04)]">
+        <div className="px-4 py-3 bg-[rgba(239,68,68,0.04)]">
           <div className="flex items-center gap-2 mb-1">
             <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444] animate-pulse" />
             <span className="text-[9px] font-black uppercase tracking-[0.2em] text-[#ef4444]">
@@ -443,7 +445,7 @@ export default function FilmRoomGame({ onComplete, difficulty = 0 }) {
       </h3>
 
       {shown?.late && (
-        <p className="mt-2 text-center text-xs sm:text-sm font-bold text-[#ef4444]">Too slow. The coach stopped the tape and moved on.</p>
+        <p className="mt-2 text-center text-xs sm:text-sm font-bold text-[#ef4444]">{copy?.late || 'Too slow. The coach stopped the tape and moved on.'}</p>
       )}
 
       <div className="mt-4 flex flex-col gap-2.5">

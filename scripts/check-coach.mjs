@@ -32,6 +32,26 @@ const bench = page => page.getByRole('button', { name: /get behind the bench/i }
 const filed = page => page.evaluate(() => JSON.parse(localStorage.getItem('hockey_career_history') || '[]').length);
 const state = page => page.evaluate(() => ({ screen: window.__bcp.screen, ovr: window.__bcp.player.coach?.ovr }));
 
+// Plays one of the coach's minigames to the end.
+async function playMinigame(page, kind) {
+  const inGame = () => page.locator('[data-minigame]').count();
+  for (let i = 0; i < 80 && await inGame(); i++) {
+    if (kind === 'film') {
+      const leave = page.getByRole('button', { name: /back to the bench/i });
+      if (await leave.count()) { await leave.click(); break; }
+      const opt = page.locator('[data-minigame] button:not([disabled])').first();
+      if (await opt.count()) await opt.click().catch(() => {});
+    } else if (kind === 'challenge') {
+      await page.getByRole('button', { name: /let it stand/i }).click().catch(() => {});
+    } else if (kind === 'whiteboard') {
+      await page.locator('[data-minigame] .grid button:not([disabled])').first().click().catch(() => {});
+    } else {
+      await page.keyboard.press('Space');
+    }
+    await page.waitForTimeout(500);
+  }
+}
+
 // Starts a career and retires it at the given age.
 async function retireAt(page, age) {
   await page.reload();
@@ -92,6 +112,7 @@ await run('coach', 5391, async page => {
   // record after every click and reloading once in the middle of a season.
   const bad = new Set();
   const combines = new Set();
+  const games = new Set();
   const calls = { gripe: new Set(), event: new Set() };
   let reloaded = false;
   const SEASONS = Number(process.env.COACH_SEASONS || 4);
@@ -131,6 +152,15 @@ await run('coach', 5391, async page => {
       await page.waitForFunction(b => JSON.stringify(window.__bcp.player.coach) !== b, before, { timeout: 5000 });
       continue;
     }
+    // A minigame: played the way a person might, then on to whatever it settles.
+    const mg = page.locator('[data-minigame]');
+    if (await mg.count()) {
+      const kind = await mg.getAttribute('data-minigame');
+      games.add(kind);
+      await playMinigame(page, kind);
+      await page.waitForFunction(b => JSON.stringify(window.__bcp.player.coach) !== b, before, { timeout: 45000 });
+      continue;
+    }
     let target = page.locator('[data-play]').first();
     if (c.phase === 'offers') {
       const levels = await page.locator('[data-level]').evaluateAll(els => els.map(e => e.dataset.level));
@@ -138,7 +168,8 @@ await run('coach', 5391, async page => {
       target = page.locator('[data-level]').nth(best);
     }
     await target.click({ timeout: 5000 });
-    await page.waitForFunction(b => JSON.stringify(window.__bcp.player.coach) !== b, before, { timeout: 5000 });
+    // A minigame's brief opens the game without changing the record.
+    await page.waitForFunction(b => JSON.stringify(window.__bcp.player.coach) !== b || document.querySelector('[data-minigame]'), before, { timeout: 5000 });
   }
   const c = await page.evaluate(() => window.__bcp.player.coach);
   expect(c.seasons >= SEASONS, `${SEASONS} coaching seasons played (got ${c.seasons}: ${c.history.map(h => `${h.league} ${h.place}/${h.size}${h.champion ? ' champions' : ''}${h.fired ? ' fired' : ''}${h.award ? ' award' : ''}`).join(', ')})`);
@@ -146,7 +177,8 @@ await run('coach', 5391, async page => {
   expect(c.history.every(h => h.place >= 1 && h.place <= h.size), 'every season finished in a real place');
   const seenEv = EVENTS.filter(e => c.seen?.[e.id]);
   console.log(`  · ${seenEv.length} different events, ${seenEv.filter(e => e.late).length} from the stretch run, ${seenEv.filter(e => e.story).length} stories picked up`);
-  console.log(`  · ${calls.event.size} second calls, ${calls.gripe.size} from unhappy players, ${combines.size} combines`);
+  console.log(`  · ${calls.event.size} second calls, ${calls.gripe.size} from unhappy players, ${combines.size} combines, minigames played: ${[...games].join(', ')}`);
+  expect(games.has('film'), 'the film room comes every season');
   expect(!bad.size, bad.size ? [...bad].join('; ') : 'the coach record stayed sound');
   const world = await page.evaluate(() => window.__bcp.player);
   const years = Array.from({ length: c.seasons }, (_, i) => c.since + i);

@@ -32,7 +32,7 @@ export function celebrateTitle({
           subLabel: 'Three days with the trophy and no sleep, for better or worse.',
           isRisky: true,
           successChance: 0.70,
-          successFeedback: 'The stories from those three days still go round the room. You\'ll be close with these men for life.',
+          successFeedback: 'The stories from those three days are still talked about in the room. You\'ll be close with these men for life.',
           successEffect: { fanStatus: 30, ovr: 0, money: -25000, rel: { teammates: 45 } },
           failFeedback: 'You went too far and ended up on the local news looking like a fool.',
           failEffect: { fanStatus: -25, ovr: -1, money: -25000, rel: { media: -25 } }

@@ -693,7 +693,7 @@ export default function RetirementScreen() {
           </div>
 
           {/* What a career is remembered by, each in its own colour. */}
-          <div className="relative grid grid-cols-2 sm:grid-cols-4 border-t border-white/10 bg-black/30">
+          <div className="relative grid grid-cols-2 sm:grid-cols-4 bg-black/30">
             {[
               { label: 'Peak rating', value: peakOvr, color: tierHex },
               { label: titles === 1 ? 'Championship' : 'Championships', value: titles, color: titles ? '#F59E0B' : '#64748b' },

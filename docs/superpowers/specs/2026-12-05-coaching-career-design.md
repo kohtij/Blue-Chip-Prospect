@@ -47,7 +47,15 @@ A retired player carries on as a coach, with the same character, the same world 
 
 ### Numbers
 
-Coach OVR starts at 50, gains 1 or 2 in a good season, tops out at 85 and doesn't decline with age. It's one number, not built from attributes.
+Coach OVR is the average of five attributes, each from 0 to 85 (Antonio's call): Tactics (TAC), Motivation (MOT), Development (DEV), Game Management (GAME) and Scouting (SCO). Every archetype starts at an average of 50, with its own lean, and none decline with age.
+
+| Attribute | What it does |
+|---|---|
+| Tactics | How much his system adds to the team |
+| Motivation | How fast the room's trust falls after a bad call |
+| Development | Young rosters, under 26.5 on average, play up |
+| Game Management | Better odds in game moments |
+| Scouting | Combine prospects closer to their real ceiling |
 
 Reputation is separate, on the same 0 to 1000 scale as Fan Status and shown in its place. It starts at 20 plus a tenth of the playing career's Fan Status.
 
@@ -84,9 +92,10 @@ The button shows when the player retires at 25 or older. The playing career goes
 
 One screen in three steps, with the tracker the All-Star Weekend uses.
 
-1. **Expectation.** The owner names a target finish. Accept it, promise more (the GM adds help, and a miss costs more) or ask for patience (an easier target, less goodwill).
-2. **Perk.** Pick one of three drawn for the season. Some help this team, some raise Coach OVR.
-3. **System.** Pick one of three dealt from a pool.
+1. **Expectation.** The owner names a target finish, never last place. Accept it, promise more (the GM adds help, and each place short costs twice as much) or ask for patience (an easier target, less goodwill, and never last place either). An option that wouldn't change the target isn't offered.
+2. **Perk.** Pick one of three drawn for the season. Some help this team, some raise an attribute.
+3. **Summer Camp.** Pick one of three camps, drawn Common, Rare or Epic like the player career's preseason cards. A camp raises attributes by 2, 3 or 4 in all.
+4. **System.** Pick one of three dealt from a pool.
 
 Working pool of systems:
 
@@ -140,15 +149,19 @@ Each one is playable in the dev game before the next starts.
 ### What's built
 
 - The coach card uses the player card's own pieces: Coach OVR, the team's three ratings, the season's record, system, perk and form, contract and bank, Reputation on a five-rung ladder (each rung opens new leagues), and the three bars. The dressing room and the coaching record are one tap away.
-- A coaching year runs archetype (once), job offers, the combine at a club that drafts, a three-step preseason, three stretches with one or two calls each, playoffs and a review.
+- A coaching year runs archetype (once), job offers, the combine at a club that drafts, a four-step preseason, three stretches with one or two calls each, playoffs and a review.
 - Each job offer comes with one upside or catch. Market size belongs to the club, never to the draw.
 - The roster is twenty men from the game's own rooms: four lines, three pairs and two goalies. They age and leave over the summers, the club signs or loses players to stay about as strong as the world says it is, and events name them. The card lists them by position.
 - Forwards, Defence and Goaltending come from the men who play there, weighted by line. The lineup follows the ratings; nobody picks it.
 - Each player has a view of the coach. Men low in the lineup want more ice time, scorers stuck in a defensive system want to be let loose, and some want new linemates or just don't like him. A player who sours plays below his rating, says so on the card, and gets a call to air it: give him what he wants, refuse, or ask the GM to move him. One who gives up asks out in the summer, and may score against you later.
 - 60 events. The second call in a stretch goes to the unhappiest player first, then to a story that's due, otherwise it's a fresh event half the time. The stretch run's event reads the table. Some events belong to junior and college, the NHL, the AHL or Europe. Seventeen stories pick up a season later; with players choosing freely, about one comes back each season.
-- The combine: clubs in the NHL, the three CHL leagues and the USHL send him to watch three kids they could take with their pick, which falls by last season's finish. He backs one, and the GM listens more often the more the owner trusts him. The kid joins the roster a season later, two for an NHL pick, with a story if he was the coach's choice.
+- The combine: clubs in the NHL, the three CHL leagues and the USHL send him to watch three kids they could take with their pick, which falls by last season's finish. A junior draft's top end sits below the NHL's, ceilings run Star (92+), Top-six (84+), Regular (75+) and Long shot, and only the rawest of the three can be marked as raw. He backs one, and the GM listens more often the more the owner trusts him. The kid joins the roster a season later, two for an NHL pick, with a story if he was the coach's choice.
+- The five attributes sit in a strip on the card, above the team. They grow from the summer camp, every minigame won (+1 to the attribute that game tests), hitting the owner's target (+1 TAC, MOT and DEV), a deep run or a title (up to +2 GAME and +2 TAC), a Developer with a young roster (+3 DEV) and the Summer Coaching Clinic perk. The review lists each season's gains.
+- Perks and flaws all read as a number and a unit, such as +8 TAC, +30% PAY or -10 PRESS, and a test holds every label to that rule. The archetype screen lists them one per line; screens that choose a team keep the player career's perk and flaw chips.
+- Four minigames, on the player career's ice and frame: the Film Room with a coach's clips, the Coach's Challenge (scrub the replay, then challenge or let it stand), the Timeout (pick the play that beats their coverage) and Change on the Fly (send the line out once the puck is deep). The Film Room opens every season, and the first playoff round is scouted with the whiteboard as The Game Plan (a win adds +1 SCO). Six in ten game moments are one of the other three, and the playoff one is never the same game as that season's, so all four come up regularly. A playoff one decides game one of its series. A Bench Boss and the bench perks make them a little easier.
+- The screens borrow from the player career: skater preseason cards for the archetype and preseason, free agency cards for job offers, extensions and the combine, the international group table for standings, and the player playoffs' matchup header, series strip and trophy panel.
 - Game moments: the roadmap's five, protect or push, rivalry nights against the club's real rival, and a call before a deciding game. Leagues with a play-in round give the top seeds a bye.
-- Owners expect more after a big season and from a highly rated coach, forget goodwill over the summer, react at the deadline, can fire mid-season, listen to the press, and lose patience after three springs without playoffs. NHL owners are the toughest.
+- Hitting the owner's target is worth +6 trust on its own (+3 without playoffs), on top of +3 per place beaten. Owners expect more after a big season and from a highly rated coach, forget goodwill over the summer, react at the deadline, can fire mid-season, listen to the press, and lose patience after three springs without playoffs. NHL owners are the toughest.
 - The whole world moves each year as it does in the player career: every league's season, front offices, promotion and relegation, and the player's old draft class. The review shows what changed at his club and around the league.
 - Legacy: coach of the year under its real name in six leagues, cups by their real names, first-place trophies, personal records, NHL totals against Scotty Bowman's, a coaching tier, a full send-off screen, and a coaching line on the Hall of Records entry.
 
@@ -157,20 +170,22 @@ Each one is playable in the dev game before the next starts.
 - Coach screens are built in `src/coach/` rather than feeding the existing event and playoff screens. The coach's choices, cards and series didn't fit those screens without changing them for the player career.
 - Gripes come through calls, never a line editor, and the combine offers three kids, never a list, to keep to the Never list.
 - A club that goes up or down a league takes the coach with it.
+- Team ratings are relative to each league, so a top ECHL club can rate higher than a mid NHL one (Antonio's call).
 - Deciding-game calls have equal odds. The choice there is about the story; the coach's rating and perks still tilt the game.
 
 ### Balance, from 600 simulated 25-season careers
 
 Rerun with the full roster, players' views and gripe calls:
 
-- About 84% of ambitious coaches reach the NHL, at a median of season 16 or 17.
-- Firings run from about 4 to 7% a season below the NHL to about 12 to 13% in the NHL.
-- Coach OVR is about 62 after ten seasons.
+- About 86 to 88% of ambitious coaches reach the NHL, at a median of season 16.
+- Firings run from about 3 to 5% a season below the NHL to about 10% in the NHL.
+- With attributes, Coach OVR is about 63 to 64 after ten seasons for a coach who wins about half his minigames.
 - About 1.7 players a season have a gripe that gets a call, and about one in seventeen seasons ends with a player asking out.
-- Rosters drawn from real players win slightly less at the top, so the Hall of Famer line moved from 3,100 to 2,700 points to keep it at about 13 to 15% over a full 25 seasons. Coaching Legends stay at 1 to 2%.
+- The Hall of Famer line is 2,900 points. About 13% of full 25-season careers end as Hall of Famers and 2 to 3% as Coaching Legends.
+- Three browser playthroughs of five seasons each, with random choices, ran without errors and played all four minigames.
 - A test checks that no call in any event is better than its alternative on every count, risk included.
 
 ### Still open
 
 - Effect sizes of perks and systems are untuned beyond the checks above.
-- Launch: turning coaching on in the game players play online. Today it only runs on Antonio's computer with `npm run dev:coach`, and the live game has none of it. Antonio decides when.
+- Launch: turning coaching on in the game players play online. Today it only runs on Antonio's computer with `npm run dev:coach`, and the live game has none of it. Antonio decides when. `npm run check:live` builds the live game and fails if any coach file or coach text is in it.

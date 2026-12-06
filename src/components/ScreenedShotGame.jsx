@@ -69,7 +69,7 @@ export default function ScreenedShotGame({ player, onComplete, difficulty = 0 })
     setPhase('result');
 
     if (phase === 'hidden') {
-      finish(false, 'you guessed before it cleared the screen and committed to nothing');
+      finish(false, 'you guessed before it cleared the screen and committed too early');
     } else if (id === side) {
       finish(true, `fought through the screen and got there, ${SIDES[id].label.toLowerCase()}`);
     } else {

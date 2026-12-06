@@ -80,7 +80,7 @@ function skaterPost({ S, C, Cs, O, score, won, line, entry, isD }) {
   if (a === 1) return won
     ? pick([
       `${S} with the assist. He won't get the headline, but watch the replay: he started it.`,
-      `${Cs} win ${score}. ${S} picked up an assist and did a lot of work nobody will write about.`
+      `${Cs} win ${score}. ${S} picked up an assist and did a lot of work that won't show up in the stat lines.`
     ])
     : `One assist for ${S} in the ${score} loss to ${O}.`;
   if (isD && (line.blk || 0) >= 4) return won

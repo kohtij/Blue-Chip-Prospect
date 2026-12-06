@@ -58,12 +58,12 @@ export default function DraftScreen() {
         <div className="mt-2 mb-8 max-w-2xl mx-auto flex flex-col items-center">
           <h2 className={`${TITLE_LG}`}>Not drafted</h2>
           <p className="mt-4 text-sm sm:text-base text-slate-300 leading-relaxed max-w-lg">
-            All 224 picks went by, and none of them had your name on it.
+            All 224 picks went by, and your name wasn't called.
           </p>
           <p className="mt-3 text-sm sm:text-base text-slate-400 leading-relaxed max-w-lg">
             {againNextYear
-              ? "You're eligible again next summer, and clubs take a second look at a player who's still getting better a year later. Plenty of NHL players were never drafted at all."
-              : "That was your last draft. The way in from here is a free-agent deal, and plenty of NHL players were never drafted at all."}
+              ? "You're eligible again next summer. Clubs like taking a second look at players to see how good they can get a year later. Plenty of NHL players were never drafted at all."
+              : "That was your last Draft. The way in from here to the show is a free-agent deal. And plenty of NHL players were never drafted at all."}
           </p>
           {seasonRecap.insurancePaid > 0 && (
             <p className="mt-3 text-sm sm:text-base text-[#22E748] leading-relaxed max-w-lg">
@@ -92,9 +92,9 @@ export default function DraftScreen() {
   const possessive = (name) => (name.endsWith('s') ? `${name}'` : `${name}'s`);
   const lotteryLine = night?.lottery?.length
     ? night.lottery.map(w => {
-      const drew = w.draw === 2 ? 'the second draw' : 'the draft lottery';
+      const drew = w.draw === 2 ? 'the second draw' : 'the Draft Lottery';
       return w.capped
-        ? `${ClubName(w.teamId)} won ${drew} from ${ordinal(w.from)}, but a club can only move up ten places, so they pick ${ordinal(w.to)}.`
+        ? `${ClubName(w.teamId)} won ${drew} from ${ordinal(w.from)}. A team can only move up ten places, so they pick ${ordinal(w.to)}.`
         : `${ClubName(w.teamId)} won ${drew} and moved up from ${ordinal(w.from)} to ${ordinal(w.to)}.`;
     }).join(' ')
     : null;
@@ -103,11 +103,11 @@ export default function DraftScreen() {
     const gm = night.reason.gm;
     const said = [];
     for (const l of night.reason.lines || []) {
-      if (l.kind === 'traded') said.push(`${ClubName(night.myTeam)} made this pick with one they got from ${clubName(l.from)}.`);
+      if (l.kind === 'traded') said.push(`${ClubName(night.myTeam)} made this pick with one they got from a trade with ${clubName(l.from)}.`);
       if (!gm) continue;
       const who = `General Manager ${gm}`;
       if (l.kind === 'need') said.push(`${who} came into the night short of ${l.group} in the system.`);
-      if (l.kind === 'likes') said.push(`${who} has always liked ${l.group}.`);
+      if (l.kind === 'likes') said.push(`${who} has always favored ${l.group}.`);
       if (l.kind === 'nation') said.push(`${who} leans on his ${l.adj} scouts more than most.`);
       if (l.kind === 'route') said.push(`${who} likes ${l.text}.`);
       if (l.kind === 'upside') said.push(`${who} drafts for ceiling over certainty.`);

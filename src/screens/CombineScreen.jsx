@@ -8,7 +8,7 @@ import { isDefence } from '../utils/production';
 const SCOUTS = [
   { name: "Old-School GM", trait: "GRIT", color: "text-[#ef4444]", bg: "bg-[#ef4444]/10", border: "border-[#ef4444]/30", desc: "Values toughness, physical play, and hard-nosed traditional hockey." },
   { name: "Player's Coach", trait: "TEAM", color: "text-[#3b82f6]", bg: "bg-[#3b82f6]/10", border: "border-[#3b82f6]/30", desc: "Values chemistry, system buy-in, and locker-room leadership." },
-  { name: "Desperate Franchise", trait: "STAR", color: "text-[#c084fc]", bg: "bg-[#c084fc]/10", border: "border-[#c084fc]/30", desc: "Values swagger, highlight reels, and immediate game-breaking impact." }
+  { name: "Desperate Franchise", trait: "STAR", color: "text-[#c084fc]", bg: "bg-[#c084fc]/10", border: "border-[#c084fc]/30", desc: "Values swagger, highlight reel plays, and immediate game-breaking impact." }
 ];
 
 // ==========================================
@@ -463,7 +463,7 @@ export default function CombineScreen() {
         <span className="text-[11px] sm:text-xs font-black uppercase tracking-[0.22em] text-[#22E748]">Buffalo, a month before the draft</span>
         <h2 className={`mt-2 ${TITLE_LG}`}>NHL Draft Combine</h2>
         <p className="mt-3 text-sm sm:text-base text-slate-300 max-w-xl" style={{ textWrap: 'balance' }}>
-          Your last chance to impress the GMs before draft day. They test your body first, then sit you down and find out how you think.
+          Your last chance to impress the GMs before draft day. They test your body first, then sit you down to understand how you think.
         </p>
       </div>
       <ol className="w-full max-w-3xl grid grid-cols-3 gap-2 sm:gap-3 mb-7">
@@ -509,7 +509,7 @@ export default function CombineScreen() {
                return (
                  <>
                    <p className="mb-6 text-sm sm:text-base text-slate-300 max-w-lg leading-relaxed">
-                     Press <strong className="text-white">PUSH</strong> while the bar is inside the green band. Every rep comes faster than the last.
+                     Press <strong className="text-white">PUSH</strong> while the bar is inside the green band. Every rep is tougher than the last.
                    </p>
                    <Readout items={[['Reps', `${bpReps} / 5`]]} />
                    <div className="w-full max-w-md mx-auto h-10 bg-[#0d110d] rounded-full relative overflow-hidden border border-[rgba(255,255,255,0.1)] mb-8">
@@ -533,7 +533,7 @@ export default function CombineScreen() {
                 return (
                   <>
                    <p className="mb-6 text-sm sm:text-base text-slate-300 max-w-lg leading-relaxed">
-                     Press <strong className="text-white">PEDAL</strong> as fast as you can until the five seconds run out.
+                     Press <strong className="text-white">PEDAL</strong> as fast as you can until the timer runs out.
                    </p>
                    <ExerciseBike strokes={vo2Score} active={vo2Active} />
                    <CombineClock msLeft={vo2Ms} msTotal={VO2_MS} countLabel="Pedal strokes" count={vo2Score} />
@@ -603,7 +603,7 @@ export default function CombineScreen() {
              // resolution, and the projection below is the real one: the same
              // call the draft itself makes.
              let verdict, boostColor;
-             if (combineScore >= 6) { verdict = "You were the best player at the Combine. Teams are calling about trading up for you."; boostColor = "text-[#22E748]"; }
+             if (combineScore >= 6) { verdict = "You were the best player at the Combine. TV analysts say teams are considering trading up for you."; boostColor = "text-[#22E748]"; }
              else if (combineScore >= 3) { verdict = "An excellent week. Scouts are moving you up their boards."; boostColor = "text-[#22E748]"; }
              else if (combineScore >= 1) { verdict = "A solid Combine showing. You helped your draft stock."; boostColor = "text-[#22E748]"; }
              else if (combineScore === 0) { verdict = "Average showing. Your on-ice tape will have to do the talking."; boostColor = "text-slate-300"; }
@@ -644,10 +644,10 @@ export default function CombineScreen() {
                         </span>
                         <span className="mt-0.5 text-[11px] sm:text-xs font-semibold text-slate-500">
                           {moved === 0
-                            ? 'Where an average combine would have left you'
+                            ? 'vs. an average Combine'
                             : neutral.pick > 224
-                              ? 'An average combine would have left you undrafted'
-                              : `An average combine would have left you at #${neutral.pick}`}
+                              ? 'An average Combine would have left you undrafted'
+                              : `An average Combine would have left you at #${neutral.pick}`}
                         </span>
                       </span>
                     </Row>
@@ -664,7 +664,7 @@ export default function CombineScreen() {
                    }}
                    className={`mt-7 ${START_BTN}`}
                  >
-                   On to the draft
+                   On to the Draft
                  </button>
                </div>
              );

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { classWord } from '../utils/peers';
+import { lineFor, roomFor } from '../utils/roster';
 import { useAppContext } from '../AppContext';
 import { championsOf, getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
 import { amateurLeagues, getOpponentPool, getPlayoffRounds, getPrimaryRival, LEAGUE_CONFIG, ncaaTeams } from '../data/teams';
@@ -7,7 +8,7 @@ import { splitPerk } from '../data/offerPerks';
 import { capFanStatus, formatMoney, ordinal, summariseStints } from '../utils/gameHelpers';
 import { playoffDrought } from '../utils/leagueYear';
 import { formatLeagueName, leagueWithArticle, withTeamArticle } from '../utils/gameHelpers';
-import { rateSeason, isDefence } from '../utils/production';
+import { isDefence } from '../utils/production';
 import { recordLine } from '../utils/records';
 import LeagueLogo from '../components/LeagueLogo';
 import { awardsFor } from '../data/leagueAwards';
@@ -241,10 +242,10 @@ export default function RecapScreen() {
              const cupName = titleLg === 'NHL' ? 'the Stanley Cup' : `the ${titles?.cupName || 'championship'}`;
              if (streak === 2) {
                  narrativeTitle = 'BACK-TO-BACK CHAMPIONS';
-                 narrative = `Twice. Winning ${cupName} once can be a good year and a hot goaltender; winning it again is the part nobody manages. This team doesn't have to argue about it any more.`;
+                 narrative = `Twice. Winning ${cupName} once can be a good year and a hot goaltender; winning it again is the challenge nobody manages. This team doesn't have to argue about it any more.`;
              } else if (streak === 3) {
                  narrativeTitle = 'THREE IN A ROW';
-                 narrative = `Three straight. There are franchises a century old that have never done this once, and you have done it three years running. People have started using the word dynasty without smirking.`;
+                 narrative = `Three straight. There are franchises decades old that have never won a Cup even once, and you have done it three years running. People have started using the word dynasty without smirking.`;
              } else {
                  narrativeTitle = `${streak} STRAIGHT`;
                  narrative = `${streak} in a row. Whatever the rest of the league is building, it's being built to beat you, and it isn't working. Nobody argues about the word dynasty any more.`;
@@ -330,7 +331,7 @@ export default function RecapScreen() {
                 ${Array.from({length: 25}).map((_, i) => `.recap-list > li:nth-child(${i + 1}) { animation-delay: ${(i * 0.15) + 0.1}s; }`).join('\n')}
               `}</style>
 
-              <div className="flex items-center border-b border-[rgba(255,255,255,0.065)] pb-4 mb-6">
+              <div className="flex items-center pb-4 mb-6">
                 <p className="text-slate-500 font-black uppercase tracking-[0.18em] text-[10px] sm:text-xs">
                   {/* The SHL and Liiga are professional leagues, so they count
                       as pro seasons, and the label shares one list with the
@@ -583,7 +584,7 @@ export default function RecapScreen() {
                              player carries into the summer, so it gets its own
                              sentence. */
                           : seasonRecap?.lostToRival
-                            ? `💀 Knocked out by your arch-rivals, the ${seasonRecap?.eliminatedByName}, in the ${seasonRecap?.eliminatedRound}. That one will sit with you all summer.`
+                            ? `💀 Knocked out by your arch-rivals, the ${seasonRecap?.eliminatedByName}, in the ${seasonRecap?.eliminatedRound}. It's going to sit with you all summer.`
                             : seasonRecap?.playoffWins === 0 && seasonRecap?.eliminatedInOneGame
                               ? (seasonRecap?.eliminatedByName
                                   ? `Knocked out by the ${seasonRecap.eliminatedByName} in the ${seasonRecap.eliminatedRound}, in one game.`
@@ -680,104 +681,74 @@ export default function RecapScreen() {
                       {won
                         ? `Nobody in ${where} scored more than your ${mine} points.`
                         : bar.name
-                          ? `${bar.name} led ${where} in scoring with ${bar.total} points. You finished the year on ${mine}, ${short} behind him.`
-                          : `It took ${bar.total} points to lead ${where} in scoring this season. You finished on ${mine}, ${short} behind the man who did.`}
-                      {/* And the one comparison a prospect actually makes,
-                          which the league leader is not: the best of his own
-                          year group in his own league. A classmate wins an
-                          outright scoring title about one season in twenty,
-                          so without this the junior years went by without a
-                          single familiar name in the race.
-
-                          classBest is the best CLASSMATE, and the player is
-                          not in that field, so the line has to be read against
-                          him before it is printed. It was not: a player on 84
-                          points was told that the best of his draft class was
-                          a classmate on 47, which is the opposite of what had
-                          happened. */}
-                      {bar.classBest && (
-                        <span className="block text-slate-400 mt-1">
-                          {/* When he led the whole league, "nobody from your
-                              class outscored you" only said the line above
-                              again, so it names the next best of them instead.
-                              The league takes its article ("in the NHL"). */}
-                          {mine > bar.classBest.pts
-                            ? (won
-                              ? `The next best from your ${cw} was ${bar.classBest.name}, on ${bar.classBest.pts}.`
-                              : `You were the top scorer from your ${cw} in ${where}. ${bar.classBest.name} was next, on ${bar.classBest.pts}.`)
-                            : mine === bar.classBest.pts
-                              ? `${bar.classBest.name}, from your ${cw}, finished level with you on ${bar.classBest.pts} points.`
-                              : `${bar.classBest.name} was the best of your ${cw} in ${where}, on ${bar.classBest.pts} points.`}
-                        </span>
-                      )}
+                          ? `${bar.name} led ${where} in scoring with ${bar.total} points. You finished the year with ${mine}, ${short} behind him.`
+                          : `It took ${bar.total} points to lead ${where} in scoring this season. You finished with ${mine}, ${short} behind the man who did.`}
                     </RecapRow>
                   );
                 })()}
 
-                {/* A defenceman and a goalie get the comparison that belongs
-                    to them. How far short of the scoring title he finished is
-                    a forward's measure, not theirs. */}
-                {seasonRecap?.classBestAtPos && (() => {
-                  const cb = seasonRecap.classBestAtPos;
-                  // "in NHL" rather than "in the NHL". The helper that applies
-                  // the article correctly per league was already imported here
-                  // and used three rows up; this row was formatting the name raw.
-                  const lg = leagueWithArticle(cb.league || seasonRecap.league);
+                {/* WHO HE PLAYED WITH. The names on his card all year, said
+                    once a season so a linemate who leaves is somebody he knew. */}
+                {(() => {
+                  const mates = lineFor(roomFor(player.rooms, player.team, player.league), player.pos);
+                  if (!mates.length) return null;
+                  const names = mates.map(m => m.name);
+                  const both = names.length > 1 ? `${names[0]} and ${names[1]}` : names[0];
+                  const yrs = mates[0].lineYears || 0;
                   const isG = player.pos === 'G';
-                  const mySv = (seasonRecap.shots || 0) > 0 ? (seasonRecap.saves || 0) / seasonRecap.shots : null;
-                  const myPts = (seasonRecap.g || 0) + (seasonRecap.a || 0);
-                  const fmt = (v) => v.toFixed(3).replace('0.', '.');
-
-                  // A defenceman's year against his classmates', graded rather
-                  // than counted, so a plus-thirty season at twenty-four
-                  // minutes a night isn't ranked below a man who outscored him
-                  // by six points while on the ice for forty goals against.
-                  const myGames = seasonRecap.games || 0;
-                  const myGrade = !isG && myGames > 0
-                    ? rateSeason({
-                        league: cb.league || seasonRecap.league, pos: player.pos, games: myGames,
-                        g: seasonRecap.g || 0, a: seasonRecap.a || 0,
-                        pm: seasonRecap.pm || 0, blk: seasonRecap.blk, toi: seasonRecap.avgToi
-                      })
-                    : null;
-                  const ahead = isG
-                    ? (mySv != null && mySv >= cb.sv)
-                    : (myGrade != null && cb.rating != null ? myGrade >= cb.rating : myPts >= cb.pts);
-
+                  const isD = isDefence(player.pos);
+                  const line = isG
+                    ? `${both} ${names.length > 1 ? 'were the defencemen' : 'was the defenceman'} in front of you most nights.`
+                    : isD
+                      ? `You spent the season paired with ${names[0]} on defence.`
+                      : `You played the season on a line with ${both}.`;
+                  const together = isG || yrs < 1 ? ''
+                    : yrs === 1 ? ' It was your first season together.'
+                      : ` It was your ${ordinal(yrs)} season together${isD ? '' : ` with ${names[0]}`}.`;
                   return (
-                    <RecapRow accent={ahead ? '#22E748' : '#64748b'}
-                              label={isG ? `🥅 Your ${cw} in net` : `🛡️ Your ${cw} on the blue line`}
-                              tint={ahead}>
-                      {isG
-                        ? (mySv == null
-                            ? `${cb.name} was the best goaltender of your ${cw} in ${lg} at ${fmt(cb.sv)}.`
-                            : ahead
-                              ? `No goaltender from your ${cw} in ${lg} stopped more than you did. ${cb.name} was next at ${fmt(cb.sv)}.`
-                              : `${cb.name} was the best goaltender of your ${cw} in ${lg} at ${fmt(cb.sv)}. You finished on ${fmt(mySv)}.`)
-                        : (() => {
-                            // SAY WHY HE WON IT.
-                            //
-                            // The verdict comes from rateSeason, which marks
-                            // the whole season, and the sentence then quoted
-                            // points and blocks only. So a defenceman could be
-                            // told nobody had a better year than his 39 points
-                            // while the runner-up was listed on 57, which reads
-                            // as the game contradicting itself in one line.
-                            //
-                            // If the man behind him outscored him, the line now
-                            // says so first and then says what beat it.
-                            const myBlk = seasonRecap.blk || 0;
-                            const hisBlk = cb.blk || 0;
-                            const outscored = cb.pts > myPts;
-                            if (ahead) {
-                              return outscored
-                                ? `${cb.name} outscored you, ${cb.pts} points to ${myPts}, and you still had the better year of it: ${myBlk} blocks to his ${hisBlk}, and the harder minutes.`
-                                : `No defenceman from your ${cw} in ${lg} had a better year than yours: ${myPts} points and ${myBlk} blocks. ${cb.name} was next, on ${cb.pts} and ${hisBlk}.`;
-                            }
-                            return myPts > cb.pts
-                              ? `You outscored every defenceman in your ${cw} in ${lg} on ${myPts} points, but ${cb.name} had the better season: ${cb.pts} points and ${hisBlk} blocks${cb.toi ? ` at ${cb.toi.toFixed(1)} minutes a night` : ''}.`
-                              : `${cb.name} was the best defenceman of your ${cw} in ${lg}: ${cb.pts} points and ${hisBlk} blocks${cb.toi ? ` at ${cb.toi.toFixed(1)} minutes a night` : ''}. You finished on ${myPts} and ${myBlk}.`;
-                          })()}
+                    <RecapRow accent="#64748b" label={isG ? '🛡️ In front of you' : isD ? '🤝 Your defence partner' : '🤝 Your line'}>
+                      {line + together}
+                    </RecapRow>
+                  );
+                })()}
+
+                {/* HIS RIVAL'S SEASON. One classmate for the whole career
+                    (rivalOf), set beside his own year with the units said. */}
+                {seasonRecap?.rival?.season && !seasonRecap.rival.retired && (() => {
+                  const r = seasonRecap.rival;
+                  const s2 = r.season;
+                  const isG = player.pos === 'G';
+                  const isD = isDefence(player.pos);
+                  const sameLg = s2.league === seasonRecap.league;
+                  const where = leagueWithArticle(s2.league);
+                  const fmt = (v) => v.toFixed(3).replace(/^0/, '');
+                  const myPts = (seasonRecap.g || 0) + (seasonRecap.a || 0);
+                  const hisPts = s2.pts ?? ((s2.g || 0) + (s2.a || 0));
+                  const mySv = (seasonRecap.shots || 0) > 0 ? (seasonRecap.saves || 0) / seasonRecap.shots : null;
+                  const hisSv = (s2.shots || 0) > 0 ? (s2.saves || 0) / s2.shots : null;
+                  if (isG && hisSv == null) return null;
+                  const his = isG
+                    ? `a ${fmt(hisSv)} save percentage in ${s2.gp || 0} games`
+                    : isD
+                      ? `${hisPts} points and ${s2.blk || 0} blocked shots in ${s2.gp || 0} games`
+                      : `${hisPts} points in ${s2.gp || 0} games`;
+                  let mine = '';
+                  let ahead = false;
+                  if (isG && mySv != null) {
+                    ahead = mySv >= hisSv;
+                    mine = ` Yours was ${fmt(mySv)}.`;
+                  } else if (isD) {
+                    ahead = myPts + (seasonRecap.blk || 0) * 0.25 >= hisPts + (s2.blk || 0) * 0.25;
+                    mine = ` You had ${myPts} points and ${seasonRecap.blk || 0} blocked shots.`;
+                  } else if (!isG) {
+                    ahead = myPts >= hisPts;
+                    mine = myPts === hisPts ? ' You finished level with him.'
+                      : myPts > hisPts ? ` You had ${myPts}, ${myPts - hisPts} more than him.`
+                        : ` You had ${myPts}, ${hisPts - myPts} fewer than him.`;
+                  }
+                  return (
+                    <RecapRow accent={ahead ? '#22E748' : '#64748b'} label="👀 Your rival" tint={ahead && sameLg}>
+                      {`${r.name} had ${his} in ${where}.${mine}`}
                     </RecapRow>
                   );
                 })()}
@@ -790,14 +761,14 @@ export default function RecapScreen() {
                   const moved = player.prevScoutRank ? player.prevScoutRank - b.myRank : 0;
                   const ahead = b.ahead;
                   return (
-                    <RecapRow accent="#38bdf8" label="🔭 The scouting board" tint={b.myRank <= 5}>
+                    <RecapRow accent="#38bdf8" label="🔭 Central Scouting rankings" tint={b.myRank <= 5}>
                       <p className="text-slate-300 leading-relaxed mb-3">
-                        The scouts have you <span className="font-black text-white">{ordinal(b.myRank)}</span> among
-                        the {b.groupLabel} in your draft year
+                        NHL Central Scouting ranks you <span className="font-black text-white">{ordinal(b.myRank)}</span> among
+                        the {b.groupLabel} eligible for your draft
                         {moved > 0
-                          ? `, up ${moved} place${moved === 1 ? '' : 's'} on last winter.`
+                          ? `, up ${moved} place${moved === 1 ? '' : 's'} from last winter.`
                           : moved < 0
-                            ? `, down ${-moved} place${moved === -1 ? '' : 's'} on last winter.`
+                            ? `, down ${-moved} place${moved === -1 ? '' : 's'} from last winter.`
                             : player.prevScoutRank
                               ? ', exactly where you were last winter.'
                               : '.'}
@@ -994,7 +965,7 @@ export default function RecapScreen() {
                 );
               })()}
 
-              <div className="w-full pt-6 mt-8 border-t border-[rgba(255,255,255,0.05)] flex flex-col sm:flex-row gap-4">
+              <div className="w-full pt-6 mt-8 flex flex-col sm:flex-row gap-4">
                 <button onClick={() => advanceToOffseason()} className="btn-primary flex-1 py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest">
                   PROCEED TO OFFSEASON
                 </button>

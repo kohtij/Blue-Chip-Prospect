@@ -8,7 +8,9 @@
 // hundredths, which is a few places in a table: a good coach drags a weak team
 // into the race, a poor one wastes a good team.
 
-import { EVENTS, MOMENTS, OFFER_TRAITS, PERKS, SYSTEMS } from './data.js';
+import { AMATEUR, ATTRS, CAMP_CARDS, EVENTS, MOMENTS, OFFER_TRAITS, PERKS, START_ATTRS, SYSTEMS } from './data.js';
+
+export { ATTRS, CAMP_CARDS };
 
 export { OFFER_TRAITS };
 
@@ -96,7 +98,9 @@ const SMALL_MARKETS = ['CBJ', 'NSH', 'ANA', 'UTA', 'SJS', 'CAR'];
 const traitsFor = (league, team) => OFFER_TRAITS.filter(t =>
   t.id === 'bigmarket' ? league === 'NHL' && BIG_MARKETS.includes(team)
     : t.id === 'smallmarket' ? league === 'NHL' && SMALL_MARKETS.includes(team)
-      : true);
+      // Everyone in junior and college is young.
+      : t.id === 'youngcore' ? !AMATEUR.includes(league)
+        : true);
 
 /** Where the bars start at a new club, after what comes with the job. */
 export function startingBars(traitId, archetype, league) {
@@ -110,12 +114,13 @@ export function startingBars(traitId, archetype, league) {
  * raised for a coach with a big rating, who's expected to add places.
  */
 export const ownerTarget = ({ projected, lastDelta = 0, shift = 0, ovr = 50, size }) =>
-  clamp(projected + shift - clamp(Math.floor(lastDelta / 2), 0, 2) - clamp(Math.round((ovr - 55) / 8), 0, 2), 1, size);
+  // Never last place: a target nobody can miss means nothing.
+  clamp(projected + shift - clamp(Math.floor(lastDelta / 2), 0, 2) - clamp(Math.round((ovr - 55) / 8), 0, 2), 1, size - 1);
 
 /** The finish the owner asks for. Promising more raises it, asking for patience lowers it. */
 export const targetFor = (projected, expectation, size) =>
   expectation === 'promise' ? Math.max(1, projected - 2)
-    : expectation === 'patience' ? Math.min(size, projected + 2)
+    : expectation === 'patience' ? Math.max(projected, Math.min(size - 1, projected + 2))
       : projected;
 
 // THE SEASON. Every club gets a true strength for the year, a little off its
@@ -164,15 +169,18 @@ export function standings(season) {
  * One playoff series. Game by game until one side has enough. With decider,
  * it stops when the next game settles it, so the coach can make the call.
  */
-export function playSeries({ mine, theirs, bestOf, rand = Math.random, decider = false }) {
+export function playSeries({ mine, theirs, bestOf, rand = Math.random, decider = false, first = null }) {
   const need = Math.ceil(bestOf / 2);
   const pct = clamp(0.5 + (mine - theirs) * 1.3, 0.1, 0.9);
   let wins = 0, losses = 0;
+  const games = [];
   while (wins < need && losses < need) {
-    if (decider && bestOf > 1 && wins === need - 1 && losses === need - 1) return { won: false, wins, losses, decider: true };
-    rand() < pct ? wins++ : losses++;
+    if (decider && bestOf > 1 && wins === need - 1 && losses === need - 1) return { won: false, wins, losses, games, decider: true };
+    // The game his call was made in goes the way the call went.
+    const win = !games.length && first ? first === 'W' : rand() < pct;
+    if (win) { wins++; games.push('W'); } else { losses++; games.push('L'); }
   }
-  return { won: wins === need, wins, losses, decider: false };
+  return { won: wins === need, wins, losses, games, decider: false };
 }
 
 /** The deciding game. A call that works is worth a lot in one game. */
@@ -206,7 +214,9 @@ export function coachBonus(coach, { playoffs = false } = {}) {
   if (arch === 'benchboss' && !playoffs) b *= 0.6;
   b += ((coach.room ?? 50) - 50) / 50 * 0.04;
   const fit = systemFit(s.system, s.ratings);
-  b += fit * (arch === 'tactician' ? 1.5 : arch === 'players' ? 0.6 : 1);
+  const at = attrsOf(coach);
+  // Tactics scales what the system adds: half again at 100, as it is at 50.
+  b += fit * (arch === 'tactician' ? 1.5 : arch === 'players' ? 0.6 : 1) * (0.5 + at.tac / 100);
   const sys = systemOf(s.system);
   if (sys?.start && s.segment === 0 && !playoffs) b += sys.start;
   const perk = perkOf(s.perk);
@@ -214,13 +224,15 @@ export function coachBonus(coach, { playoffs = false } = {}) {
   if (playoffs) b += (perk?.playoffs || 0) + (sys?.playoffs || 0) + (arch === 'benchboss' ? 0.02 : 0);
   if (arch === 'taskmaster' && (s.clubSeasons || 0) < 2) b += 0.02;
   if (arch === 'developer') b += s.clubAge < 26.5 ? 0.02 : s.clubAge > 28.5 ? -0.01 : 0;
+  // Development helps a young roster.
+  if (s.clubAge < 26.5) b += (at.dev - 50) / 2500;
   b += (s.help || 0) + (s.edge || 0) / 100;
   return b;
 }
 
 /** The extra chance a coach has of a game moment going his way. */
 export const momentOdds = (coach) =>
-  (coach.archetype === 'benchboss' ? 0.1 : 0) + (perkOf(coach.season?.perk)?.moments || 0);
+  (coach.archetype === 'benchboss' ? 0.1 : 0) + (perkOf(coach.season?.perk)?.moments || 0) + (attrsOf(coach).game - 50) / 400;
 
 /** A call made on an event or in a game moment, rolled. */
 export function resolveOption(option, bonus = 0, rand = Math.random) {
@@ -284,6 +296,7 @@ const rolesIn = (ev) => [...new Set([...JSON.stringify(ev).matchAll(/\{(captain|
 export const eventFits = (ev, ctx) => {
   const roles = rolesIn(ev);
   if (!ctx) return !roles.length && !ev.when && !ev.story;
+  if (ev.pro && AMATEUR.includes(ctx.league)) return false;
   if (ev.story) {
     // A story picks up a season later at the earliest. Most need their man
     // still in the room; one about him leaving needs him gone.
@@ -358,7 +371,7 @@ export function drawCards(seen = {}, year, rand = Math.random, ctx = null) {
   const second = pick(deck.filter(e => e !== first), rand);
   return [
     { kind: 'event', id: first.id },
-    { kind: 'moment', id: pick(MOMENTS, rand).id },
+    { kind: 'moment', id: drawMoment(rand) },
     { kind: 'event', id: second.id }
   ];
 }
@@ -371,13 +384,61 @@ const WEIGHT = { NHL: 2, AHL: 1.3, SHL: 1.3, LIIGA: 1.3, SWISS: 1.2, NCAA: 1.2, 
  * what that does to his OVR, his name and the owner's patience. A promise that
  * isn't kept costs twice as much. Coach OVR never goes down.
  */
-export function reviewSeason({ coach, target, place, expectation, roundsWon, champion, league, growth = 0, youngRoster = false, jobSeasons = 1, repScale = 1, madePlayoffs = false, droughtYears = 0, rand = Math.random }) {
+// COACH OVR is the average of his five attributes, as a player's OVR is,
+// and no attribute goes past the cap.
+const IDS = ATTRS.map(a => a.id);
+export const coachOvr = (attrs) => Math.min(OVR_CAP, Math.round(IDS.reduce((t, k) => t + (attrs[k] ?? 50), 0) / IDS.length));
+/** Where an archetype starts. */
+export const startingAttrs = (archetype) => ({ ...(START_ATTRS[archetype] || Object.fromEntries(IDS.map(k => [k, 50]))) });
+/** His attributes; a coach saved before they existed has every one at his OVR. */
+export const attrsOf = (coach) => coach.attrs || Object.fromEntries(IDS.map(k => [k, coach.ovr ?? 50]));
+/** Adds gains ({ tac: 2, ... }) and works out the OVR again. */
+export function raiseAttrs(coach, gains = {}) {
+  const now = attrsOf(coach);
+  const attrs = Object.fromEntries(IDS.map(k => [k, Math.min(OVR_CAP, now[k] + (gains[k] || 0))]));
+  return { attrs, ovr: coachOvr(attrs) };
+}
+/** Which attribute a minigame win raises. */
+/**
+ * A game moment's card. Six in ten are one of the minigames, never one named
+ * in avoid, so a season and its playoffs don't repeat a game.
+ */
+export function drawMoment(rand = Math.random, avoid = []) {
+  const games = MOMENTS.filter(m => m.game && ![].concat(avoid).includes(m.game));
+  return pick(rand() < 0.6 ? games : MOMENTS.filter(m => !m.game), rand).id;
+}
+
+export const MINIGAME_ATTR = { film: 'tac', prep: 'sco', challenge: 'game', whiteboard: 'tac', linechange: 'game' };
+
+/** Three different camp cards: mostly Common, sometimes Rare, now and then Epic. */
+export function drawCamps(n = 3, rand = Math.random) {
+  const weight = { Common: 70, Rare: 25, Epic: 5 };
+  const left = [...CAMP_CARDS];
+  const out = [];
+  while (out.length < n && left.length) {
+    const total = left.reduce((t, c) => t + weight[c.rarity], 0);
+    let r = rand() * total;
+    const i = left.findIndex(c => (r -= weight[c.rarity]) < 0);
+    out.push(left.splice(i < 0 ? 0 : i, 1)[0].id);
+  }
+  return out;
+}
+
+export function reviewSeason({ coach, target, place, expectation, roundsWon, champion, league, growth = 0, youngRoster = false, jobSeasons = 1, repScale = 1, madePlayoffs = false, droughtYears = 0 }) {
   const delta = target - place;
   const good = delta >= 0 || champion;
-  let gain = !good ? 0 : (delta >= 3 || champion || roundsWon >= 2) ? 2 : 1;
-  if (good && coach.archetype === 'developer' && youngRoster && rand() < 0.5) gain += 1;
-  if (good) gain += growth;
-  const ovr = Math.min(OVR_CAP, coach.ovr + gain);
+  // Which attributes this season raised, and why, one line each.
+  const attrGains = !good ? [] : [
+    { why: "Hit the owner's target", gains: { tac: 1, mot: 1, dev: 1 } },
+    ...(champion ? [{ why: 'Won the title', gains: { game: 2, tac: 2 } }]
+      : delta >= 3 ? [{ why: 'Beat the target by three or more', gains: { tac: 2, game: 1 } }]
+        : roundsWon >= 2 ? [{ why: 'Won two playoff rounds', gains: { game: 2, tac: 1 } }] : []),
+    ...(coach.archetype === 'developer' && youngRoster ? [{ why: 'Developed a young roster', gains: { dev: 3 } }] : []),
+    ...(growth ? [{ why: 'Summer Coaching Clinic', gains: { tac: 3 * growth, dev: 2 * growth } }] : [])
+  ];
+  const total = {};
+  for (const g of attrGains) for (const [k, n] of Object.entries(g.gains)) total[k] = (total[k] || 0) + n;
+  const { attrs, ovr } = raiseAttrs(coach, total);
 
   const miss = delta < 0 && expectation === 'promise' ? 2 : 1;
   // A miss costs more than a beat earns, and a spring without playoffs wears
@@ -386,7 +447,9 @@ export function reviewSeason({ coach, target, place, expectation, roundsWon, cha
   // starts to go stale unless he's winning it all.
   const nhl = league === 'NHL';
   const stale = jobSeasons >= 4 && !champion ? (nhl ? 6 : 3) : 0;
-  const owner = bar(coach.owner + (delta < 0 ? delta * 6 * miss * (nhl ? 1.5 : 1) : delta * 3) + roundsWon * 3 + (champion ? 15 : 0)
+  // Doing what he was asked is worth something on its own, enough to cover
+  // the summer and a few unpopular calls.
+  const owner = bar(coach.owner + (delta < 0 ? delta * 6 * miss * (nhl ? 1.5 : 1) : (madePlayoffs ? 6 : 3) + delta * 3) + roundsWon * 3 + (champion ? 15 : 0)
     - (madePlayoffs ? 0 : nhl ? 10 : 5) - stale
     // Owners read the papers: loved by the fans buys time, booed costs it.
     + Math.round((coach.press - 50) / 8)
@@ -399,7 +462,7 @@ export function reviewSeason({ coach, target, place, expectation, roundsWon, cha
   const reputation = clamp(coach.reputation + repGain, 0, 1000);
   // An owner gives a new coach a year unless it's a disaster. NHL owners have less patience.
   const fired = owner < (nhl ? 40 : 25) && (jobSeasons >= 1 || owner < 15);
-  return { ovr, ovrGain: ovr - coach.ovr, owner, press, reputation, repGain, delta, fired };
+  return { ovr, attrs, attrGains, ovrGain: ovr - coach.ovr, owner, press, reputation, repGain, delta, fired };
 }
 
 // What each league calls its coach of the year. The rest just call it that.
@@ -489,7 +552,7 @@ const DEFENSIVE_SYSTEMS = ['trap', 'collapse', 'heavy', 'counter'];
  * and now and then a forward falls out with his linemates or a man simply
  * stops responding to the coach. A gripe stays until he's happy again.
  */
-export function driftTrust(men = [], { system, archetype }, rand = Math.random) {
+export function driftTrust(men = [], { system, archetype, mot = 50 }, rand = Math.random) {
   const lineup = lineupOf(men);
   return men.map(m => {
     if (m.gone || !lineup[m.id]) return m;
@@ -501,6 +564,8 @@ export function driftTrust(men = [], { system, archetype }, rand = Math.random) 
     if (!depth && OFFENSIVE.includes(m.archetype) && DEFENSIVE_SYSTEMS.includes(system)) { d -= 2; why ||= 'deployment'; }
     if (rand() < 0.1) { d -= 4; why ||= archetype === 'taskmaster' || unit !== 'F' ? 'dislike' : 'linemates'; }
     if (d < 0 && archetype === 'players') d /= 2;
+    // Motivation: at 80 a man sours at seven tenths the speed he would at 50.
+    if (d < 0) d *= clamp(1.5 - mot / 100, 0.5, 1.5);
     const trust = bar((m.trust ?? 50) + d);
     const gripe = trust >= 55 ? null : trust < 45 && d < 0 ? why : (m.gripe || null);
     return { ...m, trust, gripe };

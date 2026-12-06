@@ -55,6 +55,7 @@ import { clearSave, readSave, writeSave } from './utils/save';
 import { withClub } from './utils/clubs';
 import { COACH_VERSION, VERSION } from './version';
 import { COACH } from './coach/flag';
+import { makeCoachRecord } from './coach/record';
 import { hire as hireStaff, itemOf, letGo as letGoStaff, summerGroupTier } from './utils/staff';
 import { buyClub, sellClub } from './utils/juniorClub';
 import { lazyScreen, preloadScreens } from './utils/lazyScreen';
@@ -94,6 +95,8 @@ const RecapScreen = lazyScreen(() => import('./screens/RecapScreen'));
 const PlayoffsScreen = lazyScreen(() => import('./screens/PlayoffsScreen'));
 const TransferScreen = lazyScreen(() => import('./screens/TransferScreen'));
 const CoachApp = COACH ? lazyScreen(() => import('./coach/CoachApp')) : null;
+// TEMPORARY: ?coach in the address skips straight to coaching (coach mode only).
+const SKIP_TO_COACH = COACH && new URLSearchParams(window.location.search).has('coach');
 const CoachDashboard = COACH ? lazyScreen(() => import('./coach/CoachDashboard')) : null;
 
 function App() {
@@ -165,7 +168,9 @@ function App() {
   const [combineScore, setCombineScore] = useState(0);
   const minigameLockedRef = useRef(false);
 
-  const [player, setPlayerState] = useState(makeInitialPlayer);
+  const [player, setPlayerState] = useState(() => (COACH && SKIP_TO_COACH
+    ? { ...makeInitialPlayer(), name: 'Test Coach', nat: 'CAN', pos: 'C', startLeague: 'OHL' }
+    : makeInitialPlayer()));
 
   // ONE LIVE COPY OF THE PLAYER.
   //
@@ -549,7 +554,7 @@ function App() {
     if (isGen) {
        setActiveEvent({
          title: '🌟 THE CHOSEN ONE',
-         desc: `Scouts have been talking about you since you were fourteen. You're sixteen now, and the names they compare you to are Crosby, McDavid and Bedard. Every game you play from here gets watched.`,
+         desc: `Scouts have been talking about you since you were fourteen. You're sixteen now, and you're being compared to Crosby, McDavid and Celebrini. Every shift you play from here gets watched by thousands.`,
          choices: [{ label: 'Embrace the expectations', isRisky: false, feedback: 'Somebody is going to build a franchise around you. You may as well get used to the cameras.', effect: { fanStatus: 200, ovr: 0, money: 50000 }, action: 'GEN_REVEAL' }],
          // Not an offseason beat. This fires at creation, before a single game has
          // been played, and tagging it as one dropped a sixteen-year-old into a
@@ -801,6 +806,30 @@ function App() {
     setSeasonRecap, setShowAchievementsMenu, showAchievementsMenu, signContract,
     startNegotiation, triggerMinigame, resetMinigameLock, unlockAchievement, unlockedAchievements,
   };
+
+  // TEMPORARY, coach mode only: opening the game with ?coach in the address
+  // (npm run dev:coach:quick) skips the playing career. The player starts
+  // with defaults (see SKIP_TO_COACH by the player state), and this starts his
+  // career, makes him 30, puts him behind the bench and takes ?coach out of
+  // the address so a reload doesn't start over. COACH is tested inline so the
+  // built game drops all of it.
+  // No import() here: one, even in a block the build drops, made it put the
+  // coach screens' files in the built game. makeCoachRecord is imported at the
+  // top instead (the retirement screen imports it too, and it holds no text).
+  // The state is set a tick later, so the effect doesn't set state itself.
+  useEffect(() => {
+    if (COACH && SKIP_TO_COACH) {
+      window.history.replaceState(null, '', window.location.pathname);
+      Promise.resolve().then(() => {
+        handleStart();
+        setPlayer(p => ({ ...p, age: 30, coach: makeCoachRecord({ fanStatus: p.fanStatus, year: seasonYear(p) }) }));
+        setActiveEvent(null);
+        setScreen('coach');
+      });
+    }
+    // Once, on the first render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // The career checker (npm run check) plays the game in a browser and reads
   // the state through this. It only exists while developing, never in the

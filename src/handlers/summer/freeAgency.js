@@ -60,7 +60,7 @@ export function freeAgency({
         setPlayer(p => ({ ...p, storylines: { ...p.storylines, endLocal: true } }));
         setActiveEvent({
             title: '🤝 LOCAL SPONSORSHIP',
-            desc: `A local car dealership wants you for a TV commercial. It's easy money, and your teammates will never let you hear the end of it.`,
+            desc: `A local car dealership wants you for a TV commercial. It's easy money, but your teammates will never let you hear the end of it.`,
             choices: [
                 // The money is a chip, the way every other event in the game
                 // shows what a choice is worth, so it can be compared at a
@@ -68,7 +68,7 @@ export function freeAgency({
                 { label: 'Do the commercial', subLabel: 'Easy money, but expect some ribbing in the room.', isRisky: false,
                   perks: [{ name: 'Appearance fee', effect: '+$50K' }, { name: 'Fans', effect: '+5' }],
                   flaws: [{ name: 'Teammates', effect: '-10' }],
-                  feedback: 'You shot the dealership commercial and cashed the cheque. The boys haven\'t stopped quoting your acting since.', effect: { fanStatus: 5, ovr: 0, money: 50000, rel: { teammates: -10 } } },
+                  feedback: 'You shot the dealership commercial and cashed the cheque. The boys haven\'t stopped roasting your acting since.', effect: { fanStatus: 5, ovr: 0, money: 50000, rel: { teammates: -10 } } },
                 { label: 'Pass on it', subLabel: 'Skip the payday and stay out of the group chat.', isRisky: false,
                   feedback: 'You turned the dealership commercial down. No cheque, but no clip of you in a bad suit either.', effect: { fanStatus: 0, ovr: 0, money: 0 } }
             ],

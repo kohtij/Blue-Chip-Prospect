@@ -148,7 +148,7 @@ export default function TransferScreen() {
                         const qo = freeAgencyOffers.find(o => o.type === 'QUALIFYING OFFER');
                         return qo
                           ? `You're a restricted free agent. The ${owningTeamName} qualified you at ${formatMoney3(qo.salary)} for one year, which keeps your rights with them. Take their longer deal, sign the qualifying offer and be restricted again next summer${qo.arbitration ? ', or file for arbitration' : ''}. Other clubs can send you an offer sheet, and the ${owningTeamName} can match it.`
-                          : `You're a restricted free agent. The ${owningTeamName} hold your rights, and other clubs can send you an offer sheet that they can match.`;
+                          : `You're a restricted free agent. The ${owningTeamName} hold your rights, but other clubs can send you an offer sheet that they can match.`;
                       })()
                     : leavingAmateur
                       ? leavingAmateur
@@ -347,7 +347,7 @@ export default function TransferScreen() {
                             Each label is pinned and a long value wraps onto a
                             second line, right-aligned. Nothing on the card is
                             cut off with an ellipsis any more. */}
-                        <div className="z-10 relative mb-4 border-t border-[rgba(255,255,255,0.07)] pt-3 flex flex-col gap-1.5 text-[11px] sm:text-xs font-sans">
+                        <div className="z-10 relative mb-4 pt-3 flex flex-col gap-1.5 text-[11px] sm:text-xs font-sans">
                            {/* The role and the club's outlook get a line each,
                                and the role is allowed to wrap. */}
                            {/* Both of these were bare values with nothing saying
@@ -563,7 +563,7 @@ export default function TransferScreen() {
               const short = market.anchor - best;
               return (
                 <div className="max-w-2xl mx-auto mt-2 mb-8 rounded-xl border border-[rgba(255,255,255,0.07)] bg-[#0a0d0a] overflow-hidden">
-                  <div className="px-4 py-2 border-b border-[rgba(255,255,255,0.06)] flex items-baseline justify-between gap-3">
+                  <div className="px-4 py-2 flex items-baseline justify-between gap-3">
                     <span className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-500">
                       Your agent&rsquo;s comparables
                     </span>
@@ -583,7 +583,7 @@ export default function TransferScreen() {
                   {/* Says which offer and which figure it's measuring, so
                       "above it" doesn't have to be worked out. Close to the
                       market isn't bad news, so it isn't red. */}
-                  <p className={`px-4 py-2 text-[11px] font-bold border-t border-[rgba(255,255,255,0.06)] ${
+                  <p className={`px-4 py-2 text-[11px] font-bold ${
                     short > market.anchor * 0.08 ? 'text-[#ef4444]' : short >= 0 ? 'text-slate-300' : 'text-[#22E748]'}`}>
                     {short > market.anchor * 0.08
                       ? `Your best offer pays ${formatComp(best)}, ${formatComp(short)} less than your market value${isRestricted(player) ? ', which is normal for a restricted free agent' : ''}.`

@@ -10,15 +10,70 @@
 // a few places in the table, never a different team.
 
 // The kinds of league some events belong to.
-const AMATEUR = ['OHL', 'WHL', 'QMJHL', 'USHL', 'NCAA'];
+export const AMATEUR = ['OHL', 'WHL', 'QMJHL', 'USHL', 'NCAA'];
 const EUROPE = ['ICEHL', 'DEL', 'SWISS', 'SHL', 'LIIGA'];
 
+// THE COACH'S ATTRIBUTES. Coach OVR is their average, as a player's OVR is.
+// Each does one job: Tactics what his system adds, Motivation how fast the
+// players sour on him, Development what a young roster gets out of him, Game
+// Management his bench calls and minigames, Scouting the kids at the combine.
+export const ATTRS = [
+  { id: 'tac', code: 'TAC', name: 'Tactics', short: 'Tactics', color: '#3b82f6' },
+  { id: 'mot', code: 'MOT', name: 'Motivation', short: 'Motivation', color: '#22E748' },
+  { id: 'dev', code: 'DEV', name: 'Development', short: 'Development', color: '#F59E0B' },
+  { id: 'game', code: 'GAME', name: 'Game Management', short: 'Game Mgmt', color: '#c084fc' },
+  { id: 'sco', code: 'SCO', name: 'Scouting', short: 'Scouting', color: '#38bdf8' }
+];
+
+// Where each archetype starts. Every one averages 50.
+export const START_ATTRS = {
+  tactician: { tac: 58, mot: 46, dev: 48, game: 50, sco: 48 },
+  players: { tac: 46, mot: 58, dev: 50, game: 48, sco: 48 },
+  taskmaster: { tac: 54, mot: 50, dev: 46, game: 52, sco: 48 },
+  developer: { tac: 48, mot: 50, dev: 58, game: 46, sco: 48 },
+  benchboss: { tac: 50, mot: 48, dev: 46, game: 58, sco: 48 }
+};
+
+// The preseason camp: three cards dealt each summer, each raising an
+// attribute or two. Rarer cards raise more.
+export const CAMP_CARDS = [
+  { id: 'whiteboard', rarity: 'Common', name: 'Whiteboard Week', line: 'A week of drawing up plays with your assistants.', boost: { tac: 2 } },
+  { id: 'oneonones', rarity: 'Common', name: 'One-on-Ones', line: 'Twenty minutes with every player before camp opens.', boost: { mot: 2 } },
+  { id: 'prospectcamp', rarity: 'Common', name: 'Prospect Camp', line: 'You run the summer camp for the kids yourself.', boost: { dev: 2 } },
+  { id: 'latevideo', rarity: 'Common', name: 'Late-Game Video', line: 'Every last-minute situation from last season, on a loop.', boost: { game: 2 } },
+  { id: 'juniorrinks', rarity: 'Common', name: 'A Week in Junior Rinks', line: "Five nights, five rinks, and a notebook full of kids' names.", boost: { sco: 2 } },
+  { id: 'notes', rarity: 'Common', name: 'Trading Notes', line: 'You swap systems with a coach from another league.', boost: { tac: 1, mot: 1 } },
+  { id: 'skills', rarity: 'Common', name: 'A Skills Coach', line: 'You spend the summer on the ice with a skills coach.', boost: { dev: 1, game: 1 } },
+  { id: 'sweden', rarity: 'Rare', name: 'Junior Development Course', line: 'Two weeks with the staff who bring the kids through at a big junior club.', boost: { tac: 2, dev: 1 } },
+  { id: 'oldcoach', rarity: 'Rare', name: 'Dinner With an Old Coach', line: 'The man who coached you as a kid tells you everything you did wrong.', boost: { mot: 2, game: 1 } },
+  { id: 'hlinka', rarity: 'Rare', name: 'Scouting the Hlinka Gretzky', line: 'The best under-18 players in the world, all in one rink.', boost: { sco: 2, dev: 1 } },
+  { id: 'nhlstaff', rarity: 'Epic', name: 'A Week With an NHL Staff', line: 'You sit in on every meeting a playoff team has.', boost: { tac: 2, game: 2 } },
+  { id: 'leadership', rarity: 'Epic', name: 'A Leadership Course', line: 'A week with people who run armies and hospitals.', boost: { mot: 2, dev: 1, sco: 1 } }
+];
+
+// perks and flaws are what the engine does with each one, in the units the
+// coach card shows, for the archetype screen's labels.
 export const ARCHETYPES = [
-  { id: 'tactician', name: 'Tactician', strength: 'His system does more.', catch: 'The room is slow to buy in.' },
-  { id: 'players', name: "Players' Coach", strength: 'The room starts higher and falls slower.', catch: 'His system does less.' },
-  { id: 'taskmaster', name: 'Taskmaster', strength: 'A jump in his first two seasons at a club.', catch: 'The room wears down after that.' },
-  { id: 'developer', name: 'Developer', strength: 'Young rosters play up, and his OVR grows a little faster.', catch: 'Veteran rosters respond less.' },
-  { id: 'benchboss', name: 'Bench Boss', strength: 'Better odds in game moments and the playoffs.', catch: 'Little help over the regular season.' }
+  { id: 'tactician', name: 'Tactician', strength: 'His system does more.', catch: 'The room is slow to buy in.',
+    flavor: 'You win games on the whiteboard. Every opponent has a weakness, and your system goes looking for it.',
+    perks: [{ name: 'To start', effect: '+8 TAC' }, { name: 'What your system adds', effect: '+50%' }],
+    flaws: [{ name: 'To start', effect: '-4 MOT' }, { name: 'First season at a club', effect: '-4 ROOM' }] },
+  { id: 'players', name: "Players' Coach", strength: 'The room starts higher and falls slower.', catch: 'His system does less.',
+    flavor: "Players want to play for you. Your door is open, and you'd rather talk a problem out than bench it.",
+    perks: [{ name: 'To start', effect: '+8 MOT' }, { name: 'Starting at a new club', effect: '+10 ROOM' }, { name: 'Room and trust you lose', effect: '-50%' }],
+    flaws: [{ name: 'To start', effect: '-4 TAC' }, { name: 'What your system adds', effect: '-40%' }] },
+  { id: 'taskmaster', name: 'Taskmaster', strength: 'A jump in his first two seasons at a club.', catch: 'The room wears down after that.',
+    flavor: 'Practice starts at seven, and the bag skate starts at seven-oh-one for anyone who is late.',
+    perks: [{ name: 'To start', effect: '+4 TAC' }, { name: 'First two seasons at a club', effect: '+1 TEAM' }],
+    flaws: [{ name: 'To start', effect: '-4 DEV' }, { name: 'Each season from the third', effect: '-6 ROOM' }] },
+  { id: 'developer', name: 'Developer', strength: 'Young rosters play up, and his OVR grows a little faster.', catch: 'Veteran rosters respond less.',
+    flavor: "Give you a nineteen-year-old with good hands and you'll give back a player. Veterans set in their ways are another matter.",
+    perks: [{ name: 'To start', effect: '+8 DEV' }, { name: 'With a young roster', effect: '+1 TEAM' }, { name: 'Good season, young roster', effect: '+3 DEV' }],
+    flaws: [{ name: 'To start', effect: '-4 GAME' }, { name: 'With a veteran roster', effect: '-0.5 TEAM' }] },
+  { id: 'benchboss', name: 'Bench Boss', strength: 'Better odds in game moments and the playoffs.', catch: 'Little help over the regular season.',
+    flavor: "You're at your best with two minutes left and the season on the line. October and November bore you.",
+    perks: [{ name: 'To start', effect: '+8 GAME' }, { name: 'Bench call odds', effect: '+10%' }, { name: 'In the playoffs', effect: '+1 TEAM' }],
+    flaws: [{ name: 'To start', effect: '-4 DEV' }, { name: 'What you add in the regular season', effect: '-40%' }] }
 ];
 
 // leans: the units it gets more out of. risk: the unit it leaves exposed.
@@ -52,7 +107,8 @@ export const PERKS = [
 ];
 
 // An option either just happens, or carries odds: it works that often, and
-// fail is what happens otherwise.
+// fail is what happens otherwise. pro: only in leagues where the players are
+// grown men on contracts, never in junior or college.
 export const EVENTS = [
   {
     id: 'late-captain', title: 'The Captain Missed the Bus',
@@ -206,7 +262,7 @@ export const EVENTS = [
     ]
   },
   {
-    id: 'star-contract', title: 'Contract Year',
+    id: 'star-contract', pro: true, title: 'Contract Year',
     text: '{star} is in the last year of his deal, and his agent is quoted in the paper every week.',
     options: [
       { label: 'Push the GM to sign him', effects: { trust: { star: 8 }, owner: -4, edge: 1 }, story: { key: 'starPaid', role: 'star' }, result: 'Five years, signed before Christmas. {star_last} was the best player on the ice the next night.' },
@@ -249,7 +305,7 @@ export const EVENTS = [
     ]
   },
   {
-    id: 'baby-on-the-way', title: 'Any Day Now',
+    id: 'baby-on-the-way', pro: true, title: 'Any Day Now',
     text: '{goalie}\'s wife is due any day, right in the middle of a five-game road trip.',
     options: [
       { label: 'Send him home', effects: { trust: { goalie: 12 }, room: 3, edge: -1 }, result: 'It was a baby girl, and he\'d run through a wall for you now.' },
@@ -459,7 +515,7 @@ export const EVENTS = [
   // STORIES picked up a season later. {story} is the man the story is about.
   {
     id: 'kid-rising', title: "He's Not a Kid Anymore", story: 'kidRising',
-    text: '{story} broke out last season. His agent wants a letter on his sweater and first-unit power-play time.',
+    text: '{story} broke out last season. He wants a letter on his sweater and first-unit power-play time.',
     options: [
       { label: 'Give him both', effects: { room: -3, edge: 1.5 }, result: 'He was worth it, and a couple of veterans felt passed over.' },
       { label: 'Make him earn the letter', odds: 0.55, effects: { room: 3, edge: 1 }, result: 'He earned it by Christmas, which made it mean more.',
@@ -484,7 +540,7 @@ export const EVENTS = [
     ]
   },
   {
-    id: 'loyal-vet', title: 'He Stayed for You', story: 'loyalVet',
+    id: 'loyal-vet', pro: true, title: 'He Stayed for You', story: 'loyalVet',
     text: '{story} wanted out a year ago and stayed because you asked him to. He\'s having the best season of his career and wants to talk about an extension.',
     options: [
       { label: 'Go to bat for him', effects: { owner: -4, edge: 1, room: 3 }, result: 'He got two more years, and the room noticed.' },
@@ -563,7 +619,7 @@ export const EVENTS = [
     ]
   },
   {
-    id: 'paid-star', title: 'The Extension', story: 'starPaid',
+    id: 'paid-star', pro: true, title: 'The Extension', story: 'starPaid',
     text: '{story} signed the five-year deal you pushed for, and he has started the season slowly. The GM keeps bringing it up.',
     options: [
       { label: 'Back him in public', odds: 0.55, effects: { edge: 1.5, room: 2 }, result: 'He had a hat trick the next week, and the GM stopped bringing it up.',
@@ -704,12 +760,25 @@ export const MOMENTS = [
     ]
   },
   {
-    id: 'challenge', title: 'Was That Offside?',
+    id: 'challenge', title: 'Was That Offside?', game: 'challenge',
     text: 'They just tied the game, and the video coach thinks the zone entry was offside. A lost challenge is a penalty.',
-    options: [
-      { label: 'Challenge it', odds: 0.45, win: 2.5, lose: -1.5, winText: 'Offside by a skate. The goal came off the board.', loseText: 'The goal stood, and they scored again on the power play.' },
-      { label: 'Let it stand', odds: 0.5, win: 0.5, lose: -0.5, winText: 'You kept your cool and won it in the third.', loseText: 'The replay on the big screen made it worse. It was offside.' }
-    ]
+    gameWin: { edge: 2, text: 'You got the call right, and you won it in the third.' },
+    gameLose: { edge: -1.5, text: 'You got the call wrong, and it cost you the game.' },
+    options: []
+  },
+  {
+    id: 'last-timeout', title: 'Down One, Timeout Left', game: 'whiteboard',
+    text: "Down a goal with forty seconds left, a faceoff in their end, and your timeout still in your pocket.",
+    gameWin: { edge: 2.5, text: 'The play worked exactly as you drew it, and you won it in overtime.' },
+    gameLose: { edge: -1, text: 'They read the play, and the buzzer went with the puck in the corner.' },
+    options: []
+  },
+  {
+    id: 'line-change', title: 'Protecting the Lead', game: 'linechange',
+    text: "Up a goal in the third, and they're coming in waves. Every change has to be clean.",
+    gameWin: { edge: 2, text: 'Fresh legs every shift, and they never got a good look.' },
+    gameLose: { edge: -1.5, text: 'They caught you changing, and it was tied with two minutes left.' },
+    options: []
   },
   {
     id: 'overtime', title: 'Three-on-Three Overtime',
@@ -737,19 +806,43 @@ export const MOMENTS = [
   }
 ];
 
+// The film room before the season opens, and a game plan on the whiteboard
+// to scout the first playoff opponent. Played as minigames (Minigames.jsx).
+export const FILM_CALL = {
+  id: 'film', title: 'Video Before the Opener', game: 'film',
+  gameWin: { edge: 1, room: 2, text: 'The players went out knowing exactly what was coming, and it showed in the first month.' },
+  gameLose: { room: -2, text: "The session didn't land, and a few of them stopped listening halfway through." }
+};
+export const PREP_CALL = {
+  id: 'prep', title: 'Scouting the First Round', game: 'whiteboard', gameTitle: 'The Game Plan',
+  blurb: 'The scouts have watched them all week, and they play the same way every night. Draw up the play that beats it.',
+  gameWin: { text: "You found what they like to do, and your players know how to take it away." },
+  gameLose: { text: "The tape didn't tell you much. You'll have to work them out as you go." }
+};
+
 // What comes with a job, good or bad. Every offer has one. pay scales the
 // salary; owner, room and press move where the bars start; strength helps the
 // club every season he's there; repScale is how fast a name is made there;
 // targetShift eases the owner's target in the first two seasons.
 export const OFFER_TRAITS = [
-  { id: 'patient', name: 'A Patient Owner', line: 'He gives his coaches time.', kind: 'good', owner: 12 },
-  { id: 'hotseat', name: 'The Hot Seat', line: 'Three coaches in four years. It pays well.', kind: 'bad', owner: -15, pay: 1.3 },
-  { id: 'deeppockets', name: 'Deep Pockets', line: 'The best-paid bench in the league.', kind: 'good', pay: 1.4 },
-  { id: 'youngcore', name: 'A Young Core', line: 'The best players are 21 and getting better.', kind: 'good', strength: 0.015 },
-  { id: 'bigmarket', name: 'Big Market', line: 'Every word you say is in the paper. Win here and everyone knows.', kind: 'mixed', press: -10, repScale: 1.3 },
-  { id: 'smallmarket', name: 'Small Market', line: "Nobody's watching, for better or worse.", kind: 'mixed', press: 15, repScale: 0.8 },
-  { id: 'rebuild', name: 'Rebuilding', line: "The owner knows it's a long job and won't ask much at first.", kind: 'good', targetShift: 2 },
-  { id: 'fractured', name: 'A Split Room', line: "Two cliques, and they don't talk to each other.", kind: 'bad', room: -15 },
-  { id: 'loyalroom', name: 'The Players Want You', line: 'The leadership group asked for you by name.', kind: 'good', room: 10 },
-  { id: 'meddler', name: 'A Meddling Owner', line: 'He likes to pick the power play himself.', kind: 'bad', owner: -5, strength: -0.01 }
+  { id: 'patient', name: 'A Patient Owner', line: 'He gives his coaches time.', kind: 'good', owner: 12,
+    perks: [{ name: 'A patient owner', effect: '+12 OWNER' }] },
+  { id: 'hotseat', name: 'The Hot Seat', line: 'Three coaches in four years. It pays well.', kind: 'bad', owner: -15, pay: 1.3,
+    perks: [{ name: 'Danger money', effect: '+30% PAY' }], flaws: [{ name: 'Three coaches in four years', effect: '-15 OWNER' }] },
+  { id: 'deeppockets', name: 'Deep Pockets', line: 'The best-paid bench in the league.', kind: 'good', pay: 1.4,
+    perks: [{ name: 'The best-paid bench in the league', effect: '+40% PAY' }] },
+  { id: 'youngcore', name: 'A Young Core', line: 'The best players are 21 and getting better.', kind: 'good', strength: 0.015,
+    perks: [{ name: 'Best players are 21 and improving', effect: '+0.8 TEAM' }] },
+  { id: 'bigmarket', name: 'Big Market', line: 'Every word you say is in the paper. Win here and everyone knows.', kind: 'mixed', press: -10, repScale: 1.3,
+    perks: [{ name: 'Win here and everyone knows', effect: '+30% REP' }], flaws: [{ name: 'Every word is in the paper', effect: '-10 PRESS' }] },
+  { id: 'smallmarket', name: 'Small Market', line: "Nobody's watching, for better or worse.", kind: 'mixed', press: 15, repScale: 0.8,
+    perks: [{ name: 'Nobody in the press box', effect: '+15 PRESS' }], flaws: [{ name: 'Nobody notices you winning', effect: '-20% REP' }] },
+  { id: 'rebuild', name: 'Rebuilding', line: "The owner knows it's a long job and won't ask much at first.", kind: 'good', targetShift: 2,
+    perks: [{ name: "Owner's target, first two seasons", effect: '+2 PLACES' }] },
+  { id: 'fractured', name: 'A Split Room', line: "Two cliques, and they don't talk to each other.", kind: 'bad', room: -15,
+    flaws: [{ name: "Two cliques who don't talk", effect: '-15 ROOM' }] },
+  { id: 'loyalroom', name: 'The Players Want You', line: 'The leadership group asked for you by name.', kind: 'good', room: 10,
+    perks: [{ name: 'The leaders asked for you', effect: '+10 ROOM' }] },
+  { id: 'meddler', name: 'A Meddling Owner', line: 'He likes to pick the power play himself.', kind: 'bad', owner: -5, strength: -0.01,
+    flaws: [{ name: 'He picks the power play', effect: '-0.5 TEAM' }, { name: 'Hard to please', effect: '-5 OWNER' }] }
 ];

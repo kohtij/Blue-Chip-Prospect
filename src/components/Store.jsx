@@ -171,7 +171,7 @@ export default function Store({ player, shop, onClose }) {
         className="w-full max-w-md game-panel h-full flex flex-col border border-[rgba(255,255,255,0.1)] overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
-        <div className="px-5 pt-5 pb-4 bg-[#101410] border-b border-[rgba(255,255,255,0.065)] shrink-0">
+        <div className="px-5 pt-5 pb-4 bg-[#101410] shrink-0">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 id="store-title" className="text-xl font-black text-white sports-font tracking-wide uppercase leading-none">The Store</h2>
@@ -237,7 +237,7 @@ export default function Store({ player, shop, onClose }) {
           {shelf === 'own' ? ownership() : shopItems.filter(i => i.shelf === shelf && i.who !== (player.pos === 'G' ? 'skater' : 'goalie')).map(itemRow)}
         </div>
 
-        <div className="p-4 bg-[#101410] border-t border-[rgba(255,255,255,0.065)] shrink-0">
+        <div className="p-4 bg-[#101410] shrink-0">
           <button
             type="button" onClick={onClose}
             className="w-full bg-[#151b15] hover:bg-[#1c241c] border border-[rgba(255,255,255,0.065)] text-white py-3 rounded-xl font-black sports-font uppercase tracking-[0.16em] text-xs transition-colors cursor-pointer"

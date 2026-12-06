@@ -13,7 +13,7 @@ import { gaussianNoise, iceTime, zoneStarts, zoneEffect, ageFactor, seasonForm, 
 import { ncaaSelection } from './ncaaTournament';
 import { capFor, seasonYear } from './season';
 import { majorCount, payRate, priceOf } from './contracts';
-import { advancePeers, ensureClass, scoringBar, goalieBar, dmanBar, scoutingBoard, classBestAt, classNews } from './peers';
+import { advancePeers, ensureClass, scoringBar, goalieBar, dmanBar, scoutingBoard, classNews, findRival, playerCareerValue, rivalOf } from './peers';
 import { claimRecords, advanceRecords } from './records';
 import { declineMods, softenColdCarry, staffGrowth } from './staff';
 import { salaryParts, earnedBonuses } from './bonuses';
@@ -1008,6 +1008,12 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   // kept on the player so next summer's board can say which way he is going.
   // Only before his class goes. Once it has been drafted (he was passed over
   // and is going round again) there is no board of his year left to read.
+  // His rival, picked once and kept (see rivalOf).
+  if (!updatedPlayer.rivalId) {
+    const first = findRival(nextPeers, playerCareerValue(updatedPlayer), p.pos);
+    if (first) updatedPlayer.rivalId = first.id;
+  }
+  const rivalNow = rivalOf(updatedPlayer, nextPeers);
   const undrafted = !p.rights && !p.draftTeam && (p.age + 1) <= 20 && !p.classDraftYear;
   const scoutBoard = undrafted
     ? scoutingBoard(nextPeers, updatedPlayer, 8, {
@@ -1037,7 +1043,11 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
     scoringBar: bar,
     // A defenceman's and a goalie's version of the same thing, since the
     // scoring title is neither of their jobs.
-    classBestAtPos: ['LD', 'RD', 'G'].includes(p.pos) ? classBestAt(nextPeers, playedLg, p.pos) : null,
+    // His rival's season, for the recap to set beside his own.
+    rival: rivalNow ? {
+      id: rivalNow.id, name: rivalNow.name, retired: !!rivalNow.retired,
+      team: rivalNow.team || null, season: rivalNow.season || null
+    } : null,
     // And one line, most summers none, about the rest of the draft class.
     // Computed here rather than in the screen because it is a draw, and a
     // screen that redraws would roll it again every render.

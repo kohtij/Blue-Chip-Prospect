@@ -4,7 +4,7 @@ import { getFullTeamName, getRole } from '../utils/appHelpers';
 import { getOpponentPool, isAmateurLeague, JUNIOR_PARENT_LEAGUE, LEAGUE_CONFIG, tradeMarketOf, nhlFarmLeagues } from '../data/teams';
 import { elcBonuses, salaryParts, veteranBonuses } from '../utils/bonuses';
 import { elcSalaryFor, leagueMinimumFor, seasonYear } from '../utils/season';
-import { withClub } from '../utils/clubs';
+import { clubKey, withClub } from '../utils/clubs';
 import { hire, joinSummerGroup } from '../utils/staff';
 import { ownerPush, PLANS, sellClub } from '../utils/juniorClub';
 
@@ -52,6 +52,17 @@ export function handleEventChoice(ctx, choice) {
     outcomeFeedback = choice.feedback;
   }
 
+  // His best friend traded away in the cap fight: he leaves the room, so he
+  // isn't on the player's line next season.
+  if (choice.action === 'TRADE_FRIEND') {
+    const key = clubKey(choice.actionData?.team, choice.actionData?.lg);
+    setPlayer(p => {
+      const room = p.rooms?.[key];
+      if (!room) return { ...p, duoId: null };
+      return { ...p, duoId: null, rooms: { ...p.rooms, [key]: { ...room, men: (room.men || []).filter(m => m.id !== p.duoId) } } };
+    });
+  }
+
   if (choice.action === 'FORCE_RETIRE') {
     // A disability policy's payout is the one thing it carries. See doctorsVerdict.
     const payout = choice.effect?.money || 0;
@@ -66,14 +77,11 @@ export function handleEventChoice(ctx, choice) {
     title: activeEvent?.title || null,
     feedback: outcomeFeedback,
     effect: outcomeEffect || {},
-    // A gamble's "If it works" and "If it fails" chips: only the one that
-    // happened is kept, as plain money.
+    // The money chips the choice screen adds (Money, If it works, If it
+    // fails) only preview the effect. The recap shows the money from the
+    // effect itself, so they're dropped here or it would show twice.
     ...(() => {
-      const keep = (list) => (list || []).flatMap(c => {
-        if (c?.name === 'If it works') return rolledSuccess ? [{ ...c, name: 'Money' }] : [];
-        if (c?.name === 'If it fails') return rolledSuccess === false ? [{ ...c, name: 'Cost' }] : [];
-        return [c];
-      });
+      const keep = (list) => (list || []).filter(c => !['Money', 'If it works', 'If it fails'].includes(c?.name));
       return { perks: keep(choice.perks), flaws: keep(choice.flaws) };
     })()
   }]);

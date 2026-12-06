@@ -128,7 +128,7 @@ export const interactiveMinigames = [
     id: 'camp_battle_d',
     title: 'CAMP BATTLE: THE LAST PAIRING',
     desc: 'One pairing left to fill, a veteran ahead of you, and the staff watching.',
-    read: 'They will run you at the gap until you blink. Get in the lane and wear it.',
+    read: 'The coaches will have shooters firing from the point all camp. Get in the shooting lane and block them.',
     stat: 'physicality',
     accent: 'emerald',
     gameType: 'block',

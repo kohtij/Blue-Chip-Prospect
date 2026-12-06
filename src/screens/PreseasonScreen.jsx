@@ -49,10 +49,10 @@ export default function PreseasonScreen() {
         // Not a demotion. He signed, he came to camp, and the club decided he
         // plays another year where he already is.
         return { title: '🏒 BACK TO JUNIOR FOR A YEAR', type: 'ASSIGNMENT', label: 'Go and dominate it', sub: 'One more year as the best player in the league.',
-          desc: `You signed, you came to camp, and the staff told you what they tell most of their first-rounders: go and be the best player in your league for one more year. You're back with ${withTeamArticle(getFullTeamName(move.team, move.lg), move.lg)}, and they expect you to carry it.` };
+          desc: `You signed, you came to camp, and the staff told you what they tell most of their first-rounders: go and be the best player in your league for one more year. You're back with ${withTeamArticle(getFullTeamName(move.team, move.lg), move.lg)}, and they expect you to be the best man on the ice every night.` };
       case 'CAMP_ASSIGNMENT':
         return { title: '📉 ASSIGNED TO THE AHL', type: 'DEMOTION', label: 'Head down, work', sub: 'Play your way back up.',
-          desc: `Camp broke and the list went up without your name on the NHL side of it. You have been assigned to the ${ahl()} to start the year, which is where they put the ones they aren't finished with.` };
+          desc: `The list of cuts went up at camp and your name was on it. You have been assigned to the ${ahl()} to start the year. The team sees your potential. If they didn't, you would have been shipped off somewhere else by now.` };
       case 'ECHL_REASSIGNMENT':
         return { title: '📉 SENT DOWN TO THE ECHL', type: 'DEMOTION', label: 'Head down, work', sub: 'Grind your way back up the depth chart.',
           desc: `You have been reassigned from the AHL to the ${getFullTeamName(move.team, 'ECHL')} (ECHL). It's time to put your head down and grind your way back up the depth chart.` };
@@ -90,7 +90,7 @@ export default function PreseasonScreen() {
     if (move.reason === 'CLAIMED' || move.reason === 'WAIVERS') {
       setRosterMoveNotice({
         title: '⏳ THE WAIVER WIRE', label: 'Wait for 2:00 PM', sub: 'Every other club gets one day to claim you.',
-        desc: `Camp broke and your name wasn't on the opening-night roster. You aren't waiver-exempt any more, so you went on the wire at noon yesterday. Every other club has until 2:00 PM today to put in a claim. If nobody does, you start the year in the AHL. If somebody does, you go to them.`,
+        desc: `Training camp came to an end and your name wasn't on the opening-night roster. You aren't waiver-exempt any more, so you went on the waiver wire at noon yesterday. Every other club in the league has until 2:00 PM today to put in a claim. If nobody does, you start the year in the AHL. If somebody does, you're on the first flight there.`,
         then: { ...move, ...noticeFor(move) }, next: moved
       });
       return;
@@ -140,7 +140,7 @@ export default function PreseasonScreen() {
               </div>
             ) : (
               <div className="p-6 sm:p-10">
-                 <div className="flex flex-col items-start border-b border-[rgba(255,255,255,0.065)] pb-4 mb-6">
+                 <div className="flex flex-col items-start pb-4 mb-6">
                     {!isArchetypeChoice && (
                       <span className={`${kickerClass('neutral')} mb-2`}>{trainingTier.tier}</span>
                     )}
@@ -231,7 +231,7 @@ export default function PreseasonScreen() {
                             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed italic text-left font-sans mb-4">{t.flavor}</p>
                           </div>
 
-                          <div className="mt-auto text-left pt-4 border-t border-[rgba(255,255,255,0.065)] w-full flex flex-wrap items-center gap-1.5">
+                          <div className="mt-auto text-left pt-4 w-full flex flex-wrap items-center gap-1.5">
                             {(t.desc || '').split(',').map((boost, idx) => {
                               const trimmed = boost.trim();
                               const parts = trimmed.split(/\s+/);

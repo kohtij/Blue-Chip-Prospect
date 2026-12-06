@@ -12,7 +12,7 @@ export default function PressScreen() {
 
           return (
             <div className="game-panel p-4 sm:p-8 mt-2 text-left">
-              <div className="mb-4 sm:mb-6 border-b border-[rgba(255,255,255,0.065)] pb-4">
+              <div className="mb-4 sm:mb-6 pb-4">
                  <h2 className={TITLE_MD}>The press conference</h2>
               </div>
               

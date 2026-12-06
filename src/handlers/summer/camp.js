@@ -233,7 +233,7 @@ export function trainingCamp({
         setPlayer(p => ({ ...p, storylines: { ...p.storylines, hadCaptainCamp: true } }));
         ctx.setActiveEvent({
             title: '⛺ THE CAPTAIN\'S CAMP',
-            desc: `You wear the C. The room takes its temperature from you, and the staff want to know what kind of year this is going to be before the first puck drops.`,
+            desc: `You wear the C. The room takes its temperature from your attitude and outlook, and the staff want to know what kind of year this is going to be before the first puck drops.`,
             choices: [
                 {
                   label: 'Address the room',
@@ -330,7 +330,7 @@ export function trainingCamp({
                   successEffect: { fanStatus: 50, ovr: 1, rel: { coach: 15 } },
                   // A tweak in camp costs him the rest of camp, not a point of
                   // rating for the season.
-                  failFeedback: 'You went flat out in the first scrimmage and tweaked a groin. You watched the rest of camp from the stands.',
+                  failFeedback: 'You went flat out in the first scrimmage and tweaked something. You watched the rest of camp from the stands.',
                   failEffect: { fanStatus: -5, ovr: 0, rel: { coach: -5 } }
                 }
             ],

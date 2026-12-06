@@ -95,7 +95,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
           )}
           <p className="mt-4 text-[15px] sm:text-xl font-bold text-white leading-snug max-w-lg">{SEND_OFF[tier.name]}</p>
         </div>
-        <div className="relative grid grid-cols-2 sm:grid-cols-4 border-t border-white/10 bg-black/30">
+        <div className="relative grid grid-cols-2 sm:grid-cols-4 bg-black/30">
           {[
             { label: 'Coach OVR at the end', value: coach.ovr, color: tier.hex },
             { label: sum.titles === 1 ? 'Championship' : 'Championships', value: sum.titles, color: sum.titles ? '#F59E0B' : '#64748b' },

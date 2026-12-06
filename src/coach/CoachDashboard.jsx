@@ -8,8 +8,8 @@ import { formatMoney, ordinal } from '../utils/format';
 import { clubRecord } from '../utils/leagueState';
 import { leagueFlag, leagueLabel } from '../utils/peers';
 import { leagueHue } from '../utils/statColors';
-import { ARCHETYPES, OFFER_TRAITS, PERKS, SYSTEMS } from './data';
-import { REP_TIERS, castOf, lineupOf, repTier, rosterStrength, standings, teamRatings } from './engine';
+import { ARCHETYPES, ATTRS, OFFER_TRAITS, PERKS, SYSTEMS } from './data';
+import { OVR_CAP, REP_TIERS, attrsOf, castOf, lineupOf, repTier, rosterStrength, standings, teamRatings } from './engine';
 import { coachingSummary } from './legacy';
 
 // THE COACH'S CARD.
@@ -63,6 +63,7 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
   const flagImg = (nationalities || []).find(n => n.id === player.nat)?.img;
   const ratings = s?.ratings || (job && (coach.men?.length ? rosterStrength(coach.men, job.league) : teamRatings(clubRecord(player.leagueState, job.team, job.league).p, job.team)));
   const arch = byId(ARCHETYPES, coach.archetype);
+  const attrs = attrsOf(coach);
 
   // This season's record while it's being played, last season's after.
   const live = s?.sim && s.sim.segment > 0;
@@ -143,8 +144,18 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
             </div>
           </div>
 
-          {/* WHAT HE HAS TO WORK WITH, where a player's attributes are. */}
-          <div className="bcp-attrs">
+          {/* WHAT HE IS MADE OF: five attributes, Coach OVR their average,
+              each value in white and its name in its own colour, as the
+              player card draws a player's. */}
+          <div className="bcp-attrs flex flex-col gap-3.5">
+            <Strip title="Attributes">
+              {ATTRS.map(a => (
+                <div key={a.id} className="px-0.5 py-2 flex flex-col justify-center items-center min-h-[48px]">
+                  <p className="text-lg sm:text-xl font-black number-font leading-none text-white">{attrs[a.id]}</p>
+                  <p className="break-words px-0.5 mt-1 text-[8px] md:text-[8.5px] font-black uppercase leading-tight" style={{ color: a.color }}>{a.short}</p>
+                </div>
+              ))}
+            </Strip>
             <Strip title="Your team" cols={4}>
               <Cell value={ratings?.team ?? '--'} label="Team" tone="text-white" />
               <Cell value={ratings?.forwards ?? '--'} label="Forwards" tone="text-[#22E748]" />
@@ -163,7 +174,7 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
           {/* THE RECORD. */}
           {line && (
             <Strip title={live ? 'This season' : 'Last season'} cols={6} footer={(
-              <div className="grid grid-cols-2 divide-x divide-[rgba(255,255,255,0.05)] border-t border-[rgba(255,255,255,0.05)] text-center">
+              <div className="grid grid-cols-2 divide-x divide-[rgba(255,255,255,0.05)] text-center">
                 <div className="py-1.5 px-1">
                   <p className="text-sm font-black number-font leading-none text-[#F59E0B]">{ordinal(line.target)}</p>
                   <p className="text-[8px] font-black uppercase tracking-normal text-slate-500 mt-1">Owner's target</p>
@@ -232,7 +243,7 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
                   {tier.next ? `${tier.next - coach.reputation} more to hear from ${tier.opens}.` : <span className="text-[#F59E0B]">Every club in the league knows your name.</span>}
                 </p>
               </div>
-              <div className="pt-2.5 border-t border-[rgba(255,255,255,0.06)]">
+              <div className="pt-2.5">
                 <div className="grid grid-cols-3 gap-2.5">
                   {BARS.map(b => (
                     <div key={b.key}>
@@ -292,6 +303,12 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
                     </div>
                   </div>
                 )}
+                <div>
+                  <Heading>How Coach OVR Grows</Heading>
+                  <p className="px-1 text-[11px] text-slate-400 leading-snug">
+                    Coach OVR is the average of your five attributes, and each one tops out at {OVR_CAP}. The summer camp raises one or two every preseason. Hitting the owner's target adds 1 to Tactics, Motivation and Development, and beating it by three or more, winning two playoff rounds or a title adds to Tactics and Game Management. Every minigame you win adds 1: the Film Room and the Timeout to Tactics, the Challenge and Change on the Fly to Game Management, and scouting a playoff opponent to Scouting.
+                  </p>
+                </div>
                 <div>
                   <Heading>Coaching career</Heading>
                   <div className="grid grid-cols-4 bg-[#101410] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden divide-x divide-[rgba(255,255,255,0.05)] text-center shadow-lg">

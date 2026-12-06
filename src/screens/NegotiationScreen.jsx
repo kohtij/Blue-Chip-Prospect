@@ -314,7 +314,7 @@ export default function NegotiationScreen() {
           </span>
         </div>
 
-        <div className="relative mt-4 border-t border-[rgba(255,255,255,0.07)] pt-3 flex flex-col gap-1.5 text-[11px] sm:text-xs font-sans">
+        <div className="relative mt-4 pt-3 flex flex-col gap-1.5 text-[11px] sm:text-xs font-sans">
           {/* The role he'd have is part of the deal, so it's listed with the
               terms, not beside the club's league and division. */}
           {offer.role && <Line label="Role">{offer.role}</Line>}
@@ -350,7 +350,7 @@ export default function NegotiationScreen() {
         </div>
 
         {/* ACROSS THE DESK */}
-        <div className="relative mt-5 pt-4 border-t border-[rgba(255,255,255,0.07)]">
+        <div className="relative mt-5 pt-4">
           <div className="flex items-baseline justify-between gap-2 mb-1.5">
             <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">GM patience</span>
             <span className="text-[11px] font-black" style={{ color: mood.tone }}>{n.status === 'busted' ? 'Gone' : mood.word}</span>
@@ -455,7 +455,7 @@ export default function NegotiationScreen() {
           </p>
         )}
 
-        <div className={`flex flex-col gap-2 ${live ? 'pt-4 border-t border-[rgba(255,255,255,0.07)]' : ''}`}>
+        <div className={`flex flex-col gap-2 ${live ? 'pt-4' : ''}`}>
           <button onClick={() => finishNegotiation(false)} className="btn-secondary w-full py-3.5 rounded-xl font-black sports-font text-sm uppercase tracking-widest cursor-pointer">
             Back to offers
           </button>

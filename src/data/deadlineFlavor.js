@@ -355,7 +355,7 @@ const TRADE_CALL = {
     ],
     piece: [
       "The trade needed one more contract to make the money balance, and yours was the one that fit.",
-      "Your GM called you in to say the deal was about somebody else entirely, and that you were going with it.",
+      "Your GM called you in. The club was trading for another player, and you were part of the price.",
       "Nobody on the other side asked for you by name. They needed the salary to match and yours did."
     ]
   },
@@ -363,7 +363,7 @@ const TRADE_CALL = {
   // BCHL and Europe.
   buyingNoCap: {
     piece: [
-      "Your GM called you in to say the deal was about somebody else entirely, and that you were going with it.",
+      "Your GM called you in. The club was trading for another player, and you were part of the price.",
       'Nobody on the other side asked for you by name. You were the extra piece that got it signed.',
       'The deal needed one more name on it, and yours was the one that fit.'
     ]
@@ -439,7 +439,7 @@ const TRADE_PACKAGE = {
     ],
     piece: [
       'You were the salary that made the money work.',
-      'The deal was built around somebody else. You went in the same envelope.',
+      'Coming back is a depth forward the coach wanted for the playoffs.',
       'Your contract fit a hole in the cap. That\'s why the call came.'
     ]
   },
@@ -451,7 +451,7 @@ const TRADE_PACKAGE = {
       'The club brought in a better player than you and sent you and a pick the other way.'
     ],
     piece: [
-      'The deal was built around somebody else. You went in the same envelope.',
+      'Coming back is an older forward the coach wanted for the playoff run.',
       'The other club needed a player back to stay under the roster limit, and you were it.',
       'You were the last name added to get the deal signed.'
     ]
@@ -464,7 +464,7 @@ const TRADE_PACKAGE = {
       'The club brought in a better player than you and sent you the other way to get him.'
     ],
     piece: [
-      'The deal was built around somebody else. You went in the same envelope.',
+      'Coming back is a veteran the coach wanted for the playoffs.',
       "Nobody on the other side asked for you by name. They needed a player coming back, and you were it.",
       'You were the last name added to get the deal signed.'
     ]

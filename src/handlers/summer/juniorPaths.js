@@ -120,7 +120,7 @@ export function juniorPaths({
         title: '⬆️ THE MEN’S TEAM WANTS YOU AT CAMP',
         desc: ownClub
           ? `${seniorName} have asked for you in the senior squad. It's a professional league and you'd be the youngest man in the room, playing against grown men for a place you aren't guaranteed to keep.`
-          : `Your club has no men's team, so the call came from somewhere else: ${seniorName} want you in their senior squad. It's a professional league and you'd be the youngest man in the room, playing against grown men for a place you aren't guaranteed to keep.`,
+          : `${seniorName} want you in their senior squad. It's a professional league and you'd be the youngest man in the room, playing against grown men for a place you aren't guaranteed to keep.`,
         choices: [
           {
             label: `Go up to ${seniorName}`,
@@ -261,7 +261,7 @@ export function juniorPaths({
          setActiveEvent({
            title: choices.some(c => c.action === 'JOIN_CHL') ? 'THE RECRUITERS' : 'NCAA RECRUITMENT',
            desc: choices.some(c => c.action === 'JOIN_CHL')
-              ? `Your play in ${leagueWithArticle(currentLeague)} has brought both kinds of recruiter to the rink. College programmes are offering scholarships; major junior clubs are offering a roster spot and a sixty-eight game season. Taking the second closes the first for good.`
+              ? `Your play in ${leagueWithArticle(currentLeague)} has brought both kinds of recruiter to the rink. College programmes are offering scholarships; major junior clubs are offering a roster spot and a sixty-eight game season. Taking the latter closes the former for good.`
               : numOffers > 1
                 ? `Your stellar play in ${leagueWithArticle(currentLeague)} has college coaches calling. Some programmes come with nothing but upside, and some come with baggage. Read the fine print.`
                 : `The head coach of ${offeredTeams[0].name} has offered you a scholarship. Review their program's perks and flaws before committing.`,

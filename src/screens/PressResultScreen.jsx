@@ -17,7 +17,7 @@ export default function PressResultScreen() {
 
            return (
             <div className="game-panel p-6 sm:p-10 mt-2 text-center max-w-2xl mx-auto">
-              <div className="mb-6 sm:mb-8 border-b border-[rgba(255,255,255,0.065)] pb-6">
+              <div className="mb-6 sm:mb-8 pb-6">
                  <h2 className={TITLE_LG}>The transcript</h2>
               </div>
 

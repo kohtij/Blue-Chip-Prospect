@@ -96,7 +96,10 @@ export default function PlayoffsScreen() {
     );
   };
 
-  const activeOpponentId = activeMatch?.team2?.id || activeMatch?.team2 || 'UNK';
+  // A team's id, even when a bracket slot holds a whole team record where its
+  // id should be: one career check crashed here rendering that record.
+  const idOf = (t) => (t && typeof t === 'object' ? idOf(t.id) : t);
+  const activeOpponentId = idOf(activeMatch?.team2) || 'UNK';
   const isRivalMatchup = getPrimaryRival(player.team, player.league)?.id === activeOpponentId;
   const seasonsWithOpponent = (player.seasonHistory || []).filter(s => s.team === activeOpponentId).length;
   // A club he played three seasons for, or one that made it personal: the
@@ -160,11 +163,11 @@ export default function PlayoffsScreen() {
       if (isSingleGame) {
           if (isFinalRound) {
               seriesFlavor = activeMatch.status === 'won'
-                ? "One game for everything, and you took it. National champions."
-                : "Sixty minutes from a national title, and it got away. There's no next game.";
+                ? "One game to win it all, and you took it. National champions."
+                : "Sixty minutes from a national title, and it got away. There's no rematch.";
           } else {
               seriesFlavor = activeMatch.status === 'won'
-                ? "Win or go home, and you're still here. On to the next one."
+                ? "It was win or go home, and you came out on top. On to the next one."
                 : "One game, one loss, and the season is over.";
           }
       }
@@ -180,13 +183,13 @@ export default function PlayoffsScreen() {
             // The trophy gets a line of its own under the story of the final.
             trophyLine: won ? `${theCup.charAt(0).toUpperCase() + theCup.slice(1)} is yours.` : null,
             line: won
-              ? (isSingleGame ? 'One game for everything, and you took it.'
+              ? (isSingleGame ? 'One game to win it all, and you took it.'
                 : isSweep ? `${['', 'One', 'Two', 'Three', 'Four'][wN] || wN} straight, and nobody laid a glove on you.`
                 : isMaxGames ? 'It went to a deciding game, and you won it.'
                 : `You won the final in ${games}.`)
               : (isSingleGame ? `Sixty minutes from ${theCup}, and it got away.`
                 : isSwept ? `Swept in the final. You watched them lift ${theCup}.`
-                : isMaxGames ? `One game from ${theCup}, and it went the other way. You watched them lift it.`
+                : isMaxGames ? `One game from ${theCup}, and it didn't go your way. You watched them lift it with tears in your eyes.`
                 : `You lost the final in ${games}, and watched them lift ${theCup}.`)
           };
       }
@@ -194,11 +197,11 @@ export default function PlayoffsScreen() {
       if (isSingleGame) {
           // nothing more to say
       } else if (isFinalRound) {
-          if (activeMatch.status === 'won') seriesFlavor = isSweep ? "A sweep in the final. You're champions." : isMaxGames ? "You won it in the deciding game of the final." : "You won the final, and the championship with it.";
+          if (activeMatch.status === 'won') seriesFlavor = isSweep ? "A sweep in the final. You're champions!" : isMaxGames ? "You won it in the deciding game of the final!" : "You won the final, and the championship with it!";
           else seriesFlavor = isSwept ? "Swept in the final. It will be a long summer." : isMaxGames ? "You lost the final in the deciding game." : "You lost in the final.";
       } else {
-          if (activeMatch.status === 'won') seriesFlavor = isSweep ? "A sweep. On to the next round." : isMaxGames ? "It went the distance, and you won the deciding game." : "A hard series, and you're through to the next round.";
-          else seriesFlavor = isSwept ? "Swept out of the playoffs." : isMaxGames ? "You lost the deciding game, and the season is over." : "You lost the series. Time to clean out your stall.";
+          if (activeMatch.status === 'won') seriesFlavor = isSweep ? "A sweep! On to the next round." : isMaxGames ? "You went the distance, and won the deciding game!" : "A hard series, and you're through to the next round.";
+          else seriesFlavor = isSwept ? "Swept out of the playoffs." : isMaxGames ? "You lost the deciding game. The season is over." : "You lost the series. Time to clean out your stall.";
       }
   }
 
@@ -227,9 +230,9 @@ export default function PlayoffsScreen() {
            // the people who wanted him kept.
            if (grudge && !isRivalMatchup) fanStatusDelta += 10;
            feedbackMsg = choice === 'guarantee'
-              ? (grudge === 'traded' ? "You guaranteed it and delivered, against the club that traded you. The fans are going wild."
-                : grudge === 'drafted' ? "You guaranteed it and delivered, against the club that drafted you. The fans are going wild."
-                  : "You guaranteed it and delivered. The fans are going wild.")
+              ? (grudge === 'traded' ? "You promised a win and delivered, and against the club that traded you! The fans are going wild!"
+                : grudge === 'drafted' ? "You promised a win and delivered, and against the club that drafted you! The fans are going wild!"
+                  : "You put your money where your mouth is and won! The fans are going wild!")
               : (grudge === 'traded' ? "You put out the club that traded you, and you never said a word about it. You didn't have to."
                 : grudge === 'drafted' ? "You put out the club that drafted you. Somebody in their front office is in for a long summer."
                   : isRivalMatchup ? "You put your rivals out and kept your mouth shut doing it."
@@ -279,7 +282,7 @@ export default function PlayoffsScreen() {
     ? titles.final
     : activeMatch?.regional ? `${activeMatch.regional} ${baseRoundName.replace(/^Regional /, '')}` : baseRoundName;
   const roundWinsNeeded = getWinsNeeded(playoffs.currentLg, playoffs.activeRoundIndex);
-  const myTeamId = activeMatch?.team1?.id || activeMatch?.team1 || player.team;
+  const myTeamId = idOf(activeMatch?.team1) || player.team;
   const myWins = activeMatch?.wins1 || 0;
   const oppWins = activeMatch?.wins2 || 0;
   const matchStatus = activeMatch?.status;
@@ -495,7 +498,7 @@ export default function PlayoffsScreen() {
                      <button onClick={() => handleBadBloodAnswer('safe')} className={CHOICE_ROW}>
                        <span className="flex flex-col min-w-0">
                          <span className="font-bold leading-tight text-sm sm:text-base text-white">Play it safe</span>
-                         <span className="text-[10px] sm:text-xs text-slate-400 font-medium mt-0.5">The usual answers. Talk about the hockey.</span>
+                         <span className="text-[10px] sm:text-xs text-slate-400 font-medium mt-0.5">The usual answers. Talk about hockey.</span>
                        </span>
                      </button>
                   </div>
@@ -510,7 +513,7 @@ export default function PlayoffsScreen() {
                    <>
                      <h2 className={`${TITLE_MD} mb-3`}>The final shift</h2>
                      <p className="text-slate-300 font-sans text-sm sm:text-base mb-6 max-w-md mx-auto">
-                        Third period, tie game, winner takes the title. One shift between you and everything.
+                        Third period, tie game, winner takes the title. One shift between you and eternal glory.
                      </p>
                      <button 
                        onClick={() => triggerMinigame('finals')} 
@@ -553,7 +556,7 @@ export default function PlayoffsScreen() {
                      <button onClick={() => handleBadBloodAnswer('safe')} className={CHOICE_ROW}>
                        <span className="flex flex-col min-w-0">
                          <span className="font-bold leading-tight text-sm sm:text-base text-white">Play it safe</span>
-                         <span className="text-[10px] sm:text-xs text-slate-400 font-medium mt-0.5">The usual answers. Talk about the hockey.</span>
+                         <span className="text-[10px] sm:text-xs text-slate-400 font-medium mt-0.5">The usual answers. Talk about hockey.</span>
                        </span>
                      </button>
                   </div>

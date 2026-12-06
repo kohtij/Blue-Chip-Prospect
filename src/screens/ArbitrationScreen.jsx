@@ -58,7 +58,7 @@ export default function ArbitrationScreen() {
       moodSwing = success ? 20 : -10;
       logMsg = success 
         ? "🟢 Your character references are strong, and the arbitrator gives weight to your leadership." 
-        : "🔴 The team hints at behind-the-scenes friction. The arbitrator isn't buying it.";
+        : "🔴 The team's lawyer points to friction behind the scenes, and the arbitrator takes the team's side.";
     } 
     else if (isHardball) {
       const upSwing = Math.round((gap * 0.25) / 25000) * 25000;
@@ -66,8 +66,8 @@ export default function ArbitrationScreen() {
       swing = success ? upSwing : -downSwing;
       moodSwing = success ? 10 : -30;
       logMsg = success 
-        ? "🟢 You compared yourself to the stars of the league, and the arbitrator agreed." 
-        : "🔴 You asked for star money, and the team's lawyer spent twenty minutes on your flaws.";
+        ? "🟢 You compared yourself to the stars of the league, and the arbitrator agreed with your assessment." 
+        : "🔴 You asked for star money, and the team's lawyer spent twenty minutes going over the lapses in your game.";
     }
 
     const newRuling = arbState.currentRuling + (success || isHardball ? swing : 0);
@@ -95,7 +95,7 @@ export default function ArbitrationScreen() {
             {
               label: 'Sign binding contract',
               isRisky: false,
-              feedback: `You're locked in for 1 year at ${formatMoney(finalSalary)}. The relationship with the front office is bruised after the hearing.`,
+              feedback: `You're locked in for 1 year at ${formatMoney(finalSalary)}. Your relationship with the front office is bruised after the hearing.`,
               effect: { fanStatus: 0, ovr: 0, money: 0, rel: { coach: -15, media: 5 } },
               action: 'ACCEPT_ARBITRATION',
               actionData: { team: arbState.offerData.team, salary: finalSalary, years: 1, role: getRole(finalSalary, player) }
@@ -114,7 +114,7 @@ export default function ArbitrationScreen() {
       <div className="w-full max-w-2xl space-y-6">
         <div className="game-panel p-6 sm:p-8 border border-[rgba(255,255,255,0.08)] bg-[#0a0d0a] shadow-2xl relative">
           
-          <div className="flex items-center justify-between border-b border-[rgba(255,255,255,0.065)] pb-4 mb-6">
+          <div className="flex items-center justify-between pb-4 mb-6">
             <div>
               <span className={kickerClass('red')}>
                 Binding arbitration
@@ -144,7 +144,7 @@ export default function ArbitrationScreen() {
               <div className="number-font text-3xl sm:text-4xl text-white drop-shadow-md">{formatMoney(arbState.currentRuling)}</div>
             </div>
             
-            <div className="mt-6 pt-6 border-t border-[rgba(255,255,255,0.05)]">
+            <div className="mt-6 pt-6">
               <div className="flex justify-between text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">
                 <span>Arbitrator Mood: Annoyed</span>
                 <span>Receptive</span>
@@ -174,8 +174,8 @@ export default function ArbitrationScreen() {
                 {/* The three arguments, drawn the same way as the moves in
                     contract talks: a title, its odds on the right, a line under. */}
                 {[
-                  { key: 'impact', title: 'Highlight your on-ice impact', line: 'Point to your production, your hockey IQ and your skill numbers.', chance: impactChance, used: usedArgs.includes('impact') },
-                  { key: 'leadership', title: 'Cite your leadership', line: 'Lean on how well you get on with your teammates and the staff.', chance: leadershipChance, used: usedArgs.includes('leadership') },
+                  { key: 'impact', title: 'Highlight your on-ice impact', line: 'Point to your production, your hockey IQ and your intangibles.', chance: impactChance, used: usedArgs.includes('impact') },
+                  { key: 'leadership', title: 'Cite your leadership skills', line: 'Lean on how well you get on with your teammates and the staff.', chance: leadershipChance, used: usedArgs.includes('leadership') },
                   { key: 'hardball', title: 'Demand superstar money', line: 'Compare yourself to the best-paid players in the league. It can backfire badly.', chance: 0.35, used: false, risky: true }
                 ].map(a => (
                   <button key={a.key} disabled={a.used} onClick={() => handleArgument(a.key)}

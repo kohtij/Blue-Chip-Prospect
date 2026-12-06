@@ -460,7 +460,7 @@ export default function IntlTournamentScreen() {
               </p>
               <p className="text-xs sm:text-sm text-slate-300 font-sans mt-1 leading-snug">
                 {isG
-                  ? `You made the team as ${countryName}${countryName.endsWith('s') ? "'" : "'s"} backup. The starter has the net, and you'll get one group game.`
+                  ? `You made the team as ${countryName}${countryName.endsWith('s') ? "'" : "'s"} backup. The starter has the net, and you'll get at least one group game.`
                   : `You made the team as the extra ${isDefence(player.pos) ? 'defenceman' : 'forward'}, so you'll sit out some of the group games.`}
               </p>
             </div>
@@ -547,12 +547,12 @@ export default function IntlTournamentScreen() {
                       ? (isG ? 'The starter got it done, and you watched it from the end of the bench.' : 'They won it without you. You watched from the press box.')
                       : outcome.advanced.finish
                         ? (isG ? 'You watched from the bench as the tournament ended.' : 'You watched from the press box as the tournament ended.')
-                        : (isG ? "They lost, and the coach found you after the game. You're starting the next one." : "They lost, and you're back in the lineup for the next one."))
+                        : (isG ? "They lost. The coach found you after the game to tell you that you're starting in the next one." : "They lost, and you're back in the lineup for the next one."))
                   : outcome.clean
                     ? `${picked.name} worked. They had no answer for it all night.`
                     : outcome.entry.rescued
-                      ? `They had ${picked.name.toLowerCase()} scouted and took it away, and you dragged the game out of the fire anyway.`
-                      : `They had ${picked.name.toLowerCase()} scouted. Every time you went to it there were two of them waiting.`}
+                      ? `They had ${picked.name.toLowerCase()} scouted and took it away, but you dragged the game out of the fire to get the win.`
+                      : `They had ${picked.name.toLowerCase()} scouted. Every time you moved up the ice, they had two skaters anticipating the play.`}
                   {/* A big night in a game he was only in for. */}
                   {outcome.earnedSpot && !outcome.advanced.finish && (isG
                     ? " The coaches liked what they saw, and the net is yours for the next one."
@@ -649,7 +649,7 @@ export default function IntlTournamentScreen() {
                     arrow on it needs saying once. */}
                 {run.seesFavourite && (
                   <p className="text-[10px] sm:text-[11px] text-[#38bdf8] font-sans mt-1.5">
-                    This group has run one of these a thousand times together. It doesn't matter if they know it's coming.
+                    This group has run one of these plays a thousand times together. It doesn't matter if the other team knows it's coming.
                   </p>
                 )}
                 <div className="flex items-center justify-center gap-3 mt-2 flex-wrap text-[8px] sm:text-[9px] font-black uppercase tracking-widest">

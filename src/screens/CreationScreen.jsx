@@ -7,6 +7,18 @@ import { formatMoney } from '../utils/gameHelpers';
 import TeamLogo from '../components/TeamLogo';
 import { leagueNation } from '../utils/peers';
 import { COACH } from '../coach/flag';
+import { leagueWithArticle } from '../utils/format';
+
+// Every part of the name starts with a capital, whatever was typed: "connor
+// mcdavid" is saved as "Connor Mcdavid", "jean-luc" as "Jean-Luc". A part
+// typed all in capitals is lowered first, so "SMITH" comes out "Smith"; any
+// other capitals inside a part (McDavid) are left as typed.
+function capitalizeName(raw) {
+  return String(raw || '').replace(/[^\s-]+/g, (w) => {
+    const word = w.length > 2 && w === w.toUpperCase() ? w.toLowerCase() : w;
+    return word.charAt(0).toUpperCase() + word.slice(1);
+  });
+}
 
 export default function CreationScreen() {
   const { continueCareer, handleStart, player, safeNationalities, savedCareer, setPlayer, setShowAchievementsMenu, showAchievementsMenu, unlockedAchievements } = useAppContext();
@@ -96,7 +108,7 @@ export default function CreationScreen() {
   const homeLeague = player.nat
     ? (START_LEAGUES[player.nat] || START_LEAGUES.DEFAULT)[0][0]
     : null;
-  const homeLabel = LEAGUE_OPTIONS.find(l => l.id === homeLeague)?.label || homeLeague;
+  const homeLabel = homeLeague ? leagueWithArticle(homeLeague) : null;
   const natName = (safeNationalities || []).find(n => n.id === player.nat)?.name || 'young';
   // Home first, then the rest of his own country's leagues, then the others.
   const rank = (id) => (id === homeLeague ? 0 : leagueNation(id) === player.nat ? 1 : 2);
@@ -314,7 +326,7 @@ export default function CreationScreen() {
                     autoComplete="off"
                     data-own-focus
                     className="w-full bg-transparent text-white placeholder:text-slate-500 border-b-2 border-slate-700 pb-2 text-center text-2xl sm:text-3xl font-black sports-font uppercase focus:border-white outline-none transition-all drop-shadow-sm"
-                    onChange={(e) => setPlayer({ ...player, name: e.target.value })}
+                    onChange={(e) => setPlayer({ ...player, name: capitalizeName(e.target.value) })}
                   />
                   {/* The start buttons stay disabled until there is a name, and
                       a disabled button cannot say why, so the field does. */}
@@ -429,7 +441,7 @@ export default function CreationScreen() {
                   <h3 className="text-xs font-bold text-slate-400 tracking-widest uppercase mt-6 mb-1 text-left">Where you play now</h3>
                   <p className="text-[10px] text-slate-500 font-sans mb-3 text-left">
                     {homeLeague
-                      ? `Most sixteen-year-olds in ${natName} are in ${homeLabel}. Any of these will take you.`
+                      ? `Most sixteen-year-olds in ${natName} play in ${homeLabel}.`
                       : 'Pick the league you start in.'}
                   </p>
                   <div className="grid grid-cols-3 gap-2.5 mb-6 w-full">
@@ -471,7 +483,7 @@ export default function CreationScreen() {
               
               </div>
 
-              <div data-nosnippet className="border-t border-[rgba(255,255,255,0.065)] pt-6 mt-6 w-full flex flex-col gap-3 relative z-10">
+              <div data-nosnippet className="pt-6 mt-6 w-full flex flex-col gap-3 relative z-10">
                 <button 
                   type="button"
                   onClick={() => { setShowAchievementsMenu(!showAchievementsMenu); setShowRecordsMenu(false); }}
@@ -496,7 +508,7 @@ export default function CreationScreen() {
 
                 {showAchievementsMenu && (
                   <div className="bg-[#0a0d0a] border border-[rgba(255,255,255,0.065)] p-4 sm:p-5 rounded-xl max-h-[420px] overflow-y-auto space-y-3 text-left">
-                    <div className="flex justify-between items-center border-b border-[rgba(255,255,255,0.065)] pb-2 mb-3">
+                    <div className="flex justify-between items-center pb-2 mb-3">
                       <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest font-sans">
                         HALL OF FAME TROPHY CASE
                       </span>
@@ -560,7 +572,7 @@ export default function CreationScreen() {
 
                 {showRecordsMenu && (
                   <div className="bg-[#0a0d0a] border border-[rgba(255,255,255,0.065)] p-4 sm:p-5 rounded-xl max-h-[420px] overflow-y-auto space-y-3 text-left">
-                    <div className="flex justify-between items-center border-b border-[rgba(255,255,255,0.065)] pb-2 mb-3">
+                    <div className="flex justify-between items-center pb-2 mb-3">
                       <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest font-sans">
                         PAST LEGENDS
                       </span>

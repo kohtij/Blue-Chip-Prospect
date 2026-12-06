@@ -14,6 +14,7 @@ import { capFor } from '../utils/contracts';
 import { placeIn, projectedTable, teamStrengthOf } from '../utils/leagueState';
 import { capRoom } from '../utils/capSheets';
 import { isElc, seasonYear } from '../utils/season';
+import { ordinal } from '../utils/format';
 
 export default function TradeDeadlineScreen() {
   const [isProcessing, setIsProcessing] = useState(false);
@@ -306,8 +307,8 @@ export default function TradeDeadlineScreen() {
                       // as the name of the club, because that is the sentence
                       // a player listens for.
                       destLine: via
-                        ? `It took three clubs. The **${viaName}** are holding back ${viaShare} of your salary for ${via.pick}, and you're off to ${withTeamArticle(`**${getFullTeamName(destTeam.id, tradeLg)}**`, tradeLg)}, who sit **#${destStandings}** and in a playoff spot.`
-                        : `You're off to ${withTeamArticle(`**${getFullTeamName(destTeam.id, tradeLg)}**`, tradeLg)}, who sit **#${destStandings}** and in a playoff spot.`,
+                        ? `It took three clubs. The **${viaName}** are holding back ${viaShare} of your salary for ${via.pick}, and you're going to ${withTeamArticle(`**${getFullTeamName(destTeam.id, tradeLg)}**`, tradeLg)}. They're ${ordinal(destStandings)} in the standings and in a playoff spot.`
+                        : `You've been traded to ${withTeamArticle(`**${getFullTeamName(destTeam.id, tradeLg)}**`, tradeLg)}. They're ${ordinal(destStandings)} in the standings and in a playoff spot.`,
                       seed: `${seed}|trade|${destTeam.id}`
                     });
                     let eventTitle = pickFlavor((isFees ? TRANSFER_TITLE : TRADE_TITLE)[assetTier], `${seed}|${destTeam.id}`, 'tradeTitle');
@@ -317,7 +318,7 @@ export default function TradeDeadlineScreen() {
                         const ahlName = getFullTeamName(destTeam.ahlId, 'AHL');
                         targetTeamObj = { id: destTeam.ahlId, name: ahlName };
                         targetLg = 'AHL';
-                        eventDesc = `Your NHL parent club traded your rights to the **${getFullTeamName(destTeam.id, 'NHL')}**. You have been assigned to their AHL affiliate, the **${ahlName}**. The parent club sits **#${destStandings}** and in a playoff spot, which is somebody else's good news for now.`;
+                        eventDesc = `Your NHL parent club traded your rights to the **${getFullTeamName(destTeam.id, 'NHL')}**. You have been assigned to their AHL affiliate, the **${ahlName}**. They're ${ordinal(destStandings)} in the NHL standings, but you won't be part of that playoff run yet.`;
                         eventTitle = 'YOUR RIGHTS HAVE MOVED';
                         feedback = `You packed your bags and reported to your new AHL club, the ${ahlName}.`;
                     }
@@ -334,8 +335,8 @@ export default function TradeDeadlineScreen() {
                            // player to waive a clause is asking him to be the price of
                            // somebody else's arrival, which is a different question.
                            desc: isSelling
-                             ? `Your GM called you in. The season is gone and ${withTeamArticle(`**${getFullTeamName(destTeam.id, tradeLg)}**`, tradeLg)} have put a package on the table he can't ignore.${via ? ` It's a three-team deal: the **${viaName}** would hold back ${viaShare} of your salary so it fits.` : ''} You hold a ${clauseName}. Will you waive it?`
-                             : `Your GM called you in. The club has a deal agreed with ${withTeamArticle(`**${getFullTeamName(destTeam.id, tradeLg)}**`, tradeLg)} for the player it has been chasing all year, and you're what they want back.${via ? ` It's a three-team deal: the **${viaName}** would hold back ${viaShare} of your salary so it fits.` : ''} You hold a ${clauseName}. Will you waive it?`,
+                             ? `Your GM called you in. The season is gone and ${withTeamArticle(`**${getFullTeamName(destTeam.id, tradeLg)}**`, tradeLg)} have put a package on the table he can't ignore.${via ? ` It's a three-team deal: the **${viaName}** are retaining ${viaShare} of your salary so it fits.` : ''} You hold a ${clauseName}. Will you waive it?`
+                             : `Your GM called you in. The club has a deal agreed with ${withTeamArticle(`**${getFullTeamName(destTeam.id, tradeLg)}**`, tradeLg)} for the player it has been chasing all year, and you're what they want back.${via ? ` It's a three-team deal: the **${viaName}** are retaining ${viaShare} of your salary so it fits.` : ''} You hold a ${clauseName}. Will you waive it?`,
                            choices: [
                               // showTeamCard gives this the full team card (logo, rank, perks and
                               // flaws) so the destination can be judged before waiving the clause.

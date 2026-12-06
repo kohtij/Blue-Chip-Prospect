@@ -342,7 +342,7 @@ export default function EventScreen() {
                     </div>
 
                     {(finishRow || situation || fanStatus !== 0) && (
-                      <div className="z-10 relative mb-4 border-t border-[rgba(255,255,255,0.07)] pt-3 flex flex-col gap-1.5 text-[11px] sm:text-xs font-sans">
+                      <div className="z-10 relative mb-4 pt-3 flex flex-col gap-1.5 text-[11px] sm:text-xs font-sans">
                          {finishRow && (
                            <p className="flex items-baseline gap-1 font-bold uppercase tracking-wider">
                              <span className="text-slate-500 shrink-0">Projected finish</span>
@@ -449,7 +449,7 @@ export default function EventScreen() {
                     </span>
 
                     {(k.role || k.starts || k.ntc || k.nmc) && (
-                      <div className="mt-3 border-t border-[rgba(255,255,255,0.07)] pt-3 flex flex-col gap-1.5 text-[11px] sm:text-xs font-sans">
+                      <div className="mt-3 pt-3 flex flex-col gap-1.5 text-[11px] sm:text-xs font-sans">
                         {k.role && (
                           <p className={rowCls}>
                             <span className="text-slate-500 shrink-0">Role</span>

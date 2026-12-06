@@ -218,8 +218,8 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
       setFreeAgencyOffers(euroOffers.map(o => withOfferPerks(o, { pos: player.pos })));
       if (setEventFeedback) {
         setEventFeedback(opts.reason === 'relegation'
-          ? 'Your agent made the calls. These are the clubs that want you.'
-          : 'Your agent made the calls. These are the clubs that want a veteran.');
+          ? 'Your agent made some calls. These are the clubs that want you.'
+          : 'Your agent made some calls. These are the clubs that want a veteran presence.');
       }
       setScreen('transfer');
       return true;

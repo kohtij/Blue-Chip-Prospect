@@ -93,7 +93,7 @@ export const COACH_TIERS = [
   { name: 'Journeyman', from: 0, hex: '#cbd5e1' },
   { name: 'Respected Bench Boss', from: 600, hex: '#22E748' },
   { name: 'Proven Winner', from: 1800, hex: '#3b82f6' },
-  { name: 'Hall of Famer', from: 2700, hex: '#c084fc' },
+  { name: 'Hall of Famer', from: 2900, hex: '#c084fc' },
   { name: 'Coaching Legend', from: 4100, hex: '#F59E0B' }
 ];
 

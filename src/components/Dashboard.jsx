@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { getTeamData, juniorLeagues, nationalities, nhlAndAhl } from '../data/teams';
 import { accruedSeasons, careerTrophies, formatMoney, getActiveStat, isRestricted, onNhlContract, ordinal, resolveRole, statBucketOf, summariseStints } from '../utils/gameHelpers';
 import { getFullTeamName } from '../utils/appHelpers';
-import { classWord, compGroup, findRival, groupName, leagueFlag, leagueLabel, peerStatLine, peerUnit, peerValue, playerCareerValue, playerStatLine, scoutingBoard } from '../utils/peers';
+import { classWord, compGroup, rivalOf, groupName, leagueFlag, leagueLabel, peerStatLine, peerUnit, peerValue, playerCareerValue, playerStatLine, scoutingBoard } from '../utils/peers';
 import { deploymentLabel, isDefence } from '../utils/production';
 import { formOf, stretchLine } from '../utils/form';
 import { bonusCeiling, bonusLabels, salaryParts } from '../utils/bonuses';
@@ -210,7 +210,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
   // his classmates on his points and his goal difference, which counts the
   // half of the job the scoresheet does not.
   const myCareerValue = playerCareerValue(player);
-  const rival = findRival(player.peers, myCareerValue, player.pos);
+  const rival = rivalOf(player);
   const rivalValue = rival ? peerValue(rival, player.pos) : 0;
   const compareUnit = peerUnit(player.pos);
   const myGroup = groupName(compGroup(player.pos));
@@ -501,7 +501,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
               { label: 'Points / game', value: (pts / ls.games).toFixed(2), tone: 'text-white' }
             ].filter(Boolean);
             return (
-              <div className="grid divide-x divide-[rgba(255,255,255,0.05)] border-t border-[rgba(255,255,255,0.05)] text-center" style={{ gridTemplateColumns: `repeat(${bits.length}, minmax(0, 1fr))` }}>
+              <div className="grid divide-x divide-[rgba(255,255,255,0.05)] text-center" style={{ gridTemplateColumns: `repeat(${bits.length}, minmax(0, 1fr))` }}>
                 {bits.map(b => (
                   <div key={b.label} className="py-1.5 px-1">
                     <p className={`text-sm font-black number-font leading-none ${b.tone}`}>{b.value}</p>
@@ -713,7 +713,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
 
               {/* The three relationships were three stacked rows, each with a
                   long label of its own. Same three bars, side by side. */}
-              <div className="pt-2.5 border-t border-[rgba(255,255,255,0.06)]">
+              <div className="pt-2.5">
               <div className="grid grid-cols-3 gap-2.5">
                 {rels.map(r => {
                   const v = player.relationships?.[r.key] ?? 50;
@@ -733,12 +733,13 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
               {/* Where he stands with his country, which was a line in the
                   facts grid under his name. */}
               {intlShown?.label && (
-                <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[rgba(255,255,255,0.06)]">
+                <div className="flex items-center justify-between gap-2 pt-2.5">
                   <span className="flex items-center gap-1.5 text-[8px] font-black text-slate-500 uppercase tracking-widest">
                     {flagImg && <img src={flagImg} alt="" className="h-2.5 w-4 rounded-[1px] object-cover" />}
                     National team
                   </span>
                   <span className="flex items-center gap-1.5">
+                    <span className={`text-[10px] font-black uppercase tracking-wider ${intlShown.text}`}>{intlShown.label}</span>
                     {/* The same patch the club letter wears on the crest. */}
                     {natLetter && (
                       <span className={`w-4 h-4 rounded-[4px] text-[9px] font-black leading-none flex items-center justify-center text-white ${natLetter === 'C' ? 'bg-[#ef4444]' : 'bg-[#3b82f6]'}`}
@@ -746,7 +747,6 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                         {natLetter}
                       </span>
                     )}
-                    <span className={`text-[10px] font-black uppercase tracking-wider ${intlShown.text}`}>{intlShown.label}</span>
                   </span>
                 </div>
               )}
@@ -885,7 +885,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                 moves up beside the heading, where it belongs, because it is a
                 fact about the board rather than about him. */}
             {board?.myRank && board.near?.length > 0 && (
-              <div className="mt-3 pt-3 border-t border-[rgba(255,255,255,0.06)]">
+              <div className="mt-3 pt-3">
                 <div className="flex items-baseline justify-between gap-2">
                   <Heading>Your draft year</Heading>
                   <span className="shrink-0 text-[10px] font-bold text-slate-400 tabular-nums">
@@ -977,7 +977,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                 line under the heading now says the group and the measure
                 once, which means the numbers themselves need no suffix. */}
             {rival && rival.career.seasons > 1 && (
-              <div className="mt-3 pt-3 border-t border-[rgba(255,255,255,0.06)]">
+              <div className="mt-3 pt-3">
                 <Heading>{classWord(player) === 'draft class' ? 'Your draft class' : 'Your draft year'}</Heading>
                 <p className="text-[10px] text-slate-500 leading-snug mb-2">
                   Career {compareUnit}, against the best of the {myGroup} in your year.

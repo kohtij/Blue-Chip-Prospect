@@ -156,8 +156,8 @@ export function midSeasonLetter(player, seg) {
 
   const clubName = withTeamArticle(getFullTeamName(player.team, player.league), player.league, true);
   const desc = newArrival
-    ? `You weren't here last season, so nobody handed you anything in September. Thirty games later the room has made its mind up about you anyway. The coach caught you walking off after the morning skate: there's an "A" going spare and he would like it on your sweater for the rest of the year.`
-    : `The year is getting away from this team. ${clubName} sit ${ordinal(seg.standings)} coming out of December, and the coach has started rearranging the furniture, beginning with who he leans on. He wants a letter on the sweater of someone who has actually been playing, and in this room right now that's you.`;
+    ? `You weren't here last season, but thirty games in, the room has made up its mind about you. The coach caught you walking off after the morning skate: there's an "A" going spare and he would like it on your sweater for the rest of the year.`
+    : `The year is getting away from this team. ${clubName} sit ${ordinal(seg.standings)} coming out of December, and the coach has started rearranging the furniture, beginning with who he leans on. He wants a letter on the sweater of someone who has actually been playing, and in this room right now, that's you.`;
 
   return {
     title: '🅰️ THE LEADERSHIP GROUP',
@@ -252,7 +252,7 @@ export function holdoutCall(player) {
         sign,
         {
           label: 'Keep holding out',
-          subLabel: 'Wait for a better number. Not signed by December 1 and you miss the season.',
+          subLabel: 'Wait for a better number. If you\'re not signed by December 1, you miss the season.',
           isRisky: false,
           feedback: 'You told your agent to keep saying no. October turned into November, and you watched the games from your couch.',
           effect: { fanStatus: -10, ovr: 0, rel: { coach: -5, teammates: -5 } },
@@ -428,7 +428,7 @@ export function handleTrain(ctx, t) {
         title: verdict.stays ? '\u2705 THEY ARE KEEPING YOU' : '\ud83d\udce9 RETURNED TO JUNIOR',
         desc: verdict.stays
           ? `Nine games up, and you put together ${line}. Game ten burns the first year of your entry-level contract, and the club has decided you're worth it. You're staying in the NHL.`
-          : `Nine games up, and you managed ${line}. Game ten would burn the first year of your entry-level contract, and the club isn't ready to spend it. You're going back to junior, where that year on your deal stays untouched.`,
+          : `Nine games up, and you managed ${line}. Game ten would burn the first year of your entry-level contract, and the club isn't ready to spend it. You're going back to junior to keep developing.`,
         choices: [{
           label: verdict.stays ? 'You belong here' : 'Go back and dominate',
           subLabel: verdict.stays
@@ -475,7 +475,7 @@ export function handleTrain(ctx, t) {
             ]
           : [
               { label: 'Play it safe', subLabel: 'Keep your first shift simple and avoid a costly mistake.', isRisky: false, feedback: 'A quiet, mistake-free night. The coach gave you an approving nod.', effect: { fanStatus: 15, ovr: 0, rel: { coach: 15 } }, action: 'RESOLVE_DEBUT' },
-              { label: 'Make a statement', subLabel: 'Force the issue early and go looking for a moment. It can backfire.', isRisky: true, successChance: 0.5, successFeedback: 'You ran a veteran on your first shift and put up a point. The arena went wild.', successEffect: { fanStatus: 50, ovr: 1, rel: { teammates: 20 } }, failFeedback: 'You tried to do too much and got caught out of position for a goal against. Welcome to the NHL.', failEffect: { fanStatus: 0, ovr: -1, rel: { coach: -15 } }, action: 'RESOLVE_DEBUT' }
+              { label: 'Make a statement', subLabel: 'Force the issue early and go looking for a moment. It can backfire.', isRisky: true, successChance: 0.5, successFeedback: 'You delivered a massive hit on a veteran on your first shift, and even put up a point. The arena went wild.', successEffect: { fanStatus: 50, ovr: 1, rel: { teammates: 20 } }, failFeedback: 'You tried to do too much and got caught out of position for a goal against. Welcome to the NHL.', failEffect: { fanStatus: 0, ovr: -1, rel: { coach: -15 } }, action: 'RESOLVE_DEBUT' }
             ],
         isDebutEvent: true
       });

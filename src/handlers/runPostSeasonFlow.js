@@ -8,7 +8,9 @@ import { selectPressQuestions } from '../data/pressQuestions';
 import { checkPlayoffs } from './checkPlayoffs';
 import { isDefence } from '../utils/production';
 import { buildRun } from '../utils/intlRun';
-import { grudgeAgainst, nhlSeasonsOf, onNhlContract } from '../utils/gameHelpers';
+import { grudgeAgainst, nhlSeasonsOf, onNhlContract, withTeamArticle } from '../utils/gameHelpers';
+import { rivalOf } from '../utils/peers';
+import { lineFor, roomFor } from '../utils/roster';
 import { parentOf } from '../utils/rosterMoves';
 import { boyhoodLine, boyhoodShortlist } from '../utils/boyhood';
 import { seasonYear } from '../utils/season';
@@ -43,7 +45,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
             setPlayer(p => ({ ...p, storylines: { ...(p.storylines || {}), boyhoodAsked: true } }));
             setActiveEvent({
                 title: '🛏️ THE POSTER ON YOUR WALL',
-                desc: `A reporter from the local paper is writing about the league's youngest players, and she asks you the question every one of them gets: which NHL team did you grow up cheering for?`,
+                desc: `A reporter from the local paper is writing about the league's up-and-coming players, and she asks you the question every one of them gets: which NHL team did you grow up cheering for?`,
                 choices: shortlist.map((id) => {
                     const name = getFullTeamName(id, 'NHL');
                     return {
@@ -146,14 +148,21 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
 
     // Organic Trigger: Good teammate relations early in NHL career
     if (duoStage === 0 && player.pos !== 'G' && currentLg === 'NHL' && teammateTrust > 75 && nhlSeasonsOf(player) >= 1 && Math.random() < 0.15) {
+        // The linemate is the real one from his room, so the name is one he
+        // has seen on his card.
+        const mate = lineFor(roomFor(player.rooms, currentTeam, currentLg), player.pos)[0];
+        const mateName = mate?.name || null;
         setPlayer(p => ({ 
             ...p, 
             storylines: { ...p.storylines, franchiseDuo: 1, duoTeam: currentTeam },
-            duoName: 'your linemate'
+            duoName: mateName || 'your linemate',
+            duoId: mate?.id || null
         }));
         setActiveEvent({
             title: '🤝 THE DYNAMIC DUO',
-            desc: `You and a young linemate know where the other one is without looking. The fans have given the two of you a nickname, and you're rarely seen apart, on the ice or off it.`,
+            desc: mateName
+              ? `You and ${mateName}, your linemate, know where the other one is without looking. The fans have given the two of you a nickname, and you're rarely seen apart, on the ice or off it.`
+              : `You and a young linemate know where the other one is without looking. The fans have given the two of you a nickname, and you're rarely seen apart, on the ice or off it.`,
             choices: [
                 { label: 'Embrace the brotherhood', isRisky: false, feedback: 'The two of you drive this team, and everybody on the ice with you plays better for it.', effect: { fanStatus: 30, ovr: 1, rel: { teammates: 25 } } }
             ],
@@ -163,15 +172,39 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         return;
     }
 
+    // HIS BEST FRIEND. The linemate from the duo, by name, and only while he's
+    // still in the room: a friend who has been traded or retired is gone.
+    const duoRoom = roomFor(player.rooms, currentTeam, currentLg);
+    const friend = duoStage === 1 && player.duoId
+      ? (duoRoom?.men || []).find(m => m.id === player.duoId) || null
+      : null;
+    const friendName = friend?.name || (duoStage === 1 && !player.duoId ? null : undefined);
+
+    // STAGE 1.5: THE WEDDING. Once, between the duo forming and the cap fight.
+    if (friend && !player.storylines?.duoWedding && Math.random() < 0.3) {
+        setPlayer(p => ({ ...p, storylines: { ...p.storylines, duoWedding: true } }));
+        setActiveEvent({
+            title: '💍 THE BEST MAN',
+            desc: `${friend.name} is getting married this summer, and he asked you to be his best man. The wedding is in the middle of your summer training block, and your trainer wants you to skip it.`,
+            choices: [
+                { label: 'Be there', subLabel: 'Stand next to him and give the speech.', isRisky: false, feedback: `You stood next to ${friend.name} at the altar and gave a speech that had his grandmother in tears. Your training started a week late.`, effect: { fanStatus: 10, ovr: 0, money: 0, rel: { teammates: 25 } } },
+                { label: 'Stay and train', subLabel: 'Send a gift and a video message.', isRisky: false, feedback: `You sent a gift and a video message. ${friend.name} said he understood, but he didn't call much that summer.`, effect: { fanStatus: 0, ovr: 1, money: 0, rel: { teammates: -15 } } }
+            ],
+            madePlayoffs
+        });
+        setScreen('event');
+        return;
+    }
+
     // STAGE 2: THE CAP CASUALTY 
-    if (duoStage === 1 && player.age > 24 && Math.random() < 0.25) {
+    if (duoStage === 1 && friendName !== undefined && player.age > 24 && Math.random() < 0.25) {
         setPlayer(p => ({ ...p, storylines: { ...p.storylines, franchiseDuo: 2 } }));
         setActiveEvent({
             title: '💼 THE BUSINESS OF HOCKEY',
-            desc: `Your best friend on the team is entering a contract year. The GM pulls you aside and says they can't afford to keep both of you under the salary cap unless you agree to restructure your own contract and defer a large part of your salary.`,
+            desc: `${friendName ? `${friendName}, your best friend on the team,` : 'Your best friend on the team'} is entering a contract year. The GM pulls you aside and says they can't afford to keep both of you under the salary cap unless you agree to restructure your own contract and defer a large part of your salary.`,
             choices: [
-                { label: 'Restructure and defer salary', subLabel: 'Give up millions of your own money to keep your friend around.', isRisky: false, feedback: 'You deferred millions to keep the two of you together, and the fans won\'t forget it.', effect: { fanStatus: 100, ovr: 1, money: -2500000, rel: { teammates: 50, coach: 20 } } },
-                { label: 'Keep your contract intact', subLabel: 'Let business be business, even if it costs the friendship.', isRisky: false, feedback: 'You told the GM hockey is a business. Your friend was traded the next day, the room went quiet, and you have rarely felt so alone in it.', effect: { fanStatus: -50, ovr: -2, money: 0, rel: { teammates: -40 } } }
+                { label: 'Restructure and defer salary', subLabel: 'Give up millions of your own money to keep your friend around.', isRisky: false, feedback: `You deferred millions to keep you and ${friendName || 'your friend'} together, and the fans won't forget it.`, effect: { fanStatus: 100, ovr: 1, money: -2500000, rel: { teammates: 50, coach: 20 } } },
+                { label: 'Keep your contract intact', subLabel: 'Let business be business, even if it costs the friendship.', isRisky: false, feedback: `You told the GM hockey is a business. ${friendName || 'Your friend'} was traded the next day, and the room went quiet. You have never felt so alone in this league.`, effect: { fanStatus: -50, ovr: -2, money: 0, rel: { teammates: -40 } }, action: 'TRADE_FRIEND', actionData: { team: currentTeam, lg: currentLg } }
             ],
             madePlayoffs
         });
@@ -279,8 +312,8 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         setActiveEvent({
             title: '🏙️ THE SAVIOR ARRIVES',
             desc: drought.never
-              ? `The ${cityName} have never won a championship, and the city has stopped pretending it doesn't think about it. The media and the fans have decided you're the one who ends it. They expect a great deal, and they already love you.`
-              : `The ${cityName} haven't won since ${drought.year}, ${drought.gap} years of it now, and the city wears every one of them. The media and the fans have decided you're the one who ends it. They expect a great deal, and they already love you.`,
+              ? `The ${cityName} have never won a championship, and the city has stopped pretending it doesn't think about it. The media and the fans have decided you're the one who ends this streak. Their expectations are high, but they love you already.`
+              : `The ${cityName} haven't won since ${drought.year}, ${drought.gap} years of it now, and the city wears every one of them. The media and the fans have decided you're the one who ends this streak. Their expectations are high, but they love you already.`,
             choices: [
                 { label: 'Embrace the pressure', subLabel: 'Publicly commit to winning a championship for this city.', isRisky: false, feedback: 'You told the press you\'re here to win a Cup. The city is ready to run through a brick wall for you.', effect: { fanStatus: 50, ovr: 1, money: 0 } },
                 { label: 'Downplay the hype', subLabel: 'Manage expectations instead of making bold promises.', isRisky: true, successChance: 0.5, successFeedback: 'You kept expectations down, the media stayed calm, and the fans still liked what they heard.', successEffect: { fanStatus: 20, ovr: 0, rel: { media: 20 } }, failFeedback: 'The media accused you of lacking confidence. They wanted a promise and didn\'t get one.', failEffect: { fanStatus: -15, ovr: 0, rel: { media: -20 } } }
@@ -302,7 +335,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         setPlayer(p => ({ ...p, storylines: { ...p.storylines, hometown: 2 } }));
         setActiveEvent({
             title: '📉 THE HONEYMOON IS OVER',
-            desc: `Another season has ended without a parade. The local coverage has turned nasty, and talk radio is asking whether you can carry this franchise at all.`,
+            desc: `Another season has ended without a parade. The local coverage has turned nasty, and sports radio hosts are asking whether you can carry this franchise at all.`,
             choices: [
                 { label: 'Ignore the noise', subLabel: 'Stay silent and keep your focus on the gym and the ice.', isRisky: false, feedback: 'You stayed off social media and hit the gym. The fans are still mad, but you kept your focus.', effect: { fanStatus: -30, ovr: 1, rel: { media: -10 } } },
                 { label: 'Call out the critics', subLabel: 'Push back publicly and risk it blowing up in your face.', isRisky: true, successChance: 0.4, successFeedback: 'You stood up for your team in public, and the diehards loved you for it.', successEffect: { fanStatus: 25, ovr: 0, rel: { teammates: 15 } }, failFeedback: 'It backfired. The media tore into you for making excuses.', failEffect: { fanStatus: -50, ovr: -1, rel: { media: -30 } } }
@@ -331,7 +364,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
             title: '🧳 THE BREAKING POINT',
             desc: `The season is over, and the **${destName}** have made you an off-the-books promise: let them trade for you, and they'll pay you a fortune to get away from all this. Warm weather, half-empty press rooms, and nobody waiting for you at the airport.`,
             choices: [
-                { label: 'Stay and fight', subLabel: 'Pledge your loyalty to the city, for better or worse.', isRisky: true, successChance: 0.5, successFeedback: 'You told the city you\'re staying. The fans were in tears, and you won\'t pay for a drink here again.', successEffect: { fanStatus: 150, ovr: 2, rel: { teammates: 20 } }, failFeedback: 'You stayed, and the coverage is wearing away how much you enjoy playing.', failEffect: { fanStatus: 10, ovr: -2, rel: { media: -10 } } },
+                { label: 'Stay and fight', subLabel: 'Pledge your loyalty to the city, for better or worse.', isRisky: true, successChance: 0.5, successFeedback: 'You told the city you\'re staying. The fans were in tears. You won\'t ever have to pay for a drink here again.', successEffect: { fanStatus: 150, ovr: 2, rel: { teammates: 20 } }, failFeedback: 'You stayed, and the coverage is affecting your love for the game more than you thought it would.', failEffect: { fanStatus: 10, ovr: -2, rel: { media: -10 } } },
                 // The club's own card, as every trade offer in an event gets, so
                 // the club trying to lure him is a crest and a name rather than
                 // a line of grey text in a button. The fortune goes on it too.
@@ -583,7 +616,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
               subLabel: 'Give the reporters the line they want.',
               isRisky: true,
               successChance: 0.45,
-              successFeedback: `You told the reporters you had a point to prove, then beat the ${name} and proved it. That clip was everywhere by morning.`,
+              successFeedback: `You told the reporters you had a point to prove, then beat the ${name} and proved it. That clip was viral by morning.`,
               successEffect: { fanStatus: 35, ovr: 0, money: 0, rel: { media: 5 } },
               failFeedback: `You told the reporters you had a point to prove, and then the ${name} beat you. Their fans haven't stopped quoting you.`,
               failEffect: { fanStatus: -20, ovr: 0, money: 0, rel: { media: -10 } }
@@ -820,6 +853,50 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         choices: selectedChoices,
         isSeasonEvent: true,
         isDemotionEvent: false,
+        madePlayoffs
+      });
+      setScreen('event');
+      return;
+    }
+
+    // HIS RIVAL, ON THE SAME ICE. The classmate he's measured against all
+    // career (rivalOf), when the two of them play in the same league for
+    // different clubs. At most once a season.
+    const classRival = rivalOf(player);
+    if (classRival && !classRival.retired && classRival.season?.league === currentLg
+        && classRival.team && classRival.team !== currentTeam
+        && player.storylines?.rivalGameYear !== nextYear && Math.random() < 0.25) {
+      const who = classRival.name;
+      const club = withTeamArticle(getFullTeamName(classRival.team, currentLg), currentLg);
+      const isG = player.pos === 'G';
+      setPlayer(p => ({ ...p, storylines: { ...(p.storylines || {}), rivalGameYear: nextYear } }));
+      setActiveEvent({
+        title: `👀 YOU AND ${who.toUpperCase()}`,
+        desc: `${who} was drafted the same year as you, and people have compared the two of you ever since. Tonight you play ${club}, and the papers have made the game about you and him.`,
+        choices: [
+          {
+            label: 'Win the matchup', subLabel: 'Show everyone who the better player is.', isRisky: true, successChance: 0.5,
+            successFeedback: isG ? `You stopped 36 of 37 shots. ${who} let in four at the other end, and the papers noticed.`
+              : `You had a goal and an assist, and ${who} was held without a point. The papers noticed.`,
+            successEffect: { fanStatus: 25, ovr: 0, money: 0 },
+            failFeedback: isG ? `${who} stopped everything, and you let in four. The highlights were mostly him.`
+              : `${who} scored twice and you didn't get a shot on goal. The highlights were mostly him.`,
+            failEffect: { fanStatus: -10, ovr: 0, money: 0 }
+          },
+          {
+            label: 'Get under his skin', subLabel: 'Talk to him all night and see if he cracks.', isRisky: true, successChance: 0.55,
+            successFeedback: `You talked to ${who} from the first shift. He took a bad penalty in the third, and your team scored on the power play.`,
+            successEffect: { fanStatus: 20, ovr: 0, money: 0 },
+            failFeedback: `${who} didn't react, but you took two penalties trying to get to him. Your coach wasn't happy.`,
+            failEffect: { fanStatus: -10, ovr: 0, money: 0, rel: { coach: -10 } }
+          },
+          {
+            label: 'Play it like any other game', subLabel: 'Let the papers write what they want.', isRisky: false,
+            feedback: `You kept it simple and stayed out of the story. The team won 3-2.`,
+            effect: { fanStatus: 5, ovr: 0, money: 0 }
+          }
+        ],
+        isSeasonEvent: true,
         madePlayoffs
       });
       setScreen('event');

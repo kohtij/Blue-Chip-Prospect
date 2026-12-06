@@ -101,7 +101,13 @@ export function summerBill({ done, mark, marks, player, setActiveEvent, setPlaye
       });
     }
   } else {
-    parts.push('What do you spend it on?');
+    // What's already being paid comes out of the family's money first, so the
+    // question is about what's left, and it isn't asked when nothing is left
+    // to buy.
+    if (bill) {
+      const names = listOf(bill.lines.map(l => l.label.toLowerCase()));
+      parts.push(`Your ${names} ${bill.lines.length === 1 ? 'takes' : 'take'} ${formatMoney(bill.total)} of it.`);
+    }
     const goalie = p.pos === 'G';
     const coach = goalie ? 'goalie_coach' : 'skating_coach';
     const options = [
@@ -114,9 +120,13 @@ export function summerBill({ done, mark, marks, player, setActiveEvent, setPlaye
       if (hasStaff(p, o.id) || !availability(p, itemOf(o.id)).ok || bank < cost) continue;
       choices.push({ label: o.label, subLabel: o.sub, isRisky: false, ...costs(o.per, cost), feedback: o.feedback, effect: { fanStatus: 0, ovr: 0 }, action: 'SUMMER_PLAN', actionData: { hire: o.id } });
     }
+    const nothingToBuy = !choices.length;
+    parts.push(nothingToBuy
+      ? `There's nothing else worth buying this summer, so ${bill ? 'the rest' : 'it'} goes in the bank.`
+      : `What do you spend ${bill ? 'the rest' : 'it'} on?`);
     choices.push({
-      label: 'Train on your own', subLabel: 'Keep the money for later.', isRisky: false,
-      feedback: 'You trained on your own and kept the money.', effect: { fanStatus: 0, ovr: 0 },
+      label: nothingToBuy ? 'Carry on' : 'Save it', subLabel: 'Keep the money for later.', isRisky: false,
+      feedback: 'You put the money away for later.', effect: { fanStatus: 0, ovr: 0 },
       action: 'SUMMER_PLAN', actionData: { tier: 0 }
     });
   }

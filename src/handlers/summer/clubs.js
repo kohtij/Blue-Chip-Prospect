@@ -39,7 +39,7 @@ export function frontOffices({
         ? `${club} fired their general manager, ${ch.out}, after ${seasons} in charge. ${ch.in} takes over.`
         : `${ch.out} stepped down as general manager of ${withTeamArticle(getFullTeamName(ch.teamId, 'NHL'), 'NHL')} after ${seasons}. ${ch.in} takes over.`;
       const drafter = ch.teamId === player.rights && player.team !== player.rights && player.draftNight?.gm === ch.out
-        ? ` ${ch.out} was the one who drafted you. Your rights now belong to a general manager who didn't.`
+        ? ` ${ch.out} was the general manager who drafted you. Your rights now belong to a general manager who doesn't know what kind of person you are off the ice.`
         : '';
       return {
         club: player.league === 'NHL' && ch.teamId === player.team ? ch.teamId : null,

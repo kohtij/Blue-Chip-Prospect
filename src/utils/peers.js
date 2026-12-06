@@ -1149,6 +1149,18 @@ export function findRival(peers, playerValue, pos = 'C') {
   }, byCareer[0]);
 }
 
+// HIS RIVAL, ONE MAN FOR THE WHOLE CAREER.
+//
+// findRival picks whoever fits best on the day, so the name changed from one
+// season to the next, and the recap named a different classmate again. The
+// first man it picks is kept on the player as rivalId, and every place that
+// names his rival reads this.
+export function rivalOf(player, peers = player?.peers) {
+  const locked = player?.rivalId && (peers || []).find(p => p.id === player.rivalId);
+  if (locked) return locked;
+  return findRival(peers, playerCareerValue(player), player?.pos || 'C');
+}
+
 // ---------------------------------------------------------------------------
 // WHERE THE CLASS SHOWS UP
 //
@@ -1832,9 +1844,9 @@ export function classNews(peers, player) {
   // The man his own card measures him against, every season, by name. Of the
   // whole class this is the one he is certain to know, so the news prefers him
   // wherever he fits.
-  const rival = findRival(peers, mine, player?.pos || 'C');
+  const rival = rivalOf(player, peers);
   const how = (p) => (rival && p.id === rival.id
-    ? 'the man you have been chasing since the draft'
+    ? 'your rival since the draft'
     : relationTo(player, p, peers));
 
   // Someone hung them up. Only the ones whose careers meant something:
@@ -1915,46 +1927,46 @@ export function classNews(peers, player) {
  * PRESS_QUESTIONS so the selector can treat it as one of them.
  */
 export function classPressQuestion(peers, player) {
-  const live = (peers || []).filter(p => p.career.seasons > 1 && !p.retired);
-  if (!live.length) return null;
-
-  const group = compGroup(player?.pos || 'C');
+  // Always about his rival, the one classmate he is certain to know.
+  const rival = rivalOf(player, peers);
+  if (!rival || rival.retired || (rival.career?.seasons || 0) < 2) return null;
   const mine = playerCareerValue(player);
-
-  // The one just ahead of you is the one they want to ask about, and he plays
-  // where you play: a centre two hundred points up the list is not the man a
-  // reporter puts to a left winger.
-  const ahead = live
-    .filter(p => compGroup(p.pos) === group)
-    .map(p => ({ p, v: peerValue(p, player?.pos || 'C') }))
-    .filter(e => e.v > mine)
-    .sort((a, b) => a.v - b.v)[0];
-  if (!ahead || mine <= 0) return null;
-
-  const who = ahead.p.name;
+  if (mine <= 0) return null;
+  const who = rival.name;
+  const ahead = peerValue(rival, player?.pos || 'C') > mine;
   return {
-    q: `You and ${who} came into the league the same year. He's ahead of you now. Does that register?`,
+    q: ahead
+      ? `You and ${who} were drafted the same year, and he has more career points than you. Does that bother you?`
+      : `You and ${who} were drafted the same year, and you've pulled ahead of him. Do you keep track?`,
     forPos: 'all', tag: 'neutral',
     answers: {
       professional: [
         `I'm not playing against ${who}. I'm playing against whoever we have on Thursday.`,
         'You can only control your own game.',
-        'Comparisons are for you lot. I just try to be useful.'
+        'Comparisons are for you guys. I just try to help us win.'
       ],
-      passionate: [
-        `Of course it registers. I've been chasing ${who} since we were seventeen.`,
+      passionate: ahead ? [
+        `Of course it does. I've been chasing ${who} since we were seventeen.`,
         'I know exactly where he is. I have since draft day.',
         'You keep a list in your head. He\'s on mine.'
+      ] : [
+        `I'd be lying if I said no. ${who} and I have been compared since we were seventeen.`,
+        'I know exactly where he is. I have since draft day.',
+        'He pushes me. I hope I push him.'
       ],
       humble: [
-        `${who} has had a terrific career. I'm pleased for him.`,
-        'He has earned every bit of it. I have my own road.',
-        'I just try to be worth my spot. What he does is his business.'
+        `${who} has had a great career. I'm happy for him.`,
+        'He has earned everything he has. I have my own road.',
+        'I just try to deserve my spot. What he does is his business.'
       ],
-      cocky: [
+      cocky: ahead ? [
         'Ask me again in three years.',
         `${who} has had a nice run. It's a long career.`,
         'He\'s ahead today. Today isn\'t the part I care about.'
+      ] : [
+        'I knew I would be.',
+        `${who} is a good player. I'm a better one.`,
+        'Ask him if he keeps track.'
       ]
     }
   };

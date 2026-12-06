@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  OFFER_TRAITS, systemFit, OVR_CAP, drawExtraEvent, driftTrust, gmFollows, gripeFor, leaversOf, lineupOf, rosterStrength, summerOwner, drawLateEvent, eventFits, ownerTarget, storiesAfter, applyEffects, castOf, salaryFor, startingBars, coachBonus, coachOfYear, drawCards, fillText, jobOffers, leaguesFor, namesOf,
-  newSeason, playDecider, playSegment, playSeries, playoffStart, repTier, resolveOption, reviewSeason, standings, targetFor, teamRatings
+  OFFER_TRAITS, momentOdds, ATTRS, CAMP_CARDS, attrsOf, coachOvr, drawCamps, raiseAttrs, startingAttrs, systemFit, OVR_CAP, drawExtraEvent, driftTrust, gmFollows, gripeFor, leaversOf, lineupOf, rosterStrength, summerOwner, drawLateEvent, eventFits, ownerTarget, storiesAfter, applyEffects, castOf, salaryFor, startingBars, coachBonus, coachOfYear, drawCards, fillText, jobOffers, leaguesFor, namesOf,
+  drawMoment, newSeason, playDecider, playSegment, playSeries, playoffStart, repTier, resolveOption, reviewSeason, standings, targetFor, teamRatings
 } from './engine.js';
 import { DECIDERS, EVENTS, GRIPES, MOMENTS, SYSTEMS } from './data.js';
 
@@ -40,7 +40,7 @@ test('the owner sets the target from the projection', () => {
   assert.equal(targetFor(10, 'accept', 32), 10);
   assert.equal(targetFor(10, 'promise', 32), 8);
   assert.equal(targetFor(2, 'promise', 32), 1);
-  assert.equal(targetFor(31, 'patience', 32), 32);
+  assert.equal(targetFor(31, 'patience', 32), 31);
 });
 
 test('every club plays the whole schedule and the table is in order', () => {
@@ -255,14 +255,14 @@ test('a year without playoffs wears on the owner, even on target', () => {
   const coach = { ovr: 55, reputation: 100, owner: 60, press: 50, room: 50, archetype: 'tactician' };
   const base = { coach, target: 20, place: 20, expectation: 'accept', roundsWon: 0, champion: false, league: 'ECHL', rand: seeded(3) };
   assert.ok(reviewSeason(base).owner < 60);
-  assert.equal(reviewSeason({ ...base, madePlayoffs: true }).owner, 60);
+  assert.ok(reviewSeason({ ...base, madePlayoffs: true }).owner >= 65);
 });
 
 test('after a big season the owner expects more, never past first', () => {
   assert.equal(ownerTarget({ projected: 10, lastDelta: 0, size: 32 }), 10);
   assert.equal(ownerTarget({ projected: 10, lastDelta: 5, size: 32 }), 8);
   assert.equal(ownerTarget({ projected: 2, lastDelta: 9, size: 32 }), 1);
-  assert.equal(ownerTarget({ projected: 31, lastDelta: 0, shift: 2, size: 32 }), 32);
+  assert.equal(ownerTarget({ projected: 31, lastDelta: 0, shift: 2, size: 32 }), 31);
 });
 
 test('NHL clubs call less often than the rest of the rung', () => {
@@ -531,4 +531,118 @@ test('taking the C off the captain hands it to another senior man', () => {
   assert.equal(caps.length, 1);
   assert.notEqual(caps[0].id, cast.captain);
   assert.notEqual(caps[0].pos, 'G');
+});
+
+test('junior and college clubs never come with a young core, since every player there is young', () => {
+  const clubsByLeague = { USHL: league(20) };
+  for (let n = 0; n < 60; n++) for (const o of jobOffers({ reputation: 20, ovr: 50, clubsByLeague, rand: seeded(n) })) assert.notEqual(o.trait, 'youngcore');
+});
+
+test('events about grown-up lives and pro contracts stay out of junior and college rooms', () => {
+  const men = room();
+  const cast = castOf(men);
+  for (const id of ['baby-on-the-way', 'star-contract', 'paid-star', 'loyal-vet']) {
+    const ev = EVENTS.find(e => e.id === id);
+    const stories = ev.story ? { [ev.story]: { id: cast.star, name: 'X', year: 2042 } } : {};
+    for (const league of ['OHL', 'USHL', 'NCAA']) assert.equal(eventFits(ev, { men, cast, coach: {}, stories, year: 2043, league }), false, `${id} in ${league}`);
+  }
+});
+
+test('a series keeps its games in order, so the screen can show them', () => {
+  for (let n = 0; n < 30; n++) {
+    const s = playSeries({ mine: 0.5, theirs: 0.5, bestOf: 7, rand: seeded(n), decider: n % 2 === 0 });
+    assert.equal(s.games.length, s.wins + s.losses);
+    assert.equal(s.games.filter(g => g === 'W').length, s.wins);
+  }
+});
+
+test('the game a bench call was made in goes the way the call did', () => {
+  for (let n = 0; n < 30; n++) {
+    assert.equal(playSeries({ mine: 0.2, theirs: 0.8, bestOf: 7, rand: seeded(n), first: 'W' }).games[0], 'W');
+    assert.equal(playSeries({ mine: 0.8, theirs: 0.2, bestOf: 7, rand: seeded(n), first: 'L' }).games[0], 'L');
+  }
+});
+
+
+// ── Coach attributes ────────────────────────────────────────────────────────
+
+test('every archetype starts at 50 Coach OVR, strongest in its own attribute', () => {
+  const best = { tactician: 'tac', players: 'mot', developer: 'dev', benchboss: 'game' };
+  for (const arch of ['tactician', 'players', 'taskmaster', 'developer', 'benchboss']) {
+    const a = startingAttrs(arch);
+    assert.equal(Object.keys(a).length, ATTRS.length);
+    assert.equal(coachOvr(a), 50);
+    if (best[arch]) assert.equal(Object.entries(a).sort((x, y) => y[1] - x[1])[0][0], best[arch], arch);
+  }
+});
+
+test('Coach OVR is the average of the attributes, and none goes past the cap', () => {
+  assert.equal(coachOvr({ tac: 60, mot: 60, dev: 60, game: 60, sco: 62 }), 60);
+  const up = raiseAttrs({ attrs: { tac: 84, mot: 60, dev: 60, game: 60, sco: 60 } }, { tac: 3, dev: 2 });
+  assert.equal(up.attrs.tac, OVR_CAP);
+  assert.equal(up.attrs.dev, 62);
+  assert.equal(up.ovr, coachOvr(up.attrs));
+});
+
+test('a coach saved before attributes existed has every attribute at his old OVR', () => {
+  assert.deepEqual(Object.values(attrsOf({ ovr: 63 })), Array(ATTRS.length).fill(63));
+});
+
+test('the season review says which attributes went up and why', () => {
+  const coach = { ovr: 60, reputation: 100, owner: 60, press: 50, room: 50, archetype: 'developer' };
+  const hit = reviewSeason({ coach, target: 10, place: 10, expectation: 'accept', roundsWon: 0, champion: false, league: 'AHL' });
+  assert.deepEqual(hit.attrGains.map(g => g.why), ["Hit the owner's target"]);
+  assert.equal(hit.ovr, 61);
+  const big = reviewSeason({ coach, target: 10, place: 6, expectation: 'accept', roundsWon: 0, champion: false, league: 'AHL', growth: 1, youngRoster: true });
+  assert.equal(big.attrGains.length, 4);
+  assert.equal(big.ovr, coachOvr(big.attrs));
+  assert.ok(big.attrs.dev > big.attrs.mot);
+  const missed = reviewSeason({ coach, target: 3, place: 6, expectation: 'accept', roundsWon: 0, champion: false, league: 'AHL' });
+  assert.deepEqual(missed.attrGains, []);
+  assert.equal(missed.ovr, 60);
+});
+
+test('each attribute does its own job', () => {
+  const base = { ovr: 50, room: 50, archetype: 'tactician', season: { system: 'trap', ratings: { forwards: 50, defence: 75, goaltending: 75 }, clubAge: 25 } };
+  const at = (attrs) => ({ ...base, attrs: { tac: 50, mot: 50, dev: 50, game: 50, sco: 50, ...attrs } });
+  assert.ok(coachBonus(at({ tac: 80 })) > coachBonus(at({})));
+  assert.ok(coachBonus(at({ dev: 80 })) > coachBonus(at({})));
+  assert.ok(momentOdds(at({ game: 80 })) > momentOdds(at({})));
+  const men = room().map(m => ({ ...m, trust: 50 }));
+  const loss = (mot) => driftTrust(men, { system: 'trap', archetype: 'tactician', mot }, seeded(4)).reduce((a, m) => a + Math.min(0, m.trust - 50), 0);
+  assert.ok(loss(80) > loss(50));
+});
+
+test('camp cards raise attributes by what their rarity says, and three different ones are dealt', () => {
+  const total = { Common: 2, Rare: 3, Epic: 4 };
+  for (const c of CAMP_CARDS) assert.equal(Object.values(c.boost).reduce((a, b) => a + b, 0), total[c.rarity], c.id);
+  for (let n = 0; n < 20; n++) assert.equal(new Set(drawCamps(3, seeded(n))).size, 3);
+});
+
+test('hitting the owner\'s target wins some trust, even right on it', () => {
+  const coach = { ovr: 55, reputation: 100, owner: 60, press: 50, room: 55, archetype: 'tactician' };
+  const args = { coach, target: 5, place: 5, expectation: 'accept', roundsWon: 0, champion: false, league: 'AHL', madePlayoffs: true, rand: seeded(3) };
+  assert.ok(reviewSeason(args).owner >= 65);
+  assert.ok(reviewSeason({ ...args, place: 6 }).owner < 60);
+});
+
+test('the owner never asks for last place, and patience never takes him there', () => {
+  assert.equal(ownerTarget({ projected: 16, shift: 2, size: 16 }), 15);
+  assert.equal(targetFor(14, 'patience', 16), 15);
+  assert.equal(targetFor(15, 'patience', 16), 15);
+  assert.equal(targetFor(10, 'patience', 16), 12);
+});
+
+test('game moments bring a minigame more often than not, never the one just played', () => {
+  const rand = seeded(11);
+  const kinds = {};
+  let games = 0;
+  for (let n = 0; n < 600; n++) {
+    const id = drawMoment(rand, 'challenge');
+    const m = MOMENTS.find(x => x.id === id);
+    if (m.game) { games++; kinds[m.game] = (kinds[m.game] || 0) + 1; }
+  }
+  assert.ok(games > 300 && games < 420);
+  assert.equal(kinds.challenge, undefined);
+  assert.ok(kinds.whiteboard > 100 && kinds.linechange > 100);
 });
