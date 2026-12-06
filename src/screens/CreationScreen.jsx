@@ -561,7 +561,7 @@ export default function CreationScreen() {
                         HALL OF RECORDS
                       </p>
                       <p className="text-[10px] sm:text-xs text-slate-400 font-sans">
-                        {savedCareers.length} PAST CAREERS LOGGED
+                        {savedCareers.length} PAST {savedCareers.length === 1 ? 'CAREER' : 'CAREERS'} LOGGED
                       </p>
                     </div>
                   </div>
@@ -590,11 +590,13 @@ export default function CreationScreen() {
                              </div>
                              
                              <div className="min-w-0 flex-1">
-                               <div className="flex justify-between items-start mb-1">
+                               {/* The score and Legend badges wrap under a long name
+                                   instead of running off the card. */}
+                               <div className="flex flex-wrap justify-between items-start gap-x-2 gap-y-1.5 mb-1">
                                  <h4 className="text-base sm:text-lg font-black text-white sports-font uppercase leading-none break-words">
                                    {c.name}
                                  </h4>
-                                 <div className="flex items-center gap-2 ml-2 shrink-0">
+                                 <div className="flex flex-wrap items-center gap-2">
                                    {c.careerScore !== undefined && (
                                       <span className="text-[9px] font-black text-white bg-white/10 border border-white/20 px-2 py-0.5 rounded">
                                         SCORE: {c.careerScore.toLocaleString()}
@@ -612,12 +614,12 @@ export default function CreationScreen() {
                                  {c.pos} · {c.team}
                                </p>
                                
-                               <div className="flex items-center gap-3 text-[10px] font-black sports-font tracking-widest">
-                                 <span className="text-[#3b82f6]">{c.games} GP</span>
-                                 <span className="text-[#22E748]">{c.points} {c.pos === 'G' ? 'SV%' : 'PTS'}</span>
-                                 <span className="text-[#F59E0B]">{c.cups} CUPS</span>
-                                 {c.awards !== undefined && <span className="text-[#c084fc]">{c.awards} AWARDS</span>}
-                                 <span className="text-slate-300 hidden sm:inline">{formatMoney(c.earnings)}</span>
+                               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-black sports-font tracking-widest">
+                                 <span className="text-[#3b82f6] whitespace-nowrap">{c.games} GP</span>
+                                 <span className="text-[#22E748] whitespace-nowrap">{c.points} {c.pos === 'G' ? 'SV%' : 'PTS'}</span>
+                                 <span className="text-[#F59E0B] whitespace-nowrap">{c.cups} {c.cups === 1 ? 'CUP' : 'CUPS'}</span>
+                                 {c.awards !== undefined && <span className="text-[#c084fc] whitespace-nowrap">{c.awards} {c.awards === 1 ? 'AWARD' : 'AWARDS'}</span>}
+                                 <span className="text-slate-300 hidden sm:inline whitespace-nowrap">{formatMoney(c.earnings)}</span>
                                </div>
                                {COACH && c.coaching && (
                                  <p className="mt-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400 break-words">

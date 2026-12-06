@@ -85,7 +85,9 @@ export default function PlayoffsScreen() {
           {isRival && <span className="absolute -top-1.5 -right-1.5 text-[8px] leading-none" title="Arch-Rival">🔥</span>}
         </div>
         {/* Every bracket is seeded, and the seed is how a bracket is read. */}
-        {!tbd && team?.seed && <span className="text-slate-500 font-bold tabular-nums mr-1">{team.seed}</span>}
+        {/* Seeds take the width of two digits, so 1 and 16 line their
+            abbreviations up. */}
+        {!tbd && team?.seed && <span className="inline-block w-[2ch] text-right text-slate-500 font-bold tabular-nums mr-1 shrink-0">{team.seed}</span>}
         <span className={`font-bold whitespace-nowrap text-left ${tbd ? 'text-slate-500 italic' : ''}`}>
           {label}
         </span>
@@ -771,8 +773,10 @@ export default function PlayoffsScreen() {
 
               {/* CHAMPIONSHIP FINAL */}
               <div className="flex flex-col justify-center gap-2 w-[90px] sm:w-[120px] shrink-0 relative px-0.5">
-                <div className="absolute inset-0 flex items-center justify-center opacity-30 pointer-events-none mix-blend-screen">
-                  <TrophyImage league={playoffs.currentLg} className="w-20 h-20 sm:w-24 sm:h-24 mt-4" />
+                {/* The trophy sits above the round's name, not behind it,
+                    where the title was printed over it. */}
+                <div className="flex justify-center opacity-40 pointer-events-none" aria-hidden="true">
+                  <TrophyImage league={playoffs.currentLg} className="w-7 h-9 sm:w-9 sm:h-11 object-contain" />
                 </div>
                 <div className="min-h-[32px] flex items-center justify-center text-center leading-tight mb-1 px-0.5 relative z-10">
                   <p className="text-[8px] sm:text-[9px] font-black text-[#F59E0B] uppercase tracking-wider">

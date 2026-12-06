@@ -78,7 +78,7 @@ const FLAWS = {
     { name: 'Dull trap system', effect: '-15 fans', ovr: 0, fanStatus: -15, money: 0 },
     { name: 'Deep roster, less ice', effect: '-2 OVR', ovr: -2, fanStatus: 0, money: 0 },
     { name: 'Harsh media glare', effect: '-20 fans', ovr: 0, fanStatus: -20, money: 0 },
-    { name: 'Tight salary cap', effect: '-$100K', ovr: 0, fanStatus: 0, money: -100000 }
+    { name: 'Tight salary cap', effect: '-$100K', ovr: 0, fanStatus: 0, money: -100000, tightCap: true }
   ],
   minor: [
     { name: 'Long bus rides', effect: '-1 OVR', ovr: -1, fanStatus: 0, money: 0 },
@@ -111,11 +111,15 @@ const pick = (arr, n) => [...arr].sort(() => 0.5 - Math.random()).slice(0, n);
  * Rolls the perks and flaws for one offer and totals what they are worth.
  * Every offer gets at least one of something, so no card is ever blank.
  */
-export function rollOfferPerks(league, { minPerks = 0, maxPerks = 2, maxFlaws = 2, pos = null } = {}) {
+export function rollOfferPerks(league, { minPerks = 0, maxPerks = 2, maxFlaws = 2, pos = null, capLeft = null } = {}) {
   const tier = offerTier(league);
   // Some lines only make sense for one kind of player: a goalie isn't offered
   // a power-play role, and a skater isn't promised the starting job in net.
-  const fits = (x) => pos === 'G' ? !x.skaters : !x.goalies;
+  // A tight cap is only a flaw for a club that's actually near it: the card
+  // showed it beside $12.4M of cap space. Unknown cap room counts as not tight.
+  const TIGHT_CAP = 3000000;
+  const fits = (x) => (pos === 'G' ? !x.skaters : !x.goalies)
+    && (!x.tightCap || (capLeft != null && capLeft < TIGHT_CAP));
   const perkPool = (PERKS[tier] || PERKS.nhl).filter(fits);
   const flawPool = (FLAWS[tier] || FLAWS.nhl).filter(fits);
 
@@ -144,7 +148,7 @@ export function rollOfferPerks(league, { minPerks = 0, maxPerks = 2, maxFlaws = 
 /** Attaches perks and flaws to an offer that does not already carry them. */
 export function withOfferPerks(offer, options) {
   if (!offer || (offer.perks?.length || offer.flaws?.length)) return offer;
-  const { perks, flaws, totals } = rollOfferPerks(offer.league, options);
+  const { perks, flaws, totals } = rollOfferPerks(offer.league, { capLeft: offer.capLeft ?? null, ...options });
   return { ...offer, perks, flaws, perkTotals: totals };
 }
 

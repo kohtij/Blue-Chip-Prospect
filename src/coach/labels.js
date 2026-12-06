@@ -10,10 +10,11 @@
 //   REP       Reputation
 //   TAC, MOT, DEV, GAME, SCO  the coach's five attributes
 //   PLACES    places in the owner's target (PLACE for one)
+//   VIEW      one player's view of the coach
 //   %         a share of the thing the name says (pay, losses, odds)
 import { ATTRS, systemFit } from './engine.js';
 
-export const METRIC = /^[+-]\d+(\.\d+)?(%( (PAY|REP))?| (TEAM|ROOM|OWNER|PRESS|REP|PLACES?|TAC|MOT|DEV|GAME|SCO))$/;
+export const METRIC = /^[+-]\d+(\.\d+)?(%( (PAY|REP))?| (TEAM|ROOM|OWNER|PRESS|REP|PLACES?|VIEW|TAC|MOT|DEV|GAME|SCO))$/;
 
 const sign = (n) => `${n > 0 ? '+' : ''}${n}`;
 // Strength is in club strength; the card's Team rating moves fifty times as much.
@@ -31,8 +32,10 @@ export function perkChips(p) {
     p.growth && { name: 'After a good season', effect: `+${p.growth * 3} TAC` },
     p.growth && { name: 'After a good season', effect: `+${p.growth * 2} DEV` }
   ].filter(Boolean);
-  const [label, tone] = p.playoffs ? ['Playoffs', 'amber'] : p.growth ? ['Growth', 'purple'] : p.strength ? ['Team', 'green']
-    : p.moments ? ['Bench', 'blue'] : p.owner ? ['Owner', 'blue'] : p.press ? ['Press', 'blue'] : ['Room', 'green'];
+  // Each kind its own colour, the bars' where it has one: the room green, the
+  // owner blue, the press amber, and the bench the purple of Game Management.
+  const [label, tone] = p.playoffs ? ['Playoffs', 'gold'] : p.growth ? ['Growth', 'teal'] : p.strength ? ['Team', 'sky']
+    : p.moments ? ['Bench', 'purple'] : p.owner ? ['Owner', 'blue'] : p.press ? ['Press', 'amber'] : ['Room', 'green'];
   return { label, tone, perks };
 }
 
@@ -86,3 +89,37 @@ export const addGains = (a = {}, b = {}) => {
   for (const [k, n] of Object.entries(b)) out[k] = (out[k] || 0) + n;
   return out;
 };
+
+// What a call does, as chips: green for what it gives, red for what it costs.
+const BAR_NAMES = [['room', 'Dressing room', 'ROOM'], ['owner', 'Owner', 'OWNER'], ['press', 'Press & fans', 'PRESS']];
+const split = (chips) => ({ perks: chips.filter(c => !c.flaw), flaws: chips.filter(c => c.flaw) });
+
+/**
+ * An option's effects before it's picked. names fills in who a player is by
+ * his role in the event; a Players' Coach loses room at half the rate.
+ */
+export function effectChips(effects = {}, { names = {}, archetype } = {}) {
+  const chips = [];
+  for (const [k, name, unit] of BAR_NAMES) {
+    let v = effects[k] || 0;
+    if (k === 'room' && v < 0 && archetype === 'players') v = Math.round(v / 2);
+    if (v) chips.push({ name, effect: `${sign(v)} ${unit}`, flaw: v < 0 });
+  }
+  if (effects.edge) chips.push({ name: 'Team form', effect: teamMetric(effects.edge / 100), flaw: effects.edge < 0 });
+  for (const [role, d] of Object.entries(effects.trust || {})) {
+    if (d && names[role]) chips.push({ name: `${names[role]}'s view`, effect: `${sign(d)} VIEW`, flaw: d < 0 });
+  }
+  if (effects.leaves && names[effects.leaves]) chips.push({ name: `${names[effects.leaves]} leaves the club`, flaw: true });
+  if (effects.stripC && names[effects.stripC]) chips.push({ name: `${names[effects.stripC]} loses the C`, flaw: true });
+  return split(chips);
+}
+
+/** What a call did, from the change it made (diffOf) and any attribute it raised. */
+export function diffChips(diff = {}) {
+  const chips = [];
+  for (const [k, name, unit] of BAR_NAMES) if (diff[k]) chips.push({ name, effect: `${sign(diff[k])} ${unit}`, flaw: diff[k] < 0 });
+  if (diff.edge) chips.push({ name: 'Team form', effect: teamMetric(diff.edge / 100), flaw: diff.edge < 0 });
+  for (const a of ATTRS) if (diff.gains?.[a.id]) chips.push({ name: a.name, effect: `+${diff.gains[a.id]} ${a.code}` });
+  for (const t of diff.trust || []) chips.push({ name: `${t.name}'s view`, effect: `${sign(t.d)} VIEW`, flaw: t.d < 0 });
+  return split(chips);
+}

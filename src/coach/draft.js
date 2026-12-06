@@ -39,6 +39,53 @@ const pick = (list, rand) => list[Math.floor(rand() * list.length)];
 /** How high a prospect's ceiling is, in words. */
 export const ceilingOf = (peak) => (peak >= 92 ? 'Star potential' : peak >= 84 ? 'Top-six potential' : peak >= 75 ? 'A regular one day' : 'A long shot');
 
+// Where a kid played last season: a junior league for the NHL draft, the
+// minor-hockey level the junior leagues draft from.
+const FEEDERS = { NHL: ['OHL', 'WHL', 'QMJHL', 'USHL', 'J20 Nationell', 'U20 SM-sarja'], OHL: ['U16 AAA'], WHL: ['U16 AAA'], QMJHL: ['U18 AAA'], USHL: ['U18 AAA', 'USHS Prep'] };
+// Points a game for his kind of player in a junior league; minor hockey scores more.
+const PPG = { Sniper: 1.1, Playmaker: 1.1, 'Power Forward': 0.9, 'Two-Way': 0.75, 'Puck-Mover': 0.7, Shutdown: 0.3 };
+const GOAL_SHARE = { Sniper: 0.6, Playmaker: 0.3, 'Puck-Mover': 0.25, Shutdown: 0.25 };
+// What the scouts grade, by kind of player: the skill each one leans on most first.
+const GRADES = {
+  goalie: [['Reflexes', 1], ['Positioning', 0.9], ['Rebounds', 0.8], ['Compete', 0.9]],
+  Sniper: [['Shot', 1], ['Skating', 0.9], ['Vision', 0.75], ['Compete', 0.75]],
+  Playmaker: [['Vision', 1], ['Skating', 0.9], ['Shot', 0.75], ['Compete', 0.75]],
+  'Power Forward': [['Compete', 1], ['Shot', 0.85], ['Skating', 0.75], ['Vision', 0.75]],
+  'Two-Way': [['Hockey sense', 1], ['Compete', 0.9], ['Skating', 0.85], ['Shot', 0.75]],
+  'Puck-Mover': [['Skating', 1], ['Vision', 0.95], ['Defending', 0.75], ['Compete', 0.8]],
+  Shutdown: [['Defending', 1], ['Compete', 0.95], ['Skating', 0.8], ['Vision', 0.7]]
+};
+const clampN = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+
+/** His size, his hand, last season's numbers and the scouts' grades, for the combine card. */
+export function profileOf(man, league, rand = Math.random) {
+  const g = man.pos === 'G';
+  const d = man.pos === 'LD' || man.pos === 'RD';
+  const kind = g ? 'goalie' : man.archetype;
+  const inches = Math.round((g ? 74 : d ? 73 : 71) + (rand() - 0.5) * 6 - (man.age < 17 ? 1 : 0));
+  const lbs = Math.round(inches * 2.55 + (man.age - 16) * 6 + (kind === 'Power Forward' || kind === 'Shutdown' ? 12 : 0) + (rand() - 0.5) * 16);
+  const from = pick(FEEDERS[league] || FEEDERS.OHL, rand);
+  const minor = /AAA|Prep/.test(from);
+  const gp = Math.round(minor ? 28 + rand() * 14 : 52 + rand() * 16);
+  // How good he is for his age decides how much he stands out.
+  const lift = clampN(0.7 + (man.peak - 78) / 35, 0.35, 1.6);
+  let line;
+  if (g) {
+    const sv = clampN(0.885 + (man.peak - 80) / 500 + (rand() - 0.5) * 0.02, 0.86, 0.94);
+    line = { gp: Math.round(gp * 0.7), sv: sv.toFixed(3).replace(/^0/, ''), gaa: clampN(3.5 - (sv - 0.885) * 28 + (rand() - 0.5) * 0.4, 1.6, 4.5).toFixed(2) };
+  } else {
+    const pts = Math.round(gp * clampN((PPG[kind] || 0.7) * lift * (minor ? 1.6 : 1) * (0.85 + rand() * 0.3), 0.1, 2.8));
+    const gl = Math.round(pts * (GOAL_SHARE[kind] ?? 0.45) * (0.85 + rand() * 0.3));
+    line = { gp, g: gl, a: pts - gl, pts };
+  }
+  // Grades out of 99: his best skill near his ceiling, the rest a little under it.
+  const grades = (GRADES[kind] || GRADES['Two-Way']).map(([name, w]) => ({
+    name, value: Math.round(clampN((man.ovr + (man.peak - man.ovr) * 0.45) * w + (1 - w) * 55 + (rand() - 0.5) * 8, 35, 95))
+  }));
+  const hand = g ? (rand() < 0.85 ? 'Catches L' : 'Catches R') : man.pos === 'LD' || man.pos === 'LW' ? (rand() < 0.75 ? 'Shoots L' : 'Shoots R') : man.pos === 'RD' || man.pos === 'RW' ? (rand() < 0.65 ? 'Shoots R' : 'Shoots L') : (rand() < 0.6 ? 'Shoots L' : 'Shoots R');
+  return { height: `${Math.floor(inches / 12)}'${inches % 12}"`, weight: `${lbs} lb`, hand, from, line, grades };
+}
+
 /**
  * Three kids the club could take with its pick. pickShare is where the pick
  * falls, 0 for the first overall and 1 for the last: the higher the pick, the
@@ -55,7 +102,7 @@ export function combineProspects({ league, pickShare, year, scouting = 50, rand 
     const man = makeMan(`d${year}${k}`, { pos, strength: strength + (rand() - 0.5) * 0.15, slot: 0, size: 4, league: 'OHL', age: AGE[league] || 16 });
     const kind = pos === 'G' ? 'goalie' : man.archetype;
     const notes = NOTES[kind] || NOTES['Two-Way'];
-    return { man: { ...man, trust: 50 }, perks: [pick(notes, rand), pick(COMBINE, rand)], flaws: [pick(WORRIES[kind] || WORRIES['Two-Way'], rand)], ceiling: ceilingOf(man.peak) };
+    return { man: { ...man, trust: 50 }, perks: [pick(notes, rand), pick(COMBINE, rand)], flaws: [pick(WORRIES[kind] || WORRIES['Two-Way'], rand)], ceiling: ceilingOf(man.peak), profile: profileOf(man, league, rand) };
   });
   // The one furthest short of his ceiling is the project, if he's far enough.
   const gap = (k) => k.man.peak - k.man.ovr;

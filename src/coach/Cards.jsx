@@ -66,18 +66,26 @@ export function ScreenHead({ kicker, kickerTone, title, line }) {
 
 // ── The skater preseason's cards ────────────────────────────────────────────
 
-const TONE = { purple: ['text-[#c084fc]', 'hover:border-[#c084fc]'], green: ['text-[#22E748]', 'hover:border-[#22E748]'], amber: ['text-[#F59E0B]', 'hover:border-[#F59E0B]'], red: ['text-[#ef4444]', 'hover:border-[#ef4444]'], blue: ['text-[#3b82f6]', 'hover:border-[#3b82f6]'] };
+const TONE = {
+  purple: ['text-[#c084fc]', 'hover:border-[#c084fc]', '#c084fc'], green: ['text-[#22E748]', 'hover:border-[#22E748]', '#22E748'],
+  amber: ['text-[#F59E0B]', 'hover:border-[#F59E0B]', '#F59E0B'], red: ['text-[#ef4444]', 'hover:border-[#ef4444]', '#ef4444'],
+  blue: ['text-[#3b82f6]', 'hover:border-[#3b82f6]', '#3b82f6'], sky: ['text-[#38bdf8]', 'hover:border-[#38bdf8]', '#38bdf8'],
+  teal: ['text-[#2dd4bf]', 'hover:border-[#2dd4bf]', '#2dd4bf'], gold: ['text-[#facc15]', 'hover:border-[#facc15]', '#facc15']
+};
 
 /**
  * One card to pick: a coloured label over the name, an italic line, and the
  * perks and flaws at the bottom. Side by side the cards share their rows, so
  * the lines and the labels start at the same height on every card.
  */
-export function PickCard({ label, tone = 'purple', title, flavor, perks, flaws, pills, lines = false, onPick, attrs = {} }) {
-  const [text, hover] = TONE[tone] || TONE.purple;
+export function PickCard({ label, tone = 'purple', title, flavor, perks, flaws, pills, lines = false, onPick, attrs = {}, selected = false, dim = false, play = true }) {
+  const [text, hover, hex] = TONE[tone] || TONE.purple;
+  // On a screen of several picks, the one taken keeps its colour round the
+  // edge and the others step back, without moving anything.
   return (
-    <button type="button" data-play onClick={onPick} {...attrs}
-            className={`bg-[#101410] border border-[rgba(255,255,255,0.065)] rounded-xl cursor-pointer transition-all hover:-translate-y-1 flex flex-col sm:grid sm:grid-rows-subgrid sm:row-span-3 sm:gap-y-0 p-5 sm:p-6 text-left ${hover}`}>
+    <button type="button" data-play={play ? '' : undefined} aria-pressed={selected || undefined} onClick={onPick} {...attrs}
+            style={selected ? { borderColor: hex, backgroundColor: `${hex}0f` } : undefined}
+            className={`bg-[#101410] border border-[rgba(255,255,255,0.065)] rounded-xl cursor-pointer transition-all flex flex-col sm:grid sm:grid-rows-subgrid sm:row-span-3 sm:gap-y-0 p-5 sm:p-6 text-left ${hover} ${dim ? 'opacity-50 hover:opacity-100' : ''}`}>
       <span className="mb-3 flex flex-col items-start gap-1">
         {label && (
           <span className={`flex items-center gap-2 w-full ${text}`}>

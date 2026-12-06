@@ -152,7 +152,10 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
               {ATTRS.map(a => (
                 <div key={a.id} className="px-0.5 py-2 flex flex-col justify-center items-center min-h-[48px]">
                   <p className="text-lg sm:text-xl font-black number-font leading-none text-white">{attrs[a.id]}</p>
-                  <p className="break-words px-0.5 mt-1 text-[8px] md:text-[8.5px] font-black uppercase leading-tight" style={{ color: a.color }}>{a.short}</p>
+                  <p className="break-words px-0.5 mt-1 text-[8px] md:text-[8.5px] font-black uppercase leading-tight" style={{ color: a.color }}>
+                    {/* Five names don't fit side by side on a phone, so it shows the codes. */}
+                    <span className="sm:hidden">{a.code}</span><span className="hidden sm:inline">{a.short}</span>
+                  </p>
                 </div>
               ))}
             </Strip>

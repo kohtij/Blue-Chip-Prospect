@@ -27,12 +27,12 @@ export default function PressResultScreen() {
                      const isHit = ans === journalist?.id;
                      const vibe = PRESS_VIBES[ans];
                      return (
-                       <div key={i} className="flex justify-between items-center bg-[#101410] p-4 rounded-xl border border-[rgba(255,255,255,0.03)] shadow-lg hover:border-[rgba(255,255,255,0.1)] transition-colors">
-                          <div className="flex items-center gap-3">
-                             <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-widest bg-black/50 px-3 py-1.5 rounded">Q{i+1}</span>
-                             <span className={`text-[10px] sm:text-[11px] font-black px-3 py-1.5 rounded uppercase tracking-widest ${vibe?.bg} ${vibe?.color} border ${vibe?.border}`}>{vibe?.icon} {vibe?.label}</span>
-                          </div>
-                          <span className={`text-base sm:text-lg font-black sports-font tracking-widest ${isHit ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>{isHit ? '✅ MATCH' : '❌ MISS'}</span>
+                       // Three fixed columns, so the answer and the verdict never touch
+                       // and every MATCH or MISS lines up down the right side.
+                       <div key={i} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-3 items-center bg-[#101410] p-4 rounded-xl border border-[rgba(255,255,255,0.03)] shadow-lg hover:border-[rgba(255,255,255,0.1)] transition-colors">
+                          <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-widest bg-black/50 px-3 py-1.5 rounded">Q{i+1}</span>
+                          <span className={`justify-self-start text-[10px] sm:text-[11px] font-black px-3 py-1.5 rounded uppercase tracking-widest ${vibe?.bg} ${vibe?.color} border ${vibe?.border}`}>{vibe?.icon} {vibe?.label}</span>
+                          <span className={`whitespace-nowrap text-base sm:text-lg font-black sports-font tracking-widest ${isHit ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>{isHit ? 'MATCH' : 'MISS'}</span>
                        </div>
                      )
                    })}

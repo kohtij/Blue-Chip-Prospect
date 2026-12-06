@@ -1,5 +1,5 @@
 import { useAppContext } from '../AppContext';
-import { LEAGUE_CONFIG, getOpponentPool, getPlayoffRounds, getPrimaryRival, nationalities } from '../data/teams';
+import { LEAGUE_CONFIG, getOpponentPool, getPlayoffRounds, getPrimaryRival } from '../data/teams';
 import { getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
 import { clubKey } from '../utils/clubs';
 import { advanceFrontOffices, ensureFrontOffices } from '../utils/frontOffice';
@@ -7,21 +7,25 @@ import { clubRecord, placeIn, projectedTable } from '../utils/leagueState';
 import { closeSeason } from '../utils/leagueYear';
 import { advancePeers } from '../utils/peers';
 import { runProRel } from '../utils/proRel';
-import { formatMoney, formatMoney3 as money, ordinal } from '../utils/format';
-import { CHOICE_ROW, TAG_AMBER, TAG_GREEN, TAG_RED, TITLE_MD, TITLE_SM, kickerClass } from '../utils/ui';
-import { ARCHETYPES, ATTRS, CAMP_CARDS, DECIDERS, EVENTS, FILM_CALL, GRIPES, MOMENTS, OFFER_TRAITS, PERKS, PREP_CALL, SYSTEMS } from './data';
+import { formatMoney3 as money, ordinal } from '../utils/format';
+import { TITLE_MD, kickerClass } from '../utils/ui';
+import { ARCHETYPES, DECIDERS, EVENTS, FILM_CALL, GRIPES, MOMENTS, OFFER_TRAITS, PERKS, PREP_CALL, SYSTEMS } from './data';
 import {
   MINIGAME_ATTR, attrsOf, drawCamps, raiseAttrs, startingAttrs, applyEffects, castOf, coachBonus, coachOfYear, drawCards, drawMoment, drawExtraEvent, drawLateEvent, driftTrust, fillText, gripeFor, jobOffers, leaguesFor,
-  momentOdds, namesOf, newSeason, ownerTarget, playDecider, playSegment, playSeries, playoffStart, resolveOption, reviewSeason, rosterStrength,
-  salaryFor, standings, startingBars, storiesAfter, summerOwner, targetFor
+  momentOdds, namesOf, ownerTarget, playDecider, playSegment, playSeries, playoffStart, resolveOption, reviewSeason, rosterStrength,
+  salaryFor, standings, startingBars, storiesAfter, summerOwner
 } from './engine';
 import { makeRoster, summerRoster } from './roster';
-import { DRAFT_LEAGUES, combineProspects, draftPick } from './draft';
+import { DRAFT_LEAGUES, combineProspects } from './draft';
 import { fileCoachingCareer } from './legacy';
 import CoachRetirement from './CoachRetirement';
+import Preseason from './Preseason';
+import Combine from './Combine';
+import { CallCard, Outcome } from './Call';
+import Review from './Review';
 import { CoachMinigame } from './Minigames';
 import { GAME_TITLES } from './minigameLogic';
-import { addGains, gainsText, perkChips, systemChips, targetChips } from './labels';
+import { addGains, diffChips, effectChips, teamMetric } from './labels';
 import { OfferCard, OfferGrid, PickCard, PickGrid, PlayoffPath, ScreenHead, SeriesHeader, StandingsTable, TrophyPanel } from './Cards';
 
 // THE COACHING CAREER, ONE SCREEN.
@@ -40,7 +44,6 @@ const deal = (list, n) => [...list].sort(() => Math.random() - 0.5).slice(0, n).
 const yearLabel = (y) => `${y}/${String(y + 1).slice(2)}`;
 const clubsOf = (state, league) => getOpponentPool(league).map(t => ({ id: t.id, ...clubRecord(state, t.id, league) }));
 const leagueName = (lg) => LEAGUE_CONFIG[lg]?.name || lg;
-const BARS = [['room', 'Dressing Room'], ['owner', 'Owner'], ['press', 'Press & Fans']];
 const GAME = { 7: 'Game Seven', 5: 'Game Five', 3: 'Game Three' };
 const TRAIT_TONE = { good: 'text-[#22E748]', bad: 'text-[#ef4444]', mixed: 'text-[#F59E0B]' };
 
@@ -176,6 +179,17 @@ function diffOf(before, after) {
   };
 }
 
+// What an option gives and costs, for the call's row. A gamble shows both ways
+// it can go; a rivalry night adds the crowd's verdict to each.
+function optionChips(o, { names, archetype, rival }) {
+  const crowd = (won) => (rival ? { press: won ? 4 : -4, room: won ? 2 : 0 } : {});
+  const add = (a = {}, b = {}) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, typeof a[k] === 'object' ? a[k] : (a[k] || 0) + (b[k] || 0)]));
+  const chips = (fx) => effectChips(fx, { names, archetype });
+  if (o.win !== undefined) return { risky: true, works: chips(add({ edge: o.win }, crowd(true))), fails: chips(add({ edge: o.lose }, crowd(false))) };
+  if (o.odds !== undefined) return { risky: true, works: chips(add(o.effects, crowd(true))), fails: chips(add(o.fail?.effects, crowd(false))) };
+  return { risky: false, works: chips(add(o.effects, crowd(true))) };
+}
+
 // ── Pieces ──────────────────────────────────────────────────────────────────
 
 const LADDER_RANK = { ECHL: 1, USHL: 1, SPHL: 1, ICEHL: 1, OHL: 2, WHL: 2, QMJHL: 2, DEL: 2, SWISS: 2, AHL: 3, SHL: 3, LIIGA: 3, NCAA: 3, NHL: 4 };
@@ -211,36 +225,7 @@ function Tracker({ steps, on }) {
     </ol>
   );
 }
-const PRESEASON_STEPS = [['Step 1', 'The Target'], ['Step 2', 'A Perk'], ['Step 3', 'Summer Camp'], ['Step 4', 'A System']];
 const SEASON_STEPS = [['October', 'Opening'], ['January', 'Deadline'], ['March', 'Stretch Run'], ['April', 'Playoffs']];
-
-function Choices({ items, onPick }) {
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {items.map((it, i) => (
-        <button key={it.key ?? i} data-play onClick={() => onPick(it, i)} className={CHOICE_ROW}>
-          <span className="flex items-start justify-between gap-3">
-            <span className="font-black text-white">{it.title}</span>
-            {it.tag}
-          </span>
-          {it.line && <span className="mt-1 text-sm text-slate-400">{it.line}</span>}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Effects({ diff }) {
-  const tags = BARS.filter(([k]) => diff[k]).map(([k, label]) => (
-    <span key={k} className={diff[k] > 0 ? TAG_GREEN : TAG_RED}>{label} {diff[k] > 0 ? '+' : ''}{diff[k]}</span>
-  ));
-  if (diff.edge) tags.push(<span key="edge" className={diff.edge > 0 ? TAG_GREEN : TAG_RED}>Team Form {diff.edge > 0 ? 'Up' : 'Down'}</span>);
-  if (diff.gains && gainsText(diff.gains)) tags.push(<span key="gains" className={TAG_GREEN}>{gainsText(diff.gains)}</span>);
-  for (const t of diff.trust || []) {
-    tags.push(<span key={t.id} className={t.d > 0 ? TAG_GREEN : TAG_RED}>{t.name} {t.d > 0 ? '+' : ''}{t.d}</span>);
-  }
-  return tags.length ? <div className="flex flex-wrap gap-2">{tags}</div> : null;
-}
 
 // ── The screen ──────────────────────────────────────────────────────────────
 
@@ -307,7 +292,8 @@ export default function CoachApp() {
         ...r, fired, firedMidSeason, gamesLeft, award, year: ss.year, team: ss.team, league: ss.league, place, size: ss.size,
         target: ss.target, champion, finalRound, outIn, madePlayoffs: !!ss.playoffs, salary: job.salary,
         // Coach OVR over the whole season, minigames included.
-        ovrSeason: r.ovr - (ss.ovrStart ?? base.ovr), mgGains: ss.mgGains || {}, camp: ss.camp
+        ovrSeason: r.ovr - (ss.ovrStart ?? base.ovr), mgGains: ss.mgGains || {}, camp: ss.camp,
+        ownerGain: r.owner - base.owner, w: mine.w, l: mine.l, otl: mine.otl
       }
     };
     // The whole world plays its season, as it does in the player career:
@@ -398,91 +384,7 @@ export default function CoachApp() {
       </section>
     );
   } else if (coach.phase === 'preseason') {
-    const club = getFullTeamName(s.team, s.league);
-    const head = (
-      <>
-        <Tracker steps={PRESEASON_STEPS} on={s.step - 1} />
-        {s.step === 1 && !!s.left?.length && <p className="text-sm text-slate-400">Gone since last season: {s.left.join(', ')}.</p>}
-      </>
-    );
-    if (s.step === 1) {
-      const promise = targetFor(s.projected, 'promise', s.size);
-      const patience = targetFor(s.projected, 'patience', s.size);
-      const choose = (expectation, owner, help) => {
-        const next = applyEffects(coach, { owner });
-        saveSeason({ expectation, target: targetFor(s.projected, expectation, s.size), help: s.help + help, step: 2 }, next);
-      };
-      body = (
-        <Panel kicker={`${yearLabel(s.year)} Preseason`} title="The Owner's Target">
-          {head}
-          <p className="text-slate-300">The owner of the {club} expects a {ordinal(s.projected)}-place finish out of {s.size}.</p>
-          <PickGrid>
-            <PickCard label="Fair" tone="green" title={`Accept ${ordinal(s.projected)}`} flavor="A fair target. You'll be judged on what the roster should do."
-                      onPick={() => choose('accept', 0, 0)} />
-            {promise < s.projected && <PickCard label="Risky" tone="amber" title={`Promise ${ordinal(promise)}`} flavor="You tell him this team is better than he thinks, and the GM finds you a veteran."
-                      {...targetChips('promise', s.projected - promise, s.league === 'NHL')}
-                      onPick={() => choose('promise', 8, 0.015)} />}
-            {patience > s.projected && <PickCard label="Safe" tone="blue" title="Ask for Patience" flavor="You tell him it's a longer job than he thinks."
-                      {...targetChips('patience', patience - s.projected)}
-                      onPick={() => choose('patience', -8, 0)} />}
-          </PickGrid>
-        </Panel>
-      );
-    } else if (s.step === 2) {
-      body = (
-        <Panel kicker={`${yearLabel(s.year)} Preseason`} title="Pick a Perk">
-          {head}
-          <PickGrid>
-            {s.perkChoices.map(id => byId(PERKS, id)).map(p => {
-              const { label, tone, perks } = perkChips(p);
-              return (
-                <PickCard key={p.id} label={label} tone={tone} title={p.name} flavor={p.line} perks={perks}
-                          onPick={() => saveSeason({ perk: p.id, step: 3 }, applyEffects(coach, { room: p.room, owner: p.owner, press: p.press }))} />
-              );
-            })}
-          </PickGrid>
-        </Panel>
-      );
-    } else if (s.step === 3) {
-      // The summer camp: three cards, each raising an attribute or two, as
-      // the player career's preseason raises a player's.
-      const RARITY_TONE = { Common: 'green', Rare: 'blue', Epic: 'amber' };
-      const camps = (s.campChoices || drawCamps(3)).map(id => byId(CAMP_CARDS, id)).filter(Boolean);
-      body = (
-        <Panel kicker={`${yearLabel(s.year)} Preseason`} title="Summer Camp">
-          {head}
-          <PickGrid>
-            {camps.map(c => (
-              <PickCard key={c.id} label={c.rarity} tone={RARITY_TONE[c.rarity]} title={c.name} flavor={c.line}
-                        pills={ATTRS.filter(a => c.boost[a.id]).map(a => ({ text: `+${c.boost[a.id]} ${a.code}`, color: a.color }))}
-                        onPick={() => {
-                          const up = raiseAttrs(coach, c.boost);
-                          saveSeason({ camp: c.id, step: 4 }, { ...coach, ...up });
-                        }} />
-            ))}
-          </PickGrid>
-        </Panel>
-      );
-    } else {
-      body = (
-        <Panel kicker={`${yearLabel(s.year)} Preseason`} title="Pick a System">
-          {head}
-          <PickGrid>
-            {s.systemChoices.map(id => byId(SYSTEMS, id)).map(sys => {
-              const { label, tone, perks, flaws, note } = systemChips(sys, s.ratings, coach.archetype);
-              return (
-                <PickCard key={sys.id} label={label} tone={tone} title={sys.name} flavor={note ? `${sys.line} ${note}` : sys.line} perks={perks} flaws={flaws}
-                          onPick={() => {
-                            const next = applyEffects(coach, { room: sys.room });
-                            const clubs = clubsOf(state, s.league);
-                            save({ ...next, phase: 'season', season: { ...next.season, system: sys.id, sim: newSeason({ clubs, team: s.team, games: LEAGUE_CONFIG[s.league]?.games || 60 }) } });
-                          }} />
-              );
-            })}
-          </PickGrid>
-        </Panel>
-      );
-    }
+    body = <Preseason coach={coach} state={state} save={save} yearLabel={yearLabel} />;
   } else if (coach.phase === 'season') {
     const spots = Math.min(LEAGUE_CONFIG[s.league]?.playoffSpots || 8, s.size);
     // A stretch has its call, and sometimes a second one after it.
@@ -494,7 +396,7 @@ export default function CoachApp() {
     const fillCard = (t) => fillText(t, namesOf(coach.men, cast, storyRec));
     const kicker = rivalName ? `${yearLabel(s.year)} · Rivalry Night vs the ${rivalName}` : yearLabel(s.year);
     // Settles a call, made by picking an option or by playing a minigame.
-    const settle = (label, res, game = false) => {
+    const settle = (label, res, game = false, risky = game) => {
       // A rivalry night is played in front of everyone.
       const effects = rivalName ? { ...res.effects, press: res.success ? 4 : -4, room: res.success ? 2 : 0 } : res.effects;
       const after = applyEffects(coach, effects, cast);
@@ -506,7 +408,7 @@ export default function CoachApp() {
       const gains = game && res.success ? { [MINIGAME_ATTR[def.game]]: 1 } : {};
       const next = { ...after, men, stories, ...raiseAttrs(after, gains) };
       const called = card.kind === 'gripe' ? [...(s.called || []), card.id] : s.called;
-      saveSeason({ called, mgGains: addGains(s.mgGains, gains), view: 'result', result: { label, text: fillCard(res.text), success: res.success, diff: { ...diffOf(coach, next), gains } } }, next);
+      saveSeason({ called, mgGains: addGains(s.mgGains, gains), view: 'result', result: { label, title: fillCard(def.title), setup: fillCard(def.text), text: fillCard(res.text), success: res.success, risky, diff: { ...diffOf(coach, next), gains } } }, next);
     };
     if (s.view === 'card' && def.game) {
       body = (
@@ -522,14 +424,10 @@ export default function CoachApp() {
       );
     } else if (s.view === 'card') {
       body = (
-        <Panel kicker={kicker} kickerTone={rivalName ? 'amber' : 'neutral'} title={fillCard(def.title)}>
-          <Tracker steps={SEASON_STEPS} on={s.card} />
-          <p className="text-slate-300">{fillCard(def.text)}</p>
-          <Choices
-            items={def.options.map((o, i) => ({ key: i, title: fillCard(o.label), tag: o.odds !== undefined ? <span className={TAG_AMBER}>Risky</span> : null, o }))}
-            onPick={({ o }) => settle(fillCard(o.label), resolveOption(o, card.kind === 'moment' ? momentOdds(coach) : 0))}
-          />
-        </Panel>
+        <CallCard kicker={kicker} kickerTone={rivalName ? 'amber' : 'neutral'} title={fillCard(def.title)} text={fillCard(def.text)}
+                  top={<Tracker steps={SEASON_STEPS} on={s.card} />}
+                  options={def.options.map(o => ({ ...optionChips(o, { names: namesOf(coach.men, cast, storyRec), archetype: coach.archetype, rival: !!rivalName }), label: fillCard(o.label), o }))}
+                  onPick={({ o }) => settle(fillCard(o.label), resolveOption(o, card.kind === 'moment' ? momentOdds(coach) : 0), false, o.odds !== undefined)} />
       );
     } else if (s.view === 'result') {
       const second = !s.sub && s.extras?.[s.card];
@@ -551,15 +449,15 @@ export default function CoachApp() {
         save({ ...coach, men, room, owner, season: { ...s, base: ratings.p, ratings, sub: 0, view: 'table', sim } });
       };
       body = (
-        <Panel kicker={kicker} title={fillCard(def.title)}>
-          <Tracker steps={SEASON_STEPS} on={s.card} />
-          <p className="text-slate-400 text-sm">{s.result.label}</p>
-          <p className="text-white">{s.result.text}</p>
-          <Effects diff={s.result.diff} />
+        // The call's words as they were filled in when he made it: a story is
+        // closed once it's settled, so its player's name isn't there to fill.
+        <Outcome kicker={kicker} kickerTone={rivalName ? 'amber' : 'neutral'} title={s.result.title || fillCard(def.title)} text={s.result.setup || fillCard(def.text)}
+                 top={<Tracker steps={SEASON_STEPS} on={s.card} />}
+                 label={s.result.label} result={s.result.text} success={s.result.risky === false ? null : s.result.success} chips={diffChips(s.result.diff)}>
           {second
             ? <button data-play className={`${PRIMARY} self-start`} onClick={() => saveSeason({ sub: 1, view: 'card', result: null })}>Next Call</button>
             : <button data-play className={`${PRIMARY} self-start`} onClick={playNext}>Play the Next Stretch</button>}
-        </Panel>
+        </Outcome>
       );
     } else {
       const table = standings(s.sim);
@@ -653,7 +551,7 @@ export default function CoachApp() {
                            const gains = won ? { [MINIGAME_ATTR[moment.game]]: 1 } : {};
                            const series = playSeries({ mine: mine(g.edge * 0.015), theirs, bestOf: round.bestOf, decider: true, first: won ? 'W' : 'L' });
                            const after = { ...coach, ...raiseAttrs(coach, gains) };
-                           savePo({ view: series.decider ? 'decider' : 'series', result: { game: 1, label: `${GAME_TITLES[moment.game]}: ${won ? 'won' : 'lost'}`, text: g.text, success: won }, series },
+                           savePo({ view: series.decider ? 'decider' : 'series', result: { game: 1, label: GAME_TITLES[moment.game], text: g.text, success: won }, series },
                                   { ...after, season: { ...after.season, mgGains: addGains(s.mgGains, gains) } });
                          }} />
         </section>
@@ -661,39 +559,37 @@ export default function CoachApp() {
     } else if (po.view === 'card') {
       const moment = byId(MOMENTS, po.moment);
       body = (
-        <section className="game-panel p-5 sm:p-8 flex flex-col gap-5">
-          {header(round.bestOf > 1 ? 'Series' : 'One game')}
-          {po.bye && po.round === po.start && po.start > 0 && <p className="text-sm text-slate-400 text-center">Your {ordinal(po.seed)}-place finish earned a bye through the {po.rounds[0].name}.</p>}
-          {po.prepText && po.round === po.start && <p className={`text-sm text-center ${po.prepWon ? 'text-[#22E748]' : 'text-slate-400'}`}>{po.prepText}</p>}
-          <div>
-            <h3 className={TITLE_SM}>{fill(moment.title)}</h3>
-            <p className="text-slate-300 mt-2">{fill(moment.text)}</p>
-          </div>
-          <Choices
-            items={moment.options.map((o, i) => ({ key: i, title: fill(o.label), tag: <span className={TAG_AMBER}>Risky</span>, o }))}
-            onPick={({ o }) => {
-              const res = resolveOption(o, momentOdds(coach));
-              const series = playSeries({ mine: mine(res.effects.edge * 0.015), theirs, bestOf: round.bestOf, decider: true, first: res.success ? 'W' : 'L' });
-              savePo({ view: series.decider ? 'decider' : 'series', result: { game: 1, label: fill(o.label), text: fill(res.text), success: res.success }, series });
-            }}
-          />
-        </section>
+        <CallCard kicker={`${round.name} · Game 1`} kickerTone="amber" title={fill(moment.title)} text={fill(moment.text)}
+                  top={<>
+                    {header(round.bestOf > 1 ? 'Series' : 'One game')}
+                    {po.bye && po.round === po.start && po.start > 0 && <p className="text-sm text-slate-400 text-center">Your {ordinal(po.seed)}-place finish earned a bye through the {po.rounds[0].name}.</p>}
+                    {po.prepText && po.round === po.start && <p className={`text-sm text-center ${po.prepWon ? 'text-[#22E748]' : 'text-slate-400'}`}>{po.prepText}</p>}
+                  </>}
+                  // Game one goes the way the call goes, and it tilts the rest of the series.
+                  options={moment.options.map(o => ({
+                    label: fill(o.label), risky: true, o,
+                    works: { perks: [{ name: 'The series', effect: teamMetric(o.win * 0.015) }] },
+                    fails: { flaws: [{ name: 'The series', effect: teamMetric(o.lose * 0.015) }] }
+                  }))}
+                  onPick={({ o }) => {
+                    const res = resolveOption(o, momentOdds(coach));
+                    const series = playSeries({ mine: mine(res.effects.edge * 0.015), theirs, bestOf: round.bestOf, decider: true, first: res.success ? 'W' : 'L' });
+                    savePo({ view: series.decider ? 'decider' : 'series', result: { game: 1, label: fill(o.label), text: fill(res.text), success: res.success }, series });
+                  }} />
       );
     } else if (po.view === 'decider') {
       const game = GAME[round.bestOf] || 'The Deciding Game';
       const d = byId(DECIDERS, po.decider) || DECIDERS[0];
       const fillGame = (t) => fill(t).replace('{game}', game);
       body = (
-        <section className="game-panel p-5 sm:p-8 flex flex-col gap-5">
-          {header(`Tied · ${game}`, 'text-[#F59E0B]', po.series)}
-          <p className="text-slate-400 text-sm">Game {po.result.game || 1}: {po.result.text}</p>
-          <div>
-            <h3 className={TITLE_SM}>{fillGame(d.title)}</h3>
-            <p className="text-slate-300 mt-2">{fillGame(d.text)}</p>
-          </div>
-          <Choices
-            items={d.options.map((o, i) => ({ key: i, title: fillGame(o.label), tag: <span className={TAG_AMBER}>Risky</span>, o }))}
-            onPick={({ o }) => {
+        <CallCard kicker={`${round.name} · ${game}`} kickerTone="amber" title={fillGame(d.title)} text={fillGame(d.text)}
+                  top={<>
+                    {header(`Tied · ${game}`, 'text-[#F59E0B]', po.series)}
+                    <p className="text-slate-400 text-sm">Game {po.result.game || 1}: {po.result.text}</p>
+                  </>}
+                  // A call that works is worth twelve points of the odds in this one game.
+                  options={d.options.map(o => ({ label: fillGame(o.label), risky: true, o, works: { perks: [{ name: 'Your odds tonight', effect: '+12%' }] }, fails: { flaws: [{ name: 'Your odds tonight', effect: '-12%' }] } }))}
+                  onPick={({ o }) => {
               const res = resolveOption(o, momentOdds(coach));
               const won = playDecider({ mine: mine(), theirs, success: res.success });
               const { wins, losses, games = [] } = po.series;
@@ -702,15 +598,13 @@ export default function CoachApp() {
                 result: { game: games.length + 1, label: fillGame(o.label), text: fill(res.text) },
                 series: { won, wins: wins + (won ? 1 : 0), losses: losses + (won ? 0 : 1), games: [...games, won ? 'W' : 'L'], decided: true }
               });
-            }}
-          />
-        </section>
+            }} />
       );
     } else {
       const { won, wins, losses } = po.series;
       const opp = getFullTeamName(po.opponent, s.league);
       const next = () => {
-        const moved = { ...po, prep: 0, round: po.round + 1, path: path.filter(p => !p.bye), beaten: [...po.beaten, po.opponent], view: 'card', moment: pick(MOMENTS).id, decider: pick(DECIDERS).id, result: null, series: null, roundsWon: po.roundsWon + 1 };
+        const moved = { ...po, prep: 0, round: po.round + 1, path: path.filter(p => !p.bye), beaten: [...po.beaten, po.opponent], view: 'card', moment: drawMoment(Math.random, byId(MOMENTS, po.moment)?.game), decider: pick(DECIDERS).id, result: null, series: null, roundsWon: po.roundsWon + 1 };
         moved.opponent = pickOpponent(moved, s.sim.strengths, s.team);
         save({ ...coach, season: { ...s, playoffs: moved } });
       };
@@ -719,7 +613,18 @@ export default function CoachApp() {
         <section className="game-panel p-5 sm:p-8 flex flex-col gap-5">
           {header(won ? 'Series won' : 'Series lost', won ? 'text-[#22E748]' : 'text-[#ef4444]', po.series)}
           <div className="text-center">
-            <p className="text-slate-400 text-sm">{round.bestOf > 1 ? `Game ${po.result.game || 1} · ` : ''}{po.result.label}</p>
+            {/* The call was made in one game, and that game's result goes with
+                it, so the line can't read against the series score. */}
+            {(() => {
+              const g = po.result.game || 1;
+              const w = po.series.games?.[g - 1] === 'W';
+              return (
+                <p className="text-slate-400 text-sm">
+                  {round.bestOf > 1 ? `Game ${g} · ` : ''}{po.result.label}
+                  {' · '}<span className={`font-black ${w ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>{w ? 'Won' : 'Lost'}</span>
+                </p>
+              );
+            })()}
             <p className="text-white mt-1">{po.result.text}</p>
           </div>
           {last
@@ -738,114 +643,11 @@ export default function CoachApp() {
       );
     }
   } else if (coach.phase === 'combine') {
-    const c = coach.combine;
-    const club = getFullTeamName(coach.job.team, coach.job.league);
-    const draft = coach.job.league === 'NHL' ? 'NHL Draft' : `${leagueName(coach.job.league)} Draft`;
-    const CEILING_TONE = { 'Star potential': 'text-[#F59E0B]', 'Top-six potential': 'text-[#22E748]', 'A regular one day': 'text-[#60a5fa]' };
-    if (!c.result) {
-      body = (
-        <section className="game-panel p-6 sm:p-10">
-          <ScreenHead kicker={`${yearLabel(c.year)} · ${draft}`} title="The Combine"
-                      line={`The ${club} pick ${ordinal(c.pick)}. The scouts have it down to three kids, and the GM wants to know which one you'd take.`} />
-          <OfferGrid>
-            {c.prospects.map((pr, i) => {
-              const nat = (nationalities || []).find(n => n.id === pr.man.nat);
-              return (
-                <OfferCard key={i} team={coach.job.team} league={coach.job.league} name={pr.man.name}
-                           sub={[pr.man.pos, nat?.name].filter(Boolean).join(' · ')}
-                           crest={nat?.img ? <img src={nat.img} alt="" className="w-10 h-7 sm:w-12 sm:h-8 object-cover rounded-sm" /> : <span className="w-10 h-10" />}
-                           tag={pr.ceiling} tagTone={CEILING_TONE[pr.ceiling] || 'text-slate-400'}
-                           money={pr.man.ovr} moneyUnit="OVR TODAY" term={`Age ${pr.man.age}`}
-                           rows={[{ label: 'Plays', value: pr.man.pos === 'G' ? 'Goaltender' : pr.man.archetype }, { label: 'Ceiling', value: pr.ceiling, tone: CEILING_TONE[pr.ceiling] || 'text-white' }]}
-                           perks={(pr.perks || []).map(name => ({ name }))} flaws={(pr.flaws || []).map(name => ({ name }))}
-                           cta="BACK HIM"
-                           onTake={() => {
-                             const d = draftPick({ prospects: c.prospects, backed: i, owner: coach.owner, league: coach.job.league, year: c.year });
-                             save({ ...coach, prospects: [...(coach.prospects || []), d.entry], combine: { ...c, result: { backed: i, follows: d.follows, name: d.chosen.man.name, arrives: d.entry.arrives } } });
-                           }} />
-              );
-            })}
-          </OfferGrid>
-        </section>
-      );
-    } else {
-      const backed = c.prospects[c.result.backed].man.name;
-      body = (
-        <Panel kicker={`${yearLabel(c.year)} · ${draft}`} title={c.result.follows ? 'Your Pick' : 'The GM Went His Own Way'}>
-          <p className="text-white">
-            {c.result.follows
-              ? `The ${club} took ${c.result.name} ${ordinal(c.pick)}, the kid you backed.`
-              : `You backed ${backed}, but the GM took ${c.result.name} ${ordinal(c.pick)}.`}
-          </p>
-          <p className="text-slate-300">
-            {c.result.arrives === c.year + 1 ? "He'll be in camp next season." : 'He has a couple of years to grow before he joins the club.'}
-          </p>
-          <button data-play className={`${PRIMARY} self-start`} onClick={() => save(startSeason({ ...coach, combine: null }, state))}>Start the Season</button>
-        </Panel>
-      );
-    }
+    body = <Combine coach={coach} save={save} yearLabel={yearLabel} onStart={() => save(startSeason({ ...coach, combine: null }, state))} />;
   } else if (coach.phase === 'review') {
-    const r = coach.review;
-    const club = getFullTeamName(r.team, r.league);
-    const asked = `the ${ordinal(r.target)} the owner asked for`;
-    const verdict = r.delta >= 3 ? `well ahead of ${asked}` : r.delta > 0 ? `ahead of ${asked}`
-      : r.delta === 0 ? "right on the owner's target" : r.delta >= -2 ? `just short of ${asked}` : `well short of ${asked}`;
-    const outgrown = !leaguesFor(coach.reputation).includes(r.league);
-    const contractUp = coach.job.years <= 0;
-    const toOffers = (opts) => save({ ...coach, phase: 'offers', offers: offersFor(coach, state, opts) });
-    body = (
-      <Panel kicker={`${yearLabel(r.year)} · ${club}`} title="Season Review">
-        {r.firedMidSeason
-          ? <p className="text-white">You were let go in {ordinal(r.place)} place, with {r.gamesLeft} games left and the owner asking for {ordinal(r.target)}.</p>
-          : <p className="text-white">You finished {ordinal(r.place)} of {r.size}, {verdict}.</p>}
-        {!r.firedMidSeason && (
-          <p className="text-slate-300">
-            {r.champion ? `Champions. You won the ${r.finalRound}.` : r.madePlayoffs ? `Out in the ${r.outIn}.` : 'No playoffs this year.'}
-          </p>
-        )}
-        {r.award && <p className="text-[#F59E0B] font-black">You won the {r.award}.</p>}
-        <div className="flex flex-wrap gap-2">
-          <span className={(r.ovrSeason ?? r.ovrGain) > 0 ? TAG_GREEN : TAG_AMBER}>Coach OVR {(r.ovrSeason ?? r.ovrGain) > 0 ? `+${r.ovrSeason ?? r.ovrGain}` : 'no change'}</span>
-          <span className={r.repGain >= 0 ? TAG_GREEN : TAG_RED}>Reputation {r.repGain >= 0 ? '+' : ''}{r.repGain}</span>
-          <span className={TAG_GREEN}>Paid {formatMoney(r.salary)}</span>
-        </div>
-        {/* Where this season's attribute gains came from, one line each. */}
-        {(() => {
-          const camp = byId(CAMP_CARDS, r.camp);
-          const rows = [
-            ...(camp ? [{ why: `Summer camp: ${camp.name}`, gains: camp.boost }] : []),
-            ...(gainsText(r.mgGains) ? [{ why: 'Minigames won', gains: r.mgGains }] : []),
-            ...(r.attrGains || [])
-          ];
-          return rows.length > 0 && (
-            <div className="flex flex-col gap-1">
-              <p className={kickerClass('neutral')}>Attributes</p>
-              {rows.map(x => (
-                <p key={x.why} className="text-sm text-slate-300 flex justify-between gap-3">
-                  <span className="min-w-0 break-words">{x.why}</span><span className="number-font text-[#22E748] shrink-0">{gainsText(x.gains)}</span>
-                </p>
-              ))}
-            </div>
-          );
-        })()}
-        {!r.attrGains?.length && !r.firedMidSeason && <p className="text-xs text-slate-500">Missing the owner's target raises no attributes. Hit it, or win minigames, to grow.</p>}
-        {r.news?.length > 0 && (
-          <div className="flex flex-col gap-1">
-            <p className={kickerClass('neutral')}>Around the League</p>
-            {r.news.map(n => <p key={n} className="text-sm text-slate-300">{n}</p>)}
-          </div>
-        )}
-        {r.fired && !r.firedMidSeason && <p className="text-[#ef4444] font-black">The owner has let you go.</p>}
-        {!r.fired && contractUp && <p className="text-slate-300">Your contract is up.</p>}
-        {!r.fired && !contractUp && outgrown && <p className="text-slate-300">Bigger clubs have started calling.</p>}
-        <div className="flex flex-wrap gap-3">
-          {r.fired && <button data-play className={PRIMARY} onClick={() => toOffers()}>See Job Offers</button>}
-          {!r.fired && contractUp && <button data-play className={PRIMARY} onClick={() => toOffers({ resign: coach.owner >= 50 })}>See Job Offers</button>}
-          {!r.fired && !contractUp && <button data-play className={PRIMARY} onClick={() => save(toNextSeason(coach, state))}>Start Next Season</button>}
-          {!r.fired && !contractUp && outgrown && <button className={SECONDARY} onClick={() => toOffers()}>Hear Other Offers</button>}
-        </div>
-      </Panel>
-    );
+    body = <Review coach={coach} yearLabel={yearLabel} outgrown={!leaguesFor(coach.reputation).includes(coach.review.league)}
+                   onNext={() => save(toNextSeason(coach, state))}
+                   onOffers={(opts) => save({ ...coach, phase: 'offers', offers: offersFor(coach, state, opts) })} />;
   } else if (coach.phase === 'retired') {
     body = (
       <CoachRetirement
