@@ -13,7 +13,7 @@ import TrophyImage from '../components/TrophyImage';
 import { getPrimaryRival, getTeamData, readableAccent, teamAccent } from '../data/teams';
 import { championsOf, getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
 import { formatLeagueName } from '../utils/gameHelpers';
-import { kickerClass, TITLE_MD } from '../utils/ui';
+import { kickerClass, TITLE_LG, TITLE_MD } from '../utils/ui';
 
 // One perk or flaw as one line: the number first, in green or red, and the
 // label after it. A line without a number (a scout's note) is just the text.
@@ -85,7 +85,7 @@ export function PickCard({ label, tone = 'purple', title, flavor, perks, flaws, 
   return (
     <button type="button" data-play={play ? '' : undefined} aria-pressed={selected || undefined} onClick={onPick} {...attrs}
             style={selected ? { borderColor: hex, backgroundColor: `${hex}0f` } : undefined}
-            className={`bg-[#101410] border border-[rgba(255,255,255,0.065)] rounded-xl cursor-pointer transition-all flex flex-col sm:grid sm:grid-rows-subgrid sm:row-span-3 sm:gap-y-0 p-5 sm:p-6 text-left ${hover} ${dim ? 'opacity-50 hover:opacity-100' : ''}`}>
+            className={`bg-[#101410] border border-[rgba(255,255,255,0.065)] rounded-xl cursor-pointer transition-all min-w-0 flex flex-col sm:grid sm:grid-rows-subgrid sm:row-span-3 sm:gap-y-0 p-5 sm:p-6 text-left ${hover} ${dim ? 'opacity-50 hover:opacity-100' : ''}`}>
       <span className="mb-3 flex flex-col items-start gap-1">
         {label && (
           <span className={`flex items-center gap-2 w-full ${text}`}>
@@ -93,7 +93,8 @@ export function PickCard({ label, tone = 'purple', title, flavor, perks, flaws, 
             <span className="flex-1 h-px bg-current opacity-30" />
           </span>
         )}
-        <span className="text-lg xl:text-xl tracking-tight font-black text-white uppercase leading-tight sports-font mt-1 break-words">{title}</span>
+        {/* A single long word (COUNTERATTACK) is set a size down so it fits a narrow card whole. */}
+        <span className={`${Math.max(...String(title).split(/\s+/).map(w => w.length)) > 11 ? 'text-base xl:text-lg' : 'text-lg xl:text-xl'} tracking-tight font-black text-white uppercase leading-tight sports-font mt-1 break-words`}>{title}</span>
       </span>
       <span className="text-xs sm:text-sm text-slate-400 leading-relaxed italic font-sans mb-4">{flavor}</span>
       <span className="mt-auto pt-4 w-full">
@@ -191,7 +192,7 @@ export function OfferGrid({ children }) {
  * The league table: every club, the playoff places shaded green, his own row
  * a deeper shade, and a legend under it.
  */
-export function StandingsTable({ rows, team, league, spots }) {
+export function StandingsTable({ rows, team, league, spots, target }) {
   return (
     <div>
       <div className="rounded-xl border border-[rgba(255,255,255,0.06)] overflow-hidden bg-[#0a0d0a]">
@@ -209,7 +210,9 @@ export function StandingsTable({ rows, team, league, spots }) {
               const inside = i < spots;
               return (
                 <tr key={r.id} className={`${me ? (inside ? 'bg-[#22E748]/[0.16]' : 'bg-[#3b82f6]/[0.12]') : inside ? 'bg-[#22E748]/[0.07]' : ''} border-b border-[rgba(255,255,255,0.04)] last:border-0`}>
-                  <td className="py-2 pl-2 text-slate-500 number-font font-black">{r.place}</td>
+                  <td className="py-2 pl-2 number-font font-black">
+                    <span className={r.place === target ? 'inline-flex items-center justify-center w-5 h-5 rounded bg-[#F59E0B]/25 text-[#F59E0B]' : 'text-slate-500'}>{r.place}</span>
+                  </td>
                   <td className="py-2 pr-1">
                     <span className="flex items-center gap-1.5 min-w-0">
                       <TeamLogo teamId={r.id} league={league} isAHL={league === 'AHL'} size="tiny" />
@@ -229,6 +232,11 @@ export function StandingsTable({ rows, team, league, spots }) {
         <span className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-slate-500">
           <span className="w-2.5 h-2.5 rounded-sm bg-[#22E748]/40" />Playoff places
         </span>
+        {target != null && (
+          <span className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-slate-500">
+            <span className="w-2.5 h-2.5 rounded-sm bg-[#F59E0B]/60" />Owner's target
+          </span>
+        )}
       </div>
     </div>
   );
@@ -236,15 +244,20 @@ export function StandingsTable({ rows, team, league, spots }) {
 
 // ── The player playoffs' matchup ────────────────────────────────────────────
 
-function Side({ teamId, league, wins, need, pip, label }) {
+// Each club on a card of its own with its crest faint behind it, as the
+// Memorial Cup draws its four teams. His club is the lit one.
+function Side({ teamId, league, wins, need, pip, label, mine = false }) {
   return (
-    <div className="flex flex-col items-center gap-2 min-w-0 h-full">
-      <TeamLogo teamId={teamId} league={league} isAHL={league === 'AHL'} size="medium" />
-      <p className="min-h-[2.5em] flex items-center justify-center text-[12px] sm:text-sm font-black text-white uppercase sports-font leading-tight text-center break-words">
+    <div className={`relative overflow-hidden rounded-xl border px-2 py-3 flex flex-col items-center gap-2 min-w-0 h-full ${mine ? 'bg-[#F59E0B]/10 border-[#F59E0B]/70' : 'bg-[#101410] border-[rgba(255,255,255,0.08)]'}`}>
+      <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center opacity-[0.08] grayscale pointer-events-none">
+        <div className="-rotate-6 scale-[1.6]"><TeamLogo teamId={teamId} league={league} isAHL={league === 'AHL'} size="large" /></div>
+      </div>
+      <div className="relative"><TeamLogo teamId={teamId} league={league} isAHL={league === 'AHL'} size="medium" /></div>
+      <p className="relative min-h-[2.5em] flex items-center justify-center text-[12px] sm:text-sm font-black text-white uppercase sports-font leading-tight text-center break-words">
         {label || getFullTeamName(teamId, league)}
       </p>
       {need > 1 && (
-        <div className="flex gap-1 mt-auto" aria-label={`${wins} of ${need} wins`}>
+        <div className="relative flex gap-1 mt-auto" aria-label={`${wins} of ${need} wins`}>
           {Array.from({ length: need }, (_, k) => <span key={k} className={`w-2 h-2 rounded-full ${k < wins ? pip : 'bg-white/10'}`} />)}
         </div>
       )}
@@ -263,12 +276,10 @@ export function SeriesHeader({ league, roundName, last, team, opponent, wins = 0
   return (
     <div className="flex flex-col items-center w-full">
       <LeagueLogo league={league} className="w-11 h-11 mb-2" fallback={false} />
-      {titles.cupName && (
-        <span className={`text-[10px] sm:text-[11px] font-black uppercase tracking-[0.16em] text-amber-400 mb-1 text-center ${last ? 'invisible' : ''}`} aria-hidden={last}>{titles.cupName}</span>
-      )}
-      <span className={`${kickerClass(rival ? 'red' : 'neutral')} mb-4 text-center`}>{rival ? `${roundName} · Arch-rivals` : roundName}</span>
+      {titles.cupName && <h2 className={`${TITLE_LG} text-center mb-1`}>{last ? `The ${titles.cupName} Final` : `The ${titles.cupName}`}</h2>}
+      <span className={`${kickerClass(rival ? 'red' : last ? 'amber' : 'neutral')} mb-4 text-center`}>{rival ? `${roundName} · Arch-rivals` : roundName}</span>
       <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_6rem_minmax(0,1fr)] items-stretch gap-2 sm:gap-4 w-full max-w-xl">
-        <Side teamId={team} league={league} wins={wins} need={need} pip="bg-[#22E748]" />
+        <Side teamId={team} league={league} wins={wins} need={need} pip="bg-[#22E748]" mine />
         <div className="flex flex-col items-center self-start pt-3 sm:pt-4">
           <span className={`text-[10px] font-black uppercase tracking-widest whitespace-nowrap ${statusTone}`}>{status}</span>
           <span className="sports-font font-black text-3xl sm:text-4xl leading-none mt-1.5 whitespace-nowrap tabular-nums text-white">{bestOf > 1 ? `${wins}-${losses}` : 'VS'}</span>
@@ -290,25 +301,42 @@ export function SeriesHeader({ league, roundName, last, team, opponent, wins = 0
 }
 
 /** Every round of the spring so far: who he played and how it went. */
-export function PlayoffPath({ league, rounds, path, current }) {
+export function PlayoffPath({ league, rounds, path, current, opponent }) {
+  // The stages of the spring as the Memorial Cup draws its two: done in
+  // green or red, this one lit in amber with who he's playing, the rest dim,
+  // and the trophy on the last.
   return (
     <ol className="w-full grid gap-1.5 sm:gap-2" style={{ gridTemplateColumns: `repeat(${rounds.length}, minmax(0, 1fr))` }}>
       {rounds.map((r, i) => {
         const done = path.find(p => p.round === i);
         const now = i === current && !done;
+        const vs = done?.opponent || (now ? opponent : null);
+        const final = i === rounds.length - 1;
         return (
-          <li key={r.name} className={`rounded-xl border px-1 sm:px-2 py-2.5 flex flex-col items-center text-center gap-1 ${done ? (done.won ? 'border-[#22E748]/40 bg-[#22E748]/[0.07]' : 'border-[#ef4444]/40 bg-[#ef4444]/[0.07]') : now ? 'border-[#F59E0B]/70 bg-[#F59E0B]/[0.10]' : 'border-[rgba(255,255,255,0.08)] bg-[#0a0d0a]'}`}>
-            <span className={`text-[8px] sm:text-[9px] font-black uppercase tracking-[0.14em] leading-tight break-words ${now ? 'text-[#F59E0B]' : 'text-slate-500'}`}>{r.name}</span>
-            {done?.opponent
-              ? <TeamLogo teamId={done.opponent} league={league} isAHL={league === 'AHL'} size="tiny" />
+          <li key={r.name} className={`rounded-xl border px-1 sm:px-2 py-2.5 flex flex-col items-center text-center gap-1 ${done ? (done.won ? 'border-[#22E748]/50 bg-[#22E748]/[0.08]' : 'border-[#ef4444]/50 bg-[#ef4444]/[0.08]') : now ? 'border-[#F59E0B] bg-[#F59E0B]/[0.14]' : 'border-[rgba(255,255,255,0.06)] bg-[#0a0d0a] opacity-50'}`}>
+            <span className={`text-[8px] sm:text-[9px] font-black uppercase tracking-[0.06em] sm:tracking-[0.14em] leading-tight [overflow-wrap:anywhere] ${now ? 'text-[#F59E0B]' : 'text-slate-500'}`}>{final ? `🏆 ${r.name}` : r.name}</span>
+            {vs
+              ? <TeamLogo teamId={vs} league={league} isAHL={league === 'AHL'} size="tiny" />
               : <span className="w-4 h-4 sm:w-5 sm:h-5" />}
-            <span className={`sports-font font-black text-[11px] sm:text-xs ${done ? (done.won ? 'text-[#22E748]' : 'text-[#ef4444]') : 'text-slate-600'}`}>
-              {done ? (done.bye ? 'BYE' : `${done.won ? 'W' : 'L'} ${done.score}`) : '·'}
+            <span className={`sports-font font-black text-[11px] sm:text-xs ${done ? (done.won ? 'text-[#22E748]' : 'text-[#ef4444]') : now ? 'text-white' : 'text-slate-600'}`}>
+              {done ? (done.bye ? 'BYE' : `${done.won ? 'W' : 'L'} ${done.score}`) : now ? 'NOW' : '·'}
             </span>
           </li>
         );
       })}
     </ol>
+  );
+}
+
+/** A series decided, short of the final: the Memorial Cup's verdict card, in green or red. */
+export function SeriesVerdict({ won, line, children }) {
+  return (
+    <div className={`w-full p-5 sm:p-7 rounded-2xl border text-center ${won ? 'bg-gradient-to-b from-[#07180b] to-[#040a05] border-[#22E748]/60' : 'bg-gradient-to-b from-[#180a0a] to-[#0a0404] border-[#ef4444]/60'}`}>
+      <div className="text-4xl sm:text-5xl mb-3" aria-hidden="true">{won ? '🏒' : '💔'}</div>
+      <h3 className={`text-2xl sm:text-3xl font-black sports-font uppercase leading-tight ${won ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>{won ? 'Series Won' : 'Season Over'}</h3>
+      <p className="mt-2 text-base sm:text-lg font-bold text-white">{line}</p>
+      {children}
+    </div>
   );
 }
 

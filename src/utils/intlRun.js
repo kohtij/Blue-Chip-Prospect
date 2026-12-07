@@ -733,7 +733,8 @@ export function resolvePick(run, player, { playId, scoutedIds = [], rescued = nu
   const result = round.kind === 'group' ? groupResult(clean) : { ot: false, pts: 0 };
   const pts = result.pts;
   const wentLong = rescued !== null || result.ot;
-  const score = scoreline(clean, survived, wentLong, goalsAgainst, shootoutWinner, line.g || 0);
+  // His goals and the goals he set up are different goals, so the team scored at least both.
+  const score = scoreline(clean, survived, wentLong, goalsAgainst, shootoutWinner, (line.g || 0) + (line.a || 0));
 
   // EARNING THE NEXT ONE.
   //
@@ -783,7 +784,7 @@ export function resolvePick(run, player, { playId, scoutedIds = [], rescued = nu
 // A game that came down to the last-chance moment was tied when that play
 // happened, and the play decided it. Those are overtime results either way,
 // and the scoreline should say so.
-// minFor is his own goals tonight: the team can't have scored fewer than he did.
+// minFor is his points tonight: the team can't have scored fewer goals than that.
 function scoreline(clean, survived, wentToOt, goalsAgainst = null, shootout = false, minFor = 0) {
   const tag = shootout ? 'SO' : 'OT';
   // With a goaltender in net the other team's score is not a free choice: it

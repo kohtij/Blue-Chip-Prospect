@@ -95,6 +95,7 @@ const PlayoffsScreen = lazyScreen(() => import('./screens/PlayoffsScreen'));
 const TransferScreen = lazyScreen(() => import('./screens/TransferScreen'));
 const CoachApp = lazyScreen(() => import('./coach/CoachApp'));
 const CoachDashboard = lazyScreen(() => import('./coach/CoachDashboard'));
+const CoachCareerCard = lazyScreen(() => import('./coach/CoachDashboard').then(m => ({ default: m.CoachCareerCard })));
 // For testing: ?coach in the address skips straight to coaching, only under
 // npm run dev:coach:quick. The built game drops it.
 const SKIP_TO_COACH = import.meta.env.MODE === 'coach' && new URLSearchParams(window.location.search).has('coach');
@@ -907,7 +908,7 @@ function App() {
           index.css: a strip across the top and a faint wash under it, so a
           season with one club looks like that club, and a trade or a call-up
           changes the room you're standing in. */}
-      <div className={`w-full mx-auto pb-10 flex-1 ${showPlayerCard ? 'max-w-7xl flex flex-col lg:flex-row gap-2 lg:gap-6 items-stretch' : 'max-w-5xl'}`}
+      <div className={`w-full mx-auto pb-10 flex-1 ${showPlayerCard ? `max-w-7xl ${coaching ? '2xl:max-w-[1600px]' : ''} flex flex-col lg:flex-row gap-2 lg:gap-6 items-stretch` : 'max-w-5xl'}`}
            style={player?.team ? { '--club': teamAccent(getTeamData(player.team, player.league)) } : undefined}>
         {showPlayerCard && (
           <aside aria-label={coaching ? 'Your coach' : 'Your player'} className="w-full lg:w-[440px] shrink-0 z-40 flex flex-col lg:sticky lg:top-6 lg:self-start">
@@ -961,6 +962,15 @@ function App() {
             </Suspense>
           </ErrorBoundary>
         </main>
+
+        {/* On a wide screen the coaching career sits on its own on the right. */}
+        {showPlayerCard && coaching && (
+          <aside aria-label="Your coaching career" className="hidden 2xl:flex w-[320px] shrink-0 flex-col lg:sticky lg:top-6 lg:self-start mt-1 lg:mt-2">
+            <Suspense fallback={null}>
+              <CoachCareerCard />
+            </Suspense>
+          </aside>
+        )}
       </div> 
       {/* The footer: one quiet line, in the same place at every width.
           `relative` keeps it above the creation screen's backdrop, which is

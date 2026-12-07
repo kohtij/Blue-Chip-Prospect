@@ -8,8 +8,8 @@ import { formatMoney, ordinal } from '../utils/format';
 import { clubRecord } from '../utils/leagueState';
 import { leagueFlag, leagueLabel } from '../utils/peers';
 import { leagueHue } from '../utils/statColors';
-import { ARCHETYPES, ATTRS, OFFER_TRAITS, PERKS, SYSTEMS } from './data';
-import { OVR_CAP, REP_TIERS, attrsOf, castOf, lineupOf, repTier, rosterStrength, standings, teamRatings } from './engine';
+import { ARCHETYPES, ATTRS, CAMP_CARDS, OFFER_TRAITS, PERKS, SYSTEMS } from './data';
+import { OVR_CAP, REP_TIERS, attrsOf, castOf, coachBonus, lineupOf, repTier, rosterStrength, standings, teamRatings } from './engine';
 import { coachingSummary } from './legacy';
 
 // THE COACH'S CARD.
@@ -48,6 +48,74 @@ const GRIPE_TAGS = {
 };
 const UNITS = [['F', 'Forwards'], ['D', 'Defence'], ['G', 'Goaltenders']];
 
+
+// HOW COACH OVR GROWS, as the engine does it (reviewSeason, MINIGAME_ATTR,
+// CAMP_CARDS): one line per way, and what it raises.
+const GROWTH = [
+  ['Summer camp', '+2 to +4, by the card'],
+  ["Hit the owner's target", '+1 TAC +1 MOT +1 DEV'],
+  ['Beat it by 3, win 2 rounds or the title', 'Up to +2 TAC +2 GAME'],
+  ['Win the Film Room or the Timeout', '+1 TAC'],
+  ['Win the Challenge or Change on the Fly', '+1 GAME'],
+  ['Win the Game Plan', '+1 SCO']
+];
+
+/** The coaching career and how Coach OVR grows: under the card, or on its own on a wide screen. */
+export function CareerSection({ coach }) {
+  const sum = coachingSummary(coach);
+  return (
+    <>
+      <div>
+        <Heading>How Coach OVR Grows</Heading>
+        <p className="px-1 text-[11px] text-slate-400 leading-snug mb-1.5">The average of your five attributes. Each tops out at {OVR_CAP}.</p>
+        <ul className="px-1 space-y-1">
+          {GROWTH.map(([why, what]) => (
+            <li key={why} className="flex items-baseline justify-between gap-3 text-[10px] font-bold">
+              <span className="min-w-0 break-words text-slate-300">{why}</span>
+              <span className="shrink-0 text-right number-font text-[#22E748]">{what}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <Heading>Coaching career</Heading>
+        <div className="grid grid-cols-4 bg-[#101410] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden divide-x divide-[rgba(255,255,255,0.05)] text-center shadow-lg">
+          <Cell value={sum.seasons} label="Seasons" />
+          <Cell value={`${sum.w}-${sum.l}-${sum.otl}`} label="W-L-OTL" />
+          <Cell value={sum.titles} label="Titles" tone="text-[#F59E0B]" />
+          <Cell value={sum.awards} label="Trophies" tone="text-[#F59E0B]" />
+        </div>
+        {!!coach.history?.length && (
+          <ul className="mt-2 space-y-1 px-1">
+            {[...coach.history].reverse().map(h => (
+              <li key={h.year} className="flex items-center justify-between gap-2 text-[10px] font-bold">
+                <span className="text-slate-500 number-font shrink-0">{yearLabel(h.year)}</span>
+                <span className="min-w-0 flex-1 break-words text-slate-300">{getFullTeamName(h.team, h.league)}</span>
+                <span className={`shrink-0 ${h.champion ? 'text-[#F59E0B]' : h.place <= h.target ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>
+                  {h.champion ? 'Champions' : `${ordinal(h.place)} of ${h.size}`}{h.fired ? ', let go' : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** The right-hand card on a wide screen: the coaching career on its own. */
+export function CoachCareerCard() {
+  const { player } = useAppContext();
+  const coach = player?.coach;
+  if (!coach) return null;
+  return (
+    <div className="border border-[rgba(255,255,255,0.08)] rounded-[14px] p-4 sm:p-5 flex flex-col gap-4 relative overflow-hidden"
+         style={{ background: 'linear-gradient(180deg, #12161c 0%, #0a0d0a 38%)' }}>
+      <CareerSection coach={coach} />
+    </div>
+  );
+}
+
 export default function CoachDashboard({ compact = false, onToggleCompact = null }) {
   const { player, setPlayer } = useAppContext();
   const [showMore, setShowMore] = useState(false);
@@ -64,6 +132,13 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
   const ratings = s?.ratings || (job && (coach.men?.length ? rosterStrength(coach.men, job.league) : teamRatings(clubRecord(player.leagueState, job.team, job.league).p, job.team)));
   const arch = byId(ARCHETYPES, coach.archetype);
   const attrs = attrsOf(coach);
+  // What this season has added to each attribute so far: the camp and the
+  // minigames won, so a call that raised one shows on the card.
+  const campBoost = s?.camp ? byId(CAMP_CARDS, s.camp)?.boost || {} : {};
+  const gainedNow = Object.fromEntries(ATTRS.map(a => [a.id, (campBoost[a.id] || 0) + (s?.mgGains?.[a.id] || 0)]));
+  // What he adds to the team once the season is on: his calls, the room, the
+  // system and the rest (coachBonus), in the card's Team units.
+  const yours = s?.sim && ratings ? Math.round(coachBonus(coach) * 500) / 10 : null;
 
   // This season's record while it's being played, last season's after.
   const live = s?.sim && s.sim.segment > 0;
@@ -86,7 +161,6 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
   // The lineup as the ratings set it, top line first.
   const lineup = lineupOf(men);
   const byUnit = UNITS.map(([u, label]) => [label, men.filter(m => lineup[m.id]?.unit === u).sort((a, b) => lineup[a.id].line - lineup[b.id].line || b.ovr - a.ovr)]);
-  const sum = coachingSummary(coach);
 
   const longestWord = Math.max(...player.name.split(/[\s-]+/).map(w => w.length));
   const nameSize = longestWord > 14 ? 'text-sm sm:text-base' : longestWord > 10 ? 'text-base sm:text-lg' : 'text-lg sm:text-xl';
@@ -151,7 +225,10 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
             <Strip title="Attributes">
               {ATTRS.map(a => (
                 <div key={a.id} className="px-0.5 py-2 flex flex-col justify-center items-center min-h-[48px]">
-                  <p className="text-lg sm:text-xl font-black number-font leading-none text-white">{attrs[a.id]}</p>
+                  <p className="text-lg sm:text-xl font-black number-font leading-none text-white">
+                    {attrs[a.id]}
+                    {gainedNow[a.id] > 0 && <span className="ml-0.5 align-top text-[9px] text-[#22E748]">+{gainedNow[a.id]}</span>}
+                  </p>
                   <p className="break-words px-0.5 mt-1 text-[8px] md:text-[8.5px] font-black uppercase leading-tight" style={{ color: a.color }}>
                     {/* Five names don't fit side by side on a phone, so it shows the codes. */}
                     <span className="sm:hidden">{a.code}</span><span className="hidden sm:inline">{a.short}</span>
@@ -159,8 +236,12 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
                 </div>
               ))}
             </Strip>
-            <Strip title="Your team" cols={4}>
-              <Cell value={ratings?.team ?? '--'} label="Team" tone="text-white" />
+            <Strip title="Your team" cols={4} footer={yours != null && (
+              <p className="py-1.5 px-2 text-center text-[9px] font-black uppercase tracking-widest text-slate-500">
+                Roster {ratings.team}<span className="mx-1.5">·</span>You <span className={yours < 0 ? 'text-[#ef4444]' : 'text-[#22E748]'}>{yours > 0 ? '+' : ''}{yours}</span>
+              </p>
+            )}>
+              <Cell value={ratings ? (yours != null ? Math.round(ratings.team + yours) : ratings.team) : '--'} label="Team" tone="text-white" />
               <Cell value={ratings?.forwards ?? '--'} label="Forwards" tone="text-[#22E748]" />
               <Cell value={ratings?.defence ?? '--'} label="Defence" tone="text-sky-400" />
               <Cell value={ratings?.goaltending ?? '--'} label="Goaltending" tone="text-[#c084fc]" />
@@ -306,34 +387,7 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
                     </div>
                   </div>
                 )}
-                <div>
-                  <Heading>How Coach OVR Grows</Heading>
-                  <p className="px-1 text-[11px] text-slate-400 leading-snug">
-                    Coach OVR is the average of your five attributes, and each one tops out at {OVR_CAP}. The summer camp raises one or two every preseason. Hitting the owner's target adds 1 to Tactics, Motivation and Development, and beating it by three or more, winning two playoff rounds or a title adds to Tactics and Game Management. Every minigame you win adds 1: the Film Room and the Timeout to Tactics, the Challenge and Change on the Fly to Game Management, and scouting a playoff opponent to Scouting.
-                  </p>
-                </div>
-                <div>
-                  <Heading>Coaching career</Heading>
-                  <div className="grid grid-cols-4 bg-[#101410] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden divide-x divide-[rgba(255,255,255,0.05)] text-center shadow-lg">
-                    <Cell value={sum.seasons} label="Seasons" />
-                    <Cell value={`${sum.w}-${sum.l}-${sum.otl}`} label="W-L-OTL" />
-                    <Cell value={sum.titles} label="Titles" tone="text-[#F59E0B]" />
-                    <Cell value={sum.awards} label="Trophies" tone="text-[#F59E0B]" />
-                  </div>
-                  {!!coach.history?.length && (
-                    <ul className="mt-2 space-y-1 px-1">
-                      {[...coach.history].reverse().map(h => (
-                        <li key={h.year} className="flex items-center justify-between gap-2 text-[10px] font-bold">
-                          <span className="text-slate-500 number-font shrink-0">{yearLabel(h.year)}</span>
-                          <span className="min-w-0 flex-1 break-words text-slate-300">{getFullTeamName(h.team, h.league)}</span>
-                          <span className={`shrink-0 ${h.champion ? 'text-[#F59E0B]' : h.place <= h.target ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>
-                            {h.champion ? 'Champions' : `${ordinal(h.place)} of ${h.size}`}{h.fired ? ', let go' : ''}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
+                <div className="2xl:hidden flex flex-col gap-4"><CareerSection coach={coach} /></div>
               </div>
             )}
           </div>

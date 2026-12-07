@@ -27,11 +27,15 @@ export function buyout({
     const eligible = player.league === 'NHL' && yearsLeft >= 1 && (c.salary || 0) >= 2500000
       && !isElc(c) && !c.isScholarship && (player.age || 0) >= 28
       // Not a deal that has only just started. See midSeasonTermination.
-      && !(c.startSeason != null && (player.stats?.seasonsPlayed || 0) + 1 - c.startSeason < 2);
+      && !(c.startSeason != null && (player.stats?.seasonsPlayed || 0) + 1 - c.startSeason < 2)
+      // Clubs almost never buy out their captain. The last was Lecavalier in
+      // 2013, at 33, with seven years left.
+      && !(player.isCaptain && (player.age || 0) < 32);
     if (eligible) {
       const fair = priceOf(payRate(player), year, { age: player.age, awards: majorCount(player) });
       const ratio = fair > 0 ? c.salary / fair : 0;
-      const odds = Math.min(0.55, Math.max(0, (ratio - 1.6) * 0.35)) * (1 - 0.6 * (c.sbShare || 0));
+      const letter = player.isCaptain ? 0.25 : player.isAlternate ? 0.5 : 1;
+      const odds = Math.min(0.55, Math.max(0, (ratio - 1.6) * 0.35)) * (1 - 0.6 * (c.sbShare || 0)) * letter;
       if (odds > 0 && Math.random() < odds) {
         const terms = buyoutTerms(c, player.age);
         const clubName = getFullTeamName(player.team, 'NHL');

@@ -22,15 +22,21 @@ function RecapRow({ accent, label, tint = false, children }) {
   );
 }
 
+// One small coloured tag, as the player recap draws them. Red for a loss.
+function Tag({ text, color }) {
+  return (
+    <span className="text-[10px] sm:text-xs px-2 py-1 rounded font-black tracking-widest uppercase border leading-none whitespace-nowrap number-font"
+          style={{ color, borderColor: `${color}55`, backgroundColor: `${color}1a` }}>{text}</span>
+  );
+}
+const barTag = (n, unit, color) => <Tag text={`${sign(n)} ${unit}`} color={n < 0 ? '#ef4444' : color} />;
+
 // A gain as a small coloured tag, in its attribute's colour.
 function Gains({ gains }) {
   const list = ATTRS.filter(a => gains?.[a.id]);
   return (
     <span className="inline-flex flex-wrap gap-1.5">
-      {list.map(a => (
-        <span key={a.id} className="text-[10px] sm:text-xs px-2 py-1 rounded font-black tracking-widest uppercase border leading-none whitespace-nowrap number-font"
-              style={{ color: a.color, borderColor: `${a.color}55`, backgroundColor: `${a.color}1a` }}>+{gains[a.id]} {a.code}</span>
-      ))}
+      {list.map(a => <Tag key={a.id} text={`+${gains[a.id]} ${a.code}`} color={a.color} />)}
     </span>
   );
 }
@@ -101,7 +107,7 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
             ? <p>You were let go in {ordinal(r.place)} place, with {r.gamesLeft} games left and the owner asking for {ordinal(r.target)}.</p>
             : <p>You finished {ordinal(r.place)} of {r.size}, {finish}.</p>}
           {r.ownerGain != null && r.ownerGain !== 0 && (
-            <p className="mt-1 text-sm">Owner <span className={`number-font font-black ${r.ownerGain > 0 ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>{sign(r.ownerGain)}</span></p>
+            <p className="mt-1.5">{barTag(r.ownerGain, 'OWNER', '#60a5fa')}</p>
           )}
         </RecapRow>
 
@@ -123,10 +129,10 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
             ? (
               <div className="flex flex-col gap-2">
                 {gainRows.map(x => (
-                  <div key={x.why} className="flex items-center justify-between gap-3 flex-wrap">
-                    <span className="min-w-0 break-words text-slate-300">{x.why}</span>
+                  <p key={x.why} className="flex items-center gap-x-2.5 gap-y-1 flex-wrap">
+                    <span className="break-words text-slate-300">{x.why}</span>
                     <Gains gains={x.gains} />
-                  </div>
+                  </p>
                 ))}
               </div>
             )
@@ -134,7 +140,8 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
         </RecapRow>
 
         <RecapRow accent="#22E748" label="💰 Pay and standing">
-          <p>Paid {formatMoney(r.salary)} for the season. Reputation <span className={`number-font font-black ${r.repGain >= 0 ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>{sign(r.repGain)}</span>, to {coach.reputation}.</p>
+          <p>Paid {formatMoney(r.salary)} for the season. Reputation now {coach.reputation}.</p>
+          {!!r.repGain && <p className="mt-1.5">{barTag(r.repGain, 'REP', '#22E748')}</p>}
         </RecapRow>
 
         {r.news?.length > 0 && (

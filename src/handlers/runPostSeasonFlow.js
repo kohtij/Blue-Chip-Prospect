@@ -51,6 +51,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
                     return {
                         label: `The ${name}`,
                         subLabel: boyhoodLine(id, player.nat),
+                        logo: { teamId: id, league: 'NHL' },
                         isRisky: false,
                         feedback: `You told her it was the ${name}, and it ran under your photo the next morning.`,
                         effect: { fanStatus: 5, ovr: 0, money: 0 },
@@ -948,9 +949,16 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
           && (!e.tradesOnly || trades) && (!e.northAmericaOnly || northAmerica) && affordable(e));
         // A captain isn't in a captaincy vote.
         if (player.isCaptain) deck = deck.filter(e => e.title !== 'The Captaincy Vote');
+        // Nothing he has seen in the last twelve draws, so the same scandal
+        // doesn't find him four times in one career.
+        const dealt = player.dealtEvents || [];
+        const fresh = deck.filter(e => !dealt.slice(-12).includes(e.title));
+        if (fresh.length) deck = fresh;
 
         if (deck.length > 0) {
            let randomEvt = deck[Math.floor(Math.random() * deck.length)];
+           const drawn = randomEvt.title;
+           setPlayer(p => ({ ...p, dealtEvents: [...(p.dealtEvents || []), drawn].slice(-24) }));
            // The vote as it looks to a veteran. A thirty-year-old isn't asked to
            // step aside for an older man; he's the older man, and the other name
            // on the ballot is the kid.

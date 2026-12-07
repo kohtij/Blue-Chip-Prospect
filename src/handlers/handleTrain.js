@@ -1283,8 +1283,8 @@ export function handleTrain(ctx, t) {
      const quietYear = !!season?.over;
 
      if (!quietYear && oldNhlGames < 1000 && newNhlGames >= 1000 && currentLg === 'NHL') {
-         moveTitle = '🥈 THE SILVER STICK (1000 GAMES)';
-         moveDesc = `Tonight is your 1000th NHL game. Before warm-ups the club presents you with the silver stick, and the crowd stands for the whole ceremony.`;
+         moveTitle = '🏒 THE SILVER STICK';
+         moveDesc = `Tonight is your 1,000th NHL game. Before warm-ups the club presents you with the silver stick, and the crowd stands for the whole ceremony.`;
          moveChoices = [
              { label: 'Soak it in', subLabel: 'Take a moment to celebrate a career most players never reach.', isRisky: false, feedback: 'Your family was on the ice with you, and you got through the speech without your voice going. Mostly.', effect: { fanStatus: 150, ovr: 1, rel: { teammates: 30, coach: 20 } }, action: 'ROUTE_SEASON_END' }
          ];

@@ -375,16 +375,20 @@ export default function NegotiationScreen() {
              style={{ borderColor: n.status === 'busted' ? '#ef4444' : 'rgba(255,255,255,0.15)' }}>
             {n.msg}
           </p>
-          {!!n.history.length && (
-            <ul className="mt-2 space-y-0.5">
-              {n.history.map((h, i) => (
-                <li key={i} className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
-                  <span className={h.success ? 'text-[#22E748]' : 'text-[#ef4444]'}>{h.success ? '✓' : '✕'}</span>
-                  {h.label}
-                </li>
-              ))}
-            </ul>
-          )}
+          {/* One line per kind of ask, counted, with its space kept from the
+              start, so the buttons below never move. */}
+          <div className="mt-2 min-h-[2.5rem] flex flex-wrap content-start gap-x-3 gap-y-0.5">
+            {Object.values(n.history.reduce((acc, h) => {
+              const k = `${h.success}|${h.label}`;
+              acc[k] = acc[k] ? { ...acc[k], times: acc[k].times + 1 } : { ...h, times: 1 };
+              return acc;
+            }, {})).map((h) => (
+              <span key={`${h.success}${h.label}`} className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
+                <span className={h.success ? 'text-[#22E748]' : 'text-[#ef4444]'}>{h.success ? '✓' : '✕'}</span>
+                {h.label}{h.times > 1 ? ` ×${h.times}` : ''}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
 

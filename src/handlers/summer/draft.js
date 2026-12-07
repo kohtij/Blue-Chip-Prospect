@@ -110,9 +110,12 @@ export function draftRights({
   const rightsEnd = unsignedPick ? rightsExpiryYear(player) : null;
   const inCollege = currentLeague === 'NCAA' && !isNcaaAgedOut;
   const inEurope = safeEuroLeagues.includes(currentLeague);
+  const agedOut = isCurrentlyAmateur && (player.age >= amateurAgeOut || isNcaaAgedOut);
+  // Aged out of junior with the rights still running: he can't go back, so
+  // the club has to sign him now or let him go, the same call as a deadline.
   const rightsRunOut = unsignedPick && player.draftYear !== thisSummer
-    && ((rightsEnd && thisSummer >= rightsEnd && !inCollege) || (currentLeague === 'NCAA' && isNcaaAgedOut));
-  const isAgingOut = isCurrentlyAmateur && !player.rights && (player.age >= amateurAgeOut || isNcaaAgedOut);
+    && ((rightsEnd && thisSummer >= rightsEnd && !inCollege) || (currentLeague === 'NCAA' && isNcaaAgedOut) || agedOut);
+  const isAgingOut = agedOut && !player.rights;
   const clubWantsYou = player.ovr >= (player.pos === 'G' ? 63 : 65);
 
   if (rightsRunOut) {
@@ -147,7 +150,9 @@ export function draftRights({
   if (isAgingOut) {
      setActiveEvent({
          title: 'AMATEUR GRADUATION',
-         desc: `You have aged out of amateur hockey as an undrafted free agent. It's time to see if any pro teams are interested in signing you.`,
+         desc: player.draftTeam
+           ? `You've aged out of amateur hockey, and no NHL club holds your rights any more. It's time to see which pro teams want you.`
+           : `You've aged out of amateur hockey as an undrafted free agent. It's time to see which pro teams want you.`,
          choices: [
              { label: 'Enter free agency', subLabel: 'Try to catch on with a pro team as an undrafted free agent.', isRisky: false, feedback: 'You\'re looking for your first pro contract.', effect: { fanStatus: 0, ovr: 0, money: 0 }, action: 'BECOME_UFA' }
          ],

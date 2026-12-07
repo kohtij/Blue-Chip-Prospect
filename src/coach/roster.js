@@ -133,3 +133,30 @@ export function summerRoster({ men, seed, league, strength, prospects = [], year
     prospects: prospects.filter(p => p.arrives > year)
   };
 }
+
+const POS_WORD = { C: 'centre', LW: 'winger', RW: 'winger', LD: 'defenceman', RD: 'defenceman' };
+
+/**
+ * A deal the GM makes at the deadline without asking the coach. A club in
+ * the race adds a veteran for one of its kids; one out of it moves a veteran
+ * on for a younger man. Never the captain, a goalie, or a man the season's
+ * stories are about (keep).
+ */
+export function deadlineDeal(men, { league, strength, seed, buyer, keep = [] }) {
+  const band = ageBand(league);
+  const pool = men.filter(m => !m.gone && !m.captain && m.pos !== 'G' && !keep.includes(m.id));
+  const out1 = buyer
+    ? [...pool].sort((a, b) => a.age - b.age)[0]
+    : [...pool].filter(m => m.age >= 28).sort((a, b) => b.age - a.age)[0];
+  if (!out1) return null;
+  const man = {
+    ...makeMan(`c${seed + 1}`, {
+      pos: out1.pos, strength, slot: buyer ? 1 : STEPS(out1.pos) - 1, size: STEPS(out1.pos), league,
+      age: buyer ? Math.min(band.hi, middleAge(league) + 5) : band.fresh()
+    }),
+    trust: 50
+  };
+  const next = uniqueNames(men.map(m => (m.id === out1.id ? man : m)), league, men.filter(m => m.id !== out1.id).map(m => m.id));
+  const added = next.find(m => m.id === man.id);
+  return { men: next, seed: seed + 1, out: out1, in: added, pos: POS_WORD[out1.pos] };
+}

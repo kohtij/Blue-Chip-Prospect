@@ -11,6 +11,7 @@ import { formatLeagueName, leagueWithArticle, withTeamArticle } from '../utils/g
 import { isDefence } from '../utils/production';
 import { recordLine } from '../utils/records';
 import LeagueLogo from '../components/LeagueLogo';
+import TeamLogo from '../components/TeamLogo';
 import { awardsFor } from '../data/leagueAwards';
 import { TITLE_MD } from '../utils/ui';
 import TrophyImage from '../components/TrophyImage';
@@ -471,10 +472,8 @@ export default function RecapScreen() {
                         <div key={club ? club.key : 'all'}>
                           {club && (
                             <div className="mb-2 flex items-center flex-wrap gap-x-2 gap-y-1 text-xs sm:text-sm text-slate-400">
+                              <TeamLogo teamId={club.team} league={club.league} isAHL={club.league === 'AHL'} size="row" />
                               <span>With {withTeamArticle(getFullTeamName(club.team, club.league), club.league)}</span>
-                              <span className="inline-flex items-center text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-500">
-                                <LeagueLogo league={club.league} className="w-5 h-5 sm:w-6 sm:h-6" />
-                              </span>
                             </div>
                           )}
                           <div className={`grid ${main.length === 4 ? 'grid-cols-4' : 'grid-cols-5'} gap-1.5 sm:gap-2`}>

@@ -172,7 +172,7 @@ function ChallengeGame({ onComplete, difficulty }) {
       hud={<Hud left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">Frame {frame + 1} of {FRAMES}</span>}
                 right={<Clock msLeft={left} msTotal={ms} urgentAt={3000} />} />}
       verdict={<Verdict show={!!call} won={call?.right} word={word} detail={call && !call.right && call.challenge ? 'Two minutes for delay of game' : null} />}
-      caption="Offside if the attacker is all the way over the blue line before the puck is."
+      caption="Offside: both his skates over the blue line before the puck is all the way across it."
       keys="Left and right arrows scrub the replay. C challenges, L lets it stand.">
       <Surface view="23 29 22 20">
         <ZoneSheet />
@@ -328,13 +328,18 @@ function LineChangeGame({ onComplete, difficulty }) {
       hud={<Hud left={<Pips label="Clean shifts" filled={marks.filter(Boolean).length} total={SHIFTS} />}
                 right={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">Shift {Math.min(n + 1, SHIFTS)} of {SHIFTS}</span>} />}
       verdict={<Verdict show={done} won={won} word={won ? 'FRESH LEGS' : 'CAUGHT OUT'} detail={`${marks.filter(Boolean).length} of ${SHIFTS} changes right`} />}
-      caption={flash ? flash.text : 'Change once the puck is deep in their end. If they pick it off, stay on.'}
+      caption={flash ? flash.text : 'Change in the green zone. If they pick it off, stay on.'}
       keys="Space or Enter makes the change.">
       <Surface view="0 0 200 100">
         <FullSheet />
-        {/* Where a change is safe. */}
-        <rect x={ZONE_IN} y="2" width={RETRIEVED - ZONE_IN} height="96" fill="rgba(34,231,72,0.06)" />
+        {/* Where a change is safe, labelled, and their defenceman waiting
+            behind it to retrieve the puck. */}
+        <rect x={ZONE_IN} y="2" width={RETRIEVED - ZONE_IN} height="96" fill="rgba(34,231,72,0.10)" />
+        <text x={(ZONE_IN + RETRIEVED) / 2} y="11" textAnchor="middle" fontSize="6" fontWeight="900" fill="#22E748" letterSpacing="0.6">CHANGE HERE</text>
+        <Marker at={[186, 40]} label="D" kind="opp" r={4} />
         {shift?.turnover && x >= 90 && <Marker at={[100, 48]} label="D" kind="opp" r={4} />}
+        {shift?.turnover && x >= 90 && !flash && <text x="100" y="30" textAnchor="middle" fontSize="7" fontWeight="900" fill="#ef4444">PICKED OFF, STAY ON</text>}
+        <Marker at={[Math.max(6, x - 6), 58]} label="F" kind="mate" r={3.6} />
         <Puck at={[x, 52]} r={2.2} glow />
         {flash && <text x="100" y="18" textAnchor="middle" fontSize="8" fontWeight="900" fill={flash.right ? '#22E748' : '#ef4444'}>{flash.right ? 'GOOD' : 'BAD'}</text>}
       </Surface>
@@ -352,9 +357,9 @@ const WIN_ATTR = { film: 'Tactics', challenge: 'Game Management', whiteboard: 'T
 
 const COACH_GAMES = {
   film: { title: GAME_TITLES.film, blurb: 'Three clips of what they like to do, and the players are waiting to hear the plan.', read: 'Read each clip and make the call a coaching staff would make.', component: FilmGame },
-  challenge: { title: GAME_TITLES.challenge, blurb: 'They just scored, and your video coach thinks the zone entry was offside.', read: 'Scrub through the replay. A wrong challenge costs you a penalty.', component: ChallengeGame },
+  challenge: { title: GAME_TITLES.challenge, blurb: 'They just scored, and your video coach thinks the zone entry was offside.', read: "It's offside if the attacker has both skates over your blue line before the puck is all the way across it. Scrub to the frame where the puck crosses and look at his skates. A wrong challenge costs you a penalty.", component: ChallengeGame },
   whiteboard: { title: GAME_TITLES.whiteboard, blurb: "You've used your timeout, and you have thirty seconds to draw up a play.", read: "Read where their coverage is cheating, and go where they've left room.", component: WhiteboardGame },
-  linechange: { title: GAME_TITLES.linechange, blurb: "You're protecting a lead, and every shift has to end with fresh legs coming on.", read: 'Get four of the five changes right.', component: LineChangeGame }
+  linechange: { title: GAME_TITLES.linechange, blurb: "You're protecting a lead, and every shift has to end with fresh legs coming on.", read: "Make the change while the puck is in the green zone, deep in their end. Change too early and they rush you while men are coming off. Too late and their defenceman already has it. If they pick it off in the middle, stay on. Get four of the five right.", component: LineChangeGame }
 };
 
 /** A game's brief, then the game. */

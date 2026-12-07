@@ -3,7 +3,7 @@ import { getTeamData, nationalities, teamAccent } from '../data/teams';
 import { Honour, Section } from '../screens/RetirementScreen';
 import { getFullTeamName } from '../utils/appHelpers';
 import { computeCareerScore } from '../utils/careerScore';
-import { formatMoney, ordinal } from '../utils/format';
+import { formatMoney, ordinal, withTeamArticle } from '../utils/format';
 import { leagueLabel } from '../utils/peers';
 import { leagueHue } from '../utils/statColors';
 import { coachingRecords, coachingSummary, coachingTier, trophyCase } from './legacy';
@@ -30,7 +30,7 @@ const SEND_OFF = {
 
 function Row({ label, value }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-2 border-b border-white/5 last:border-0">
+    <div className="flex items-baseline justify-between gap-3 py-2 px-2 rounded-md odd:bg-white/[0.025]">
       <span className="text-[12px] sm:text-sm font-bold text-slate-400">{label}</span>
       <span className="text-[12px] sm:text-sm font-black text-white text-right">{value}</span>
     </div>
@@ -60,6 +60,13 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
   const games = sum.w + sum.l + sum.otl;
   const span = h.length ? `${h[0].year}-${h.at(-1).year + 1}` : null;
   const clubName = (s) => getFullTeamName(s.team, s.league);
+  const byClub = {};
+  for (const x of h) {
+    const k = `${x.league}:${x.team}`;
+    const c = byClub[k] || (byClub[k] = { key: k, team: x.team, league: x.league, seasons: 0, w: 0, l: 0, otl: 0, titles: 0 });
+    c.seasons += 1; c.w += x.w || 0; c.l += x.l || 0; c.otl += x.otl || 0; c.titles += x.champion ? 1 : 0;
+  }
+  const benches = Object.values(byClub).sort((a, b) => b.seasons - a.seasons || b.titles - a.titles);
 
   return (
     <div className="w-full space-y-3 sm:space-y-4" style={{ '--club': tone }}>
@@ -90,7 +97,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
           </p>
           {homeTeam && (
             <p className="mt-1 text-[12px] sm:text-sm font-black text-white">
-              {homeSeasons} {homeSeasons === 1 ? 'season' : 'seasons'} with the {getFullTeamName(homeTeam, homeLeague)}
+              {homeSeasons} {homeSeasons === 1 ? 'season' : 'seasons'} with {withTeamArticle(getFullTeamName(homeTeam, homeLeague), homeLeague)}
             </p>
           )}
           <p className="mt-4 text-[15px] sm:text-xl font-bold text-white leading-snug max-w-lg">{SEND_OFF[tier.name]}</p>
@@ -111,18 +118,51 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
         </div>
       </section>
 
+      {/* EVERY SEASON AT A GLANCE: gold for a title, green for the target
+          met, red for a miss, as the season table colours them. */}
+      {h.length > 1 && (
+        <div className="flex gap-1 w-full" aria-label="Every season, in order">
+          {h.map(x => (
+            <span key={x.year} title={`${seasonLabel(x.year)}: ${clubName(x)}, ${x.champion ? 'champions' : `${ordinal(x.place)} of ${x.size}`}`}
+                  className={`h-3 flex-1 rounded-sm ${x.champion ? 'bg-[#F59E0B]' : x.place <= x.target ? 'bg-[#22E748]/70' : 'bg-[#ef4444]/60'}`} />
+          ))}
+        </div>
+      )}
+
+      {/* THE BENCHES HE HELD: each club on its own card, crest faint behind
+          it, longest spell first. */}
+      {benches.length > 0 && (
+        <Section title="Behind These Benches" meta={`${benches.length} ${benches.length === 1 ? 'club' : 'clubs'}`}>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
+            {benches.map(b => (
+              <div key={b.key} className={`relative overflow-hidden rounded-xl border p-3 min-h-[96px] flex flex-col justify-end ${b.titles ? 'border-[#F59E0B]/60 bg-[#F59E0B]/[0.06]' : 'border-white/10 bg-[#101410]'}`}>
+                <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center opacity-[0.10] grayscale pointer-events-none">
+                  <div className="-rotate-6 scale-[1.6]"><TeamLogo teamId={b.team} league={b.league} isAHL={b.league === 'AHL'} size="large" /></div>
+                </div>
+                <p className="relative text-[10px] font-black" style={{ color: leagueHue(b.league) }}>{leagueLabel(b.league)}</p>
+                <p className="relative text-[12px] sm:text-sm font-black text-white sports-font uppercase leading-tight break-words">{clubName(b)}</p>
+                <p className="relative mt-1 text-[11px] font-bold text-slate-400">
+                  {b.seasons} {b.seasons === 1 ? 'season' : 'seasons'} · <span className="number-font">{b.w}-{b.l}-{b.otl}</span>
+                  {b.titles > 0 && <span className="text-[#F59E0B]"> · {'🏆'.repeat(Math.min(b.titles, 5))}</span>}
+                </p>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+
       {/* BOTH CAREERS. */}
       <Section title="Two Careers">
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div>
-            <p className="text-[11px] font-black uppercase tracking-widest text-slate-500">As a Player</p>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <div className="rounded-xl border border-white/10 bg-[#0a0d0a] p-3 sm:p-4">
+            <p className="text-[11px] font-black uppercase tracking-widest text-slate-500">🏒 As a Player</p>
             <p className="mt-1 text-lg font-black text-white">{playing.tier}</p>
             <Row label="Seasons" value={player.stats?.seasonsPlayed || 0} />
             <Row label="NHL games" value={nhl.games || 0} />
             <Row label={player.pos === 'G' ? 'NHL wins' : 'NHL points'} value={player.pos === 'G' ? (nhl.wins || 0) : (nhl.goals || 0) + (nhl.assists || 0)} />
           </div>
-          <div>
-            <p className="text-[11px] font-black uppercase tracking-widest text-slate-500">As a Coach</p>
+          <div className="rounded-xl border p-3 sm:p-4" style={{ borderColor: `color-mix(in srgb, ${tier.hex} 45%, transparent)`, background: `linear-gradient(180deg, color-mix(in srgb, ${tier.hex} 10%, #0a0d0a), #0a0d0a)` }}>
+            <p className="text-[11px] font-black uppercase tracking-widest text-slate-500">📋 As a Coach</p>
             <p className="mt-1 text-lg font-black" style={{ color: tier.hex }}>{tier.name}</p>
             <Row label="Seasons" value={sum.seasons} />
             <Row label="Record" value={`${sum.w}-${sum.l}-${sum.otl}`} />
@@ -178,10 +218,12 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
               </thead>
               <tbody>
                 {h.map(s => (
-                  <tr key={s.year} className="border-t border-white/5">
+                  <tr key={s.year} className={s.champion ? 'bg-[#F59E0B]/[0.08]' : 'odd:bg-white/[0.02]'}>
                     <td className="pl-4 sm:pl-6 pr-3 py-2 number-font text-slate-400 whitespace-nowrap align-top">{seasonLabel(s.year)}</td>
                     <td className="py-2">
-                      <span className="block font-bold text-white break-words">{clubName(s)}</span>
+                      <span className="flex items-center gap-2 font-bold text-white break-words">
+                        <TeamLogo teamId={s.team} league={s.league} isAHL={s.league === 'AHL'} size="tiny" />{clubName(s)}
+                      </span>
                       <span className="block text-[10px] font-black" style={{ color: leagueHue(s.league) }}>{leagueLabel(s.league)}</span>
                     </td>
                     <td className="text-right pl-2 number-font text-slate-300 whitespace-nowrap">{s.w ?? '-'}-{s.l ?? '-'}-{s.otl ?? '-'}</td>

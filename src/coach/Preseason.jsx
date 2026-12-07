@@ -5,8 +5,9 @@
 // reload keeps it and a pick can still be changed, and nothing is applied
 // until he starts the season. Until a row has its pick, its cards are the
 // ones the checkers click (data-play); after that, the start button is.
+import { useState } from 'react';
 import { getFullTeamName } from '../utils/appHelpers';
-import { ordinal } from '../utils/format';
+import { ordinal, withTeamArticle } from '../utils/format';
 import { TITLE_MD, kickerClass } from '../utils/ui';
 import { LEAGUE_CONFIG, getOpponentPool } from '../data/teams';
 import { clubRecord } from '../utils/leagueState';
@@ -36,17 +37,28 @@ function startWith(coach, picks, state) {
   return { ...c, phase: 'season', season: { ...c.season, system: sys.id, sim: newSeason({ clubs, team: s.team, games: LEAGUE_CONFIG[s.league]?.games || 60 }) } };
 }
 
-function Row({ n, title, line, done, children }) {
+// A row folds to one line once it has its pick, with the pick on it and a
+// button to open it again, so the screen gets shorter as he goes.
+function Row({ n, title, line, done, chosen, open, onOpen, children }) {
+  const folded = done && !open;
   return (
     <section aria-label={title} className="flex flex-col gap-3">
       <div className="flex items-baseline gap-3">
         <span className={`number-font text-sm font-black ${done ? 'text-[#22E748]' : 'text-slate-500'}`}>{done ? '✓' : n}</span>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h3 className="text-base sm:text-lg font-black text-white sports-font uppercase tracking-wide leading-tight">{title}</h3>
-          {line && <p className="text-sm text-slate-400 mt-0.5">{line}</p>}
+          {folded
+            ? <p className="text-sm text-[#22E748] font-bold mt-0.5 break-words">{chosen}</p>
+            : line && <p className="text-sm text-slate-400 mt-0.5">{line}</p>}
         </div>
+        {done && (
+          <button type="button" onClick={onOpen} aria-expanded={!folded}
+                  className="btn-secondary shrink-0 self-center px-3 py-1.5 rounded-lg text-[11px] cursor-pointer">
+            {folded ? 'Change' : 'Done'}
+          </button>
+        )}
       </div>
-      {children}
+      {!folded && children}
     </section>
   );
 }
@@ -55,7 +67,13 @@ export default function Preseason({ coach, state, save, yearLabel }) {
   const s = coach.season;
   const picks = s.picks || {};
   const club = getFullTeamName(s.team, s.league);
-  const setPick = (key, id) => save({ ...coach, season: { ...s, picks: { ...picks, [key]: id } } });
+  // The row he has opened again to change his pick. Every row without a pick is open.
+  const [reopened, setReopened] = useState(null);
+  const setPick = (key, id) => { setReopened(null); save({ ...coach, season: { ...s, picks: { ...picks, [key]: id } } }); };
+  const rowProps = (key, chosen) => ({
+    done: !!picks[key], chosen, open: reopened === key,
+    onOpen: () => setReopened(reopened === key ? null : key)
+  });
   // A card in a row: lit when picked, stepped back when another one is.
   const card = (key, id) => ({
     selected: picks[key] === id,
@@ -78,8 +96,8 @@ export default function Preseason({ coach, state, save, yearLabel }) {
         {!!s.left?.length && <p className="text-sm text-slate-500 mt-2">Gone since last season: {s.left.join(', ')}.</p>}
       </div>
 
-      <Row n="1" title="The Owner's Target" done={!!picks.target}
-           line={`The owner of the ${club} expects a ${ordinal(s.projected)}-place finish out of ${s.size}.`}>
+      <Row n="1" title="The Owner's Target" {...rowProps('target', { accept: `Accept ${ordinal(s.projected)}`, promise: `Promise ${ordinal(promise)}`, patience: `Ask for patience, ${ordinal(patience)}` }[picks.target])}
+           line={`The owner of ${withTeamArticle(club, s.league)} expects a ${ordinal(s.projected)}-place finish out of ${s.size}.`}>
         <PickGrid>
           <PickCard label="Fair" tone="green" title={`Accept ${ordinal(s.projected)}`} flavor="A fair target. You'll be judged on what the roster should do." {...card('target', 'accept')} />
           {promise < s.projected && (
@@ -93,7 +111,7 @@ export default function Preseason({ coach, state, save, yearLabel }) {
         </PickGrid>
       </Row>
 
-      <Row n="2" title="A Perk" line="Help for this season only." done={!!picks.perk}>
+      <Row n="2" title="A Perk" line="Help for this season only." {...rowProps('perk', byId(PERKS, picks.perk)?.name)}>
         <PickGrid>
           {s.perkChoices.map(id => byId(PERKS, id)).map(p => {
             const { label, tone, perks } = perkChips(p);
@@ -102,7 +120,7 @@ export default function Preseason({ coach, state, save, yearLabel }) {
         </PickGrid>
       </Row>
 
-      <Row n="3" title="Summer Camp" line="Where you spend the summer, and what it teaches you." done={!!picks.camp}>
+      <Row n="3" title="Summer Camp" line="Where you spend the summer, and what it teaches you." {...rowProps('camp', picks.camp && `${byId(CAMP_CARDS, picks.camp).name}, ${ATTRS.filter(a => byId(CAMP_CARDS, picks.camp).boost[a.id]).map(a => `+${byId(CAMP_CARDS, picks.camp).boost[a.id]} ${a.code}`).join(' ')}`)}>
         <PickGrid>
           {camps.map(c => (
             <PickCard key={c.id} label={c.rarity} tone={RARITY_TONE[c.rarity]} title={c.name} flavor={c.line}
@@ -112,7 +130,7 @@ export default function Preseason({ coach, state, save, yearLabel }) {
         </PickGrid>
       </Row>
 
-      <Row n="4" title="Your System" line="How the team plays, set to this roster." done={!!picks.system}>
+      <Row n="4" title="Your System" line="How the team plays, set to this roster." {...rowProps('system', byId(SYSTEMS, picks.system)?.name)}>
         <PickGrid>
           {s.systemChoices.map(id => byId(SYSTEMS, id)).map(sys => {
             const { label, tone, perks, flaws, note } = systemChips(sys, s.ratings, coach.archetype);

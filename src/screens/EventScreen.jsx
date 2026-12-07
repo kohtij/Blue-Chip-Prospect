@@ -409,7 +409,12 @@ export default function EventScreen() {
                   : `bg-[#101410] hover:bg-[#151b15] text-white border-[rgba(255,255,255,0.08)] hover:border-[rgba(255,255,255,0.22)] ${isProcessing ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}`}
             >
               <div className="flex justify-between items-start w-full gap-4 relative z-10">
-                 <div className="flex flex-col min-w-0">
+                 {displayChoice.logo && (
+                   <div className="shrink-0 self-center">
+                     <TeamLogo teamId={displayChoice.logo.teamId} league={displayChoice.logo.league} size="small" />
+                   </div>
+                 )}
+                 <div className="flex flex-col min-w-0 flex-1">
                      <span className={`font-bold text-left leading-tight text-sm sm:text-base ${shortBy > 0 ? 'text-slate-500' : 'text-white'}`}>
                          {displayChoice.label}
                      </span>

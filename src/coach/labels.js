@@ -23,14 +23,14 @@ export const teamMetric = (x) => `${sign(Math.round(x * 500) / 10)} TEAM`;
 /** What a staff perk does. */
 export function perkChips(p) {
   const perks = [
-    p.strength && { name: 'Every game', effect: teamMetric(p.strength) },
-    p.room && { name: 'Straight away', effect: `${sign(p.room)} ROOM` },
-    p.owner && { name: 'Straight away', effect: `${sign(p.owner)} OWNER` },
-    p.press && { name: 'Straight away', effect: `${sign(p.press)} PRESS` },
-    p.moments && { name: 'Bench call odds', effect: `+${Math.round(p.moments * 100)}%` },
-    p.playoffs && { name: 'In the playoffs', effect: teamMetric(p.playoffs) },
-    p.growth && { name: 'After a good season', effect: `+${p.growth * 3} TAC` },
-    p.growth && { name: 'After a good season', effect: `+${p.growth * 2} DEV` }
+    p.strength && { name: 'Team rating, every game', effect: teamMetric(p.strength) },
+    p.room && { name: 'Dressing room, straight away', effect: `${sign(p.room)} ROOM` },
+    p.owner && { name: 'Owner, straight away', effect: `${sign(p.owner)} OWNER` },
+    p.press && { name: 'Press & fans, straight away', effect: `${sign(p.press)} PRESS` },
+    p.moments && { name: 'Odds in bench calls', effect: `+${Math.round(p.moments * 100)}%` },
+    p.playoffs && { name: 'Team rating in the playoffs', effect: teamMetric(p.playoffs) },
+    p.growth && { name: 'Tactics after a good season', effect: `+${p.growth * 3} TAC` },
+    p.growth && { name: 'Development after a good season', effect: `+${p.growth * 2} DEV` }
   ].filter(Boolean);
   // Each kind its own colour, the bars' where it has one: the room green, the
   // owner blue, the press amber, and the bench the purple of Game Management.
@@ -47,14 +47,14 @@ export function systemChips(sys, ratings, archetype) {
   const fit = systemFit(sys.id, ratings) * (archetype === 'tactician' ? 1.5 : archetype === 'players' ? 0.6 : 1);
   const round = Math.round(fit * 500) / 10;
   const perks = [
-    ...(round > 0 ? [{ name: 'With this roster', effect: teamMetric(fit) }] : []),
-    ...(sys.room > 0 ? [{ name: 'Straight away', effect: `${sign(sys.room)} ROOM` }] : []),
-    ...(sys.playoffs ? [{ name: 'In the playoffs', effect: teamMetric(sys.playoffs) }] : [])
+    ...(round > 0 ? [{ name: 'Team rating with this roster', effect: teamMetric(fit) }] : []),
+    ...(sys.room > 0 ? [{ name: 'Dressing room, straight away', effect: `${sign(sys.room)} ROOM` }] : []),
+    ...(sys.playoffs ? [{ name: 'Team rating in the playoffs', effect: teamMetric(sys.playoffs) }] : [])
   ];
   const flaws = [
-    ...(round < 0 ? [{ name: 'With this roster', effect: teamMetric(fit) }] : []),
-    ...(sys.room < 0 ? [{ name: 'Straight away', effect: `${sign(sys.room)} ROOM` }] : []),
-    ...(sys.start ? [{ name: 'First stretch, learning it', effect: teamMetric(sys.start) }] : [])
+    ...(round < 0 ? [{ name: 'Team rating with this roster', effect: teamMetric(fit) }] : []),
+    ...(sys.room < 0 ? [{ name: 'Dressing room, straight away', effect: `${sign(sys.room)} ROOM` }] : []),
+    ...(sys.start ? [{ name: 'Team rating while they learn it', effect: teamMetric(sys.start) }] : [])
   ];
   const leans = sys.leans.length ? `Leans on your ${list(sys.leans.map(k => UNIT[k]))}` : null;
   const risk = sys.risk.length ? `leaves your ${list(sys.risk.map(k => UNIT[k]))} exposed` : null;
@@ -69,13 +69,13 @@ export function targetChips(kind, gap, nhl = false) {
   // Names stay short: the three target cards are narrow.
   const places = (n) => `${n} ${n === 1 ? 'PLACE' : 'PLACES'}`;
   if (kind === 'promise') return {
-    perks: [{ name: 'A veteran', effect: '+0.8 TEAM' }, { name: 'Right away', effect: '+8 OWNER' }],
+    perks: [{ name: 'The GM adds a veteran', effect: '+0.8 TEAM' }, { name: 'Owner, right away', effect: '+8 OWNER' }],
     // A missed promise costs twice the usual per place, and more in the NHL.
-    flaws: [...(gap ? [{ name: 'Harder target', effect: `-${places(gap)}` }] : []), { name: 'Each place short', effect: `-${nhl ? 18 : 12} OWNER` }]
+    flaws: [...(gap ? [{ name: 'Harder target', effect: `-${places(gap)}` }] : []), { name: 'Owner, each place short', effect: `-${nhl ? 18 : 12} OWNER` }]
   };
   if (kind === 'patience') return {
     perks: gap ? [{ name: 'Easier target', effect: `+${places(gap)}` }] : [],
-    flaws: [{ name: 'Right away', effect: '-8 OWNER' }]
+    flaws: [{ name: 'Owner, right away', effect: '-8 OWNER' }]
   };
   return { perks: [], flaws: [] };
 }

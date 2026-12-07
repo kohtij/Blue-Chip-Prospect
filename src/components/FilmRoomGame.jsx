@@ -315,7 +315,14 @@ export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, 
 
   const [scenarios] = useState(() => {
     const list = pool || (player?.pos === 'G' ? GOALIE_SCENARIOS : SKATER_SCENARIOS);
-    return [...list].sort(() => 0.5 - Math.random()).slice(0, 3);
+    // The answers are written with the right one first, so each clip's are
+    // dealt in a fresh order.
+    const shuffled = (xs) => {
+      const out = [...xs];
+      for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+      return out;
+    };
+    return shuffled(list).slice(0, 3).map(sc => ({ ...sc, options: shuffled(sc.options) }));
   });
 
   // opt is null when the clock ran out: the coach stops the tape and moves on,

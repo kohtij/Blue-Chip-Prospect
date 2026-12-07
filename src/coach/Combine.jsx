@@ -10,7 +10,7 @@
 import TeamLogo from '../components/TeamLogo';
 import { chlLeagues, getOpponentPool, getTeamData, nationalities, readableAccent, teamAccent } from '../data/teams';
 import { getFullTeamName } from '../utils/appHelpers';
-import { ordinal } from '../utils/format';
+import { ordinal, withTeamArticle } from '../utils/format';
 import { kickerClass } from '../utils/ui';
 import { DRAFTS, WILL, academyOf, draftPick, offerTender, transferBlocked } from './draft';
 import { PerksAndFlaws, Row, ScreenHead } from './Cards';
@@ -179,7 +179,7 @@ function resultLine(row, r, club) {
       : "He's going elsewhere, to the club that holds his other rights. You keep yours in case he changes his mind.";
   }
   if (r.blocked) return `His club in Europe wouldn't sign the transfer. He's under contract with its men's team, and an IIHF transfer needs their signature, so the pick goes to waste.`;
-  if (r.tender) return `He signed the tender, so he's yours. The ${club} give up their ${row.key === 'USHL1' ? 'first- and second-round picks in Phase I' : 'first-round pick in Phase II'} for him. ${when}`;
+  if (r.tender) return `He signed the tender, so he's yours. ${withTeamArticle(club, row.league, true)} give up their ${row.key === 'USHL1' ? 'first- and second-round picks in Phase I' : 'first-round pick in Phase II'} for him. ${when}`;
   if (row.key === 'ACADEMY') return `You called him up. ${when}`;
   if (row.key === 'NTDP') return `USA Hockey took your word for it. ${when}`;
   return r.follows ? `He was the kid you backed, and the GM listened. ${when}` : `You backed ${row.prospects[r.backed].man.name}, but the GM went his own way. ${when}`;
@@ -188,7 +188,7 @@ function resultLine(row, r, club) {
 function Result({ row, r, team, league, club }) {
   const accent = readableAccent(teamAccent(getTeamData(team, league)));
   const chosen = row.prospects.find(pr => pr.man.id === r.id);
-  const label = r.refused ? 'He said no' : r.blocked ? 'The transfer fell through' : r.tender ? `The ${club} sign` : row.key === 'ACADEMY' ? 'Called up to the first team' : row.key === 'NTDP' ? 'Into the program' : `The ${club} select`;
+  const label = r.refused ? 'He said no' : r.blocked ? 'The transfer fell through' : r.tender ? `${withTeamArticle(club, row.league, true)} sign` : row.key === 'ACADEMY' ? 'Called up to the first team' : row.key === 'NTDP' ? 'Into the program' : `${withTeamArticle(club, row.league, true)} select`;
   return (
     <div className="mt-6 flex flex-col items-center text-center">
       <p className="text-[11px] sm:text-xs font-black uppercase tracking-[0.18em]" style={{ color: r.blocked || r.refused ? '#ef4444' : accent }}>{label}</p>
@@ -268,7 +268,7 @@ export default function Combine({ coach, save, onStart, yearLabel }) {
     <section className="game-panel p-6 sm:p-10 flex flex-col gap-6">
       <ScreenHead kicker={`${yearLabel(c.year)} · ${club}`} title={rows.length === 1 ? headOf(rows[0], { league }).title : 'Draft Week'}
                   line={rows.length === 1
-                    ? [rows[0].key === 'ACADEMY' ? `The ${club} have no draft to go to. They bring their own kids up.` : rows[0].key === 'NTDP' ? null : "The GM doesn't need you for every pick, but he wants you on this one.", headOf(rows[0], { league }).line].filter(Boolean).join(' ')
+                    ? [rows[0].key === 'ACADEMY' || rows[0].key === 'NTDP' ? null : "The GM doesn't need you for every pick, but he wants you on this one.", headOf(rows[0], { league }).line].filter(Boolean).join(' ')
                     : null} />
       {rows.map((row, k) => {
         const head = headOf(row, { league });
@@ -282,7 +282,7 @@ export default function Combine({ coach, save, onStart, yearLabel }) {
               {row.tender && !row.result && <p className="text-sm text-slate-500 mt-1.5">Before the draft you can offer one of them a tender. If he signs, he's yours, and {row.key === 'USHL1' ? 'your first two picks in Phase I go' : 'it takes the place of your first-round pick'}.</p>}
             </div>
             {!row.passed && (
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 w-full">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
                 {row.prospects.map((pr, i) => (
                   <ProspectCard key={pr.man.id || i} pr={pr} team={team} league={league} status={statusOf(row, pr, i)}
                                 cta={row.key === 'ACADEMY' ? 'CALL HIM UP' : 'BACK HIM'}

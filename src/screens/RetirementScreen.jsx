@@ -1274,17 +1274,19 @@ export default function RetirementScreen() {
           );
         })()}
 
-        <div className="pt-2 pb-6">
+        {/* The two ways on, side by side and the same size: a second career
+            is as much a choice as a new one. */}
+        <div className={`pt-2 pb-6 grid gap-3 ${canCoach(player) ? 'sm:grid-cols-2' : ''}`}>
+          {canCoach(player) && (
+            <button onClick={takeTheBench}
+                    className="btn-secondary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase !border-[#22E748]/60 !text-[#22E748] hover:!bg-[#22E748]/10 shadow-[0_0_18px_rgba(34,231,72,0.18)]">
+              📋 Get behind the bench
+            </button>
+          )}
           <button onClick={finish}
                   className="btn-primary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase">
             Start a new career
           </button>
-          {canCoach(player) && (
-            <button onClick={takeTheBench}
-                    className="btn-secondary block mx-auto mt-3 px-5 py-2.5 rounded-lg text-sm cursor-pointer">
-              Get behind the bench
-            </button>
-          )}
         </div>
       </div>
     </div>

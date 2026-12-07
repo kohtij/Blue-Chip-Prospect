@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useAppContext } from '../AppContext';
 import { LEAGUE_CONFIG, getOpponentPool, getPlayoffRounds, getPrimaryRival } from '../data/teams';
 import { getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
@@ -7,15 +8,15 @@ import { clubRecord, placeIn, projectedTable } from '../utils/leagueState';
 import { closeSeason } from '../utils/leagueYear';
 import { advancePeers } from '../utils/peers';
 import { runProRel } from '../utils/proRel';
-import { formatMoney3 as money, ordinal } from '../utils/format';
+import { formatMoney3 as money, ordinal, withTeamArticle } from '../utils/format';
 import { TITLE_MD, kickerClass } from '../utils/ui';
-import { ARCHETYPES, DECIDERS, EVENTS, FILM_CALL, GRIPES, MOMENTS, OFFER_TRAITS, PERKS, PREP_CALL, SYSTEMS } from './data';
+import { ARCHETYPES, DECIDERS, EVENTS, FILM_CALL, GRIPES, MARKET, MOMENTS, OFFER_TRAITS, PERKS, PREP_CALL, SYSTEMS, leagueWords } from './data';
 import {
   MINIGAME_ATTR, attrsOf, drawCamps, raiseAttrs, startingAttrs, applyEffects, castOf, coachBonus, coachOfYear, drawCards, drawMoment, drawExtraEvent, drawLateEvent, driftTrust, fillText, gripeFor, jobOffers, leaguesFor,
   momentOdds, namesOf, ownerTarget, playDecider, playSegment, playSeries, playoffStart, resolveOption, reviewSeason, rosterStrength,
   salaryFor, standings, startingBars, storiesAfter, summerOwner
 } from './engine';
-import { makeRoster, summerRoster } from './roster';
+import { deadlineDeal, makeRoster, summerRoster } from './roster';
 import { importsOn, intakeOf, involvementOf, lotteryPick, prospectsFor } from './draft';
 import { fileCoachingCareer } from './legacy';
 import CoachRetirement from './CoachRetirement';
@@ -26,7 +27,7 @@ import Review from './Review';
 import { CoachMinigame } from './Minigames';
 import { GAME_TITLES } from './minigameLogic';
 import { addGains, diffChips, effectChips, teamMetric } from './labels';
-import { OfferCard, OfferGrid, PickCard, PickGrid, PlayoffPath, ScreenHead, SeriesHeader, StandingsTable, TrophyPanel } from './Cards';
+import { OfferCard, OfferGrid, PickCard, PickGrid, PlayoffPath, ScreenHead, SeriesHeader, SeriesVerdict, StandingsTable, TrophyPanel } from './Cards';
 
 // THE COACHING CAREER, ONE SCREEN.
 //
@@ -62,6 +63,8 @@ function offersFor(coach, state, { resign = false } = {}) {
   }
   return offers;
 }
+
+const chance = (p) => Math.random() < p;
 
 // The roster: drawn at the club's strength the first summer, a year on after
 // that, with the men who asked out gone and any kid he drafted arriving.
@@ -276,6 +279,13 @@ const SEASON_STEPS = [['October', 'Opening'], ['January', 'Deadline'], ['March',
 
 export default function CoachApp() {
   const { player, setPlayer, handleNewGame } = useAppContext();
+  // A new step of the year is a new page: back to the top, so the draft
+  // screen's start button doesn't leave him at the bottom of the preseason.
+  const phase = player?.coach?.phase;
+  useEffect(() => {
+    try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }
+    catch { window.scrollTo(0, 0); }
+  }, [phase]);
   if (!player?.coach) {
     return (
       <div className="game-panel p-6 text-center max-w-2xl w-full mx-auto">
@@ -287,10 +297,30 @@ export default function CoachApp() {
   const coach = { room: 55, owner: 60, press: 50, phase: 'archetype', offers: [], seen: {}, awards: [], ...player.coach };
   const state = player.leagueState;
   const s = coach.season;
-  const names = namesOf(coach.men, s?.cast);
+  const words = leagueWords(s?.league || coach.job?.league);
+  const names = { ...words, ...namesOf(coach.men, s?.cast) };
   const fill = (t) => fillText(t, names);
   const save = (next, extra = {}) => setPlayer(p => ({ ...p, ...extra, coach: next }));
   const saveSeason = (patch, base = coach) => save({ ...base, season: { ...base.season, ...patch } });
+
+  // A stretch of games: each man takes a view of his minutes, his role and
+  // his coach, and plays the way he feels.
+  const playStretch = (c) => {
+    const cs = c.season;
+    const men = driftTrust(c.men, { system: cs.system, archetype: c.archetype, mot: attrsOf(c).mot });
+    const ratings = rosterStrength(men, cs.league);
+    const live = men.filter(m => !m.gone);
+    const trust = live.reduce((a, m) => a + (m.trust ?? 50), 0) / (live.length || 1);
+    const room = Math.round(Math.min(100, Math.max(0, c.room + (trust - 50) * 0.1)));
+    const sim = playSegment(cs.sim, ratings.p + coachBonus(c));
+    // At the deadline the owner looks at the table.
+    let owner = c.owner;
+    if (sim.segment === 2) {
+      const gap = placeIn(standings(sim), cs.team) - cs.target;
+      owner = Math.max(0, Math.min(100, owner + (gap > 4 ? -8 : gap > 2 ? -4 : gap < -2 ? 4 : 0)));
+    }
+    save({ ...c, men, room, owner, season: { ...cs, base: ratings.p, ratings, sub: 0, view: 'table', sim } });
+  };
 
   const takeJob = (offer) => {
     const kept = offer.resign && coach.job;
@@ -353,9 +383,10 @@ export default function CoachApp() {
     const peers = Array.isArray(player.peers) ? advancePeers(player.peers) : player.peers;
     const club = getFullTeamName(ss.team, ss.league);
     const news = [
+      ...(ss.deal ? [ss.deal] : []),
       ...fo.changes.filter(ch => ss.league === 'NHL' && ch.teamId === ss.team)
         .map(ch => `${ch.fired ? 'The owner fired the general manager' : 'The general manager stepped down'}, ${ch.out}. ${ch.in} takes over.`),
-      ...(pr.mine ? [`The ${club} ${pr.mine.dir === 'up' ? 'won promotion to' : 'were relegated to'} ${leagueName(pr.mine.to)}.`] : []),
+      ...(pr.mine ? [`${withTeamArticle(club, ss.league, true)} ${pr.mine.dir === 'up' ? 'won promotion to' : 'were relegated to'} ${leagueName(pr.mine.to)}.`] : []),
       ...pr.news.slice(0, 2),
       ...(peers || []).filter(x => x.justRetired).slice(0, 2).map(x => `${x.name}, from your draft year, has retired.`)
     ];
@@ -385,16 +416,17 @@ export default function CoachApp() {
       </Panel>
     );
   } else if (coach.phase === 'offers') {
-    const here = coach.job && getFullTeamName(coach.job.team, coach.job.league);
+    const here = coach.job && withTeamArticle(getFullTeamName(coach.job.team, coach.job.league), coach.job.league);
+    const Here = here && here.charAt(0).toUpperCase() + here.slice(1);
     const fired = !!coach.review?.fired;
     const contractUp = coach.job && !fired && coach.job.years <= 0;
     const canStay = coach.job && !fired && coach.job.years > 0;
     const extension = coach.offers.find(o => o.resign);
     const line = !coach.job ? 'These clubs want you as their head coach. Pick where you start.'
-      : fired ? `The ${here} let you go. These clubs still want to talk.`
-        : contractUp && extension ? `Your contract with the ${here} is up, and they want you back. Other clubs have called too.`
-          : contractUp ? `Your contract with the ${here} is up, and they didn't offer you a new deal. You're on the open market.`
-            : `You have ${coach.job.years} ${coach.job.years === 1 ? 'year' : 'years'} left with the ${here}. Bigger clubs have started calling.`;
+      : fired ? `${Here} let you go. These clubs still want to talk.`
+        : contractUp && extension ? `Your contract with ${here} is up, and they want you back. Other clubs have called too.`
+          : contractUp ? `Your contract with ${here} is up, and they didn't offer you a new deal. You're on the open market.`
+            : `You have ${coach.job.years} ${coach.job.years === 1 ? 'year' : 'years'} left with ${here}. Bigger clubs have started calling.`;
     const rankOf = (lg) => LADDER_RANK[lg] || 1;
     body = (
       <section className="game-panel p-6 sm:p-10">
@@ -436,10 +468,10 @@ export default function CoachApp() {
     const card = (s.sub && s.extras?.[s.card]) || s.cards[s.card];
     const def = card.kind === 'gripe' ? { id: card.reason, ...GRIPES[card.reason] } : card.kind === 'film' ? FILM_CALL : byId(card.kind === 'event' ? EVENTS : MOMENTS, card.id);
     const cast = card.kind === 'gripe' ? { ...s.cast, who: card.id } : s.cast;
-    const rivalName = !s.sub && card.rival && getFullTeamName(card.rival, s.league);
+    const rivalName = !s.sub && card.rival && withTeamArticle(getFullTeamName(card.rival, s.league), s.league);
     const storyRec = def.story && coach.stories?.[def.story];
-    const fillCard = (t) => fillText(t, namesOf(coach.men, cast, storyRec));
-    const kicker = rivalName ? `${yearLabel(s.year)} · Rivalry Night vs the ${rivalName}` : yearLabel(s.year);
+    const fillCard = (t) => fillText(t, { ...words, ...namesOf(coach.men, cast, storyRec) });
+    const kicker = rivalName ? `${yearLabel(s.year)} · Rivalry Night vs ${rivalName}` : yearLabel(s.year);
     // Settles a call, made by picking an option or by playing a minigame.
     const settle = (label, res, game = false, risky = game) => {
       // A rivalry night is played in front of everyone.
@@ -453,7 +485,15 @@ export default function CoachApp() {
       const gains = game && res.success ? { [MINIGAME_ATTR[def.game]]: 1 } : {};
       const next = { ...after, men, stories, ...raiseAttrs(after, gains) };
       const called = card.kind === 'gripe' ? [...(s.called || []), card.id] : s.called;
-      saveSeason({ called, mgGains: addGains(s.mgGains, gains), view: 'result', result: { label, title: fillCard(def.title), setup: fillCard(def.text), text: fillCard(res.text), success: res.success, risky, diff: { ...diffOf(coach, next), gains } } }, next);
+      const patch = { called, mgGains: addGains(s.mgGains, gains) };
+      // The film session has its own summary screen, so it goes straight on
+      // to what's next instead of a second screen saying the same thing.
+      if (card.kind === 'film') {
+        const lastCall = s.sub === 1 || !s.extras?.[s.card];
+        if (lastCall) return playStretch({ ...next, season: { ...next.season, ...patch, result: null } });
+        return saveSeason({ ...patch, sub: 1, view: 'card', result: null }, next);
+      }
+      saveSeason({ ...patch, view: 'result', result: { label, title: fillCard(def.title), setup: fillCard(def.text), text: fillCard(res.text), success: res.success, risky, diff: { ...diffOf(coach, next), gains } } }, next);
     };
     if (s.view === 'card' && def.game) {
       body = (
@@ -476,23 +516,7 @@ export default function CoachApp() {
       );
     } else if (s.view === 'result') {
       const second = !s.sub && s.extras?.[s.card];
-      const playNext = () => {
-        // A stretch of games: each man takes a view of his minutes, his role
-        // and his coach, and plays the way he feels.
-        const men = driftTrust(coach.men, { system: s.system, archetype: coach.archetype, mot: attrsOf(coach).mot });
-        const ratings = rosterStrength(men, s.league);
-        const live = men.filter(m => !m.gone);
-        const trust = live.reduce((a, m) => a + (m.trust ?? 50), 0) / (live.length || 1);
-        const room = Math.round(Math.min(100, Math.max(0, coach.room + (trust - 50) * 0.1)));
-        const sim = playSegment(s.sim, ratings.p + coachBonus(coach));
-        // At the deadline the owner looks at the table.
-        let owner = coach.owner;
-        if (sim.segment === 2) {
-          const gap = placeIn(standings(sim), s.team) - s.target;
-          owner = Math.max(0, Math.min(100, owner + (gap > 4 ? -8 : gap > 2 ? -4 : gap < -2 ? 4 : 0)));
-        }
-        save({ ...coach, men, room, owner, season: { ...s, base: ratings.p, ratings, sub: 0, view: 'table', sim } });
-      };
+      const playNext = () => playStretch(coach);
       body = (
         // The call's words as they were filled in when he made it: a story is
         // closed once it's settled, so its player's name isn't there to fill.
@@ -523,7 +547,23 @@ export default function CoachApp() {
         const extra = extraCall(coach.men, s.called || [], seen, s.year, ctx, dealt);
         if (extra?.kind === 'event') seen[extra.id] = s.year;
         const extras = (s.extras || []).map((x, i) => (i === card ? extra : x));
-        save({ ...coach, seen, season: { ...s, cards, extras, card, sub: 0, view: 'card', result: null } });
+        // THE DEADLINE. Where the league trades or sells players, the GM
+        // sometimes makes a move of his own without asking. Not when he has
+        // just asked about a rental, and never in college.
+        let roster = {};
+        let deal = null;
+        const market = MARKET[s.league];
+        const buyer = me.place <= spots + 1;
+        const seller = me.place > spots + 3;
+        if (card === 2 && market && (buyer || seller) && !cards.some(c => c.id === 'deadline-rental') && chance(0.45)) {
+          const d = deadlineDeal(coach.men, { league: s.league, strength: s.ratings?.p ?? 0.5, seed: coach.menSeed || 40, buyer, keep: Object.values(s.cast || {}) });
+          if (d) {
+            roster = { men: d.men, menSeed: d.seed };
+            const how = market === 'fees' ? `sold ${d.out.name} and signed ${d.in.name}` : `traded ${d.out.name} for ${d.in.name}`;
+            deal = `At the deadline the GM ${how}, a ${d.in.age}-year-old ${d.pos} ${buyer ? 'for the playoff run' : 'for next year'}.`;
+          }
+        }
+        save({ ...coach, ...roster, seen, season: { ...s, cards, extras, card, sub: 0, view: 'card', result: null, ...(deal ? { deal } : {}) } });
       };
       const firedNow = s.sim.segment === 2 && coach.owner < 20 && me.place > s.target + 3 && (coach.job.seasons >= 1 || coach.owner < 12);
       const toPlayoffs = () => {
@@ -540,9 +580,10 @@ export default function CoachApp() {
           <p className="text-slate-300">
             {ordinal(me.place)} of {s.size}, {me.w}-{me.l}-{me.otl}. The target is {ordinal(s.target)}, and the top {spots} make the playoffs.
           </p>
+          {s.deal && s.card >= 2 && <p className="text-slate-400">{s.deal}</p>}
           {firedNow && <p className="text-[#ef4444] font-black">The owner has seen enough. You're out, with {s.sim.games - played} games left.</p>}
           {!firedNow && !done && coach.owner < 30 && <p className="text-[#F59E0B] font-black">The owner is losing patience.</p>}
-          <StandingsTable rows={table} team={s.team} league={s.league} spots={spots} />
+          <StandingsTable rows={table} team={s.team} league={s.league} spots={spots} target={s.target} />
           {firedNow && <button data-play className={`${PRIMARY} self-start`} onClick={() => finishSeason(coach, { firedMidSeason: true })}>Season Review</button>}
           {!firedNow && !done && <button data-play className={`${PRIMARY} self-start`} onClick={nextCard}>Continue</button>}
           {done && me.place <= spots && <button data-play className={`${PRIMARY} self-start`} onClick={toPlayoffs}>Start the Playoffs</button>}
@@ -567,7 +608,7 @@ export default function CoachApp() {
       <>
         <SeriesHeader league={s.league} roundName={round.name} last={last} team={s.team} opponent={po.opponent}
                       wins={series?.wins || 0} losses={series?.losses || 0} bestOf={round.bestOf} status={status} statusTone={tone} games={series?.games} />
-        <PlayoffPath league={s.league} rounds={po.rounds} path={path} current={po.round} />
+        <PlayoffPath league={s.league} rounds={po.rounds} path={path} current={po.round} opponent={po.opponent} />
       </>
     );
     const difficulty = gameDifficulty(0.5 + 0.4 * (po.round / Math.max(1, po.rounds.length - 1)), coach);
@@ -653,7 +694,7 @@ export default function CoachApp() {
         moved.opponent = pickOpponent(moved, s.sim.strengths, s.team);
         save({ ...coach, season: { ...s, playoffs: moved } });
       };
-      const score = won ? `You beat the ${opp} ${wins}-${losses}.` : `The ${opp} beat you ${losses}-${wins}.`;
+      const score = won ? `You beat ${withTeamArticle(opp, s.league)} ${wins}-${losses}.` : `${withTeamArticle(opp, s.league, true)} beat you ${losses}-${wins}.`;
       body = (
         <section className="game-panel p-5 sm:p-8 flex flex-col gap-5">
           {header(won ? 'Series won' : 'Series lost', won ? 'text-[#22E748]' : 'text-[#ef4444]', po.series)}
@@ -671,10 +712,23 @@ export default function CoachApp() {
               );
             })()}
             <p className="text-white mt-1">{po.result.text}</p>
+            {/* What his calls were worth, and what the players did with it:
+                a won call decides one game and tilts the rest, it doesn't
+                win the series on its own. */}
+            {round.bestOf > 1 && (() => {
+              const rest = (po.series.games || []).slice(1);
+              const restW = rest.filter(x => x === 'W').length;
+              const first = po.series.games?.[0] === 'W' ? 'You won Game 1' : 'They took Game 1';
+              const bits = [
+                po.prepWon != null && po.round === po.start && (po.prepWon ? 'The Game Plan gave you an edge for the series.' : 'The Game Plan came up empty.'),
+                rest.length ? `${first}, and your players won ${restW} of the ${rest.length} games after it.` : null
+              ].filter(Boolean);
+              return bits.length ? <p className="text-sm text-slate-400 mt-2">{bits.join(' ')}</p> : null;
+            })()}
           </div>
           {last
             ? <TrophyPanel league={s.league} won={won} cupName={cupName} line={score} />
-            : <p className={`text-center font-black ${won ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>{score}</p>}
+            : <SeriesVerdict won={won} line={score} />}
           <div className="w-full max-w-xs mx-auto">
             {won && !last && <button data-play className={`${PRIMARY} w-full sports-font tracking-widest`} onClick={next}>NEXT ROUND</button>}
             {(!won || last) && (
