@@ -166,7 +166,6 @@ export default function MemorialCupScreen() {
                   </div>
 
                   <div className="text-center">
-                     <div className="text-4xl mb-4 animate-bounce">{isFinal ? '🏆' : '🏒'}</div>
                      <h4 className="text-xl sm:text-2xl font-black text-white sports-font uppercase mb-3">LIVE MINIGAME SCENARIO</h4>
                      <p className="text-sm sm:text-base text-slate-300 font-sans mb-8 max-w-lg mx-auto">
                        {isFinal 
@@ -187,10 +186,6 @@ export default function MemorialCupScreen() {
                     ? 'bg-gradient-to-b from-[#1a1405] to-[#0a0802] border-[#F59E0B]'
                     : 'bg-gradient-to-b from-[#180a0a] to-[#0a0404] border-[#ef4444]'
                 }`}>
-                  <div className="text-5xl sm:text-6xl mb-4 animate-bounce">
-                    {memCup.status === 'won' ? '🏆' : '💔'}
-                  </div>
-
                   <h2 className={`${TITLE_LG} mb-3`}>
                     {memCup.status === 'won' ? 'MEMORIAL CUP CHAMPIONS!' : 'SEASON ENDS IN HEARTBREAK'}
                   </h2>

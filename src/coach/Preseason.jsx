@@ -1,11 +1,12 @@
-// THE PRESEASON, ON ONE SCREEN.
+// THE PRESEASON, ONE CALL AT A TIME.
 //
-// Four rows of three cards: the owner's target, a perk, a summer camp and a
-// system. A pick is saved with the season as it's made (season.picks), so a
-// reload keeps it and a pick can still be changed, and nothing is applied
-// until he starts the season. Until a row has its pick, its cards are the
-// ones the checkers click (data-play); after that, the start button is.
-import { useState } from 'react';
+// Four calls: the owner's target, a perk, a summer camp and a system. A
+// tracker across the top shows all four and what was picked in each, and the
+// screen shows one call's three cards at a time, with Back and Next under
+// them. A pick is saved with the season as it's made (season.picks), so a
+// reload keeps it and the call he was on, and nothing is
+// applied until he starts the season. The cards are what the checkers click
+// (data-play) until the call has its pick; after that, Next or Start is.
 import { getFullTeamName } from '../utils/appHelpers';
 import { ordinal, withTeamArticle } from '../utils/format';
 import { TITLE_MD, kickerClass } from '../utils/ui';
@@ -37,44 +38,24 @@ function startWith(coach, picks, state) {
   return { ...c, phase: 'season', season: { ...c.season, system: sys.id, sim: newSeason({ clubs, team: s.team, games: LEAGUE_CONFIG[s.league]?.games || 60 }) } };
 }
 
-// A row folds to one line once it has its pick, with the pick on it and a
-// button to open it again, so the screen gets shorter as he goes.
-function Row({ n, title, line, done, chosen, open, onOpen, children }) {
-  const folded = done && !open;
-  return (
-    <section aria-label={title} className="flex flex-col gap-3">
-      <div className="flex items-baseline gap-3">
-        <span className={`number-font text-sm font-black ${done ? 'text-[#22E748]' : 'text-slate-500'}`}>{done ? '✓' : n}</span>
-        <div className="min-w-0 flex-1">
-          <h3 className="text-base sm:text-lg font-black text-white sports-font uppercase tracking-wide leading-tight">{title}</h3>
-          {folded
-            ? <p className="text-sm text-[#22E748] font-bold mt-0.5 break-words">{chosen}</p>
-            : line && <p className="text-sm text-slate-400 mt-0.5">{line}</p>}
-        </div>
-        {done && (
-          <button type="button" onClick={onOpen} aria-expanded={!folded}
-                  className="btn-secondary shrink-0 self-center px-3 py-1.5 rounded-lg text-[11px] cursor-pointer">
-            {folded ? 'Change' : 'Done'}
-          </button>
-        )}
-      </div>
-      {!folded && children}
-    </section>
-  );
-}
+const STEPS = [
+  ['target', "The Owner's Target", 'Target'],
+  ['perk', 'A Perk', 'Perk'],
+  ['camp', 'Summer Camp', 'Camp'],
+  ['system', 'Your System', 'System']
+];
 
 export default function Preseason({ coach, state, save, yearLabel }) {
   const s = coach.season;
   const picks = s.picks || {};
   const club = getFullTeamName(s.team, s.league);
-  // The row he has opened again to change his pick. Every row without a pick is open.
-  const [reopened, setReopened] = useState(null);
-  const setPick = (key, id) => { setReopened(null); save({ ...coach, season: { ...s, picks: { ...picks, [key]: id } } }); };
-  const rowProps = (key, chosen) => ({
-    done: !!picks[key], chosen, open: reopened === key,
-    onOpen: () => setReopened(reopened === key ? null : key)
-  });
-  // A card in a row: lit when picked, stepped back when another one is.
+  // The call on screen, saved with the season so a reload keeps it: the
+  // first without a pick, or the last, until he moves.
+  const open = STEPS.findIndex(([k]) => !picks[k]);
+  const step = s.call ?? (open === -1 ? STEPS.length - 1 : open);
+  const setStep = (i) => save({ ...coach, season: { ...s, call: i } });
+  const setPick = (key, id) => save({ ...coach, season: { ...s, picks: { ...picks, [key]: id } } });
+  // A card: lit when picked, stepped back when another one is.
   const card = (key, id) => ({
     selected: picks[key] === id,
     dim: !!picks[key] && picks[key] !== id,
@@ -85,20 +66,62 @@ export default function Preseason({ coach, state, save, yearLabel }) {
   const patience = targetFor(s.projected, 'patience', s.size);
   // A season saved before the camp existed gets the first three.
   const camps = (s.campChoices || CAMP_CARDS.slice(0, 3).map(c => c.id)).map(id => byId(CAMP_CARDS, id)).filter(Boolean);
-  const count = ['target', 'perk', 'camp', 'system'].filter(k => picks[k]).length;
+  const count = STEPS.filter(([k]) => picks[k]).length;
+  const camp = byId(CAMP_CARDS, picks.camp);
+  const chosen = {
+    target: { accept: `Accept ${ordinal(s.projected)}`, promise: `Promise ${ordinal(promise)}`, patience: `Patience, ${ordinal(patience)}` }[picks.target],
+    perk: byId(PERKS, picks.perk)?.name,
+    camp: camp && `${camp.name}, ${ATTRS.filter(a => camp.boost[a.id]).map(a => `+${camp.boost[a.id]} ${a.code}`).join(' ')}`,
+    system: byId(SYSTEMS, picks.system)?.name
+  };
+  const [key, title] = STEPS[step];
+  const last = step === STEPS.length - 1;
+  const lines = {
+    target: `The owner of ${withTeamArticle(club, s.league)} expects a ${ordinal(s.projected)}-place finish out of ${s.size}.`,
+    perk: 'Help for this season only.',
+    camp: 'Where you spend the summer, and what it teaches you.',
+    system: 'How the team plays, set to this roster.'
+  };
+  const missing = STEPS.find(([k]) => !picks[k]);
 
   return (
-    <section className="game-panel p-5 sm:p-8 flex flex-col gap-8">
+    <section className="game-panel p-5 sm:p-8 flex flex-col gap-6 sm:gap-8">
       <div>
         <span className={kickerClass('neutral')}>{yearLabel(s.year)} · {club}</span>
         <h2 className={`${TITLE_MD} mt-1`}>Preseason</h2>
-        <p className="text-slate-400 mt-2">Four calls before the puck drops. Take one card in each row, then start the season.</p>
         {!!s.left?.length && <p className="text-sm text-slate-500 mt-2">Gone since last season: {s.left.join(', ')}.</p>}
       </div>
 
-      <Row n="1" title="The Owner's Target" {...rowProps('target', { accept: `Accept ${ordinal(s.projected)}`, promise: `Promise ${ordinal(promise)}`, patience: `Ask for patience, ${ordinal(patience)}` }[picks.target])}
-           line={`The owner of ${withTeamArticle(club, s.league)} expects a ${ordinal(s.projected)}-place finish out of ${s.size}.`}>
-        <PickGrid>
+      {/* The four calls, and what he picked in each. Any of them opens with a tap. */}
+      <ol className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {STEPS.map(([k, , short], i) => {
+          const now = i === step;
+          const done = !!picks[k];
+          const tone = now ? 'border-[#F59E0B] bg-[#F59E0B]/[0.12]' : done ? 'border-[#22E748]/50 bg-[#22E748]/[0.07]' : 'border-[rgba(255,255,255,0.06)] bg-[#0a0d0a]';
+          return (
+            <li key={k} className="flex">
+              <button type="button" onClick={() => setStep(i)} aria-current={now ? 'step' : undefined}
+                      className={`flex-1 min-h-[56px] rounded-xl border px-3 py-2 text-left sm:text-center flex flex-col justify-center gap-1 cursor-pointer transition-colors ${tone}`}>
+                <span className={`text-[10px] font-black uppercase tracking-[0.14em] leading-none ${now ? 'text-[#F59E0B]' : done ? 'text-[#22E748]' : 'text-slate-500'}`}>
+                  {done ? '✓' : `${i + 1} ·`} {short}
+                </span>
+                <span className={`text-xs sm:text-[13px] font-bold leading-tight break-words ${done || now ? 'text-white' : 'text-slate-500'}`}>
+                  {done ? chosen[k] : now ? 'Pick one' : 'To come'}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="flex flex-col gap-1 sm:items-center sm:text-center">
+        <h3 className="text-xl sm:text-2xl font-black text-white sports-font uppercase tracking-tight leading-tight">{title}</h3>
+        <p className="text-sm sm:text-base text-slate-400">{lines[key]}</p>
+      </div>
+
+      {/* Two target cards, when one way is shut, sit in the middle. */}
+      <PickGrid cols={key === 'target' && (promise >= s.projected || patience <= s.projected) ? 'sm:grid-cols-2 w-full sm:w-2/3 sm:mx-auto' : undefined}>
+        {key === 'target' && <>
           <PickCard label="Fair" tone="green" title={`Accept ${ordinal(s.projected)}`} flavor="A fair target. You'll be judged on what the roster should do." {...card('target', 'accept')} />
           {promise < s.projected && (
             <PickCard label="Risky" tone="amber" title={`Promise ${ordinal(promise)}`} flavor="You tell him this team is better than he thinks, and the GM finds you a veteran."
@@ -108,45 +131,45 @@ export default function Preseason({ coach, state, save, yearLabel }) {
             <PickCard label="Safe" tone="blue" title="Ask for Patience" flavor="You tell him it's a longer job than he thinks."
                       {...targetChips('patience', patience - s.projected)} {...card('target', 'patience')} />
           )}
-        </PickGrid>
-      </Row>
+        </>}
+        {key === 'perk' && s.perkChoices.map(id => byId(PERKS, id)).map(p => {
+          const { label, tone, perks } = perkChips(p);
+          return <PickCard key={p.id} label={label} tone={tone} title={p.name} flavor={p.line} perks={perks} {...card('perk', p.id)} />;
+        })}
+        {key === 'camp' && camps.map(c => (
+          <PickCard key={c.id} label={c.rarity} tone={RARITY_TONE[c.rarity]} title={c.name} flavor={c.line}
+                    pills={ATTRS.filter(a => c.boost[a.id]).map(a => ({ text: `+${c.boost[a.id]} ${a.code}`, color: a.color }))}
+                    {...card('camp', c.id)} />
+        ))}
+        {key === 'system' && s.systemChoices.map(id => byId(SYSTEMS, id)).map(sys => {
+          const { label, tone, perks, flaws, note } = systemChips(sys, s.ratings, coach.archetype);
+          return <PickCard key={sys.id} label={label} tone={tone} title={sys.name} flavor={note ? `${sys.line} ${note}` : sys.line} perks={perks} flaws={flaws} {...card('system', sys.id)} />;
+        })}
+      </PickGrid>
 
-      <Row n="2" title="A Perk" line="Help for this season only." {...rowProps('perk', byId(PERKS, picks.perk)?.name)}>
-        <PickGrid>
-          {s.perkChoices.map(id => byId(PERKS, id)).map(p => {
-            const { label, tone, perks } = perkChips(p);
-            return <PickCard key={p.id} label={label} tone={tone} title={p.name} flavor={p.line} perks={perks} {...card('perk', p.id)} />;
-          })}
-        </PickGrid>
-      </Row>
-
-      <Row n="3" title="Summer Camp" line="Where you spend the summer, and what it teaches you." {...rowProps('camp', picks.camp && `${byId(CAMP_CARDS, picks.camp).name}, ${ATTRS.filter(a => byId(CAMP_CARDS, picks.camp).boost[a.id]).map(a => `+${byId(CAMP_CARDS, picks.camp).boost[a.id]} ${a.code}`).join(' ')}`)}>
-        <PickGrid>
-          {camps.map(c => (
-            <PickCard key={c.id} label={c.rarity} tone={RARITY_TONE[c.rarity]} title={c.name} flavor={c.line}
-                      pills={ATTRS.filter(a => c.boost[a.id]).map(a => ({ text: `+${c.boost[a.id]} ${a.code}`, color: a.color }))}
-                      {...card('camp', c.id)} />
-          ))}
-        </PickGrid>
-      </Row>
-
-      <Row n="4" title="Your System" line="How the team plays, set to this roster." {...rowProps('system', byId(SYSTEMS, picks.system)?.name)}>
-        <PickGrid>
-          {s.systemChoices.map(id => byId(SYSTEMS, id)).map(sys => {
-            const { label, tone, perks, flaws, note } = systemChips(sys, s.ratings, coach.archetype);
-            return <PickCard key={sys.id} label={label} tone={tone} title={sys.name} flavor={note ? `${sys.line} ${note}` : sys.line} perks={perks} flaws={flaws} {...card('system', sys.id)} />;
-          })}
-        </PickGrid>
-      </Row>
-
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
-        <button type="button" data-play={count === 4 ? '' : undefined} disabled={count < 4}
-                onClick={() => save(startWith(coach, picks, state))}
-                className={`btn-primary sm:w-auto px-8 py-4 rounded-xl text-base sm:text-lg sports-font tracking-widest ${count < 4 ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}>
-          START THE SEASON
-        </button>
-        <p className="text-sm text-slate-400">{count < 4 ? `${count} of 4 picked.` : 'All four picked. You can still change any of them.'}</p>
+      <div className="flex items-center gap-3">
+        {step > 0 && (
+          <button type="button" onClick={() => setStep(step - 1)}
+                  className="btn-secondary shrink-0 px-4 sm:px-5 py-3 sm:py-4 rounded-xl text-xs sm:text-sm cursor-pointer sports-font tracking-widest uppercase">
+            Back
+          </button>
+        )}
+        {last
+          ? (
+            <button type="button" data-play={count === 4 ? '' : undefined} disabled={count < 4}
+                    onClick={() => save(startWith(coach, picks, state))}
+                    className={`btn-primary flex-1 sm:flex-none sm:ml-auto px-8 py-3 sm:py-4 rounded-xl text-base sm:text-lg sports-font tracking-widest ${count < 4 ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}>
+              START THE SEASON
+            </button>
+          )
+          : (
+            <button type="button" data-play={picks[key] ? '' : undefined} disabled={!picks[key]} onClick={() => setStep(step + 1)}
+                    className={`btn-primary flex-1 sm:flex-none sm:ml-auto px-8 py-3 sm:py-4 rounded-xl text-base sm:text-lg sports-font tracking-widest uppercase ${picks[key] ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'}`}>
+              Next: {STEPS[step + 1][2]}
+            </button>
+          )}
       </div>
+      {last && count < 4 && <p className="-mt-3 text-sm text-slate-400 sm:text-right">{missing[2]} still needs a pick.</p>}
     </section>
   );
 }

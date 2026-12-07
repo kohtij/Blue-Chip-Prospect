@@ -161,6 +161,18 @@ export default function TransferScreen() {
                         : "You have reached Unrestricted Free Agency. You can re-sign with your current club or explore options elsewhere."}
             </p>
 
+            {/* THE CAP THESE OFFERS ARE MEASURED AGAINST. It grows every year,
+                so a salary decades on only reads right next to it. */}
+            {freeAgencyOffers.some(o => o.league === 'NHL' && o.salary > 0) && (() => {
+              const y = seasonYear(player);
+              return (
+                <div className="-mt-4 sm:-mt-6 mb-8 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 text-center">
+                  <span className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-slate-500">{y}-{String(y + 1).slice(2)} NHL salary cap</span>
+                  <span className="text-base sm:text-lg font-black text-white number-font">{formatMoney3(capFor(y))}</span>
+                </div>
+              );
+            })()}
+
             {/* Two offers a row at most: beside the player card there isn't room
                 for three without the terms and perks wrapping. */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-5xl mx-auto pb-6 px-2 sm:px-0">

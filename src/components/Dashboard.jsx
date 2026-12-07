@@ -681,7 +681,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                                 : passed ? 'bg-[#22E748]/60'
                                   : reachable ? 'bg-[#F59E0B]/25'
                                     : 'bg-[rgba(255,255,255,0.08)]'}`} />
-                            <p className={`text-[8px] font-black uppercase tracking-wide leading-none break-words ${
+                            <p className={`text-[8px] font-black uppercase tracking-normal sm:tracking-wide leading-none ${
                               here ? 'text-[#F59E0B]'
                                 : passed ? 'text-slate-300'
                                   : 'text-slate-600'}`}>
@@ -1067,7 +1067,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
             onClick={() => {
               if (window.confirm('Are you sure you want to retire? This will end your career permanently and calculate your final score.')) onRetire();
             }}
-            className="self-center text-[9px] font-black uppercase tracking-[0.2em] text-slate-600 hover:text-[#ef4444] transition-colors cursor-pointer py-1 px-3 min-h-[28px] shrink-0"
+            className="w-full min-h-[44px] rounded-xl border border-[rgba(255,255,255,0.15)] bg-white/[0.03] text-[11px] font-black uppercase tracking-[0.18em] text-slate-200 hover:border-[#ef4444]/60 hover:text-[#ef4444] transition-colors cursor-pointer px-3 shrink-0"
           >
             Retire Now
           </button>

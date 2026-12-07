@@ -126,7 +126,7 @@ await run('development', 5391, async page => {
     const extra = c.season?.sub && c.season.extras?.[c.season.card];
     if (extra && c.season.view === 'card') calls[extra.kind === 'gripe' ? 'gripe' : 'event'].add(`${c.season.year}:${c.season.card}`);
     if (/NaN|undefined|null,"years"/.test(JSON.stringify(c))) bad.add('a number in the coach record went missing');
-    if (c.ovr < 50 || c.ovr > 85) bad.add(`Coach OVR left 50 to 85: ${c.ovr}`);
+    if (c.ovr < 50 || c.ovr > 100) bad.add(`Coach OVR left 50 to 100: ${c.ovr}`);
     for (const k of ['room', 'owner', 'press']) if (!(c[k] >= 0 && c[k] <= 100)) bad.add(`${k} left 0 to 100: ${c[k]}`);
     if (c.history.length !== c.seasons) bad.add('a season was filed twice or not at all');
     const sim = c.season?.sim;

@@ -113,8 +113,8 @@ export function PickCard({ label, tone = 'purple', title, flavor, perks, flaws, 
   );
 }
 
-export function PickGrid({ children }) {
-  return <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 w-full">{children}</div>;
+export function PickGrid({ children, cols = 'sm:grid-cols-3 w-full' }) {
+  return <div className={`grid grid-cols-1 gap-4 sm:gap-6 ${cols}`}>{children}</div>;
 }
 
 // ── Free agency's offer cards ───────────────────────────────────────────────
@@ -345,13 +345,12 @@ export function CupMatchup({ kicker, final, opponentName, children }) {
  * A series decided: the Memorial Cup's verdict card, gold for the cup, green
  * for a round, red when it's over, with a quote and three tiles.
  */
-export function CupVerdict({ tone, emoji, title, quote, tiles, children }) {
+export function CupVerdict({ tone, title, quote, tiles, children }) {
   const frame = tone === 'gold' ? 'bg-gradient-to-b from-[#1a1405] to-[#0a0802] border-[#F59E0B]'
     : tone === 'green' ? 'bg-gradient-to-b from-[#07180b] to-[#040a05] border-[#22E748]'
       : 'bg-gradient-to-b from-[#180a0a] to-[#0a0404] border-[#ef4444]';
   return (
     <div className={`w-full max-w-2xl p-6 sm:p-8 rounded-2xl border text-center relative overflow-hidden ${frame}`}>
-      <div className="text-5xl sm:text-6xl mb-4 animate-bounce">{emoji}</div>
       <h2 className={`${TITLE_LG} mb-3`}>{title}</h2>
       {quote && <p className="text-xs sm:text-sm text-slate-300 font-sans italic max-w-lg mx-auto mb-6">"{quote}"</p>}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6 text-left">

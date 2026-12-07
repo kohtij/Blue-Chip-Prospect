@@ -94,7 +94,7 @@ test('beating the target raises Coach OVR, up to the cap, and a bad year never l
   const good = reviewSeason({ coach, target: 10, place: 7, expectation: 'accept', roundsWon: 0, champion: false, league: 'AHL', rand: seeded(1) });
   assert.ok(good.ovr === 61 || good.ovr === 62);
   assert.ok(good.reputation > 100);
-  const capped = reviewSeason({ coach: { ...coach, ovr: 85 }, target: 10, place: 1, expectation: 'accept', roundsWon: 4, champion: true, league: 'AHL', rand: seeded(1) });
+  const capped = reviewSeason({ coach: { ...coach, ovr: OVR_CAP }, target: 10, place: 1, expectation: 'accept', roundsWon: 4, champion: true, league: 'AHL', rand: seeded(1) });
   assert.equal(capped.ovr, OVR_CAP);
   const bad = reviewSeason({ coach, target: 5, place: 20, expectation: 'promise', roundsWon: 0, champion: false, league: 'AHL', rand: seeded(1) });
   assert.equal(bad.ovr, 60);
@@ -578,7 +578,7 @@ test('every archetype starts at 50 Coach OVR, strongest in its own attribute', (
 
 test('Coach OVR is the average of the attributes, and none goes past the cap', () => {
   assert.equal(coachOvr({ tac: 60, mot: 60, dev: 60, game: 60, sco: 62 }), 60);
-  const up = raiseAttrs({ attrs: { tac: 84, mot: 60, dev: 60, game: 60, sco: 60 } }, { tac: 3, dev: 2 });
+  const up = raiseAttrs({ attrs: { tac: OVR_CAP - 1, mot: 60, dev: 60, game: 60, sco: 60 } }, { tac: 3, dev: 2 });
   assert.equal(up.attrs.tac, OVR_CAP);
   assert.equal(up.attrs.dev, 62);
   assert.equal(up.ovr, coachOvr(up.attrs));

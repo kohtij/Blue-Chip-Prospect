@@ -201,7 +201,7 @@ function startSeason(coach, state) {
     // A second season at the same club starts with last year's goodwill fading.
     owner: coach.job.seasons > 0 ? summerOwner(coach.owner, league) : coach.owner, phase: 'preseason', offers: [], review: null,
     season: {
-      year, team, league, size: clubs.length, projected, target: projected, expectation: null, step: 1,
+      year, team, league, size: clubs.length, projected, target: projected, expectation: null,
       perkChoices: deal(PERKS, 3), campChoices: drawCamps(3), systemChoices: deal(SYSTEMS, 3), perk: null, camp: null, system: null,
       ratings: rs, base: rs.p, clubAge: room.men.reduce((a, m) => a + m.age, 0) / room.men.length, clubSeasons: coach.job.seasons,
       help: trait.strength || 0, edge: 0, cards, card: 0, sub: 0, extras: [first, null, null], called: [], ovrStart: coach.ovr, mgGains: {},
@@ -630,11 +630,10 @@ export default function CoachApp() {
         {po.prepText && po.round === po.start && po.view !== 'prep' && <p className={`text-sm text-center mb-4 ${po.prepWon ? 'text-[#22E748]' : 'text-slate-400'}`}>{po.prepText}</p>}
       </>
     );
-    // The Memorial Cup's way into its game: a bouncing emoji, the game's name,
+    // The Memorial Cup's way into its game: the game's name,
     // what it's about, and one button.
     const gameBrief = ({ start, title, blurb, read, reward }) => (
       <div className="text-center">
-        <div className="text-4xl mb-4 animate-bounce">{last ? '🏆' : '🏒'}</div>
         <h4 className="text-xl sm:text-2xl font-black text-white sports-font uppercase mb-3">{title}</h4>
         <p className="text-sm sm:text-base text-slate-300 font-sans mb-3 max-w-lg mx-auto">{blurb}</p>
         <p className="text-sm text-slate-500 font-sans mb-5 max-w-lg mx-auto">{read}</p>
@@ -739,7 +738,7 @@ export default function CoachApp() {
         { label: 'Media headline', value: `"${headline}"` }
       ];
       body = frame(
-        <CupVerdict tone={champion ? 'gold' : won ? 'green' : 'red'} emoji={champion ? '🏆' : won ? '🏒' : '💔'}
+        <CupVerdict tone={champion ? 'gold' : won ? 'green' : 'red'}
                     title={champion ? `${(cupName || round.name).toUpperCase()} CHAMPIONS!` : won ? `YOU BEAT ${withTeamArticle(opp, s.league).toUpperCase()} ${wins}-${losses}` : 'SEASON ENDS IN HEARTBREAK'}
                     quote={won ? po.result.text : `${withTeamArticle(opp, s.league, true)} beat you ${losses}-${wins}. ${po.result.text}`}
                     tiles={tiles}>

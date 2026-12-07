@@ -91,13 +91,14 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
         <p className="text-base sm:text-lg text-slate-400 font-sans italic text-left mt-2">"{line}" <span className="not-italic text-slate-500 text-sm">The owner</span></p>
       </div>
 
-      <div className="grid grid-cols-4 gap-1.5 sm:gap-2 mb-6">
+      {/* Label, value and the small line under it each sit on their own row
+          of fixed height, so all four tiles line up. */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 mb-6">
         {tiles.map(([label, value, small]) => (
-          <div key={label} className="rounded-lg bg-[#0a0d0a] border border-[rgba(255,255,255,0.065)] px-1.5 py-2.5 sm:py-3 text-center">
-            <p className={`number-font font-black text-white leading-none tabular-nums whitespace-nowrap ${String(value).length > 5 ? 'text-[15px] sm:text-2xl' : 'text-xl sm:text-3xl'}`}>
-              {value}{small && <span className={`ml-1 text-[11px] sm:text-sm ${String(small).startsWith('+') ? 'text-[#22E748]' : 'text-slate-500'}`}>{small}</span>}
-            </p>
-            <p className="mt-1.5 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">{label}</p>
+          <div key={label} className="rounded-lg bg-[#0a0d0a] border border-[rgba(255,255,255,0.065)] px-2 py-2.5 sm:py-3 text-center flex flex-col items-center">
+            <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 leading-none">{label}</p>
+            <p className="mt-2 h-7 sm:h-9 flex items-center number-font font-black text-white leading-none tabular-nums whitespace-nowrap text-2xl sm:text-3xl">{value}</p>
+            <p className={`mt-1 h-3.5 text-[10px] sm:text-xs font-black leading-none number-font ${String(small).startsWith('+') ? 'text-[#22E748]' : 'text-slate-500'}`}>{small}</p>
           </div>
         ))}
       </div>

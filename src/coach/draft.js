@@ -232,6 +232,19 @@ const NHL_FROM = {
   SWE: ['U20 Nationell', 'SHL'], FIN: ['U20 SM-sarja', 'Liiga'], RUS: ['MHL', 'KHL'], CZE: ['Czech U20', 'Czech Extraliga'],
   SVK: ['Slovak U20'], SUI: ['Swiss U20-Elit', 'National League'], GER: ['U20 DNL', 'DEL']
 };
+// The club list behind each NHL feeder, so a prospect comes from a real team.
+// Feeders with no list of their own (the NTDP, a Czech or Slovak U20 side)
+// show the league alone.
+const FEEDER_POOL = {
+  OHL: 'OHL', WHL: 'WHL', QMJHL: 'QMJHL', NCAA: 'NCAA', USHL: 'USHL', 'U20 Nationell': 'J20', SHL: 'SHL',
+  'U20 SM-sarja': 'U20', Liiga: 'LIIGA', MHL: 'MHL', KHL: 'KHL', 'Czech Extraliga': 'CZECH', 'National League': 'SWISS', DEL: 'DEL'
+};
+function feederClub(from, rand) {
+  const pool = FEEDER_POOL[from] ? getOpponentPool(FEEDER_POOL[from]) || [] : [];
+  const t = pool[Math.floor(rand() * pool.length)];
+  if (!t) return null;
+  return t.city && t.name && !t.name.includes(t.city) ? `${t.city} ${t.name}` : t.name;
+}
 function feederFor(key, nat, rand) {
   if (key === 'NHL') return pick(NHL_FROM[nat] || ['MHL', 'Czech U20'], rand);
   if (nat === 'USA' && FROM_ABROAD[key]) return pick(FROM_ABROAD[key], rand);
@@ -295,7 +308,7 @@ export function prospectsFor(key, { league, pickShare = 0.5, year, scouting = 50
     from ||= feederFor(key, man.nat, rand);
     const kind = pos === 'G' ? 'goalie' : man.archetype;
     const notes = NOTES[kind] || NOTES['Two-Way'];
-    const kid = { man: { ...man, trust: 50 }, perks: [pick(notes, rand), pick(COMBINE, rand)], flaws: [pick(WORRIES[kind] || WORRIES['Two-Way'], rand)], ceiling: ceilingOf(man.peak), profile: profileOf(man, from, rand) };
+    const kid = { man: { ...man, trust: 50 }, perks: [pick(notes, rand), pick(COMBINE, rand)], flaws: [pick(WORRIES[kind] || WORRIES['Two-Way'], rand)], ceiling: ceilingOf(man.peak), profile: { ...profileOf(man, from, rand), ...(key === 'NHL' && { club: feederClub(from, rand) }) } };
     return { ...kid, ...standingOf(key, kid, rand) };
   });
   // The one furthest short of his ceiling is the project, if he's far enough.

@@ -37,6 +37,9 @@ const gradeTone = (v) => (v >= 80 ? '#22E748' : v >= 70 ? '#60a5fa' : v >= 60 ? 
  * The other two kids go a few picks later, to other clubs: in the Import Draft,
  * to clubs in any of the three leagues.
  */
+// Where he played last season: the club and its league where there is a club.
+const whereFrom = (profile) => [profile?.club, profile?.from].filter(Boolean).join(', ');
+
 function picksAround(row, chosen, team, league) {
   const clubOf = () => {
     const lg = row.key === 'IMPORT' ? chlLeagues[Math.floor(Math.random() * chlLeagues.length)] : league;
@@ -46,9 +49,9 @@ function picksAround(row, chosen, team, league) {
   let at = row.pick;
   const later = row.prospects.filter(p => p.man.id !== chosen?.man.id).map(p => {
     at += 1 + Math.floor(Math.random() * (row.key === 'IMPORT' ? 5 : 3));
-    return { pick: at, ...clubOf(), name: p.man.name, pos: p.man.pos, nat: p.man.nat, from: p.profile?.from };
+    return { pick: at, ...clubOf(), name: p.man.name, pos: p.man.pos, nat: p.man.nat, from: whereFrom(p.profile) };
   });
-  return [...(chosen ? [{ pick: row.pick, team, league, name: chosen.man.name, pos: chosen.man.pos, nat: chosen.man.nat, from: chosen.profile?.from, mine: true }] : []), ...later];
+  return [...(chosen ? [{ pick: row.pick, team, league, name: chosen.man.name, pos: chosen.man.pos, nat: chosen.man.nat, from: whereFrom(chosen.profile), mine: true }] : []), ...later];
 }
 
 function Tile({ label, value }) {
@@ -96,7 +99,7 @@ function ProspectCard({ pr, team, league, status, onBack, onTender, tag, cta = '
         </div>
         {p && (
           <>
-            <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 mb-1.5">Last season · {p.from}</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 mb-1.5">Last season · {whereFrom(p)}</p>
             <div className={`grid ${tiles.length === 3 ? 'grid-cols-3' : 'grid-cols-4'} gap-1 mb-4`}>
               {tiles.map(([label, value]) => <Tile key={label} label={label} value={value} />)}
             </div>
@@ -193,7 +196,7 @@ function Result({ row, r, team, league, club }) {
     <div className="mt-6 flex flex-col items-center text-center">
       <p className="text-[11px] sm:text-xs font-black uppercase tracking-[0.18em]" style={{ color: r.blocked || r.refused ? '#ef4444' : accent }}>{label}</p>
       {chosen && <h3 className="text-2xl sm:text-3xl font-black text-white sports-font uppercase tracking-wide mt-1">{chosen.man.name}</h3>}
-      {chosen && <p className="mt-1 text-[11px] font-black uppercase tracking-widest text-slate-400">{[chosen.man.nat, chosen.man.pos, chosen.profile?.from].filter(Boolean).join(' · ')}</p>}
+      {chosen && <p className="mt-1 text-[11px] font-black uppercase tracking-widest text-slate-400">{[chosen.man.nat, chosen.man.pos, whereFrom(chosen.profile)].filter(Boolean).join(' · ')}</p>}
       <p className="mt-3 text-slate-300 max-w-xl leading-relaxed">{resultLine(row, r, club)}</p>
       {r.around?.length > 0 && (
         <div className="w-full max-w-xl mt-5 text-left">

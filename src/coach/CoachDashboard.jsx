@@ -24,14 +24,6 @@ import { coachingSummary } from './legacy';
 const byId = (list, id) => list.find(x => x.id === id);
 const yearLabel = (y) => `${y}/${String(y + 1).slice(2)}`;
 
-// A cell for words. Cell keeps a number on one line; a system's name has to wrap.
-const Words = ({ value, label, tone = 'text-white' }) => (
-  <div className="px-1 py-2 flex flex-col justify-center items-center min-h-[48px]">
-    <p className={`text-[11px] sm:text-xs font-black leading-tight break-words ${tone}`}>{value}</p>
-    <p className="mt-1 break-words text-[7px] md:text-[8px] font-black uppercase tracking-wide text-slate-400">{label}</p>
-  </div>
-);
-
 const BARS = [
   { key: 'room', label: 'Dressing Room', color: '#22E748' },
   { key: 'owner', label: 'Owner', color: '#3b82f6' },
@@ -303,11 +295,21 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
 
           {/* HOW HE COACHES. */}
           {s && (
-            <Strip title="How you coach" cols={3}>
-              <Words value={byId(SYSTEMS, s.system)?.name || 'Not picked'} label="System" tone={s.system ? 'text-white' : 'text-slate-600'} />
-              <Words value={byId(PERKS, s.perk)?.name || 'Not picked'} label="Perk" tone={s.perk ? 'text-white' : 'text-slate-600'} />
-              <Words value={form ? form[0] : '--'} label="Form" tone={form ? form[1] : 'text-slate-600'} />
-            </Strip>
+            <div>
+              <Heading>How you coach</Heading>
+              <div className="bg-[#101410] border border-[rgba(255,255,255,0.08)] rounded-xl px-3 py-2.5 shadow-lg flex flex-col gap-2">
+                {[
+                  ['System', byId(SYSTEMS, s.system)?.name || 'Not picked', s.system ? 'text-white' : 'text-slate-600'],
+                  ['Perk', byId(PERKS, s.perk)?.name || 'Not picked', s.perk ? 'text-white' : 'text-slate-600'],
+                  ['Form', form ? form[0] : '--', form ? form[1] : 'text-slate-600']
+                ].map(([label, value, tone]) => (
+                  <div key={label} className="flex items-baseline justify-between gap-3">
+                    <span className="shrink-0 text-[9px] font-black uppercase tracking-widest text-slate-500">{label}</span>
+                    <span className={`min-w-0 text-right break-words text-xs font-black leading-tight ${tone}`}>{value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
 
           {/* WHAT HE IS PAID. */}
@@ -340,7 +342,7 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
                   {REP_TIERS.map((t, i) => (
                     <div key={t.label} className="text-center">
                       <div className={`h-[3px] rounded-full mb-1.5 ${i === tierIdx ? 'bg-[#F59E0B]' : i < tierIdx ? 'bg-[#22E748]/60' : 'bg-[rgba(255,255,255,0.08)]'}`} />
-                      <p className={`text-[8px] font-black uppercase tracking-wide leading-none break-words ${i === tierIdx ? 'text-[#F59E0B]' : i < tierIdx ? 'text-slate-300' : 'text-slate-600'}`}>{t.label}</p>
+                      <p className={`text-[8px] font-black uppercase tracking-normal sm:tracking-wide leading-none ${i === tierIdx ? 'text-[#F59E0B]' : i < tierIdx ? 'text-slate-300' : 'text-slate-600'}`}>{t.label}</p>
                       <p className={`text-[7px] font-bold number-font mt-0.5 leading-none ${i === tierIdx ? 'text-[#F59E0B]/70' : 'text-slate-600'}`}>{t.at}</p>
                     </div>
                   ))}
@@ -377,7 +379,6 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
               <div className="flex flex-col gap-4 pt-1">
                 {!!men.length && (
                   <div>
-                    <Heading>In the Room</Heading>
                     <div className="space-y-3">
                       {byUnit.filter(([, list]) => list.length).map(([label, list]) => (
                         <div key={label} className="space-y-1.5">
@@ -418,7 +419,7 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
 
           {coach.phase !== 'retired' && (
             <button type="button" onClick={retire}
-                    className="self-center text-[9px] font-black uppercase tracking-[0.2em] text-slate-600 hover:text-[#ef4444] transition-colors cursor-pointer py-1 px-3 min-h-[28px] shrink-0">
+                    className="w-full min-h-[44px] rounded-xl border border-[rgba(255,255,255,0.15)] bg-white/[0.03] text-[11px] font-black uppercase tracking-[0.18em] text-slate-200 hover:border-[#ef4444]/60 hover:text-[#ef4444] transition-colors cursor-pointer px-3 shrink-0">
               Retire Now
             </button>
           )}

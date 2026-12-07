@@ -14,7 +14,7 @@ export { ATTRS, CAMP_CARDS };
 
 export { OFFER_TRAITS };
 
-export const OVR_CAP = 85;
+export const OVR_CAP = 100;
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const bar = (v) => clamp(Math.round(v), 0, 100);
