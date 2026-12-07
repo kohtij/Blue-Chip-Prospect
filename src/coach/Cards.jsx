@@ -3,15 +3,14 @@
 // The archetype and preseason cards are the skater preseason's cards
 // (screens/PreseasonScreen), the job offers and the combine are free agency's
 // offer cards (screens/TransferScreen), the standings are the international
-// group table (screens/IntlTournamentScreen) and the playoff header is the
-// player playoffs' matchup (screens/PlayoffsScreen). Perks and flaws are the
+// group table (screens/IntlTournamentScreen) and the playoffs are drawn as the
+// Memorial Cup screen (screens/MemorialCupScreen). Perks and flaws are the
 // same green and red blocks free agency uses.
+import { Fragment } from 'react';
 import PerkChip from '../components/PerkChip';
 import TeamLogo from '../components/TeamLogo';
-import LeagueLogo from '../components/LeagueLogo';
-import TrophyImage from '../components/TrophyImage';
 import { getPrimaryRival, getTeamData, readableAccent, teamAccent } from '../data/teams';
-import { championsOf, getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
+import { getFullTeamName } from '../utils/appHelpers';
 import { formatLeagueName } from '../utils/gameHelpers';
 import { kickerClass, TITLE_LG, TITLE_MD } from '../utils/ui';
 
@@ -209,10 +208,10 @@ export function StandingsTable({ rows, team, league, spots, target }) {
               const me = r.id === team;
               const inside = i < spots;
               return (
-                <tr key={r.id} className={`${me ? (inside ? 'bg-[#22E748]/[0.16]' : 'bg-[#3b82f6]/[0.12]') : inside ? 'bg-[#22E748]/[0.07]' : ''} border-b border-[rgba(255,255,255,0.04)] last:border-0`}>
-                  <td className="py-2 pl-2 number-font font-black">
-                    <span className={r.place === target ? 'inline-flex items-center justify-center w-5 h-5 rounded bg-[#F59E0B]/25 text-[#F59E0B]' : 'text-slate-500'}>{r.place}</span>
-                  </td>
+                // The owner's target is a dashed amber line under its place:
+                // finish above it and he's happy.
+                <tr key={r.id} className={`${me ? (inside ? 'bg-[#22E748]/[0.16]' : 'bg-[#3b82f6]/[0.12]') : inside ? 'bg-[#22E748]/[0.07]' : ''} ${r.place === target ? 'border-b-2 border-dashed border-[#F59E0B]/80' : 'border-b border-[rgba(255,255,255,0.04)]'} last:border-0`}>
+                  <td className="py-2 pl-2 number-font font-black text-slate-500">{r.place}</td>
                   <td className="py-2 pr-1">
                     <span className="flex items-center gap-1.5 min-w-0">
                       <TeamLogo teamId={r.id} league={league} isAHL={league === 'AHL'} size="tiny" />
@@ -234,7 +233,7 @@ export function StandingsTable({ rows, team, league, spots, target }) {
         </span>
         {target != null && (
           <span className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-slate-500">
-            <span className="w-2.5 h-2.5 rounded-sm bg-[#F59E0B]/60" />Owner's target
+            <span className="w-3 border-t-2 border-dashed border-[#F59E0B]" />Owner's target
           </span>
         )}
       </div>
@@ -242,122 +241,128 @@ export function StandingsTable({ rows, team, league, spots, target }) {
   );
 }
 
-// ── The player playoffs' matchup ────────────────────────────────────────────
-
-// Each club on a card of its own with its crest faint behind it, as the
-// Memorial Cup draws its four teams. His club is the lit one.
-function Side({ teamId, league, wins, need, pip, label, mine = false }) {
-  return (
-    <div className={`relative overflow-hidden rounded-xl border px-2 py-3 flex flex-col items-center gap-2 min-w-0 h-full ${mine ? 'bg-[#F59E0B]/10 border-[#F59E0B]/70' : 'bg-[#101410] border-[rgba(255,255,255,0.08)]'}`}>
-      <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center opacity-[0.08] grayscale pointer-events-none">
-        <div className="-rotate-6 scale-[1.6]"><TeamLogo teamId={teamId} league={league} isAHL={league === 'AHL'} size="large" /></div>
-      </div>
-      <div className="relative"><TeamLogo teamId={teamId} league={league} isAHL={league === 'AHL'} size="medium" /></div>
-      <p className="relative min-h-[2.5em] flex items-center justify-center text-[12px] sm:text-sm font-black text-white uppercase sports-font leading-tight text-center break-words">
-        {label || getFullTeamName(teamId, league)}
-      </p>
-      {need > 1 && (
-        <div className="relative flex gap-1 mt-auto" aria-label={`${wins} of ${need} wins`}>
-          {Array.from({ length: need }, (_, k) => <span key={k} className={`w-2 h-2 rounded-full ${k < wins ? pip : 'bg-white/10'}`} />)}
-        </div>
-      )}
-    </div>
-  );
-}
+// ── The playoffs, drawn as the Memorial Cup screen draws its tournament ────
+// (screens/MemorialCupScreen): the big title, the stages in a row with an
+// arrow between them, the clubs on cards with their crests faint behind, then
+// the matchup and its call, and the verdict card with three tiles.
 
 /**
- * The series: the league's logo and trophy, the round, the two clubs and the
- * score between them, and the games so far once they're played.
+ * The frame of every playoff view. path holds the rounds already decided
+ * ({ round, opponent, won, score, bye }); series is the one being played, if
+ * any of it has been.
  */
-export function SeriesHeader({ league, roundName, last, team, opponent, wins = 0, losses = 0, bestOf, status, statusTone = 'text-slate-400', games }) {
-  const need = Math.ceil(bestOf / 2);
-  const titles = getPlayoffTitles(league);
+export function CupFrame({ league, cupName, rounds, path, current, opponent, team, mySeed, oppSeed, series, bestOf, children }) {
+  const name = (id) => getFullTeamName(id, league);
   const rival = getPrimaryRival(team, league)?.id === opponent;
+  const clubs = [
+    { title: mySeed ? `Your club · ${mySeed} seed` : 'Your club', id: team, active: true },
+    { title: rival ? `Arch-rivals${oppSeed ? ` · ${oppSeed} seed` : ''}` : oppSeed ? `${oppSeed} seed` : 'Opponent', id: opponent, rival }
+  ];
   return (
-    <div className="flex flex-col items-center w-full">
-      <LeagueLogo league={league} className="w-11 h-11 mb-2" fallback={false} />
-      {titles.cupName && <h2 className={`${TITLE_LG} text-center mb-1`}>{last ? `The ${titles.cupName} Final` : `The ${titles.cupName}`}</h2>}
-      <span className={`${kickerClass(rival ? 'red' : last ? 'amber' : 'neutral')} mb-4 text-center`}>{rival ? `${roundName} · Arch-rivals` : roundName}</span>
-      <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_6rem_minmax(0,1fr)] items-stretch gap-2 sm:gap-4 w-full max-w-xl">
-        <Side teamId={team} league={league} wins={wins} need={need} pip="bg-[#22E748]" mine />
-        <div className="flex flex-col items-center self-start pt-3 sm:pt-4">
-          <span className={`text-[10px] font-black uppercase tracking-widest whitespace-nowrap ${statusTone}`}>{status}</span>
-          <span className="sports-font font-black text-3xl sm:text-4xl leading-none mt-1.5 whitespace-nowrap tabular-nums text-white">{bestOf > 1 ? `${wins}-${losses}` : 'VS'}</span>
-        </div>
-        <Side teamId={opponent} league={league} wins={losses} need={need} pip="bg-[#ef4444]" />
+    <div className="game-panel p-4 sm:p-10 flex flex-col items-center">
+      <div className="text-center mb-4">
+        <h2 className={TITLE_LG}>{cupName ? `The ${cupName}` : 'The Playoffs'}</h2>
       </div>
-      {games?.length > 0 && (
-        <div className="flex flex-wrap justify-center gap-1.5 mt-4">
-          {games.map((g, i) => (
-            <span key={i} className={`flex flex-col items-center rounded-md px-2 py-1 border ${g === 'W' ? 'border-[#22E748]/30 bg-[#22E748]/[0.08] text-[#22E748]' : 'border-[#ef4444]/30 bg-[#ef4444]/[0.08] text-[#ef4444]'}`}>
-              <span className="text-[8px] font-black uppercase tracking-widest text-slate-500">G{i + 1}</span>
-              <span className="sports-font font-black text-sm leading-none mt-0.5">{g}</span>
-            </span>
-          ))}
+
+      {/* THE STAGES, one per round, as the Memorial Cup's two. */}
+      <div className="flex items-center justify-center gap-1.5 sm:gap-4 w-full max-w-3xl mb-6 font-sans">
+        {rounds.map((r, i) => {
+          const d = path.find(p => p.round === i);
+          const now = i === current && !d;
+          const vs = d?.opponent || (now ? opponent : null);
+          const final = i === rounds.length - 1;
+          const tone = d
+            ? (d.won ? (final ? 'bg-[#F59E0B]/20 border-[#F59E0B] text-[#F59E0B]' : 'bg-[#22E748]/10 border-[#22E748] text-[#22E748]') : 'bg-[#ef4444]/10 border-[#ef4444] text-[#ef4444]')
+            : now ? 'bg-[#F59E0B]/15 border-[#F59E0B] text-white' : 'bg-[#0a0d0a] border-[rgba(255,255,255,0.04)] opacity-50 text-slate-500';
+          return (
+            <Fragment key={r.name}>
+              {i > 0 && <span className="hidden sm:inline text-slate-600 font-bold">➔</span>}
+              <div className={`flex-1 min-w-0 p-2 rounded-lg text-center border transition-all ${tone}`}>
+                <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider [overflow-wrap:anywhere]">Stage {i + 1}: {r.name}</p>
+                <p className="text-[10px] sm:text-xs font-bold break-words">{d?.bye ? 'Bye' : vs ? `VS ${name(vs)}` : 'To come'}</p>
+                {d && !d.bye && <span className="text-[9px] font-black">{d.won ? (final ? '🏆 CHAMPION' : `✓ WON ${d.score}`) : `✗ LOST ${d.score}`}</span>}
+              </div>
+            </Fragment>
+          );
+        })}
+      </div>
+
+      {/* THE TWO CLUBS, on the Memorial Cup's team cards. */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full max-w-xl mb-6">
+        {clubs.map(c => (
+          <div key={c.id} className={`p-2.5 sm:p-3 rounded-xl border text-center transition-all relative overflow-hidden flex flex-col justify-center items-center gap-1.5 min-h-[90px] ${
+            c.active ? 'bg-[#F59E0B]/10 border-[#F59E0B]' : c.rival ? 'bg-[#101410] border-[#ef4444]/50' : 'bg-[#101410] border-[#F59E0B]/40'}`}>
+            <div className="absolute inset-0 flex items-center justify-center opacity-[0.08] grayscale pointer-events-none z-0">
+              <div className="w-full h-full flex items-center justify-center transform -rotate-6 scale-[1.6]">
+                <TeamLogo teamId={c.id} league={league} isAHL={league === 'AHL'} size="large" />
+              </div>
+            </div>
+            <div className="flex flex-col mt-0.5 relative z-10">
+              <p className={`text-[8px] sm:text-[9px] font-bold uppercase tracking-wider mb-0.5 ${c.active ? 'text-[#F59E0B] font-sans' : c.rival ? 'text-[#ef4444]' : 'text-slate-400'}`}>{c.title}</p>
+              <p className="text-[10px] sm:text-xs font-black text-white sports-font leading-tight break-words">{name(c.id)}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* THE SERIES SO FAR. The Memorial Cup is one game a stage; a series
+          shows its score and its games here, in a fixed height so nothing
+          moves as games come in. */}
+      {bestOf > 1 && (
+        <div className="flex flex-col items-center mb-6 min-h-[86px]">
+          <span className={`${kickerClass('amber')} mb-1`}>Series · first to {Math.ceil(bestOf / 2)}</span>
+          <span className="sports-font font-black text-3xl sm:text-4xl leading-none tabular-nums text-white">{series?.wins || 0}-{series?.losses || 0}</span>
+          <div className="flex flex-wrap justify-center gap-1.5 mt-3 min-h-[34px]">
+            {(series?.games || []).map((g, i) => (
+              <span key={i} className={`flex flex-col items-center rounded-md px-2 py-1 border ${g === 'W' ? 'border-[#22E748]/30 bg-[#22E748]/[0.08] text-[#22E748]' : 'border-[#ef4444]/30 bg-[#ef4444]/[0.08] text-[#ef4444]'}`}>
+                <span className="text-[8px] font-black uppercase tracking-widest text-slate-500">G{i + 1}</span>
+                <span className="sports-font font-black text-sm leading-none mt-0.5">{g}</span>
+              </span>
+            ))}
+          </div>
         </div>
       )}
-    </div>
-  );
-}
 
-/** Every round of the spring so far: who he played and how it went. */
-export function PlayoffPath({ league, rounds, path, current, opponent }) {
-  // The stages of the spring as the Memorial Cup draws its two: done in
-  // green or red, this one lit in amber with who he's playing, the rest dim,
-  // and the trophy on the last.
-  return (
-    <ol className="w-full grid gap-1.5 sm:gap-2" style={{ gridTemplateColumns: `repeat(${rounds.length}, minmax(0, 1fr))` }}>
-      {rounds.map((r, i) => {
-        const done = path.find(p => p.round === i);
-        const now = i === current && !done;
-        const vs = done?.opponent || (now ? opponent : null);
-        const final = i === rounds.length - 1;
-        return (
-          <li key={r.name} className={`rounded-xl border px-1 sm:px-2 py-2.5 flex flex-col items-center text-center gap-1 ${done ? (done.won ? 'border-[#22E748]/50 bg-[#22E748]/[0.08]' : 'border-[#ef4444]/50 bg-[#ef4444]/[0.08]') : now ? 'border-[#F59E0B] bg-[#F59E0B]/[0.14]' : 'border-[rgba(255,255,255,0.06)] bg-[#0a0d0a] opacity-50'}`}>
-            <span className={`text-[8px] sm:text-[9px] font-black uppercase tracking-[0.06em] sm:tracking-[0.14em] leading-tight [overflow-wrap:anywhere] ${now ? 'text-[#F59E0B]' : 'text-slate-500'}`}>{final ? `🏆 ${r.name}` : r.name}</span>
-            {vs
-              ? <TeamLogo teamId={vs} league={league} isAHL={league === 'AHL'} size="tiny" />
-              : <span className="w-4 h-4 sm:w-5 sm:h-5" />}
-            <span className={`sports-font font-black text-[11px] sm:text-xs ${done ? (done.won ? 'text-[#22E748]' : 'text-[#ef4444]') : now ? 'text-white' : 'text-slate-600'}`}>
-              {done ? (done.bye ? 'BYE' : `${done.won ? 'W' : 'L'} ${done.score}`) : now ? 'NOW' : '·'}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-/** A series decided, short of the final: the Memorial Cup's verdict card, in green or red. */
-export function SeriesVerdict({ won, line, children }) {
-  return (
-    <div className={`w-full p-5 sm:p-7 rounded-2xl border text-center ${won ? 'bg-gradient-to-b from-[#07180b] to-[#040a05] border-[#22E748]/60' : 'bg-gradient-to-b from-[#180a0a] to-[#0a0404] border-[#ef4444]/60'}`}>
-      <div className="text-4xl sm:text-5xl mb-3" aria-hidden="true">{won ? '🏒' : '💔'}</div>
-      <h3 className={`text-2xl sm:text-3xl font-black sports-font uppercase leading-tight ${won ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>{won ? 'Series Won' : 'Season Over'}</h3>
-      <p className="mt-2 text-base sm:text-lg font-bold text-white">{line}</p>
       {children}
     </div>
   );
 }
 
-/** The final, decided: the trophy rising in gold, or the one he didn't get, in grey. */
-export function TrophyPanel({ league, won, cupName, line }) {
+/** The matchup over the call or the game, as the Memorial Cup heads its game. */
+export function CupMatchup({ kicker, final, opponentName, children }) {
   return (
-    <div className={`relative w-full overflow-hidden rounded-2xl border ${won ? 'border-[#F59E0B]/50' : 'border-[#ef4444]/35'}`}
-         style={{ background: won
-           ? 'radial-gradient(120% 110% at 50% 0%, rgba(245,158,11,0.34), rgba(245,158,11,0.07) 55%, transparent 85%), linear-gradient(180deg, #1c1405, #0b0906)'
-           : 'radial-gradient(120% 110% at 50% 0%, rgba(239,68,68,0.18), transparent 70%), linear-gradient(180deg, #140909, #0a0707)' }}>
-      {won && <span aria-hidden="true" className="champ-sheen absolute inset-y-0 left-0 w-1/3 pointer-events-none" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,236,179,0.22), transparent)' }} />}
-      <div className="relative flex flex-col items-center text-center px-4 sm:px-8 py-5 sm:py-7">
-        <div className={`${won ? 'trophy-rise' : ''} w-16 h-20 sm:w-24 sm:h-28 flex items-end justify-center mb-3`}>
-          <TrophyImage league={league} className={`max-w-full max-h-full object-contain ${won ? 'drop-shadow-[0_0_26px_rgba(245,158,11,0.6)]' : 'grayscale opacity-30'}`} />
-        </div>
-        <h3 className={`text-[1.7rem] sm:text-4xl font-black sports-font uppercase leading-[0.95] tracking-tight ${won ? 'text-[#F59E0B]' : 'text-slate-200'}`}
-            style={won ? { textShadow: '0 0 30px rgba(245,158,11,0.35)' } : undefined}>
-          {won ? championsOf(cupName) : `${cupName} Final`}
-        </h3>
-        <p className={`mt-2 text-sm sm:text-base font-bold leading-snug max-w-md ${won ? 'text-[#fef3c7]' : 'text-slate-300'}`}>{line}</p>
+    <div className="w-full max-w-2xl">
+      <div className="text-center mb-6">
+        <p className="text-[10px] font-bold text-[#F59E0B] uppercase tracking-widest mb-1 font-sans">{final ? '🏆' : '🏒'} {kicker}</p>
+        <h3 className="text-xl sm:text-2xl font-black text-white sports-font uppercase break-words">VS. {opponentName.toUpperCase()}</h3>
       </div>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * A series decided: the Memorial Cup's verdict card, gold for the cup, green
+ * for a round, red when it's over, with a quote and three tiles.
+ */
+export function CupVerdict({ tone, emoji, title, quote, tiles, children }) {
+  const frame = tone === 'gold' ? 'bg-gradient-to-b from-[#1a1405] to-[#0a0802] border-[#F59E0B]'
+    : tone === 'green' ? 'bg-gradient-to-b from-[#07180b] to-[#040a05] border-[#22E748]'
+      : 'bg-gradient-to-b from-[#180a0a] to-[#0a0404] border-[#ef4444]';
+  return (
+    <div className={`w-full max-w-2xl p-6 sm:p-8 rounded-2xl border text-center relative overflow-hidden ${frame}`}>
+      <div className="text-5xl sm:text-6xl mb-4 animate-bounce">{emoji}</div>
+      <h2 className={`${TITLE_LG} mb-3`}>{title}</h2>
+      {quote && <p className="text-xs sm:text-sm text-slate-300 font-sans italic max-w-lg mx-auto mb-6">"{quote}"</p>}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6 text-left">
+        {tiles.map(t => (
+          <div key={t.label} className="bg-[#101410]/80 p-3.5 rounded-xl border border-[rgba(255,255,255,0.065)] flex flex-col justify-start min-h-[72px]">
+            <p className="text-[9px] font-bold text-slate-500 uppercase font-sans tracking-wider mb-1">{t.label}</p>
+            <p className={`text-sm sm:text-base font-black sports-font leading-tight break-words ${t.tone || 'text-white'}`}>{t.value}</p>
+          </div>
+        ))}
+      </div>
+      {children}
     </div>
   );
 }

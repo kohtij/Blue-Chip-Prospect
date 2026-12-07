@@ -60,46 +60,69 @@ const GROWTH = [
   ['Win the Game Plan', '+1 SCO']
 ];
 
-/** The coaching career and how Coach OVR grows: under the card, or on its own on a wide screen. */
+/** How Coach OVR grows, one line per way, in the room's drawer. */
+function OvrGrowth() {
+  return (
+    <div>
+      <Heading>How Coach OVR Grows</Heading>
+      <p className="px-1 text-[11px] text-slate-400 leading-snug mb-1.5">The average of your five attributes. Each tops out at {OVR_CAP}.</p>
+      <ul className="px-1 space-y-1">
+        {GROWTH.map(([why, what]) => (
+          <li key={why} className="flex items-baseline justify-between gap-3 text-[10px] font-bold">
+            <span className="min-w-0 break-words text-slate-300">{why}</span>
+            <span className="shrink-0 text-right number-font text-[#22E748]">{what}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * The coaching record and every season, oldest first. The season being
+ * played counts as it goes, so the record moves after every stretch.
+ */
 export function CareerSection({ coach }) {
   const sum = coachingSummary(coach);
+  const s = coach.season;
+  const now = s?.sim && s.sim.segment > 0 ? standings(s.sim).find(r => r.id === s.team) : null;
+  const w = sum.w + (now?.w || 0), l = sum.l + (now?.l || 0), otl = sum.otl + (now?.otl || 0);
+  const rows = [
+    ...(coach.history || []).map(h => ({ ...h, key: h.year })),
+    ...(s ? [{ key: 'now', year: s.year, team: s.team, league: s.league, size: s.size, target: s.target, place: now?.place, live: true }] : [])
+  ];
   return (
-    <>
-      <div>
-        <Heading>How Coach OVR Grows</Heading>
-        <p className="px-1 text-[11px] text-slate-400 leading-snug mb-1.5">The average of your five attributes. Each tops out at {OVR_CAP}.</p>
-        <ul className="px-1 space-y-1">
-          {GROWTH.map(([why, what]) => (
-            <li key={why} className="flex items-baseline justify-between gap-3 text-[10px] font-bold">
-              <span className="min-w-0 break-words text-slate-300">{why}</span>
-              <span className="shrink-0 text-right number-font text-[#22E748]">{what}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div>
-        <Heading>Coaching career</Heading>
-        <div className="grid grid-cols-4 bg-[#101410] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden divide-x divide-[rgba(255,255,255,0.05)] text-center shadow-lg">
-          <Cell value={sum.seasons} label="Seasons" />
-          <Cell value={`${sum.w}-${sum.l}-${sum.otl}`} label="W-L-OTL" />
+    <div>
+      <Heading>Coaching Career</Heading>
+      <div className="bg-[#101410] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden shadow-lg text-center">
+        <div className="pt-3 pb-1">
+          <p className="text-2xl font-black number-font leading-none text-white">{w}-{l}-{otl}</p>
+          <p className="text-[9px] font-black uppercase tracking-widest text-slate-500 mt-1">Record, W-L-OTL</p>
+        </div>
+        <div className="grid grid-cols-3 divide-x divide-[rgba(255,255,255,0.05)]">
+          <Cell value={sum.seasons + (s ? 1 : 0)} label="Seasons" />
           <Cell value={sum.titles} label="Titles" tone="text-[#F59E0B]" />
           <Cell value={sum.awards} label="Trophies" tone="text-[#F59E0B]" />
         </div>
-        {!!coach.history?.length && (
-          <ul className="mt-2 space-y-1 px-1">
-            {[...coach.history].reverse().map(h => (
-              <li key={h.year} className="flex items-center justify-between gap-2 text-[10px] font-bold">
-                <span className="text-slate-500 number-font shrink-0">{yearLabel(h.year)}</span>
-                <span className="min-w-0 flex-1 break-words text-slate-300">{getFullTeamName(h.team, h.league)}</span>
-                <span className={`shrink-0 ${h.champion ? 'text-[#F59E0B]' : h.place <= h.target ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>
-                  {h.champion ? 'Champions' : `${ordinal(h.place)} of ${h.size}`}{h.fired ? ', let go' : ''}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
-    </>
+      {!!rows.length && (
+        <ol className="mt-2.5 space-y-1">
+          {rows.map(h => (
+            <li key={h.key} className={`flex items-center gap-2 rounded-md px-1.5 py-1 text-[10px] font-bold ${h.champion ? 'bg-[#F59E0B]/[0.08]' : 'odd:bg-white/[0.02]'}`}>
+              <span className="text-slate-500 number-font shrink-0 w-11 whitespace-nowrap">{yearLabel(h.year)}</span>
+              <TeamLogo teamId={h.team} league={h.league} isAHL={h.league === 'AHL'} size="tiny" />
+              <span className="min-w-0 flex-1 break-words text-slate-300 leading-tight">
+                {getFullTeamName(h.team, h.league)}
+                <span className="ml-1.5 text-[9px] font-black" style={{ color: leagueHue(h.league) }}>{leagueLabel(h.league)}</span>
+              </span>
+              <span className={`shrink-0 text-right ${h.live ? 'text-slate-400' : h.champion ? 'text-[#F59E0B]' : h.place <= h.target ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>
+                {h.live ? (coach.phase === 'playoffs' ? 'In the playoffs' : h.place ? `${ordinal(h.place)} now` : 'Preseason') : h.champion ? 'Champions' : `${ordinal(h.place)} of ${h.size}`}{h.fired ? ', let go' : ''}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
   );
 }
 
@@ -347,7 +370,7 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
           <div>
             <button type="button" onClick={() => setShowMore(v => !v)} aria-expanded={showMore}
                     className="w-full flex items-center justify-between py-2 px-1 text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 hover:text-slate-300 cursor-pointer">
-              <span>{showMore ? 'Show less' : 'The room and your coaching career'}</span>
+              <span>{showMore ? 'Show less' : <><span className="2xl:hidden">The room and your coaching career</span><span className="hidden 2xl:inline">The room</span></>}</span>
               <span aria-hidden="true" className={`transition-transform ${showMore ? 'rotate-180' : ''}`}>▾</span>
             </button>
             {showMore && (
@@ -387,7 +410,8 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
                     </div>
                   </div>
                 )}
-                <div className="2xl:hidden flex flex-col gap-4"><CareerSection coach={coach} /></div>
+                <OvrGrowth />
+                <div className="2xl:hidden"><CareerSection coach={coach} /></div>
               </div>
             )}
           </div>

@@ -35,9 +35,10 @@ function Head({ kicker, kickerTone, title, text, top, quiet = false }) {
  * The call. options: { label, risky, works: { perks, flaws }, fails: { perks, flaws } };
  * a sure thing has works only.
  */
-export function CallCard({ kicker, kickerTone, title, text, top, options, onPick }) {
+export function CallCard({ kicker, kickerTone, title, text, top, options, onPick, bare = false }) {
+  // bare: inside another screen's panel (the playoffs), without a panel of its own.
   return (
-    <section className="game-panel p-5 sm:p-10 flex flex-col gap-6">
+    <section className={bare ? 'w-full flex flex-col gap-6' : 'game-panel p-5 sm:p-10 flex flex-col gap-6'}>
       <Head kicker={kicker} kickerTone={kickerTone} title={title} text={text} top={top} />
       <div className="grid grid-cols-1 gap-3 sm:gap-4 font-sans">
         {options.map((o, i) => (

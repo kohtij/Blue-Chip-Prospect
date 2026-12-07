@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from 'react';
 import FilmRoomGame from '../components/FilmRoomGame';
 import { FullSheet, Marker, Move, Puck, Surface, ZoneSheet } from '../components/rink/Ice';
 import { MID, ZONE_VIEW } from '../components/rink/geometry';
-import { FRAMES, PUCK_R, RETRIEVED, SHIFTS, SKATER_R, ZONE_IN, goodChange, makeEntry, makeShifts, GAME_TITLES } from './minigameLogic';
+import { FRAMES, PUCK_R, SHIFTS, SKATER_R, changeVerdict, makeEntry, makePlays, playAt, GAME_TITLES } from './minigameLogic';
 import { ActionButton, Clock, Hud, Pips, Stage, StakesChip, Verdict } from '../components/minigame/Shell';
 import { useGameKeys } from '../utils/a11y';
 import { decisionMs, useCountdown } from '../utils/decisionClock';
@@ -141,7 +141,9 @@ const FILM_COPY = {
 };
 
 function FilmGame({ onComplete, difficulty }) {
-  return <FilmRoomGame onComplete={onComplete} difficulty={difficulty} pool={FILM} copy={FILM_COPY} />;
+  // A coach's clips carry a longer question and longer answers, so they get
+  // more time on the tape than a player's.
+  return <FilmRoomGame onComplete={onComplete} difficulty={difficulty} pool={FILM} copy={FILM_COPY} clipTime={[15000, 12000]} />;
 }
 
 // ── The coach's challenge ───────────────────────────────────────────────────
@@ -149,6 +151,23 @@ function FilmGame({ onComplete, difficulty }) {
 // A zone entry, frame by frame, zoomed in on the blue line. It's offside if
 // the attacker is all the way over the line before the puck is. He scrubs the
 // replay, then challenges or lets it stand.
+
+// The attacker seen from above, skating left to right: his two skates, the
+// back one ending where the rule looks (SKATER_R behind his centre), a small
+// body over them, and an arrow for the way he's going.
+function Skater({ x, y }) {
+  const back = x - SKATER_R;
+  const front = x + SKATER_R;
+  return (
+    <g>
+      <path d={`M ${front + 0.5} ${y} H ${front + 2.6} M ${front + 1.9} ${y - 0.7} L ${front + 2.6} ${y} L ${front + 1.9} ${y + 0.7}`}
+            stroke="#fca5a5" strokeWidth="0.3" strokeLinecap="round" strokeLinejoin="round" fill="none" opacity="0.8" />
+      <line x1={back} y1={y + 0.75} x2={back + 1.7} y2={y + 0.75} stroke="#f8fafc" strokeWidth="0.45" strokeLinecap="round" />
+      <line x1={front - 1.7} y1={y - 0.75} x2={front} y2={y - 0.75} stroke="#f8fafc" strokeWidth="0.45" strokeLinecap="round" />
+      <circle cx={x} cy={y} r={0.95} fill="#ef4444" stroke="#7f1d1d" strokeWidth="0.15" />
+    </g>
+  );
+}
 
 function ChallengeGame({ onComplete, difficulty }) {
   const [entry] = useState(() => makeEntry(Math.random, Math.random() < 0.5, 0.9 - difficulty * 0.5));
@@ -172,12 +191,12 @@ function ChallengeGame({ onComplete, difficulty }) {
       hud={<Hud left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">Frame {frame + 1} of {FRAMES}</span>}
                 right={<Clock msLeft={left} msTotal={ms} urgentAt={3000} />} />}
       verdict={<Verdict show={!!call} won={call?.right} word={word} detail={call && !call.right && call.challenge ? 'Two minutes for delay of game' : null} />}
-      caption="Offside: both his skates over the blue line before the puck is all the way across it."
+      caption="He skates left to right. Offside: both his skates, the white lines, over the blue line before the puck is all the way across it."
       keys="Left and right arrows scrub the replay. C challenges, L lets it stand.">
       <Surface view="23 29 22 20">
         <ZoneSheet />
         <Puck at={[entry.puck[frame], y + 3.2]} r={PUCK_R} />
-        <Marker at={[entry.skater[frame], y]} label="F" kind="opp" r={SKATER_R} />
+        <Skater x={entry.skater[frame]} y={y} />
       </Surface>
       <div className="p-3 sm:p-4 flex flex-col gap-3">
         <input type="range" min={0} max={FRAMES - 1} value={frame} onChange={e => setFrame(Number(e.target.value))} disabled={!!call}
@@ -267,21 +286,21 @@ function WhiteboardGame({ onComplete, difficulty }) {
 
 // ── Change on the fly ───────────────────────────────────────────────────────
 //
-// The puck goes up the ice, shift after shift. Send the next line out once
-// it's deep in their end: too early and you're caught with men coming off,
-// too late and they're breaking out on tired legs. When they pick it off in
-// the neutral zone, nobody changes.
+// Each shift plays out on the full sheet: your man carries it up, and either
+// dumps it in, carries it in and cycles, or gets picked off. Change only once
+// the puck is dumped in past their blue line and before their defenceman gets
+// to it (minigameLogic has the rules). There's no zone painted on the ice:
+// reading the play is the game.
 
 function LineChangeGame({ onComplete, difficulty }) {
-  const [shifts] = useState(() => makeShifts());
+  const [plays] = useState(() => makePlays(Math.random, difficulty));
   const [n, setN] = useState(0);
-  const [x, setX] = useState(30);
+  const [t, setT] = useState(0);
   const [marks, setMarks] = useState([]);
   const [flash, setFlash] = useState(null);
   const [done, setDone] = useState(false);
-  const xRef = useRef(30);
-  const shift = shifts[n];
-  const stop = shift?.turnover ? 96 : 196;
+  const tRef = useRef(0);
+  const play = plays[n];
 
   const settle = (right, text) => {
     setFlash({ right, text });
@@ -290,22 +309,18 @@ function LineChangeGame({ onComplete, difficulty }) {
     setTimeout(() => {
       setFlash(null);
       if (n + 1 >= SHIFTS) { setDone(true); setTimeout(() => onComplete(next.filter(Boolean).length >= 4), 1400); return; }
-      xRef.current = 30; setX(30); setN(n + 1);
-    }, 900);
+      tRef.current = 0; setT(0); setN(n + 1);
+    }, 1100);
   };
 
   useEffect(() => {
-    if (done || flash || !shift) return undefined;
-    let raf; let last = performance.now();
-    const pace = 0.06 * shift.speed * (1 + difficulty * 0.5);
-    const tick = (t) => {
-      const nx = Math.min(stop, xRef.current + (t - last) * pace);
-      last = t; xRef.current = nx; setX(nx);
-      if (nx >= stop) {
-        // Nobody pressed: right on a turnover, too late on a dump-in.
-        settle(shift.turnover, shift.turnover ? 'Stayed on, good' : 'Caught on tired legs');
-        return;
-      }
+    if (done || flash || !play) return undefined;
+    let raf;
+    const began = performance.now() - tRef.current;
+    const tick = (now) => {
+      const nt = now - began;
+      tRef.current = nt; setT(nt);
+      if (nt >= play.total) { settle(false, 'Too late, tired legs'); return; }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -316,32 +331,32 @@ function LineChangeGame({ onComplete, difficulty }) {
 
   const change = () => {
     if (done || flash) return;
-    const cx = xRef.current;
-    const right = goodChange(shift, cx);
-    settle(right, right ? 'Clean change' : shift.turnover ? 'Changed on a turnover' : cx < ZONE_IN ? 'Too early, odd-man rush' : 'Too late');
+    const v = changeVerdict(play, tRef.current);
+    settle(v.right, v.text);
   };
   useGameKeys({ ' ': change, Enter: change }, !done && !flash);
   const won = marks.filter(Boolean).length >= 4;
+  const at = play ? playAt(play, Math.min(t, play.total)) : null;
 
   return (
     <Stage
-      hud={<Hud left={<Pips label="Clean shifts" filled={marks.filter(Boolean).length} total={SHIFTS} />}
+      hud={<Hud left={<Pips label="Clean changes" filled={marks.filter(Boolean).length} total={SHIFTS} />}
                 right={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">Shift {Math.min(n + 1, SHIFTS)} of {SHIFTS}</span>} />}
       verdict={<Verdict show={done} won={won} word={won ? 'FRESH LEGS' : 'CAUGHT OUT'} detail={`${marks.filter(Boolean).length} of ${SHIFTS} changes right`} />}
-      caption={flash ? flash.text : 'Change in the green zone. If they pick it off, stay on.'}
+      caption={flash ? flash.text : 'Blue is yours, red is theirs. Change once it\'s dumped in deep, before their D gets there.'}
       keys="Space or Enter makes the change.">
       <Surface view="0 0 200 100">
         <FullSheet />
-        {/* Where a change is safe, labelled, and their defenceman waiting
-            behind it to retrieve the puck. */}
-        <rect x={ZONE_IN} y="2" width={RETRIEVED - ZONE_IN} height="96" fill="rgba(34,231,72,0.10)" />
-        <text x={(ZONE_IN + RETRIEVED) / 2} y="11" textAnchor="middle" fontSize="6" fontWeight="900" fill="#22E748" letterSpacing="0.6">CHANGE HERE</text>
-        <Marker at={[186, 40]} label="D" kind="opp" r={4} />
-        {shift?.turnover && x >= 90 && <Marker at={[100, 48]} label="D" kind="opp" r={4} />}
-        {shift?.turnover && x >= 90 && !flash && <text x="100" y="30" textAnchor="middle" fontSize="7" fontWeight="900" fill="#ef4444">PICKED OFF, STAY ON</text>}
-        <Marker at={[Math.max(6, x - 6), 58]} label="F" kind="mate" r={3.6} />
-        <Puck at={[x, 52]} r={2.2} glow />
-        {flash && <text x="100" y="18" textAnchor="middle" fontSize="8" fontWeight="900" fill={flash.right ? '#22E748' : '#ef4444'}>{flash.right ? 'GOOD' : 'BAD'}</text>}
+        <text x="164" y="8" textAnchor="middle" fontSize="4.5" fontWeight="900" fill="rgba(255,255,255,0.28)" letterSpacing="0.5">THEIR END</text>
+        {at && (
+          <>
+            <Marker at={at.d} label="D" kind="opp" r={3.8} />
+            {at.thief && <Marker at={at.thief} label="F" kind="opp" r={3.6} />}
+            {at.carrier && <Marker at={at.carrier} label="F" kind="mate" r={3.6} />}
+            <Puck at={at.puck} r={2.1} glow />
+          </>
+        )}
+        {flash && <text x="100" y="18" textAnchor="middle" fontSize="8" fontWeight="900" fill={flash.right ? '#22E748' : '#ef4444'}>{flash.right ? 'GOOD CHANGE' : 'WRONG TIME'}</text>}
       </Surface>
       <div className="p-3 sm:p-4 flex">
         <ActionButton wide onClick={change} disabled={done || !!flash}>Change</ActionButton>
@@ -357,16 +372,19 @@ const WIN_ATTR = { film: 'Tactics', challenge: 'Game Management', whiteboard: 'T
 
 const COACH_GAMES = {
   film: { title: GAME_TITLES.film, blurb: 'Three clips of what they like to do, and the players are waiting to hear the plan.', read: 'Read each clip and make the call a coaching staff would make.', component: FilmGame },
-  challenge: { title: GAME_TITLES.challenge, blurb: 'They just scored, and your video coach thinks the zone entry was offside.', read: "It's offside if the attacker has both skates over your blue line before the puck is all the way across it. Scrub to the frame where the puck crosses and look at his skates. A wrong challenge costs you a penalty.", component: ChallengeGame },
+  challenge: { title: GAME_TITLES.challenge, blurb: 'They just scored, and your video coach thinks the zone entry was offside.', read: "It's offside if the attacker has both skates over your blue line before the puck is all the way across it. He skates left to right, and his skates are the two white lines under him. Scrub to the frame where the puck crosses and check his back skate. A wrong challenge costs you a penalty.", component: ChallengeGame },
   whiteboard: { title: GAME_TITLES.whiteboard, blurb: "You've used your timeout, and you have thirty seconds to draw up a play.", read: "Read where their coverage is cheating, and go where they've left room.", component: WhiteboardGame },
-  linechange: { title: GAME_TITLES.linechange, blurb: "You're protecting a lead, and every shift has to end with fresh legs coming on.", read: "Make the change while the puck is in the green zone, deep in their end. Change too early and they rush you while men are coming off. Too late and their defenceman already has it. If they pick it off in the middle, stay on. Get four of the five right.", component: LineChangeGame }
+  linechange: { title: GAME_TITLES.linechange, blurb: "You're protecting a lead, and every shift has to end with fresh legs coming on.", read: "Change once your man has dumped the puck in past their blue line, and before their defenceman gets to it. Not while your man still has it, even deep in their end, and not when they've picked it off and are coming back. Get four of the five right.", component: LineChangeGame }
 };
 
 /** A game's brief, then the game. */
-export function CoachMinigame({ kind, stakes = 'Regular season', difficulty = 0.3, title, blurb, reward, onComplete }) {
+export function CoachMinigame({ kind, stakes = 'Regular season', difficulty = 0.3, title, blurb, reward, onComplete, brief = null }) {
   const [started, setStarted] = useState(false);
   const g = COACH_GAMES[kind];
   const Game = g.component;
+  // A screen with its own way of introducing the game (the playoffs, drawn
+  // as the Memorial Cup) passes brief, and gets the game's words to use.
+  if (!started && brief) return brief({ start: () => setStarted(true), title: title || g.title, blurb: blurb || g.blurb, read: g.read, reward: reward || WIN_ATTR[kind] });
   if (!started) {
     return (
       <div className="flex flex-col items-center text-center py-4 sm:py-8 fade-up">

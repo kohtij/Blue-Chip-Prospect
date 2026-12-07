@@ -77,11 +77,11 @@ function ProspectCard({ pr, team, league, status, onBack, onTender, tag, cta = '
           <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.18em] leading-none" style={{ color: ceiling }}>{pr.ceiling}</span>
         </div>
         <div className="flex items-center gap-3 mb-4 min-h-[48px]">
-          {nat?.img ? <img src={nat.img} alt="" className="w-10 h-7 object-cover rounded-sm shrink-0" /> : <span className="w-10 h-7 shrink-0" />}
+          {nat?.img ? <img src={nat.img} alt={nat.name} title={nat.name} className="w-10 h-7 object-cover rounded-sm shrink-0" /> : <span className="w-10 h-7 shrink-0" />}
           <div className="min-w-0 flex-1">
             <h3 className="text-sm sm:text-base font-black text-white sports-font leading-tight uppercase tracking-wide break-words">{pr.man.name}</h3>
             <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest block mt-1 break-words" style={{ color: readableAccent(accent) }}>
-              {[POSITION[pr.man.pos], g ? null : pr.man.archetype, nat?.name].filter(Boolean).join(' · ')}
+              {[POSITION[pr.man.pos], g ? null : pr.man.archetype].filter(Boolean).join(' · ')}
             </span>
           </div>
         </div>

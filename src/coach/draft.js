@@ -69,7 +69,7 @@ export const DRAFTS = {
   USHL2: {
     name: 'USHL Phase II Draft', when: 'Early May', rounds: 13, ages: [17, 20], nat: ['USHL', 'USHL', 'USHL', 'OHL'],
     feeders: ['NAHL', 'NAHL', 'U18 AAA', 'USHS Prep', 'NCDC'],
-    line: 'Seventeen to twenty, ready to play now. This is where clubs fill out their protected list of fifty.'
+    line: 'Players aged seventeen to twenty, ready to play now. This is where clubs fill out their protected list of fifty.'
   },
   NTDP: {
     name: "USA Hockey's Evaluation Camp", when: 'Spring', ages: [16, 16], nat: ['USHL'],
@@ -376,7 +376,7 @@ function standingOf(key, kid, rand) {
     const level = weighted([['eager', 0.4], ['open', 0.4], ['reluctant', 0.2]], rand);
     const reason = level === 'eager' ? 'Never wanted major junior. He\'s going the USHL and college route.'
       : level === 'open' ? `His ${lg} club still holds his rights and keeps calling.` : `His ${lg} club has offered him a roster spot this fall.`;
-    return { rights: [{ league: lg, team, label: `Drafted at ${lg === 'WHL' ? 'fifteen' : 'sixteen'}` }], will: { level, reason } };
+    return { rights: [{ league: lg, team, label: `They took him in the ${lg} draft at age ${lg === 'WHL' ? '15' : '16'}` }], will: { level, reason } };
   }
   return { rights: [], will: null };
 }

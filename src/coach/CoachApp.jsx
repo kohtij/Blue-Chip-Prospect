@@ -6,7 +6,7 @@ import { clubKey } from '../utils/clubs';
 import { advanceFrontOffices, ensureFrontOffices } from '../utils/frontOffice';
 import { clubRecord, placeIn, projectedTable } from '../utils/leagueState';
 import { closeSeason } from '../utils/leagueYear';
-import { advancePeers } from '../utils/peers';
+import { advancePeers, leagueLabel } from '../utils/peers';
 import { runProRel } from '../utils/proRel';
 import { formatMoney3 as money, ordinal, withTeamArticle } from '../utils/format';
 import { TITLE_MD, kickerClass } from '../utils/ui';
@@ -27,7 +27,7 @@ import Review from './Review';
 import { CoachMinigame } from './Minigames';
 import { GAME_TITLES } from './minigameLogic';
 import { addGains, diffChips, effectChips, teamMetric } from './labels';
-import { OfferCard, OfferGrid, PickCard, PickGrid, PlayoffPath, ScreenHead, SeriesHeader, SeriesVerdict, StandingsTable, TrophyPanel } from './Cards';
+import { CupFrame, CupMatchup, CupVerdict, OfferCard, OfferGrid, PickCard, PickGrid, ScreenHead, StandingsTable } from './Cards';
 
 // THE COACHING CAREER, ONE SCREEN.
 //
@@ -46,6 +46,12 @@ const yearLabel = (y) => `${y}/${String(y + 1).slice(2)}`;
 const clubsOf = (state, league) => getOpponentPool(league).map(t => ({ id: t.id, ...clubRecord(state, t.id, league) }));
 const leagueName = (lg) => LEAGUE_CONFIG[lg]?.name || lg;
 const GAME = { 7: 'Game Seven', 5: 'Game Five', 3: 'Game Three' };
+// What a playoff call is worth over the rest of its series, per point of the
+// call's edge, and what a won Game Plan is worth. A call won should carry
+// through: with both won against an even club the series is about four in
+// five, against a clearly better one about three in four.
+const SERIES_EDGE = 0.03;
+const PREP_EDGE = 0.03;
 const TRAIT_TONE = { good: 'text-[#22E748]', bad: 'text-[#ef4444]', mixed: 'text-[#F59E0B]' };
 
 const PRIMARY = 'btn-primary px-6 py-3 rounded-xl text-sm sm:text-base cursor-pointer';
@@ -443,13 +449,18 @@ export default function CoachApp() {
             const clubs = clubsOf(state, o.league);
             const projected = placeIn(projectedTable(state, clubs, o.league), o.team);
             const trait = byId(OFFER_TRAITS, o.trait);
-            const stepUp = coach.job && !o.resign && rankOf(o.league) > rankOf(coach.job.league);
+            // Up or down the ladder of leagues (LADDER_RANK), said on the card
+            // so the tag isn't a mystery.
+            const move = coach.job && !o.resign ? Math.sign(rankOf(o.league) - rankOf(coach.job.league)) : 0;
+            const from = coach.job && leagueLabel(coach.job.league);
             return (
               <OfferCard key={`${o.league}:${o.team}`} team={o.team} league={o.league}
-                         tag={o.resign ? 'Extension' : stepUp ? 'A step up' : null} tagTone={o.resign ? 'text-[#22E748]' : 'text-[#60a5fa]'}
+                         tag={o.resign ? 'Extension' : move > 0 ? 'A step up' : move < 0 ? 'A step down' : null}
+                         tagTone={o.resign ? 'text-[#22E748]' : move > 0 ? 'text-[#60a5fa]' : 'text-slate-400'}
                          money={money(o.salary)} term={`${o.years}-year contract`}
                          rows={[
                            { label: 'Role', value: 'Head coach' },
+                           ...(move ? [{ label: 'Level', value: `${leagueLabel(o.league)}, ${move > 0 ? 'above' : 'below'} the ${from}` }] : []),
                            { label: 'Projected finish', value: `#${projected} of ${clubs.length}` },
                            ...(trait ? [{ label: 'Situation', value: trait.name, tone: TRAIT_TONE[trait.kind] }] : [])
                          ]}
@@ -600,145 +611,147 @@ export default function CoachApp() {
     const mine = (extra = 0) => s.base + coachBonus(coach, { playoffs: true }) + (po.prep || 0) + extra;
     const savePo = (patch, base = coach) => save({ ...base, season: { ...base.season, playoffs: { ...po, ...patch } } });
     const cupName = getPlayoffTitles(s.league).cupName;
+    const opp = getFullTeamName(po.opponent, s.league);
     // The spring so far: rounds he skipped with a bye, the series he's played,
     // and this one once it's over.
     const done = po.view === 'series' ? [{ round: po.round, opponent: po.opponent, won: po.series.won, score: `${po.series.wins}-${po.series.losses}` }] : [];
     const path = [...Array.from({ length: po.start || 0 }, (_, i) => ({ round: i, bye: true, won: true })), ...(po.path || []), ...done];
-    const header = (status, tone, series) => (
+    const oppSeed = placeIn(standings(s.sim), po.opponent);
+    const frame = (children, series = po.series) => (
+      <CupFrame league={s.league} cupName={cupName} rounds={po.rounds} path={path} current={po.round} opponent={po.opponent} team={s.team}
+                mySeed={ordinal(po.seed)} oppSeed={oppSeed ? ordinal(oppSeed) : null} series={series} bestOf={round.bestOf}>
+        {children}
+      </CupFrame>
+    );
+    const kicker = `${last ? `${cupName || round.name} Final` : round.name} matchup`;
+    const notes = (
       <>
-        <SeriesHeader league={s.league} roundName={round.name} last={last} team={s.team} opponent={po.opponent}
-                      wins={series?.wins || 0} losses={series?.losses || 0} bestOf={round.bestOf} status={status} statusTone={tone} games={series?.games} />
-        <PlayoffPath league={s.league} rounds={po.rounds} path={path} current={po.round} opponent={po.opponent} />
+        {po.bye && po.round === po.start && po.start > 0 && <p className="text-sm text-slate-400 text-center mb-4">Your {ordinal(po.seed)}-place finish earned a bye through the {po.rounds[0].name}.</p>}
+        {po.prepText && po.round === po.start && po.view !== 'prep' && <p className={`text-sm text-center mb-4 ${po.prepWon ? 'text-[#22E748]' : 'text-slate-400'}`}>{po.prepText}</p>}
       </>
+    );
+    // The Memorial Cup's way into its game: a bouncing emoji, the game's name,
+    // what it's about, and one button.
+    const gameBrief = ({ start, title, blurb, read, reward }) => (
+      <div className="text-center">
+        <div className="text-4xl mb-4 animate-bounce">{last ? '🏆' : '🏒'}</div>
+        <h4 className="text-xl sm:text-2xl font-black text-white sports-font uppercase mb-3">{title}</h4>
+        <p className="text-sm sm:text-base text-slate-300 font-sans mb-3 max-w-lg mx-auto">{blurb}</p>
+        <p className="text-sm text-slate-500 font-sans mb-5 max-w-lg mx-auto">{read}</p>
+        <p className="mb-6 text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-slate-500">A win adds <span className="text-[#22E748]">+1 {reward}</span></p>
+        <button type="button" data-play onClick={start}
+                className={`py-4 px-8 rounded-xl font-black sports-font text-lg uppercase tracking-widest hover:scale-105 transition-transform cursor-pointer ${last ? 'bg-[#F59E0B] text-black hover:bg-[#d97706]' : 'btn-primary'}`}>
+          Play {title}
+        </button>
+      </div>
     );
     const difficulty = gameDifficulty(0.5 + 0.4 * (po.round / Math.max(1, po.rounds.length - 1)), coach);
     if (po.view === 'prep') {
-      body = (
-        <section className="game-panel p-5 sm:p-8 flex flex-col gap-5">
-          {header(round.bestOf > 1 ? 'Series' : 'One game')}
-          <CoachMinigame key={`prep-${s.year}`} kind={PREP_CALL.game} title={PREP_CALL.gameTitle} blurb={PREP_CALL.blurb} reward="Scouting" stakes={round.name} difficulty={difficulty}
+      body = frame(
+        <CupMatchup kicker={kicker} final={last} opponentName={opp}>
+          {notes}
+          <CoachMinigame key={`prep-${s.year}`} kind={PREP_CALL.game} title={PREP_CALL.gameTitle} blurb={PREP_CALL.blurb} reward="Scouting" stakes={round.name} difficulty={difficulty} brief={gameBrief}
                          onComplete={(won) => {
                            const gains = won ? { [MINIGAME_ATTR.prep]: 1 } : {};
                            const after = { ...coach, ...raiseAttrs(coach, gains) };
-                           savePo({ view: 'card', prep: won ? 0.02 : -0.01, prepText: (won ? PREP_CALL.gameWin : PREP_CALL.gameLose).text, prepWon: won },
+                           savePo({ view: 'card', prep: won ? PREP_EDGE : -0.01, prepText: (won ? PREP_CALL.gameWin : PREP_CALL.gameLose).text, prepWon: won },
                                   { ...after, season: { ...after.season, mgGains: addGains(s.mgGains, gains) } });
                          }} />
-        </section>
+        </CupMatchup>
       );
     } else if (po.view === 'card' && byId(MOMENTS, po.moment).game) {
       const moment = byId(MOMENTS, po.moment);
-      body = (
-        <section className="game-panel p-5 sm:p-8 flex flex-col gap-5">
-          {header(round.bestOf > 1 ? 'Series' : 'One game')}
-          {po.prepText && po.round === po.start && <p className={`text-sm text-center ${po.prepWon ? 'text-[#22E748]' : 'text-slate-400'}`}>{po.prepText}</p>}
-          <CoachMinigame key={`po-${s.year}-${po.round}`} kind={moment.game} blurb={moment.text} stakes={round.name} difficulty={difficulty}
+      body = frame(
+        <CupMatchup kicker={`${kicker} · Game 1`} final={last} opponentName={opp}>
+          {notes}
+          <CoachMinigame key={`po-${s.year}-${po.round}`} kind={moment.game} blurb={moment.text} stakes={round.name} difficulty={difficulty} brief={gameBrief}
                          onComplete={(won) => {
                            const g = won ? moment.gameWin : moment.gameLose;
                            const gains = won ? { [MINIGAME_ATTR[moment.game]]: 1 } : {};
-                           const series = playSeries({ mine: mine(g.edge * 0.015), theirs, bestOf: round.bestOf, decider: true, first: won ? 'W' : 'L' });
+                           const series = playSeries({ mine: mine(g.edge * SERIES_EDGE), theirs, bestOf: round.bestOf, decider: true, first: won ? 'W' : 'L' });
                            const after = { ...coach, ...raiseAttrs(coach, gains) };
                            savePo({ view: series.decider ? 'decider' : 'series', result: { game: 1, label: GAME_TITLES[moment.game], text: g.text, success: won }, series },
                                   { ...after, season: { ...after.season, mgGains: addGains(s.mgGains, gains) } });
                          }} />
-        </section>
+        </CupMatchup>
       );
     } else if (po.view === 'card') {
       const moment = byId(MOMENTS, po.moment);
-      body = (
-        <CallCard kicker={`${round.name} · Game 1`} kickerTone="amber" title={fill(moment.title)} text={fill(moment.text)}
-                  top={<>
-                    {header(round.bestOf > 1 ? 'Series' : 'One game')}
-                    {po.bye && po.round === po.start && po.start > 0 && <p className="text-sm text-slate-400 text-center">Your {ordinal(po.seed)}-place finish earned a bye through the {po.rounds[0].name}.</p>}
-                    {po.prepText && po.round === po.start && <p className={`text-sm text-center ${po.prepWon ? 'text-[#22E748]' : 'text-slate-400'}`}>{po.prepText}</p>}
-                  </>}
-                  // Game one goes the way the call goes, and it tilts the rest of the series.
-                  options={moment.options.map(o => ({
-                    label: fill(o.label), risky: true, o,
-                    works: { perks: [{ name: 'The series', effect: teamMetric(o.win * 0.015) }] },
-                    fails: { flaws: [{ name: 'The series', effect: teamMetric(o.lose * 0.015) }] }
-                  }))}
-                  onPick={({ o }) => {
-                    const res = resolveOption(o, momentOdds(coach));
-                    const series = playSeries({ mine: mine(res.effects.edge * 0.015), theirs, bestOf: round.bestOf, decider: true, first: res.success ? 'W' : 'L' });
-                    savePo({ view: series.decider ? 'decider' : 'series', result: { game: 1, label: fill(o.label), text: fill(res.text), success: res.success }, series });
-                  }} />
+      body = frame(
+        <CupMatchup kicker={`${kicker} · Game 1`} final={last} opponentName={opp}>
+          {notes}
+          <CallCard bare kicker={null} title={fill(moment.title)} text={fill(moment.text)}
+                    // Game one goes the way the call goes, and it tilts the rest of the series.
+                    options={moment.options.map(o => ({
+                      label: fill(o.label), risky: true, o,
+                      works: { perks: [{ name: 'The series', effect: teamMetric(o.win * SERIES_EDGE) }] },
+                      fails: { flaws: [{ name: 'The series', effect: teamMetric(o.lose * SERIES_EDGE) }] }
+                    }))}
+                    onPick={({ o }) => {
+                      const res = resolveOption(o, momentOdds(coach));
+                      const series = playSeries({ mine: mine(res.effects.edge * SERIES_EDGE), theirs, bestOf: round.bestOf, decider: true, first: res.success ? 'W' : 'L' });
+                      savePo({ view: series.decider ? 'decider' : 'series', result: { game: 1, label: fill(o.label), text: fill(res.text), success: res.success }, series });
+                    }} />
+        </CupMatchup>
       );
     } else if (po.view === 'decider') {
       const game = GAME[round.bestOf] || 'The Deciding Game';
       const d = byId(DECIDERS, po.decider) || DECIDERS[0];
       const fillGame = (t) => fill(t).replace('{game}', game);
-      body = (
-        <CallCard kicker={`${round.name} · ${game}`} kickerTone="amber" title={fillGame(d.title)} text={fillGame(d.text)}
-                  top={<>
-                    {header(`Tied · ${game}`, 'text-[#F59E0B]', po.series)}
-                    <p className="text-slate-400 text-sm">Game {po.result.game || 1}: {po.result.text}</p>
-                  </>}
-                  // A call that works is worth twelve points of the odds in this one game.
-                  options={d.options.map(o => ({ label: fillGame(o.label), risky: true, o, works: { perks: [{ name: 'Your odds tonight', effect: '+12%' }] }, fails: { flaws: [{ name: 'Your odds tonight', effect: '-12%' }] } }))}
-                  onPick={({ o }) => {
-              const res = resolveOption(o, momentOdds(coach));
-              const won = playDecider({ mine: mine(), theirs, success: res.success });
-              const { wins, losses, games = [] } = po.series;
-              savePo({
-                view: 'series',
-                result: { game: games.length + 1, label: fillGame(o.label), text: fill(res.text) },
-                series: { won, wins: wins + (won ? 1 : 0), losses: losses + (won ? 0 : 1), games: [...games, won ? 'W' : 'L'], decided: true }
-              });
-            }} />
+      body = frame(
+        <CupMatchup kicker={`${kicker} · ${game}`} final={last} opponentName={opp}>
+          <p className="text-slate-400 text-sm text-center mb-4">Game {po.result.game || 1}: {po.result.text}</p>
+          <CallCard bare kicker={null} title={fillGame(d.title)} text={fillGame(d.text)}
+                    // A call that works is worth twelve points of the odds in this one game.
+                    options={d.options.map(o => ({ label: fillGame(o.label), risky: true, o, works: { perks: [{ name: 'Your odds tonight', effect: '+12%' }] }, fails: { flaws: [{ name: 'Your odds tonight', effect: '-12%' }] } }))}
+                    onPick={({ o }) => {
+                      const res = resolveOption(o, momentOdds(coach));
+                      const won = playDecider({ mine: mine(), theirs, success: res.success });
+                      const { wins, losses, games = [] } = po.series;
+                      savePo({
+                        view: 'series',
+                        result: { game: games.length + 1, label: fillGame(o.label), text: fill(res.text), success: res.success },
+                        series: { won, wins: wins + (won ? 1 : 0), losses: losses + (won ? 0 : 1), games: [...games, won ? 'W' : 'L'], decided: true }
+                      });
+                    }} />
+        </CupMatchup>
       );
     } else {
       const { won, wins, losses } = po.series;
-      const opp = getFullTeamName(po.opponent, s.league);
       const next = () => {
         const moved = { ...po, prep: 0, round: po.round + 1, path: path.filter(p => !p.bye), beaten: [...po.beaten, po.opponent], view: 'card', moment: drawMoment(Math.random, byId(MOMENTS, po.moment)?.game), decider: pick(DECIDERS).id, result: null, series: null, roundsWon: po.roundsWon + 1 };
         moved.opponent = pickOpponent(moved, s.sim.strengths, s.team);
         save({ ...coach, season: { ...s, playoffs: moved } });
       };
-      const score = won ? `You beat ${withTeamArticle(opp, s.league)} ${wins}-${losses}.` : `${withTeamArticle(opp, s.league, true)} beat you ${losses}-${wins}.`;
-      body = (
-        <section className="game-panel p-5 sm:p-8 flex flex-col gap-5">
-          {header(won ? 'Series won' : 'Series lost', won ? 'text-[#22E748]' : 'text-[#ef4444]', po.series)}
-          <div className="text-center">
-            {/* The call was made in one game, and that game's result goes with
-                it, so the line can't read against the series score. */}
-            {(() => {
-              const g = po.result.game || 1;
-              const w = po.series.games?.[g - 1] === 'W';
-              return (
-                <p className="text-slate-400 text-sm">
-                  {round.bestOf > 1 ? `Game ${g} · ` : ''}{po.result.label}
-                  {' · '}<span className={`font-black ${w ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>{w ? 'Won' : 'Lost'}</span>
-                </p>
-              );
-            })()}
-            <p className="text-white mt-1">{po.result.text}</p>
-            {/* What his calls were worth, and what the players did with it:
-                a won call decides one game and tilts the rest, it doesn't
-                win the series on its own. */}
-            {round.bestOf > 1 && (() => {
-              const rest = (po.series.games || []).slice(1);
-              const restW = rest.filter(x => x === 'W').length;
-              const first = po.series.games?.[0] === 'W' ? 'You won Game 1' : 'They took Game 1';
-              const bits = [
-                po.prepWon != null && po.round === po.start && (po.prepWon ? 'The Game Plan gave you an edge for the series.' : 'The Game Plan came up empty.'),
-                rest.length ? `${first}, and your players won ${restW} of the ${rest.length} games after it.` : null
-              ].filter(Boolean);
-              return bits.length ? <p className="text-sm text-slate-400 mt-2">{bits.join(' ')}</p> : null;
-            })()}
-          </div>
-          {last
-            ? <TrophyPanel league={s.league} won={won} cupName={cupName} line={score} />
-            : <SeriesVerdict won={won} line={score} />}
-          <div className="w-full max-w-xs mx-auto">
-            {won && !last && <button data-play className={`${PRIMARY} w-full sports-font tracking-widest`} onClick={next}>NEXT ROUND</button>}
-            {(!won || last) && (
-              <button data-play className={`${won ? PRIMARY : SECONDARY} w-full sports-font tracking-widest`}
-                      onClick={() => finishSeason(coach, { roundsWon: po.roundsWon + (won ? 1 : 0), champion: won && last })}>
-                {won ? 'LIFT THE TROPHY' : 'SEASON REVIEW'}
-              </button>
-            )}
-          </div>
-        </section>
+      const champion = won && last;
+      // What his calls came to, and what the players did with the rest.
+      const calls = [
+        po.prepWon != null && po.round === po.start && `Game Plan ${po.prepWon ? '✓' : '✗'}`,
+        `Game ${po.result.game || 1} ${po.series.games?.[(po.result.game || 1) - 1] === 'W' ? '✓' : '✗'}`
+      ].filter(Boolean);
+      const callsWon = calls.filter(c => c.endsWith('✓')).length;
+      const rest = (po.series.games || []).filter((_, i) => i !== (po.result.game || 1) - 1);
+      const restW = rest.filter(x => x === 'W').length;
+      const headline = champion ? 'THE BEST BENCH IN THE LEAGUE' : won ? 'ON TO THE NEXT ROUND' : callsWon === calls.length ? 'THE COACH DID HIS PART' : 'A SHORT SPRING';
+      const tiles = [
+        { label: 'Your calls', value: calls.join(' · '), tone: callsWon === calls.length ? 'text-[#22E748]' : callsWon ? 'text-[#F59E0B]' : 'text-[#ef4444]' },
+        { label: round.bestOf > 1 ? 'The other games' : 'The game', value: round.bestOf > 1 ? `Won ${restW} of ${rest.length}` : won ? 'Won it' : 'Lost it', tone: won ? 'text-[#22E748]' : 'text-slate-300' },
+        { label: 'Media headline', value: `"${headline}"` }
+      ];
+      body = frame(
+        <CupVerdict tone={champion ? 'gold' : won ? 'green' : 'red'} emoji={champion ? '🏆' : won ? '🏒' : '💔'}
+                    title={champion ? `${(cupName || round.name).toUpperCase()} CHAMPIONS!` : won ? `YOU BEAT ${withTeamArticle(opp, s.league).toUpperCase()} ${wins}-${losses}` : 'SEASON ENDS IN HEARTBREAK'}
+                    quote={won ? po.result.text : `${withTeamArticle(opp, s.league, true)} beat you ${losses}-${wins}. ${po.result.text}`}
+                    tiles={tiles}>
+          {won && !last && <button data-play className={`${PRIMARY} w-full sm:w-auto px-10 sports-font tracking-widest`} onClick={next}>NEXT ROUND</button>}
+          {(!won || last) && (
+            <button data-play className={`${won ? PRIMARY : SECONDARY} w-full sm:w-auto px-10 sports-font tracking-widest`}
+                    onClick={() => finishSeason(coach, { roundsWon: po.roundsWon + (won ? 1 : 0), champion })}>
+              {won ? 'LIFT THE TROPHY & PROCEED' : 'CONTINUE TO REVIEW'}
+            </button>
+          )}
+        </CupVerdict>,
+        po.series
       );
     }
   } else if (coach.phase === 'combine') {

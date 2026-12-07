@@ -6,6 +6,7 @@
 import LeagueLogo from '../components/LeagueLogo';
 import { getFullTeamName } from '../utils/appHelpers';
 import { formatMoney, ordinal } from '../utils/format';
+import { leagueLabel } from '../utils/peers';
 import { TITLE_MD } from '../utils/ui';
 import { ATTRS, CAMP_CARDS } from './data';
 
@@ -74,7 +75,7 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
     ...(Object.values(r.mgGains || {}).some(Boolean) ? [{ why: 'Minigames won', gains: r.mgGains }] : []),
     ...(r.attrGains || [])
   ];
-  const playoffs = r.champion ? { accent: '#F59E0B', text: `🏆 Champions. You won the ${r.finalRound}.`, tint: true }
+  const playoffs = r.champion ? { accent: '#F59E0B', text: `Champions. You won the ${r.finalRound}.`, tint: true }
     : r.madePlayoffs ? { accent: '#ef4444', text: `Out in the ${r.outIn}.` }
       : r.firedMidSeason ? null : { accent: '#64748b', text: 'No playoffs this year.' };
 
@@ -112,15 +113,19 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
         </RecapRow>
 
         {playoffs && (
-          <RecapRow accent={playoffs.accent} tint={playoffs.tint}>
+          <RecapRow accent={playoffs.accent} tint={playoffs.tint} label={`${r.champion ? '🏆' : '🏒'} The Playoffs`}>
             <p className={playoffs.tint ? 'text-[#F59E0B] font-bold' : ''}>{playoffs.text}</p>
           </RecapRow>
         )}
 
         {r.award && (
           <RecapRow accent="#F59E0B" label="🏅 Hardware" tint>
-            <p className="text-white font-bold">{r.award}</p>
-            <p className="text-sm text-slate-400">Coach of the year in the {r.league === 'NHL' ? 'NHL' : 'league'}.</p>
+            <p className="text-white font-bold">{r.award === 'Coach of the Year' ? `${leagueLabel(r.league)} Coach of the Year` : r.award}</p>
+            <p className="text-sm text-slate-400">
+              {r.award === 'Coach of the Year'
+                ? `Voted the best coach in the ${leagueLabel(r.league)} this season.`
+                : `The ${leagueLabel(r.league)}'s award for the coach of the year, and this season it's yours.`}
+            </p>
           </RecapRow>
         )}
 

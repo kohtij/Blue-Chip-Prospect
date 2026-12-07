@@ -305,7 +305,7 @@ function Board({ diagram }) {
 const KEYS = ['A', 'B', 'C', 'D'];
 
 // pool and copy let another career mode bring its own clips and wording.
-export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, copy = null }) {
+export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, copy = null, clipTime = [9000, 6500] }) {
   const { player } = useAppContext();
   const [step, setStep] = useState(0);
   const [score, setScore] = useState(0);
@@ -353,7 +353,7 @@ export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, 
   // THE CLOCK ON EACH CLIP. The film room was the one game you could sit on
   // for as long as you liked. A coach running tape doesn't wait: read the
   // diagram, answer, or he moves on without you.
-  const clipMs = decisionMs(difficulty, 9000, 6500);
+  const clipMs = decisionMs(difficulty, clipTime[0], clipTime[1]);
   const clipLeft = useCountdown(clipMs, !finished && !shown ? `clip-${step}` : null, () => answer(null, -1));
 
   // A, B and C (or 1, 2 and 3) answer.

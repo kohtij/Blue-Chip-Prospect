@@ -8,7 +8,7 @@ import { bonusCeiling } from '../utils/bonuses';
 import { getPrimaryRival, getTeamData, isAmateurLeague, nhlTeams, readableAccent, teamAccent, nhlFarmLeagues } from '../data/teams';
 import TeamLogo from '../components/TeamLogo';
 import { TITLE_MD } from '../utils/ui';
-import { seasonYear } from '../utils/season';
+import { capFor, seasonYear } from '../utils/season';
 import { hasPlayedFor } from '../utils/clubs';
 
 // Each club already carries its own two colours, and `teamAccent` picks the one
@@ -333,6 +333,9 @@ export default function TransferScreen() {
                            </div>
                            <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-widest mt-1">
                              {o.type === 'SCHOLARSHIP' ? '4-YEAR ELIGIBILITY' : `${o.years}-YEAR CONTRACT`}
+                             {/* The cap grows every year, so a figure decades on reads best
+                                 against it: 13% of the cap is a top-line deal in any year. */}
+                             {o.league === 'NHL' && o.salary > 0 && ` · ${Math.round(o.salary / capFor(seasonYear(player)) * 1000) / 10}% OF THE CAP`}
                            </span>
                         </div>
 

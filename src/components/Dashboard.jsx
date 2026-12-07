@@ -992,6 +992,9 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                     <div className="min-w-0">
                       <p className={`text-xs break-words ${row.mine ? 'text-white font-black' : 'text-slate-300 font-medium'}`}>
                         {row.who}
+                        {!row.mine && rival.retired && (
+                          <span className="ml-1.5 align-middle text-[9px] font-black uppercase tracking-widest text-slate-400 bg-white/[0.06] rounded px-1.5 py-0.5">Retired</span>
+                        )}
                       </p>
                       {/* A defenceman's number is two numbers added together,
                           so the two have to be legible underneath it. Without
@@ -1005,11 +1008,9 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                         const mineT = careerTrophies(player);
                         const cups = row.mine ? mineT.team : (rival.career.titles || 0);
                         const awards = row.mine ? mineT.individual : (rival.career.trophies || 0);
-                        const retired = !row.mine && rival.retired;
                         const bits = [
                           cups > 0 && <span key="c" className="text-[#F59E0B] font-bold">{cups === 1 ? '1 cup' : `${cups} cups`}</span>,
-                          awards > 0 && <span key="t" className="text-[#F59E0B] font-bold">{awards === 1 ? '1 trophy' : `${awards} trophies`}</span>,
-                          retired && <span key="r" className="text-slate-600">retired</span>
+                          awards > 0 && <span key="t" className="text-[#F59E0B] font-bold">{awards === 1 ? '1 trophy' : `${awards} trophies`}</span>
                         ].filter(Boolean);
                         return bits.length > 0 && (
                           <p className="text-[10px] leading-tight mt-0.5 flex flex-wrap gap-x-2">{bits}</p>
