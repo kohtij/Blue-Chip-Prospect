@@ -71,7 +71,7 @@ export default function Preseason({ coach, state, save, yearLabel }) {
   const chosen = {
     target: { accept: `Accept ${ordinal(s.projected)}`, promise: `Promise ${ordinal(promise)}`, patience: `Patience, ${ordinal(patience)}` }[picks.target],
     perk: byId(PERKS, picks.perk)?.name,
-    camp: camp && `${camp.name}, ${ATTRS.filter(a => camp.boost[a.id]).map(a => `+${camp.boost[a.id]} ${a.code}`).join(' ')}`,
+    camp: camp && <>{camp.name}<span className="block mt-0.5">{ATTRS.filter(a => camp.boost[a.id]).map(a => <span key={a.id} className="mr-1.5 last:mr-0" style={{ color: a.color }}>+{camp.boost[a.id]} {a.code}</span>)}</span></>,
     system: byId(SYSTEMS, picks.system)?.name
   };
   const [key, title] = STEPS[step];
@@ -119,31 +119,31 @@ export default function Preseason({ coach, state, save, yearLabel }) {
         <p className="text-sm sm:text-base text-slate-400">{lines[key]}</p>
       </div>
 
-      {/* Two target cards, when one way is shut, sit in the middle. */}
-      <PickGrid cols={key === 'target' && (promise >= s.projected || patience <= s.projected) ? 'sm:grid-cols-2 w-full sm:w-2/3 sm:mx-auto' : undefined}>
+      {/* One option per row, a wide card on the web. */}
+      <PickGrid cols="" gap="gap-3">
         {key === 'target' && <>
-          <PickCard label="Fair" tone="green" title={`Accept ${ordinal(s.projected)}`} flavor="A fair target. You'll be judged on what the roster should do." {...card('target', 'accept')} />
+          <PickCard wide label="Fair" tone="green" title={`Accept ${ordinal(s.projected)}`} flavor="A fair target. You'll be judged on what the roster should do." {...card('target', 'accept')} />
           {promise < s.projected && (
-            <PickCard label="Risky" tone="amber" title={`Promise ${ordinal(promise)}`} flavor="You tell him this team is better than he thinks, and the GM finds you a veteran."
+            <PickCard wide label="Risky" tone="amber" title={`Promise ${ordinal(promise)}`} flavor="You tell him this team is better than he thinks, and the GM finds you a veteran."
                       {...targetChips('promise', s.projected - promise, s.league === 'NHL')} {...card('target', 'promise')} />
           )}
           {patience > s.projected && (
-            <PickCard label="Safe" tone="blue" title="Ask for Patience" flavor="You tell him it's a longer job than he thinks."
+            <PickCard wide label="Safe" tone="blue" title="Ask for Patience" flavor="You tell him it's a longer job than he thinks."
                       {...targetChips('patience', patience - s.projected)} {...card('target', 'patience')} />
           )}
         </>}
         {key === 'perk' && s.perkChoices.map(id => byId(PERKS, id)).map(p => {
           const { label, tone, perks } = perkChips(p);
-          return <PickCard key={p.id} label={label} tone={tone} title={p.name} flavor={p.line} perks={perks} {...card('perk', p.id)} />;
+          return <PickCard wide key={p.id} label={label} tone={tone} title={p.name} flavor={p.line} perks={perks} {...card('perk', p.id)} />;
         })}
         {key === 'camp' && camps.map(c => (
-          <PickCard key={c.id} label={c.rarity} tone={RARITY_TONE[c.rarity]} title={c.name} flavor={c.line}
+          <PickCard wide key={c.id} label={c.rarity} tone={RARITY_TONE[c.rarity]} title={c.name} flavor={c.line}
                     pills={ATTRS.filter(a => c.boost[a.id]).map(a => ({ text: `+${c.boost[a.id]} ${a.code}`, color: a.color }))}
                     {...card('camp', c.id)} />
         ))}
         {key === 'system' && s.systemChoices.map(id => byId(SYSTEMS, id)).map(sys => {
           const { label, tone, perks, flaws, note } = systemChips(sys, s.ratings, coach.archetype);
-          return <PickCard key={sys.id} label={label} tone={tone} title={sys.name} flavor={note ? `${sys.line} ${note}` : sys.line} perks={perks} flaws={flaws} {...card('system', sys.id)} />;
+          return <PickCard wide key={sys.id} label={label} tone={tone} title={sys.name} flavor={note ? `${sys.line} ${note}` : sys.line} perks={perks} flaws={flaws} {...card('system', sys.id)} />;
         })}
       </PickGrid>
 
@@ -169,7 +169,7 @@ export default function Preseason({ coach, state, save, yearLabel }) {
             </button>
           )}
       </div>
-      {last && count < 4 && <p className="-mt-3 text-sm text-slate-400 sm:text-right">{missing[2]} still needs a pick.</p>}
+      {last && count < 4 && missing[0] !== key && <p className="-mt-3 text-sm text-slate-400 sm:text-right">{missing[2]} still needs a pick.</p>}
     </section>
   );
 }
