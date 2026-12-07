@@ -4,16 +4,36 @@
 // gamble shows both ways it can go. Once he's picked, the same panel shows
 // what happened in place of the options, so the call and its outcome read
 // together.
+import { Fragment } from 'react';
 import PerkChip from '../components/PerkChip';
 import { TAG_RED, TITLE_SM, kickerClass } from '../utils/ui';
 
-function Cells({ perks = [], flaws = [], lead }) {
+function Cells({ perks = [], flaws = [] }) {
   if (!perks.length && !flaws.length) return null;
   return (
     <div className="flex flex-wrap items-center gap-1.5 mt-2.5 w-full">
-      {lead && <span className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 mr-1 w-full sm:w-auto">{lead}</span>}
       {perks.map((p, i) => <PerkChip key={`p${i}`} perk={p} cell />)}
       {flaws.map((f, i) => <PerkChip key={`f${i}`} perk={f} isFlaw cell />)}
+    </div>
+  );
+}
+
+// A gamble's two ways in one grid: the leads share a column as wide as the
+// longer one, so nothing wraps under "If it works" and both rows of chips
+// start at the same edge. Each lead sits level with its first row of chips.
+function Gamble({ works = {}, fails = {} }) {
+  const rows = [['If it works', works], ['If it fails', fails]].filter(([, x]) => x.perks?.length || x.flaws?.length);
+  return (
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 mt-2.5 w-full items-start">
+      {rows.map(([lead, x]) => (
+        <Fragment key={lead}>
+          <span className="h-7 flex items-center whitespace-nowrap text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">{lead}</span>
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+            {(x.perks || []).map((p, i) => <PerkChip key={`p${i}`} perk={p} cell />)}
+            {(x.flaws || []).map((f, i) => <PerkChip key={`f${i}`} perk={f} isFlaw cell />)}
+          </div>
+        </Fragment>
+      ))}
     </div>
   );
 }
@@ -49,7 +69,7 @@ export function CallCard({ kicker, kickerTone, title, text, top, options, onPick
               {o.risky && <span className={`${TAG_RED} shrink-0`}>Risky</span>}
             </div>
             {o.risky
-              ? <><Cells {...o.works} lead="If it works" /><Cells {...o.fails} lead="If it fails" /></>
+              ? <Gamble works={o.works} fails={o.fails} />
               : <Cells {...o.works} />}
           </button>
         ))}

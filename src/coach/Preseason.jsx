@@ -71,9 +71,14 @@ export default function Preseason({ coach, state, save, yearLabel }) {
   const chosen = {
     target: { accept: `Accept ${ordinal(s.projected)}`, promise: `Promise ${ordinal(promise)}`, patience: `Patience, ${ordinal(patience)}` }[picks.target],
     perk: byId(PERKS, picks.perk)?.name,
-    camp: camp && <>{camp.name}<span className="block mt-0.5">{ATTRS.filter(a => camp.boost[a.id]).map(a => <span key={a.id} className="mr-1.5 last:mr-0" style={{ color: a.color }}>+{camp.boost[a.id]} {a.code}</span>)}</span></>,
+    camp: camp?.name,
     system: byId(SYSTEMS, picks.system)?.name
   };
+  // The camp's boosts ride on the tile's title line, so every tile keeps a
+  // title and one name and the titles line up across the four.
+  const boosts = camp && ATTRS.filter(a => camp.boost[a.id]).map(a => (
+    <span key={a.id} style={{ color: a.color }}>+{camp.boost[a.id]} {a.code}</span>
+  ));
   const [key, title] = STEPS[step];
   const last = step === STEPS.length - 1;
   const lines = {
@@ -101,9 +106,10 @@ export default function Preseason({ coach, state, save, yearLabel }) {
           return (
             <li key={k} className="flex">
               <button type="button" onClick={() => setStep(i)} aria-current={now ? 'step' : undefined}
-                      className={`flex-1 min-h-[56px] rounded-xl border px-3 py-2 text-left sm:text-center flex flex-col justify-center gap-1 cursor-pointer transition-colors ${tone}`}>
-                <span className={`text-[10px] font-black uppercase tracking-[0.14em] leading-none ${now ? 'text-[#F59E0B]' : done ? 'text-[#22E748]' : 'text-slate-500'}`}>
-                  {done ? '✓' : `${i + 1} ·`} {short}
+                      className={`flex-1 min-h-[56px] rounded-xl border px-3 py-2.5 text-left sm:text-center flex flex-col justify-start gap-1.5 cursor-pointer transition-colors ${tone}`}>
+                <span className={`flex flex-wrap sm:justify-center gap-x-2 gap-y-1 text-[10px] font-black uppercase tracking-[0.14em] leading-none ${now ? 'text-[#F59E0B]' : done ? 'text-[#22E748]' : 'text-slate-500'}`}>
+                  <span>{done ? '✓' : `${i + 1} ·`} {short}</span>
+                  {k === 'camp' && boosts}
                 </span>
                 <span className={`text-xs sm:text-[13px] font-bold leading-tight break-words ${done || now ? 'text-white' : 'text-slate-500'}`}>
                   {done ? chosen[k] : now ? 'Pick one' : 'To come'}

@@ -97,24 +97,28 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
           numbers with W, L and OTL under them, which fits where 33-39-12 didn't. */}
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-1.5 sm:gap-2 mb-6">
         {tiles.map(([label, value, small]) => {
-          const figure = 'h-7 sm:h-9 flex items-center justify-center number-font font-black text-white leading-none tabular-nums whitespace-nowrap text-2xl sm:text-3xl';
+          const figure = 'h-7 sm:h-9 flex items-center justify-center number-font font-black text-white leading-none tabular-nums whitespace-nowrap';
+          const size = 'text-2xl sm:text-3xl';
           const under = 'mt-1 h-3.5 text-[10px] sm:text-xs font-black leading-none number-font';
           return (
-            <div key={label} className="min-w-0 rounded-lg bg-[#0a0d0a] border border-[rgba(255,255,255,0.065)] px-2 py-2.5 sm:py-3 text-center flex flex-col items-center">
+            <div key={label} className="@container min-w-0 rounded-lg bg-[#0a0d0a] border border-[rgba(255,255,255,0.065)] px-2 py-2.5 sm:py-3 text-center flex flex-col items-center">
               <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 leading-none">{label}</p>
               {Array.isArray(value)
                 ? (
-                  <div className="mt-2 flex justify-center gap-3 sm:gap-4">
+                  // Sized off the tile's own width (cqw), so three numbers never
+                  // outgrow it at any screen size, zoom or font; at full size
+                  // they match the other tiles.
+                  <div className="mt-2 flex justify-center gap-[8cqw]">
                     {value.map(([n, what]) => (
                       <div key={what} className="flex flex-col items-center">
-                        <p className={figure}>{n}</p>
+                        <p className={`${figure} text-[length:min(1.5rem,17cqw)] sm:text-[length:min(1.875rem,17cqw)]`}>{n}</p>
                         <p className={`${under} text-slate-500`}>{what}</p>
                       </div>
                     ))}
                   </div>
                 )
                 : <>
-                  <p className={`mt-2 ${figure}`}>{value}</p>
+                  <p className={`mt-2 ${figure} ${size}`}>{value}</p>
                   <p className={`${under} ${String(small).startsWith('+') ? 'text-[#22E748]' : 'text-slate-500'}`}>{small}</p>
                 </>}
             </div>

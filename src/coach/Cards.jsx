@@ -81,23 +81,25 @@ export function PickCard({ label, tone = 'purple', title, flavor, perks, flaws, 
   const [text, hover, hex] = TONE[tone] || TONE.purple;
   // On a screen of several picks, the one taken keeps its colour round the
   // edge and the others step back, without moving anything. wide lays it
-  // out as a row from sm up: name and line on the left, what it does on the right.
+  // out as a row from sm up: tag, name and line on the left, and what it does
+  // on the right, its top level with the name. When that runs taller, the
+  // line's row takes the extra, so the name and line stay together.
   return (
     <button type="button" data-play={play ? '' : undefined} aria-pressed={selected || undefined} onClick={onPick} {...attrs}
             style={selected ? { borderColor: hex, backgroundColor: `${hex}0f` } : undefined}
-            className={`bg-[#101410] border border-[rgba(255,255,255,0.065)] rounded-xl cursor-pointer transition-all min-w-0 flex flex-col ${wide ? 'sm:grid sm:grid-cols-[minmax(0,1fr)_17rem] sm:gap-x-8 sm:items-center p-5' : 'sm:grid sm:grid-rows-subgrid sm:row-span-3 sm:gap-y-0 p-5 sm:p-6'} text-left ${hover} ${dim ? 'opacity-50 hover:opacity-100' : ''}`}>
-      <span className={`mb-3 flex flex-col items-start gap-1 ${wide ? 'sm:mb-1.5' : ''}`}>
+            className={`bg-[#101410] border border-[rgba(255,255,255,0.065)] rounded-xl cursor-pointer transition-all min-w-0 flex flex-col ${wide ? `sm:grid sm:grid-cols-[minmax(0,1fr)_17rem] ${label ? 'sm:grid-rows-[auto_auto_1fr]' : 'sm:grid-rows-[auto_1fr]'} sm:gap-x-8 sm:items-start p-5` : 'sm:grid sm:grid-rows-subgrid sm:row-span-3 sm:gap-y-0 p-5 sm:p-6'} text-left ${hover} ${dim ? 'opacity-50 hover:opacity-100' : ''}`}>
+      <span className={`mb-3 flex flex-col items-start gap-1 ${wide ? 'sm:contents' : ''}`}>
         {label && (
-          <span className={`flex items-center gap-2 w-full ${text}`}>
+          <span className={`flex items-center gap-2 w-full ${text} ${wide ? 'sm:col-start-1 sm:mb-1' : ''}`}>
             <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] leading-none">{label}</span>
             <span className="flex-1 h-px bg-current opacity-30" />
           </span>
         )}
         {/* A single long word (COUNTERATTACK) is set a size down so it fits a narrow card whole. */}
-        <span className={`${Math.max(...String(title).split(/\s+/).map(w => w.length)) > 11 ? 'text-base xl:text-lg' : 'text-lg xl:text-xl'} tracking-tight font-black text-white uppercase leading-tight sports-font mt-1 break-words`}>{title}</span>
+        <span className={`${Math.max(...String(title).split(/\s+/).map(w => w.length)) > 11 ? 'text-base xl:text-lg' : 'text-lg xl:text-xl'} tracking-tight font-black text-white uppercase leading-tight sports-font mt-1 break-words ${wide ? 'sm:col-start-1 sm:mb-1.5' : ''}`}>{title}</span>
       </span>
-      <span className={`text-xs sm:text-sm text-slate-400 leading-relaxed italic font-sans mb-4 ${wide ? 'sm:mb-0 sm:self-start' : ''}`}>{flavor}</span>
-      <span className={`mt-auto pt-4 w-full ${wide ? 'sm:mt-0 sm:pt-0 sm:col-start-2 sm:row-start-1 sm:row-span-2' : ''}`}>
+      <span className={`text-xs sm:text-sm text-slate-400 leading-relaxed italic font-sans mb-4 ${wide ? 'sm:mb-0 sm:col-start-1' : ''}`}>{flavor}</span>
+      <span className={`mt-auto pt-4 w-full ${wide ? `sm:mt-1 sm:pt-0 sm:col-start-2 ${label ? 'sm:row-start-2' : 'sm:row-start-1'} sm:row-span-2` : ''}`}>
         {pills
           // Attribute boosts as the player's preseason draws its stat boosts.
           ? <span className="flex flex-wrap items-center gap-1.5">
