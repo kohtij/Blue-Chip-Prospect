@@ -53,8 +53,7 @@ import { proceedToNextScreen as _proceedToNextScreen } from './handlers/proceedT
 import { elcSalaryFor, seasonYear } from './utils/season';
 import { clearSave, readSave, writeSave } from './utils/save';
 import { withClub } from './utils/clubs';
-import { COACH_VERSION, VERSION } from './version';
-import { COACH } from './coach/flag';
+import { VERSION } from './version';
 import { makeCoachRecord } from './coach/record';
 import { hire as hireStaff, itemOf, letGo as letGoStaff, summerGroupTier } from './utils/staff';
 import { buyClub, sellClub } from './utils/juniorClub';
@@ -94,10 +93,11 @@ const IntlTournamentScreen = lazyScreen(() => import('./screens/IntlTournamentSc
 const RecapScreen = lazyScreen(() => import('./screens/RecapScreen'));
 const PlayoffsScreen = lazyScreen(() => import('./screens/PlayoffsScreen'));
 const TransferScreen = lazyScreen(() => import('./screens/TransferScreen'));
-const CoachApp = COACH ? lazyScreen(() => import('./coach/CoachApp')) : null;
-// TEMPORARY: ?coach in the address skips straight to coaching (coach mode only).
-const SKIP_TO_COACH = COACH && new URLSearchParams(window.location.search).has('coach');
-const CoachDashboard = COACH ? lazyScreen(() => import('./coach/CoachDashboard')) : null;
+const CoachApp = lazyScreen(() => import('./coach/CoachApp'));
+const CoachDashboard = lazyScreen(() => import('./coach/CoachDashboard'));
+// For testing: ?coach in the address skips straight to coaching, only under
+// npm run dev:coach:quick. The built game drops it.
+const SKIP_TO_COACH = import.meta.env.MODE === 'coach' && new URLSearchParams(window.location.search).has('coach');
 
 function App() {
   const [screen, setScreen] = useState('creation');
@@ -168,7 +168,7 @@ function App() {
   const [combineScore, setCombineScore] = useState(0);
   const minigameLockedRef = useRef(false);
 
-  const [player, setPlayerState] = useState(() => (COACH && SKIP_TO_COACH
+  const [player, setPlayerState] = useState(() => (SKIP_TO_COACH
     ? { ...makeInitialPlayer(), name: 'Test Coach', nat: 'CAN', pos: 'C', startLeague: 'OHL' }
     : makeInitialPlayer()));
 
@@ -807,18 +807,14 @@ function App() {
     startNegotiation, triggerMinigame, resetMinigameLock, unlockAchievement, unlockedAchievements,
   };
 
-  // TEMPORARY, coach mode only: opening the game with ?coach in the address
-  // (npm run dev:coach:quick) skips the playing career. The player starts
-  // with defaults (see SKIP_TO_COACH by the player state), and this starts his
+  // For testing: opening the game with ?coach in the address (npm run
+  // dev:coach:quick) skips the playing career. The player starts with
+  // defaults (see SKIP_TO_COACH by the player state), and this starts his
   // career, makes him 30, puts him behind the bench and takes ?coach out of
-  // the address so a reload doesn't start over. COACH is tested inline so the
-  // built game drops all of it.
-  // No import() here: one, even in a block the build drops, made it put the
-  // coach screens' files in the built game. makeCoachRecord is imported at the
-  // top instead (the retirement screen imports it too, and it holds no text).
+  // the address so a reload doesn't start over.
   // The state is set a tick later, so the effect doesn't set state itself.
   useEffect(() => {
-    if (COACH && SKIP_TO_COACH) {
+    if (SKIP_TO_COACH) {
       window.history.replaceState(null, '', window.location.pathname);
       Promise.resolve().then(() => {
         handleStart();
@@ -854,7 +850,7 @@ function App() {
 
   // The card sits beside every screen of a career: the player's, or the coach's.
   // A coach who has just retired gets the whole page, as a player does.
-  const coaching = COACH && screen === 'coach' && player?.coach?.phase !== 'retired';
+  const coaching = screen === 'coach' && player?.coach?.phase !== 'retired';
   const showPlayerCard = !['creation', 'retirement', 'coach'].includes(screen) || coaching;
 
   return (
@@ -915,8 +911,7 @@ function App() {
            style={player?.team ? { '--club': teamAccent(getTeamData(player.team, player.league)) } : undefined}>
         {showPlayerCard && (
           <aside aria-label={coaching ? 'Your coach' : 'Your player'} className="w-full lg:w-[440px] shrink-0 z-40 flex flex-col lg:sticky lg:top-6 lg:self-start">
-            {/* COACH tested here directly, so the built game drops the coach card. */}
-            {COACH && coaching ? (
+            {coaching ? (
               <Suspense fallback={null}>
                 <CoachDashboard compact={!sheetOpen} onToggleCompact={() => setSheetOpen(o => !o)} />
               </Suspense>
@@ -942,7 +937,7 @@ function App() {
               page needs one first-level heading above them all. */}
           {showPlayerCard && <h1 className="sr-only">Blue Chip Prospect</h1>}
           <ErrorBoundary key={screen} onRecover={() => setScreen(screen === 'coach' ? 'coach' : 'preseason')}
-                         recoverLabel={COACH && screen === 'coach' ? 'Back to the Bench' : undefined}>
+                         recoverLabel={screen === 'coach' ? 'Back to the Bench' : undefined}>
             <Suspense fallback={null}>
             {screen === 'creation' && <CreationScreen />}
             {screen === 'retirement' && <RetirementScreen />}
@@ -962,7 +957,7 @@ function App() {
             {screen === 'transfer' && <TransferScreen />}
             {screen === 'negotiation' && <NegotiationScreen />}
             {screen === 'all-star' && <AllStarScreen />}
-            {COACH && screen === 'coach' && <CoachApp />}
+            {screen === 'coach' && <CoachApp />}
             </Suspense>
           </ErrorBoundary>
         </main>
@@ -972,7 +967,7 @@ function App() {
           its own layer and would otherwise paint over it. */}
       <footer className="relative mt-auto w-full px-4 pt-5 pb-7">
         <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-0 sm:gap-y-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-600">
-          <span>Blue Chip Prospect <span className="normal-case tabular-nums">v{COACH ? COACH_VERSION : VERSION}</span></span>
+          <span>Blue Chip Prospect <span className="normal-case tabular-nums">v{VERSION}</span></span>
           {/* On a phone the name and version get a line of their own. */}
           <span aria-hidden="true" className="h-3 w-px bg-[rgba(255,255,255,0.1)] max-sm:hidden" />
           <span aria-hidden="true" className="basis-full h-0 sm:hidden" />

@@ -86,7 +86,8 @@ export default function PlayoffsScreen() {
         </div>
         {/* Every bracket is seeded, and the seed is how a bracket is read. */}
         {/* Seeds take the width of two digits, so 1 and 16 line their
-            abbreviations up. */}
+            abbreviations up. The bracket's columns were widened to make room,
+            or the score was pushed out of the card. */}
         {!tbd && team?.seed && <span className="inline-block w-[2ch] text-right text-slate-500 font-bold tabular-nums mr-1 shrink-0">{team.seed}</span>}
         <span className={`font-bold whitespace-nowrap text-left ${tbd ? 'text-slate-500 italic' : ''}`}>
           {label}
@@ -748,7 +749,7 @@ export default function PlayoffsScreen() {
               {/* WESTERN CONFERENCE */}
               <div className="flex gap-1.5 sm:gap-2">
                 {playoffs.bracket.slice(0, playoffs.bracket.length - 1).map((round, rIdx) => (
-                  <div key={`left-${rIdx}`} className="flex flex-col gap-1 w-[80px] sm:w-[95px] shrink-0">
+                  <div key={`left-${rIdx}`} className="flex flex-col gap-1 w-[90px] sm:w-[104px] shrink-0">
                     <div className="min-h-[32px] flex items-center justify-center text-center leading-tight mb-1 px-0.5">
                       <p className="text-[8px] sm:text-[9px] font-bold text-slate-500 uppercase tracking-wider">
                         {(getPlayoffRounds(playoffs.currentLg)[rIdx]?.name || `ROUND ${rIdx + 1}`).toUpperCase()}
@@ -772,7 +773,7 @@ export default function PlayoffsScreen() {
               </div>
 
               {/* CHAMPIONSHIP FINAL */}
-              <div className="flex flex-col justify-center gap-2 w-[90px] sm:w-[120px] shrink-0 relative px-0.5">
+              <div className="flex flex-col justify-center gap-2 w-[104px] sm:w-[130px] shrink-0 relative px-0.5">
                 {/* The trophy sits above the round's name, not behind it,
                     where the title was printed over it. */}
                 <div className="flex justify-center opacity-40 pointer-events-none" aria-hidden="true">
@@ -817,7 +818,7 @@ export default function PlayoffsScreen() {
               {/* EASTERN CONFERENCE */}
               <div className="flex flex-row-reverse gap-1.5 sm:gap-2">
                 {playoffs.bracket.slice(0, playoffs.bracket.length - 1).map((round, rIdx) => (
-                  <div key={`right-${rIdx}`} className="flex flex-col gap-1 w-[80px] sm:w-[95px] shrink-0">
+                  <div key={`right-${rIdx}`} className="flex flex-col gap-1 w-[90px] sm:w-[104px] shrink-0">
                     <div className="min-h-[32px] flex items-center justify-center text-center leading-tight mb-1 px-0.5">
                       <p className="text-[8px] sm:text-[9px] font-bold text-slate-500 uppercase tracking-wider">
                         {(getPlayoffRounds(playoffs.currentLg)[rIdx]?.name || `ROUND ${rIdx + 1}`).toUpperCase()}
@@ -844,7 +845,7 @@ export default function PlayoffsScreen() {
             /* SINGLE-BRACKET LAYOUT */
             <div className="flex gap-1.5 sm:gap-2">
               {playoffs.bracket.map((round, rIdx) => (
-                <div key={`single-${rIdx}`} className="flex flex-col gap-1 w-[85px] sm:w-[100px] shrink-0">
+                <div key={`single-${rIdx}`} className="flex flex-col gap-1 w-[95px] sm:w-[110px] shrink-0">
                   <div className="min-h-[32px] flex items-center justify-center text-center leading-tight mb-1 px-0.5">
                     <p className={`text-[8px] sm:text-[9px] font-bold uppercase tracking-wider ${rIdx === playoffs.bracket.length - 1 ? 'text-[#F59E0B]' : 'text-slate-500'}`}>
                       {rIdx === playoffs.bracket.length - 1 ? titles.final.toUpperCase() : (getPlayoffRounds(playoffs.currentLg)[rIdx]?.name || `ROUND ${rIdx + 1}`).toUpperCase()}

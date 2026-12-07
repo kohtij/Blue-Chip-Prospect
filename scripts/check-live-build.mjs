@@ -1,7 +1,7 @@
 // LIVE BUILD CHECKER
 //
-// Builds the game the way it goes online and fails if anything from the
-// coaching variant got into it: a coach screen's file, or a line of its text.
+// Builds the game the way it goes online and fails if the coaching career is
+// missing from it, or if the ?coach test shortcut (dev:coach:quick) got in.
 //
 //   npm run check:live
 
@@ -15,16 +15,13 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = mkdtempSync(path.join(tmpdir(), 'bcp-live-'));
 await build({ root, logLevel: 'error', build: { outDir: out, emptyOutDir: true } });
 
-// Lines that only the coach screens have.
-const MARKERS = ['What Kind of Coach Are You?', 'The Combine', 'Summer Camp', 'Behind the Bench', 'Test Coach'];
 const files = readdirSync(out, { recursive: true }).filter(f => f.endsWith('.js'));
+const text = files.map(f => readFileSync(path.join(out, f), 'utf8')).join('\n');
 const problems = [
-  ...files.filter(f => /coach/i.test(f)).map(f => `coach file in the build: ${f}`),
-  ...files.flatMap(f => {
-    const text = readFileSync(path.join(out, f), 'utf8');
-    return MARKERS.filter(m => text.includes(m)).map(m => `"${m}" in ${f}`);
-  })
+  ...(files.some(f => /CoachApp/.test(f)) ? [] : ['no coach screens in the build']),
+  ...(text.includes('What Kind of Coach Are You?') ? [] : ['the archetype screen is missing']),
+  ...(text.includes('Test Coach') ? ['the ?coach test shortcut is in the build'] : [])
 ];
 rmSync(out, { recursive: true, force: true });
-console.log(problems.length ? `\n${problems.length} problem(s):\n  ${problems.join('\n  ')}\n` : '\nThe live build has no coaching in it.\n');
+console.log(problems.length ? `\n${problems.length} problem(s):\n  ${problems.join('\n  ')}\n` : '\nThe live build has the coaching career, and no test shortcut.\n');
 process.exit(problems.length ? 1 : 0);

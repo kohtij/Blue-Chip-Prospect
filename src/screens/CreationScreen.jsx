@@ -6,7 +6,6 @@ import { seasonYear } from '../utils/season';
 import { formatMoney } from '../utils/gameHelpers';
 import TeamLogo from '../components/TeamLogo';
 import { leagueNation } from '../utils/peers';
-import { COACH } from '../coach/flag';
 import { leagueWithArticle } from '../utils/format';
 
 // Every part of the name starts with a capital, whatever was typed: "connor
@@ -303,7 +302,7 @@ export default function CreationScreen() {
                     <p className="text-[10px] font-black tracking-[0.18em] text-[#22E748] uppercase">Your Saved Career</p>
                     <p className="mt-1 text-lg font-black text-white uppercase sports-font break-words">{saved.name || 'Unnamed'}</p>
                     <p className="text-sm text-slate-300 break-words">
-                      {COACH && saved.coach
+                      {saved.coach
                         ? `Coach · OVR ${saved.coach.ovr}`
                         : [saved.pos, `Age ${saved.age}`, saved.team ? getFullTeamName(saved.team, saved.league) : null, `${savedYear}/${String(savedYear + 1).slice(2)}`].filter(Boolean).join(' · ')}
                     </p>
@@ -621,7 +620,7 @@ export default function CreationScreen() {
                                  {c.awards !== undefined && <span className="text-[#c084fc] whitespace-nowrap">{c.awards} {c.awards === 1 ? 'AWARD' : 'AWARDS'}</span>}
                                  <span className="text-slate-300 hidden sm:inline whitespace-nowrap">{formatMoney(c.earnings)}</span>
                                </div>
-                               {COACH && c.coaching && (
+                               {c.coaching && (
                                  <p className="mt-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400 break-words">
                                    Coach · {c.coaching.seasons} {c.coaching.seasons === 1 ? 'season' : 'seasons'} · {c.coaching.w}-{c.coaching.l}-{c.coaching.otl}{c.coaching.titles ? ` · ${c.coaching.titles} ${c.coaching.titles === 1 ? 'title' : 'titles'}` : ''}{c.coaching.awards ? ` · ${c.coaching.awards} ${c.coaching.awards === 1 ? 'award' : 'awards'}` : ''}{c.coaching.tier ? ` · ${c.coaching.tier}` : ''}
                                  </p>
@@ -637,4 +636,4 @@ export default function CreationScreen() {
             </div>
           </div>
         );
-}
+}

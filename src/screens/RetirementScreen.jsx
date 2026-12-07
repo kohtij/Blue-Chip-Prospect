@@ -15,7 +15,6 @@ import LeagueLogo from '../components/LeagueLogo';
 import TrophyImage from '../components/TrophyImage';
 import { isDefence } from '../utils/production';
 import { seasonYear } from '../utils/season';
-import { COACH } from '../coach/flag';
 import { canCoach, makeCoachRecord } from '../coach/record';
 
 // THE END OF A CAREER, ON ONE PAGE.
@@ -1224,13 +1223,14 @@ export default function RetirementScreen() {
                     {shown.map((r) => (
                       <tr key={`${r.name}-${r.pick}`} className={r.me ? 'bg-[#22E748]/[0.08]' : ''}>
                         <td className="pl-4 sm:pl-6 pr-2 py-2 number-font text-slate-600">{rows.indexOf(r) + 1}</td>
-                        <td className={`px-2 py-2 font-bold ${r.me ? 'text-[#22E748]' : 'text-slate-200'}`}>
-                          <span className="flex items-center gap-2">
-                            {flagFor(r.nat)
-                              ? <img src={flagFor(r.nat)} alt={r.nat} className="w-5 h-3.5 object-cover rounded-[2px] shrink-0" />
-                              : <span className="w-5 shrink-0" />}
-                            {r.name}
-                          </span>
+                        {/* Flag and name laid out inline, not in a flex box: Safari
+                            sized the column without the name and let it run into
+                            the position. */}
+                        <td className={`pl-2 pr-4 py-2 font-bold ${r.me ? 'text-[#22E748]' : 'text-slate-200'}`}>
+                          {flagFor(r.nat)
+                            ? <img src={flagFor(r.nat)} alt={r.nat} className="inline-block align-middle w-5 h-3.5 object-cover rounded-[2px] mr-2" />
+                            : <span className="inline-block w-5 mr-2" />}
+                          <span className="align-middle">{r.name}</span>
                         </td>
                         <td className="px-2 py-2 text-slate-500 font-bold">{isDefence(r.pos) ? 'D' : r.pos}</td>
                         {r.pick ? (
@@ -1279,7 +1279,7 @@ export default function RetirementScreen() {
                   className="btn-primary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase">
             Start a new career
           </button>
-          {COACH && canCoach(player) && (
+          {canCoach(player) && (
             <button onClick={takeTheBench}
                     className="btn-secondary block mx-auto mt-3 px-5 py-2.5 rounded-lg text-sm cursor-pointer">
               Get behind the bench

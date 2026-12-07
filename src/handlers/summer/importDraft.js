@@ -15,9 +15,10 @@ export function chlImportDraft({
 }) {
   const isImportEligible = !['CAN', 'USA'].includes(player.nat);
 
-  // Where he went in the import draft. It's two rounds, one pick a club a
-  // round, so about 120 picks; a better prospect goes earlier.
-  const importPickNo = () => Math.max(1, Math.min(120, Math.round((84 - (player.ovr || 60)) * 3 + Math.random() * 24)));
+  // Where he went in the import draft. It's three rounds (since 2025), one
+  // pick a club a round, so about 180 picks; a better prospect goes earlier.
+  // A sixteen-year-old can only be taken in the first round (since 2026).
+  const importPickNo = () => Math.max(1, Math.min((player.age || 17) <= 16 ? 60 : 180, Math.round((84 - (player.ovr || 60)) * 4.5 + Math.random() * 36)));
   const ordinal = (n) => {
     const tail = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
     return `${n}${tail}`;

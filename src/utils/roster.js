@@ -80,13 +80,30 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // Every room was drawn from the same list, three-in-thirteen Canadian, so a
 // Swedish under-18 side was half North Americans. A junior team in Europe is
 // the club's own local kids with the odd one from next door; a men's team is
-// mostly local with a handful of imports. North American rooms keep NATS.
+// mostly local with a handful of imports.
+//
+// North American rooms were drawn from NATS too, so an OHL room was barely a
+// third Canadian. Each league now has its own mix: major junior is mostly
+// Canadian with a few Americans and its two or three imports, the USHL mostly
+// American, college and the pro leagues a blend. Europeans come from the
+// countries that send the most.
 const NEIGHBOURS = {
   SWE: ['FIN', 'DEN'], FIN: ['SWE'], DEN: ['SWE'], NOR: ['SWE', 'DEN'], RUS: ['RUS'],
   CZE: ['SVK'], SVK: ['CZE'], SUI: ['GER'], GER: ['SUI'], AUT: ['GER']
 };
 const IMPORTS = ['CAN', 'CAN', 'USA', 'FIN', 'SWE', 'CZE', 'SVK'];
+const NA_ROOMS = {
+  OHL: [80, 12], WHL: [78, 14], QMJHL: [85, 7], BCHL: [85, 13],
+  USHL: [8, 85], NCAA: [25, 62], AHL: [40, 40], ECHL: [35, 55], SPHL: [22, 75], NHL: [42, 28]
+};
+const EUROPEANS = ['SWE', 'SWE', 'FIN', 'FIN', 'RUS', 'RUS', 'CZE', 'CZE', 'SVK', 'SUI', 'GER', 'DEN'];
 const roomNat = (league) => {
+  const na = NA_ROOMS[league];
+  if (na) {
+    // [Canadian, American] out of a hundred; the rest are Europeans.
+    const r = Math.random() * 100;
+    return r < na[0] ? 'CAN' : r < na[0] + na[1] ? 'USA' : pick(EUROPEANS);
+  }
   const home = LEAGUE_COUNTRY[league];
   if (!home) return pick(NATS);
   const junior = juniorLeagues.includes(league);

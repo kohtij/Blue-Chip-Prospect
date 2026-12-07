@@ -20,7 +20,7 @@ A retired player carries on as a coach, with the same character, the same world 
 ## Constraints
 
 - One codebase, no git branches. Claude never commits or pushes.
-- Coaching is off in the live build and on with `npm run dev:coach`.
+- Coaching has been in the live game since 7 December 2026, as version 2.0. `npm run dev:coach:quick` opens the dev game straight into a coaching career.
 - Coaching code lives in `src/coach/`.
 - A season takes no longer to play than a player's.
 - The five rules in the roadmap still apply.
@@ -142,7 +142,7 @@ Each one is playable in the dev game before the next starts.
 | 4. Game moments | Bench calls in rivalry nights and playoffs | Done |
 | 5. Dressing room | A full roster, players' views of the coach, stories | Done |
 | 6. Legacy | Coaching awards and records, a retirement screen with both careers | Done |
-| 7. Balance and launch | Full careers through the checker, then the switch comes off | Balance done; launch is Antonio's call |
+| 7. Balance and launch | Full careers through the checker, then the switch comes off | Done, launched 7 December 2026 |
 
 ## Status, 5 December 2026
 
@@ -155,7 +155,18 @@ Each one is playable in the dev game before the next starts.
 - Forwards, Defence and Goaltending come from the men who play there, weighted by line. The lineup follows the ratings; nobody picks it.
 - Each player has a view of the coach. Men low in the lineup want more ice time, scorers stuck in a defensive system want to be let loose, and some want new linemates or just don't like him. A player who sours plays below his rating, says so on the card, and gets a call to air it: give him what he wants, refuse, or ask the GM to move him. One who gives up asks out in the summer, and may score against you later.
 - 60 events. The second call in a stretch goes to the unhappiest player first, then to a story that's due, otherwise it's a fresh event half the time. The stretch run's event reads the table. Some events belong to junior and college, the NHL, the AHL or Europe. Seventeen stories pick up a season later; with players choosing freely, about one comes back each season.
-- The combine: clubs in the NHL, the three CHL leagues and the USHL send him to watch three kids they could take with their pick, which falls by last season's finish. A junior draft's top end sits below the NHL's, ceilings run Star (92+), Top-six (84+), Regular (75+) and Long shot, and only the rawest of the three can be marked as raw. Each card shows his size and hand, last season's line where he played it, and four scouts' grades. The pick comes in under the cards, as the player's draft night reads, with the other two kids going a few picks later. He backs one, and the GM listens more often the more the owner trusts him. The kid joins the roster a season later, two for an NHL pick, with a story if he was the coach's choice.
+- Summer intake: each summer the GM wants the coach's word on one pick, not every pick (Antonio's call).
+  - **Which decision:** a CHL club asks about its own draft about two summers in three and the CHL Import Draft otherwise (never with three imports already). A USHL club asks about Phase II, the roster for now, 60% of the time and Phase I otherwise. NHL clubs get the NHL Draft, the NTDP gets USA Hockey's evaluation camp, and a European pro club gets Call-Up Day from its own academy.
+  - **Which round:** round 1 is 25%, round 2 20%, round 3 15%, rounds 4 to 6 25% and later rounds 15%. The Import Draft's three rounds are 50/30/20. Later picks bring weaker kids, and a lottery only reshapes round one (OHL and QMJHL for first overall; WHL for the round, at most 2 places).
+  - **Each draft as it really runs (2026 dates and rounds):** USHL Phase I on May 4 (16-year-olds, 15 rounds) and Phase II on May 5 (17 to 20). WHL on May 6 to 7 (U15, 15 rounds). QMJHL on June 5 to 6 (turning 16, 12 rounds). OHL on June 12 to 13 (U16, 15 rounds). The NHL in late June, and the Import Draft just after. The OHL's U18 selection isn't the coach's business and isn't in the game.
+  - **Feeders:** each kid comes from feeders that match his country, so an American at a CHL draft plays US hockey, not GTHL.
+  - **When picks join:** a CHL pick plays a bridge season as an affiliate unless he's ready at 16 (the OHL allows four 16-year-olds), and a WHL pick always waits. Phase I picks wait a year or two, Phase II picks and imports play now, and NHL picks wait two years.
+  - **Tenders:** only when the coach's pick is in round one. Before Phase I a tender costs the first two picks, and before Phase II it replaces the first. A kid who wants to come signs more often.
+  - **Rights and willingness:**
+    - *Dual rights:* the drafts' order decides who already holds a kid's rights. About half the Americans at a June OHL or QMJHL draft were taken by a USHL club in May, and that club shows on his card. Some Phase I kids were taken by a WHL club the year before, or come from OHL country, where the OHL can still take them in June. Some Phase II players still belong to a CHL club.
+    - *Willingness:* the card says whether he wants to come, might come or would rather not, with a reason. For an import that reason is his role at home, his age and his family. A kid who'd rather not refuses about half the time and one who might about one time in five, and the club keeps his rights. An import's European club can also refuse the IIHF transfer.
+  - **Cards:** every kid shows his size, last season's line and the scouts' grades, and the result comes in under the cards. A kid picked in the first summer at a new club joins its first roster.
+- North American rosters, in both careers, are drawn from each league's own nationality mix: major junior is mostly Canadian with a few Americans and imports, the USHL mostly American, and college and the pro leagues a blend. Before, they were drawn from one list that was only about a third Canadian.
 - The five attributes sit in a strip on the card, above the team. They grow from the summer camp, every minigame won (+1 to the attribute that game tests), hitting the owner's target (+1 TAC, MOT and DEV), a deep run or a title (up to +2 GAME and +2 TAC), a Developer with a young roster (+3 DEV) and the Summer Coaching Clinic perk. The review lists each season's gains.
 - Perks and flaws all read as a number and a unit, such as +8 TAC, +30% PAY or -10 PRESS, and a test holds every label to that rule. The archetype screen lists them one per line; screens that choose a team keep the player career's perk and flaw chips.
 - Four minigames, on the player career's ice and frame: the Film Room with a coach's clips, the Coach's Challenge (scrub the replay, then challenge or let it stand), the Timeout (pick the play that beats their coverage) and Change on the Fly (send the line out once the puck is deep). The Film Room opens every season, and the first playoff round is scouted with the whiteboard as The Game Plan (a win adds +1 SCO). Six in ten game moments are one of the other three, and the playoff one is never the same game as that season's, so all four come up regularly. A playoff one decides game one of its series. A Bench Boss and the bench perks make them a little easier.
@@ -188,4 +199,4 @@ Rerun with the full roster, players' views and gripe calls:
 ### Still open
 
 - Effect sizes of perks and systems are untuned beyond the checks above.
-- Launch: turning coaching on in the game players play online. Today it only runs on Antonio's computer with `npm run dev:coach`, and the live game has none of it. Antonio decides when. `npm run check:live` builds the live game and fails if any coach file or coach text is in it.
+- Fixes as players find things. `npm run check:live` builds the live game and fails if the coaching career is missing from it or the `?coach` test shortcut got in.

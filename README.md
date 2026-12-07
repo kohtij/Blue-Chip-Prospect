@@ -34,6 +34,11 @@ You make every decision in a hockey career. Where to play junior, how to train, 
 - World Juniors, World Championships and the Olympics
 - IIHF divisions with promotion and relegation, group tables and medal rounds
 
+**Behind the bench**
+- Retire at 25 or older and carry on as a coach, from junior hockey and the ECHL up to the NHL and Europe's top leagues
+- Pick an archetype and a system, make the calls in games and in the dressing room, and answer to an owner who sets a target every season
+- Junior drafts, USHL tenders and the CHL Import Draft follow each league's real rules and calendar
+
 **The long game**
 - Aging, declining ratings, career-ending injuries and forced retirement
 - Real club and league records you can break, sourced from published record books

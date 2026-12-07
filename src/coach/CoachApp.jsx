@@ -16,7 +16,7 @@ import {
   salaryFor, standings, startingBars, storiesAfter, summerOwner
 } from './engine';
 import { makeRoster, summerRoster } from './roster';
-import { DRAFT_LEAGUES, combineProspects } from './draft';
+import { importsOn, intakeOf, involvementOf, lotteryPick, prospectsFor } from './draft';
 import { fileCoachingCareer } from './legacy';
 import CoachRetirement from './CoachRetirement';
 import Preseason from './Preseason';
@@ -69,7 +69,15 @@ function rosterForSeason(coach, team, league, strength, year) {
   const key = `${league}:${team}`;
   if (coach.menClub !== key || !coach.men?.length) {
     const r = makeRoster({ league, strength });
-    return { men: r.men, menSeed: r.seed, menClub: key, prospects: [], left: [], leftUnhappy: [] };
+    // A kid taken this summer, before his first season here, is part of it:
+    // he takes the place of the weakest man at his position.
+    const mine = (coach.prospects || []).filter(p => p.club === key);
+    let men = r.men;
+    for (const p of mine.filter(p => p.arrives <= year)) {
+      const same = men.filter(m => m.pos === p.man.pos).sort((a, b) => a.ovr - b.ovr)[0];
+      men = [...men.filter(m => m !== same), { ...p.man, trust: p.backed ? 62 : 50 }];
+    }
+    return { men, menSeed: r.seed, menClub: key, prospects: mine.filter(p => p.arrives > year), left: [], leftUnhappy: [] };
   }
   const r = summerRoster({ men: coach.men, seed: coach.menSeed, league, strength, prospects: coach.prospects || [], year });
   const draftee = r.arrivals.find(a => (coach.prospects || []).some(p => p.backed && p.man.id === a.id));
@@ -96,13 +104,50 @@ function pickShareOf(coach, state) {
   return clubs.length > 1 ? (clubs.length - place) / (clubs.length - 1) : 0.5;
 }
 
-// A club that drafts sends him to the combine before his season starts.
+// The summer's one decision he's in on (draft.js, involvementOf): which draft,
+// which round, where that pick falls after any lottery, and the scouts' three
+// kids for it. A later round means a deeper pick and weaker kids.
+function intakeRows(coach, state, year) {
+  const { team, league } = coach.job;
+  const club = `${league}:${team}`;
+  const roster = coach.menClub === club ? coach.men || [] : [];
+  const imps = importsOn(roster);
+  const inv = involvementOf(league, team, { importsFull: imps.length >= 3 });
+  const clubs = clubsOf(state, league).length || 1;
+  const share = pickShareOf(coach, state);
+  const base = Math.max(1, Math.round(1 + share * (clubs - 1)));
+  const last = coach.history?.at(-1);
+  const missedPlayoffs = last?.team === team && last?.league === league ? last.place > (LEAGUE_CONFIG[league]?.playoffSpots || 8) : share < 0.5;
+  const scouting = attrsOf(coach).sco;
+  const { key, round } = inv;
+  // Where in each round the club picks: a lottery reshapes only the first.
+  const lot = round === 1 ? lotteryPick(key, { pick: base, missedPlayoffs, clubs }) : { pick: base, note: null };
+  let row;
+  if (key === 'IMPORT') {
+    // The Import Draft alternates between the three leagues' clubs, worst first.
+    const inRound = (base - 1) * 3 + 1 + ((['OHL', 'WHL', 'QMJHL'].indexOf(league) + year) % 3);
+    const pick = (round - 1) * clubs * 3 + inRound;
+    // Sixteen-year-olds go in round one only, and one to a club.
+    const noSixteen = round > 1 || imps.some(m => m.age <= 16);
+    row = { key, round, pick, free: 3 - imps.length, noSixteen, prospects: prospectsFor('IMPORT', { league, pickShare: (pick - 1) / (clubs * 12), year, scouting, noSixteen }) };
+  } else {
+    const pick = round ? (round - 1) * clubs + lot.pick : lot.pick;
+    row = { key, round, pick, lottery: lot.note, prospects: prospectsFor(key, { league, pickShare: round ? Math.min(1.3, (pick - 1) / (clubs * 4)) : share, year, scouting }) };
+    // A tender takes the place of the club's first pick, so it's on the
+    // table only when he's asked about the first round.
+    if ((key === 'USHL1' || key === 'USHL2') && round === 1) row.tender = true;
+    // Now and then the best sixteen-year-old around is bound for the NTDP.
+    if (key === 'USHL1' && Math.random() < 0.5) row.ntdp = prospectsFor('NTDP', { league, pickShare: 0, year: `${year}x` })[0].man.name;
+  }
+  return { rows: [{ ...row, result: null }], extra: [] };
+}
+
+// A club that takes on kids sends him to look at them before his season starts.
 function toNextSeason(coach, state) {
   const year = coach.since + coach.seasons;
-  if (!DRAFT_LEAGUES.includes(coach.job.league) || coach.combineYear === year) return startSeason(coach, state);
-  const share = pickShareOf(coach, state);
-  const size = clubsOf(state, coach.job.league).length;
-  return { ...coach, phase: 'combine', combineYear: year, combine: { year, pick: Math.max(1, Math.round(1 + share * (size - 1))), prospects: combineProspects({ league: coach.job.league, pickShare: share, year, scouting: attrsOf(coach).sco }), result: null } };
+  if (!intakeOf(coach.job.league, coach.job.team).length || coach.combineYear === year) return startSeason(coach, state);
+  const { rows, extra } = intakeRows(coach, state, year);
+  return { ...coach, phase: 'combine', combineYear: year, prospects: [...(coach.prospects || []), ...extra], combine: { year, rows } };
 }
 
 function startSeason(coach, state) {

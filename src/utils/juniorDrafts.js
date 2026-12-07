@@ -1,9 +1,11 @@
 // THE JUNIOR DRAFTS HE WENT THROUGH BEFORE THE GAME STARTS.
 //
-// North American junior hockey drafts its players young. The three CHL leagues
-// each hold a draft of fifteen-year-olds every spring (the OHL Priority
-// Selection, the WHL Prospects Draft and the QMJHL draft), and the USHL drafts
-// sixteen-year-olds in its Phase I draft. The club that takes a player owns his
+// North American junior hockey drafts its players young. The WHL Prospects
+// Draft takes U15 players, a year younger than the rest; the OHL Priority
+// Selection takes U16 players and the QMJHL draft players turning sixteen, the
+// spring before their first junior season. The USHL drafts sixteen-year-olds
+// in its Phase I draft, except the ones headed for the US National Team
+// Development Program, which the clubs agree to leave alone. The club that takes a player owns his
 // rights in that league from then on, which is what the picks in a CHL or USHL
 // trade are made of.
 //
@@ -16,16 +18,17 @@
 // Europeans don't go through any of this. Their way into the CHL is the
 // Import Draft, which the offseason already runs (see importDraftEvent).
 //
-// Round and team counts are approximate and only shape how deep a pick can be.
+// Round counts are the 2026 drafts' (OHL 15, WHL 15, QMJHL 12, USHL Phase I
+// 15); they only shape how deep a pick can be.
 
 import { getOpponentPool } from '../data/teams';
 
 const CHL_DRAFTS = {
   OHL: { name: 'OHL Priority Selection', rounds: 15 },
-  WHL: { name: 'WHL Prospects Draft', rounds: 10 },
+  WHL: { name: 'WHL Prospects Draft', rounds: 15 },
   QMJHL: { name: 'QMJHL Draft', rounds: 12 }
 };
-const USHL_DRAFT = { name: 'USHL Phase I Draft', rounds: 10 };
+const USHL_DRAFT = { name: 'USHL Phase I Draft', rounds: 15 };
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -71,8 +74,9 @@ const chlLeagueFor = (nat) => {
  * The junior drafts a new player went through, and who holds his rights.
  * Returns { juniorDrafts: [...], juniorRights: { CHL?, USHL? } }.
  *
- * gameYear is the first season's year. The CHL drafts are held the spring a
- * player turns fifteen, the USHL's Phase I the spring he turns sixteen.
+ * gameYear is the first season's year. The WHL's draft is held the spring a
+ * player turns fifteen; the OHL's, the QMJHL's and the USHL's Phase I the
+ * spring he turns sixteen.
  */
 export function juniorDraftHistory({ nat, league, team, ovr, age = 16, gameYear = 2026 }) {
   const drafts = [];
@@ -88,13 +92,14 @@ export function juniorDraftHistory({ nat, league, team, ovr, age = 16, gameYear 
     // An American headed for college usually isn't drafted, or goes late.
     const drafted = inChl || nat === 'CAN' || (ovr || 0) >= 52 || Math.random() < 0.35;
     if (drafted) {
-      const d = runDraft({ league: lg, info: CHL_DRAFTS[lg], year: gameYear - (age - 15), ovr, team, playsHere: inChl });
+      const d = runDraft({ league: lg, info: CHL_DRAFTS[lg], year: gameYear - (age - (lg === 'WHL' ? 15 : 16)), ovr, team, playsHere: inChl });
       if (d) { drafts.push(d); rights.CHL = { team: d.rightsHeldBy, league: lg }; }
     }
   }
 
   // The USHL's Phase I, for an American or anyone who starts in the USHL.
-  if (nat === 'USA' || league === 'USHL') {
+  // A player at the NTDP was never in it: the clubs don't draft them.
+  if ((nat === 'USA' || league === 'USHL') && team !== 'NTDP') {
     const inUshl = league === 'USHL';
     if (inUshl || (ovr || 0) >= 48 || Math.random() < 0.5) {
       const d = runDraft({ league: 'USHL', info: USHL_DRAFT, year: gameYear - (age - 16), ovr, team, playsHere: inUshl });

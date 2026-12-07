@@ -1,7 +1,6 @@
 // COACH CHECKER
 //
-// Runs the game in a hidden browser with the coaching switch on and off, and
-// checks the way into coaching: who is offered the bench, that the playing
+// Runs the game in a hidden browser and checks the way into coaching: who is offered the bench, that the playing
 // career is filed once, and that a reload picks the coach back up.
 //
 //   npm run check:coach
@@ -85,8 +84,8 @@ async function run(mode, port, checks) {
   await server.close();
 }
 
-await run('coach', 5391, async page => {
-  expect(/v2\.1/.test(await page.locator('footer').innerText()), 'footer shows 2.1');
+await run('development', 5391, async page => {
+  expect(/v2\./.test(await page.locator('footer').innerText()), 'footer shows version 2');
 
   await retireAt(page, 20);
   expect(await bench(page).count() === 0, 'a 20 year old is not offered the bench');
@@ -197,12 +196,6 @@ await run('coach', 5391, async page => {
   const hall = await page.evaluate(() => JSON.parse(localStorage.getItem('hockey_career_history') || '[]'));
   expect(hall.length === 1, 'retiring from coaching files nothing new');
   expect(hall[0]?.coaching?.seasons === c.seasons && !!hall[0]?.coaching?.tier, 'the coaching career and its tier are added to the playing career in the Hall of Records');
-});
-
-await run('development', 5392, async page => {
-  expect(/v1\./.test(await page.locator('footer').innerText()), 'footer shows the player version');
-  await retireAt(page, 30);
-  expect(await bench(page).count() === 0, 'no bench button with the switch off');
 });
 
 await browser.close();
