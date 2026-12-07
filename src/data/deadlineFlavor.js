@@ -534,7 +534,7 @@ export const TRADE_FEEDBACK = [
 // `junior` and `capped` pick out the lines that talk about picks without a
 // salary, or about a salary cap. A pool that only replaces some tiers falls
 // back to the general one for the rest.
-export const tradeStory = ({ standing, selling, market = 'picks', junior = false, capped = true, destLine, seed }) => {
+export const tradeStory = ({ standing, selling, market = 'picks', junior = false, capped = true, destLine, seed, incoming = null }) => {
   const side = selling ? 'selling' : 'buying';
   const callKey = selling
     ? (market === 'fees' ? 'sellingFees' : 'selling')
@@ -547,7 +547,11 @@ export const tradeStory = ({ standing, selling, market = 'picks', junior = false
   const parts = [
     pickFlavor(call, seed, 'tradeCall'),
     destLine,
-    pickFlavor(pack, seed, 'tradePackage')
+    pickFlavor(pack, seed, 'tradePackage'),
+    // When a real player is coming back for him, say who and what he's done.
+    !selling && incoming && (standing === 'prize' || standing === 'solid')
+      ? `The player is ${incoming.name}, a ${incoming.age}-year-old with ${incoming.pts} points in ${incoming.gp} games this season.`
+      : null
   ];
   const reaction = TRADE_REACTION[standing];
   if (reaction) parts.push(pickFlavor(reaction, seed, 'tradeReaction'));

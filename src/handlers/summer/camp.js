@@ -64,7 +64,10 @@ export function campIntroduction({
         .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))[0];
       if (notable && Math.random() < 0.4) {
         const pool = (getOpponentPool(lg) || []).filter(t => t.id !== team);
-        const from = pool.length ? pool[(notable.m.name.length * 31) % pool.length] : null;
+        // Picked from a hash of his whole name. Name length times 31 landed on
+        // the same club every time when the pool held 31 others (the Bruins).
+        const h = [...notable.m.name].reduce((acc, c) => (acc * 31 + c.charCodeAt(0)) >>> 0, 7);
+        const from = pool.length ? pool[h % pool.length] : null;
         lore = arrivalIntro(notable.m, notable.kind, {
           clubName, fromName: from ? getFullTeamName(from.id, lg) : null, samePos: notable.m.pos === player.pos, league: lg
         });

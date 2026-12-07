@@ -767,6 +767,18 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   });
   // The Stanley Cup goes in the save's own record of who last won it. When
   // he's in the NHL playoffs his bracket decides it instead (proceedFromPlayoffs).
+  // Where his club finished in its own conference and division, read off the
+  // season's league table.
+  const tableNow = nextLeagueHistory.seasons[closedYear]?.[currentLg]?.table || [];
+  const poolNow = getOpponentPool(currentLg) || [];
+  const meNow = poolNow.find(t => t.id === currentTeam);
+  const placeAmong = (key) => {
+    if (!meNow?.[key]) return null;
+    const ids = tableNow.filter(id => poolNow.find(t => t.id === id)?.[key] === meNow[key]);
+    const at = ids.indexOf(currentTeam);
+    return at >= 0 && ids.length > 1 && ids.length < tableNow.length ? { name: meNow[key], place: at + 1 } : null;
+  };
+  const groupPlaces = { conf: placeAmong('conf'), div: placeAmong('div') };
   const nhlChamp = nextLeagueHistory.seasons[closedYear]?.NHL?.champion;
   const inNhlPlayoffs = currentLg === 'NHL' && standings <= (LEAGUE_CONFIG.NHL?.playoffSpots || 16);
   const nextTitleLedger = nhlChamp && !inNhlPlayoffs ? recordTitle(p.titleLedger, nhlChamp, closedYear + 1) : p.titleLedger;
@@ -1033,7 +1045,7 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
     recordsBroken: recordClaim.broken,
     saves: seasonTotal.saves, shots: seasonTotal.shots, sho: seasonTotal.sho,
     wins: seasonTotal.wins, losses: seasonTotal.losses, otl: seasonTotal.otl,
-    games: seasonTotal.games, stints, titleWon: 0, playoffWins: 0, rating, standings, offPercent, waiverEvent, awards, madePlayoffs, ncaa, avgToi, ppToi,
+    games: seasonTotal.games, stints, groupPlaces, titleWon: 0, playoffWins: 0, rating, standings, offPercent, waiverEvent, awards, madePlayoffs, ncaa, avgToi, ppToi,
     ozPct: seasonOz,
     // What the contract's performance bonuses paid, line by line.
     bonusLines: bonusYear.lines,

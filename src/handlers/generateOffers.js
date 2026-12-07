@@ -615,6 +615,7 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
               type: isTradeRequest ? 'TRADE' : 'FREE AGENCY',
               salary: offerSalary,
               years: offerYears,
+              ...(firstNhlDeal ? { elc: true } : {}),
               // Named for the league he'd be joining, not the one he's
               // leaving.
               role: targetLg === 'NHL' ? getRole(offerSalary, { ...player, league: 'NHL' }) : 'Pro Roster',

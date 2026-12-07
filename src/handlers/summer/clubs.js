@@ -31,7 +31,10 @@ export function frontOffices({
     officeNow = summerOffice.office;
     mark('offices');
     setPlayer(p => ({ ...p, frontOffice: summerOffice.office }));
-    const mineNow = new Set([player.league === 'NHL' ? player.team : null, player.rights].filter(Boolean));
+    // His own NHL club, or the club holding his rights while he plays
+    // somewhere else. Once he's in the NHL, rights left over from an old club
+    // are stale, and that club's front office is nothing to him.
+    const mineNow = new Set([player.league === 'NHL' ? player.team : player.rights].filter(Boolean));
     const news = summerOffice.changes.filter(ch => mineNow.has(ch.teamId)).map(ch => {
       const club = withTeamArticle(getFullTeamName(ch.teamId, 'NHL'), 'NHL', true);
       const seasons = `${ch.tenure} ${ch.tenure === 1 ? 'season' : 'seasons'}`;

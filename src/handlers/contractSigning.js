@@ -199,6 +199,8 @@ export const handleArbitration = ({ playerRef, setArbState, setScreen }) => (off
 };
 
 export const startNegotiation = ({ setNegotiation, setScreen }) => (offer) => {
+  // Nothing to negotiate on an entry-level deal: the CBA sets its terms.
+  if (offer?.elc) return;
   setNegotiation({ originalOffer: offer, currentSalary: offer.salary, currentYears: offer.years || 1, ntc: !!offer.ntc, nmc: !!offer.nmc, sb: !!offer.sbShare, gpBonus: !!offer.bonuses?.length, gmPatience: 100, rounds: 0, maxRounds: 5, history: [], status: 'playing', msg: "He slides the offer across the desk and waits to hear what you want." });
   setScreen('negotiation');
 };

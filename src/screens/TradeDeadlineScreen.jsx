@@ -15,6 +15,7 @@ import { placeIn, projectedTable, teamStrengthOf } from '../utils/leagueState';
 import { capRoom } from '../utils/capSheets';
 import { isElc, seasonYear } from '../utils/season';
 import { ordinal } from '../utils/format';
+import { makeMan } from '../utils/roster';
 
 export default function TradeDeadlineScreen() {
   const [isProcessing, setIsProcessing] = useState(false);
@@ -309,7 +310,17 @@ export default function TradeDeadlineScreen() {
                       destLine: via
                         ? `It took three clubs. The **${viaName}** are holding back ${viaShare} of your salary for ${via.pick}, and you're going to ${withTeamArticle(`**${getFullTeamName(destTeam.id, tradeLg)}**`, tradeLg)}. They're ${ordinal(destStandings)} in the standings and in a playoff spot.`
                         : `You've been traded to ${withTeamArticle(`**${getFullTeamName(destTeam.id, tradeLg)}**`, tradeLg)}. They're ${ordinal(destStandings)} in the standings and in a playoff spot.`,
-                      seed: `${seed}|trade|${destTeam.id}`
+                      seed: `${seed}|trade|${destTeam.id}`,
+                      // The star or top-six forward coming back, made up once
+                      // for this trade: a name and a line for the season so far.
+                      incoming: (() => {
+                        if (isSelling || (assetTier !== 'prize' && assetTier !== 'solid')) return null;
+                        const prize = assetTier === 'prize';
+                        const man = makeMan(`in${Date.now()}`, { pos: ['C', 'LW', 'RW'][Math.floor(Math.random() * 3)], strength: prize ? 0.9 : 0.7, slot: 0, size: 7, league: tradeLg, age: 26 + Math.floor(Math.random() * 5) });
+                        const gp = Math.round((LEAGUE_CONFIG[tradeLg]?.games || 82) * (0.62 + Math.random() * 0.08));
+                        const ppg = prize ? 0.95 + Math.random() * 0.3 : 0.6 + Math.random() * 0.2;
+                        return { name: man.name, age: man.age, gp, pts: Math.round(gp * ppg) };
+                      })()
                     });
                     let eventTitle = pickFlavor((isFees ? TRANSFER_TITLE : TRADE_TITLE)[assetTier], `${seed}|${destTeam.id}`, 'tradeTitle');
                     let feedback = pickFlavor(TRADE_FEEDBACK, `${seed}|${destTeam.id}`, 'tradeFeedback');

@@ -251,7 +251,7 @@ export const eventDeck = [
     ]
   },
   {
-    title: 'The Next Generation', minAge: 30,
+    title: 'The Next Generation', minAge: 38,
     desc: 'Your teenage son is generating serious buzz ahead of the junior hockey draft. The media is already comparing him to you, and the pressure on him is immense.',
     choices: [
       { 

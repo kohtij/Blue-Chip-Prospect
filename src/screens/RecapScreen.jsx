@@ -144,7 +144,9 @@ function awardReason(award, r, player, leagues) {
     case 'dman': return `${pts} points, ${r.blk || 0} blocked shots and ${pm} at ${clock(r.avgToi)} a night: the best all-round year by a defenceman.`;
     case 'goalie': return `A ${sv} save percentage over ${gp} games, the best among the league's starters.`;
     case 'rookie': return player.pos === 'G' ? `A ${sv} save percentage in your first season.` : `${pts} points in ${gp} games in your first season.`;
-    case 'players': return `Voted by the players. ${pts} points, and the room thinks the world of you.`;
+    case 'players': return player.pos === 'G'
+      ? `Voted by the players. A ${sv} save percentage over ${gp} games, and the room thinks the world of you.`
+      : `Voted by the players. ${pts} points, and the room thinks the world of you.`;
     case 'defensiveFwd': return [`${pm}`, `${r.blk || 0} blocked shots`, fo, r.ozPct != null ? `${100 - r.ozPct}% of your shifts started in your own end` : null].filter(Boolean).join(', ') + ', and you still put up ' + pts + ' points.';
     case 'sportsman': return `${pts} points with only ${r.pim || 0} penalty minutes in ${gp} games.`;
     case 'teamGoalie': return `Your club allowed the fewest goals in the league, and you stopped ${sv} of what came at you.`;
@@ -549,7 +551,13 @@ export default function RecapScreen() {
                         );
                      }
                      return (
-                       <>🏅 {withTeamArticle(getFullTeamName(player.team, player.league), player.league, true)} finished <strong className="text-white">#{seasonRecap?.standings || '-'}</strong> in {leagueWithArticle(player.league)}. {
+                       <>🏅 {withTeamArticle(getFullTeamName(player.team, player.league), player.league, true)} finished <strong className="text-white">#{seasonRecap?.standings || '-'}</strong> in {leagueWithArticle(player.league)}{(() => {
+                         // And where that put them in their division and conference.
+                         const { div, conf } = seasonRecap?.groupPlaces || {};
+                         const confName = (c) => c === 'East' ? 'the Eastern Conference' : c === 'West' ? 'the Western Conference' : `the ${c}`;
+                         const bits = [div && `${ordinal(div.place)} in the ${div.name} Division`, conf && `${ordinal(conf.place)} in ${confName(conf.name)}`].filter(Boolean);
+                         return bits.length ? `, ${bits.join(' and ')}` : '';
+                       })()}. {
                          (seasonRecap?.standings === 1) ? 'A dominant regular season.' :
                          (seasonRecap?.madePlayoffs) ? 'A solid campaign to secure a playoff berth.' :
                          (seasonRecap?.standings >= (getOpponentPool(player.league)?.length || 20) - 3) ? 'A miserable rebuilding year for the franchise.' :

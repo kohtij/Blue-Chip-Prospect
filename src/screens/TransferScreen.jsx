@@ -499,13 +499,13 @@ export default function TransferScreen() {
                              back, so it sits at the bottom edge of every card, in
                              the same place whether or not there is anything above
                              it. */}
-                         {(!o.negotiated && o.type !== 'SCHOLARSHIP' && o.type !== 'QUALIFYING OFFER') && (
+                         {/* An entry-level deal's terms are set by the CBA, so it has
+                             nothing to negotiate. */}
+                         {(!o.negotiated && !o.elc && o.type !== 'SCHOLARSHIP' && o.type !== 'QUALIFYING OFFER') && (
                            <div className="flex gap-2 mb-1">
-                             {!o.negotiated && o.type !== 'QUALIFYING OFFER' && o.type !== 'SCHOLARSHIP' && (
-                               <button onClick={() => startNegotiation(o)} className="btn-secondary flex-1 py-2 rounded-xl sports-font tracking-widest text-[9px] sm:text-[10px] cursor-pointer">
-                                 NEGOTIATE
-                               </button>
-                             )}
+                             <button onClick={() => startNegotiation(o)} className="btn-secondary flex-1 py-2 rounded-xl sports-font tracking-widest text-[9px] sm:text-[10px] cursor-pointer">
+                               NEGOTIATE
+                             </button>
                            </div>
                          )}
 
