@@ -70,7 +70,8 @@ export function summerBill({ done, mark, marks, player, setActiveEvent, setPlaye
       if (standing != null) parts.push(`You can't pay for the ${plan.label.toLowerCase()} this summer.`);
       parts.push("How do you spend your summers? It's the same every year until you change it in the store.");
       for (const g of SUMMER_GROUPS) {
-        if (bank < g.cost) continue;
+        // Training at home is free, so it's there even when he's in the red.
+        if (g.cost && bank < g.cost) continue;
         choices.push({
           label: g.cost ? (g.tier === 2 ? 'Join an elite summer group' : 'Join a summer training group') : 'Train at home',
           subLabel: g.effect, isRisky: false, ...(g.cost ? costs('Every summer', g.cost) : {}),

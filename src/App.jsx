@@ -664,28 +664,13 @@ function App() {
     const p0 = playerRef.current;
     const offCtx = ctx;
 
-    // The offseason is re-entered after each of its beats resolves, so the graduation
-    // check and the new-year reset below must only run when the summer is starting.
-    // Re-running the reset would wipe the events the offseason has already produced,
-    // and re-running the graduation check would loop on it forever.
+    // The offseason is re-entered after each of its beats resolves, so the
+    // new-year reset below must only run when the summer is starting.
+    // Re-running it would wipe the events the offseason has already produced.
+    // Ageing out of amateur hockey is the summer's business (draftRights), where
+    // a drafted player gets his club's entry-level offer first.
     if (p0.offseason) { _advanceToOffseason(offCtx); return; }
 
-    const isAgedOutJunior = juniorLeagues.includes(p0.league) && p0.age >= 21;
-    const isAgedOutNCAA = p0.league === 'NCAA' && p0.age >= 24;
-
-    if (isAgedOutJunior || isAgedOutNCAA) {
-        setActiveEvent({
-            title: 'AMATEUR GRADUATION',
-            desc: isAgedOutNCAA 
-                ? `Your NCAA eligibility is used up. Your amateur career is over, and it's time to turn pro.`
-                : `You have aged out of major junior. Your amateur career is over, and it's time to turn pro.`,
-            choices: [{ label: 'Enter free agency', effect: { fanStatus: 0, ovr: 0 } }],
-            isOffseasonEvent: true
-        });
-        setScreen('event');
-        return;
-    }
-    
     // RESET POST-SEASON STATE FOR THE NEW YEAR
     setPlayoffs({ bracket: [], activeRoundIndex: 0, overallStatus: 'playing' });
     setPendingPlayoffs(null);
