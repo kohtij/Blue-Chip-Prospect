@@ -604,6 +604,42 @@ export const EVENTS = [
     ]
   },
   {
+    id: 'kid-captain', title: 'The Kid Has the Room', story: 'rookieYear',
+    when: ({ stories, year }) => year - (stories?.rookieYear?.year ?? year) >= 2,
+    text: '{story} came up as a rookie under you. Two years on, the young players follow him and the veterans listen. The captain\'s letter is yours to give.',
+    options: [
+      { label: 'Give him the C', effects: { giveC: 'story', trust: { story: 10, captain: -8 }, room: 2 }, result: 'He took the C on the first day of camp. The old captain shook his hand, and then went quiet for a week.' },
+      { label: 'Not yet', effects: { trust: { story: -6, captain: 4 }, edge: 0.5 }, result: 'He said he understood. The captain kept his letter and played like a man who knew it.' }
+    ]
+  },
+  {
+    id: 'last-dance', title: 'One Last Season',
+    when: ({ men, cast }) => (men?.find(m => m.id === cast?.vet)?.age || 0) >= 35,
+    text: '{vet} stops by your office before camp. This will be his last season, and he wanted you to hear it first.',
+    options: [
+      { label: 'Make it a send-off', effects: { room: 5, trust: { vet: 10 }, edge: -0.5 }, story: { key: 'lastDance', role: 'vet' }, result: 'The whole league knows it\'s his last year. Every road crowd has stood for him.' },
+      { label: 'Keep it between you', effects: { edge: 0.5, trust: { vet: 4 } }, story: { key: 'lastDance', role: 'vet' }, result: 'He wanted it that way too. He\'s playing like it\'s any other year.' }
+    ]
+  },
+  {
+    id: 'number-raised', title: 'His Number Goes Up', story: 'lastDance', gone: true,
+    text: '{story} retired in the summer, and the club is raising his number before the home opener. They want you to speak at the ceremony.',
+    options: [
+      { label: 'Say a few words', effects: { press: 4, room: 3 }, result: 'You kept it short. He cried, and so did half the building.' },
+      { label: 'Let the players speak', effects: { room: 5 }, result: 'His old linemates told the stories. You stood at the bench and let them.' }
+    ]
+  },
+  {
+    id: 'trade-request', pro: true, title: 'He Wants Out',
+    when: ({ men, cast }) => (men?.find(m => m.id === cast?.star)?.trust ?? 50) < 40,
+    text: '{star} walks into your office, shuts the door and asks to be traded. He says it isn\'t personal.',
+    options: [
+      { label: 'Ask the GM to move him', effects: { leaves: 'star', room: 2, edge: -2, owner: -2 }, story: { key: 'oldStar', role: 'star' }, result: 'The GM moved him for a package of kids. The room is calmer, and thinner.' },
+      { label: 'Talk him into staying', odds: 0.45, effects: { trust: { star: 15 }, room: 3 }, result: 'Two hours in your office. He\'s staying, and he\'s playing like he means it.',
+        fail: { effects: { trust: { star: -10 }, room: -4 }, result: 'He stayed because he had to, and everyone can tell.' } }
+    ]
+  },
+  {
     id: 'sophomore', title: 'The Second Season', story: 'rookieYear',
     text: '{story} had a big rookie season. Now every team has video on him, and the goals have stopped.',
     options: [

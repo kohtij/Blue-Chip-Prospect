@@ -9,6 +9,7 @@
 // into the race, a poor one wastes a good team.
 
 import { AMATEUR, ATTRS, CAMP_CARDS, EVENTS, MOMENTS, OFFER_TRAITS, PERKS, START_ATTRS, SYSTEMS } from './data.js';
+import { staffEffects } from './extras.js';
 
 export { ATTRS, CAMP_CARDS };
 
@@ -277,6 +278,8 @@ export function coachBonus(coach, { playoffs = false } = {}) {
   if (arch === 'developer') b += s.clubAge < 26.5 ? 0.02 : s.clubAge > 28.5 ? -0.01 : 0;
   // Development helps a young roster.
   if (s.clubAge < 26.5) b += (at.dev - 50) / 2500;
+  // His own staff, and the special teams he set up in the preseason.
+  b += staffEffects(coach.staff).strength + (s.special?.boost || 0);
   b += (s.help || 0) + (s.edge || 0) / 100;
   return b;
 }
@@ -394,6 +397,9 @@ export function applyEffects(coach, effects, cast = {}) {
     const next = [...others].sort((a, b) => (b.age >= 25) - (a.age >= 25) || b.ovr - a.ovr)[0];
     men = men.map(m => ({ ...m, captain: m.id === next?.id }));
   }
+  // A story that ends with the C on a man's sweater.
+  const crowned = effects.giveC && cast[effects.giveC];
+  if (men && crowned) men = men.map(m => ({ ...m, captain: m.id === crowned, alt: m.id === crowned ? false : m.alt }));
   return {
     ...coach,
     men,

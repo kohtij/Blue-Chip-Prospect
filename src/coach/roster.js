@@ -207,3 +207,19 @@ export function deadlineDeal(men, { league, strength, seed, buyer, keep = [] }) 
   const added = next.find(m => m.id === man.id);
   return { men: next, seed: seed + 1, out: out1, in: added, pos: POS_WORD[out1.pos] };
 }
+
+/**
+ * A kid called up from the farm when he asks the GM: he takes the place of
+ * the weakest skater, and he's a little better than him already.
+ */
+export function callUpKid(men, { league, strength, seed }) {
+  const out1 = men.filter(m => !m.gone && !m.captain && m.pos !== 'G').sort((a, b) => a.ovr - b.ovr)[0];
+  if (!out1) return null;
+  const man = {
+    ...makeMan(`k${seed + 1}`, { pos: out1.pos, strength: strength + 0.05, slot: STEPS(out1.pos) - 1, size: STEPS(out1.pos), league, age: ageBand(league).fresh() }),
+    trust: 62
+  };
+  if (man.ovr <= out1.ovr) { man.ovr = out1.ovr + 2; man.peak = Math.max(man.peak || 0, man.ovr + 6); }
+  const next = uniqueNames(men.map(m => (m.id === out1.id ? man : m)), league, men.filter(m => m.id !== out1.id).map(m => m.id));
+  return { men: next, seed: seed + 1, out: out1, in: next.find(m => m.id === man.id) };
+}

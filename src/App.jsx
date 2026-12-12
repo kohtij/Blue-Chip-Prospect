@@ -743,6 +743,9 @@ function App() {
       setPlayer(p => buyClub(p, team, league));
     },
     sellClub: () => setPlayer(p => sellClub(p)),
+    // A coach's own assistants, paid at the end of each season.
+    coachHire: (id) => setPlayer(p => ({ ...p, coach: { ...p.coach, staff: [...new Set([...(p.coach.staff || []), id])] } })),
+    coachLetGo: (id) => setPlayer(p => ({ ...p, coach: { ...p.coach, staff: (p.coach.staff || []).filter(x => x !== id) } })),
     // Kept every summer from the next one on.
     summerPlan: (tier) => setPlayer(p => ({ ...p, summerPlan: tier }))
   };
@@ -899,7 +902,7 @@ function App() {
           <aside aria-label={coaching ? 'Your coach' : 'Your player'} className="w-full lg:w-[440px] shrink-0 z-40 flex flex-col lg:sticky lg:top-6 lg:self-start">
             {coaching ? (
               <Suspense fallback={null}>
-                <CoachDashboard compact={!sheetOpen} onToggleCompact={() => setSheetOpen(o => !o)} />
+                <CoachDashboard compact={!sheetOpen} onToggleCompact={() => setSheetOpen(o => !o)} onOpenShop={() => setIsShopOpen(true)} />
               </Suspense>
             ) : (
             <Dashboard

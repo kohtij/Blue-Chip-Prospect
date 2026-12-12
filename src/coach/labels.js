@@ -111,6 +111,7 @@ export function effectChips(effects = {}, { names = {}, archetype } = {}) {
   }
   if (effects.leaves && names[effects.leaves]) chips.push({ name: `${names[effects.leaves]} leaves the club`, flaw: true });
   if (effects.stripC && names[effects.stripC]) chips.push({ name: `${names[effects.stripC]} loses the C`, flaw: true });
+  if (effects.giveC && names[effects.giveC]) chips.push({ name: `${names[effects.giveC]} gets the C` });
   return split(chips);
 }
 

@@ -302,7 +302,7 @@ const shortSeed = (x) => (x?.label ? (x.label.startsWith('WC') ? x.label : `${x.
 // THE CUP SCREEN: the bracket across the top, his half of it as the draw
 // stands (utils/playoffBracket via coach/bracket), with his path lit and the
 // series he's in now in amber; then his series, and the call under it.
-export function CupFrame({ league, cupName, rounds, path, current, opponent, team, mySeed, oppSeed, series, bestOf, draw = null, kicker = null, children }) {
+export function CupFrame({ league, cupName, rounds, path, current, opponent, team, mySeed, oppSeed, series, bestOf, draw = null, kicker = null, oppCoach = null, children }) {
   const name = (id) => getFullTeamName(id, league);
   const short = (id) => { const t = getTeamData(id, league); return t?.city && t.city.length <= 14 ? t.city : t?.name || id; };
   const rival = getPrimaryRival(team, league)?.id === opponent;
@@ -417,6 +417,14 @@ export function CupFrame({ league, cupName, rounds, path, current, opponent, tea
               </div>
             ))}
           </div>
+        )}
+        {/* The man behind their bench, and how you've done against him. */}
+        {oppCoach && (
+          <p className="text-[11px] sm:text-xs text-slate-400 leading-snug">
+            Behind their bench: <span className="font-black text-slate-200">{oppCoach.name}</span>
+            {oppCoach.record && <span>. You're {oppCoach.record} against him in the playoffs</span>}
+            {oppCoach.nemesis && <span className="font-black text-[#ef4444]">. He's had your number</span>}.
+          </p>
         )}
       </div>
 

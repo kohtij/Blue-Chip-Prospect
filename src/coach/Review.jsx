@@ -10,6 +10,7 @@ import { leagueLabel } from '../utils/peers';
 import { TITLE_MD } from '../utils/ui';
 import { ATTRS, CAMP_CARDS } from './data';
 import { PLANS } from '../utils/juniorClub';
+import { FEDERATION, TOURNEY } from './extras';
 
 const byId = (list, id) => list.find(x => x.id === id);
 const sign = (n) => `${n > 0 ? '+' : ''}${n}`;
@@ -55,7 +56,7 @@ function verdictOf(r) {
   return ['Well Short', 'That was not the season we talked about in the summer.'];
 }
 
-export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, owned = null, bank = 0, onClubPlan, onClubSell }) {
+export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, owned = null, bank = 0, onClubPlan, onClubSell, onIntl = () => {} }) {
   const r = coach.review;
   const club = getFullTeamName(r.team, r.league);
   const contractUp = coach.job.years <= 0;
@@ -143,6 +144,16 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, o
           </RecapRow>
         )}
 
+        {r.special && (
+          <RecapRow accent="#60a5fa" label="📊 Special teams">
+            <p>
+              Power play <span className={`font-black ${r.special.pp >= 22 ? 'text-[#22E748]' : r.special.pp <= 18 ? 'text-[#ef4444]' : 'text-white'}`}>{r.special.pp}%</span>,
+              penalty kill <span className={`font-black ${r.special.pk >= 82 ? 'text-[#22E748]' : r.special.pk <= 78 ? 'text-[#ef4444]' : 'text-white'}`}>{r.special.pk}%</span>.
+              <span className="text-slate-400"> A league's usual is about 20% and 80%.</span>
+            </p>
+          </RecapRow>
+        )}
+
         {r.award && (
           <RecapRow accent="#F59E0B" label="🏅 Hardware" tint>
             <p className="text-white font-bold">{r.award === 'Coach of the Year' ? `${leagueLabel(r.league)} Coach of the Year` : r.award}</p>
@@ -170,7 +181,7 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, o
         </RecapRow>
 
         <RecapRow accent="#22E748" label="💰 Pay and standing">
-          <p>Paid {formatMoney(r.salary)} for the season. Reputation now {coach.reputation}.</p>
+          <p>Paid {formatMoney(r.salary)} for the season{r.staffCost ? `, and ${formatMoney(r.staffCost)} of it went to your staff` : ''}. Reputation now {coach.reputation}.</p>
           {!!r.repGain && <p className="mt-1.5">{barTag(r.repGain, 'REP', '#22E748')}</p>}
         </RecapRow>
 
@@ -207,6 +218,22 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, o
             )}
             {r.clubPlan === 'sold' && <p className="mt-1.5 text-slate-400">You sold your stake.</p>}
             {r.clubPlan && r.clubPlan !== 'sold' && <p className="mt-1.5 text-slate-400">{r.clubPlan === 'win' ? 'You signed off on the budget. The GM went looking for a better coach.' : 'You told the GM to play the kids and keep the costs down.'}</p>}
+          </RecapRow>
+        )}
+
+        {r.intl && (
+          // His country's call for the summer, and how it went.
+          <RecapRow accent="#F59E0B" label="🌍 A call from home" tint={r.intlResult?.medal === 'gold'}>
+            <p>{FEDERATION[r.intl.nat]} wants you behind the bench at {TOURNEY[r.intl.kind]} this year.</p>
+            {!r.intlResult && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" data-play onClick={() => onIntl(true)} className="btn-primary px-5 py-2.5 rounded-xl text-xs sm:text-sm cursor-pointer">Take It</button>
+                <button type="button" onClick={() => onIntl(false)} className="btn-secondary px-5 py-2.5 rounded-xl text-xs sm:text-sm cursor-pointer">Pass</button>
+              </div>
+            )}
+            {r.intlResult?.passed && <p className="mt-1.5 text-slate-400">You passed. Someone else took the job.</p>}
+            {r.intlResult?.line && <p className={`mt-1.5 font-bold ${r.intlResult.medal === 'gold' ? 'text-[#F59E0B]' : r.intlResult.medal ? 'text-white' : 'text-slate-300'}`}>{r.intlResult.line}</p>}
+            {!!r.intlResult?.rep && <p className="mt-1.5">{barTag(r.intlResult.rep, 'REP', '#22E748')}</p>}
           </RecapRow>
         )}
 

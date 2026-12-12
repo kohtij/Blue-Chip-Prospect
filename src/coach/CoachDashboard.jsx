@@ -12,6 +12,7 @@ import { ARCHETYPES, ATTRS, CAMP_CARDS, OFFER_TRAITS, PERKS, SYSTEMS } from './d
 import { OVR_CAP, REP_TIERS, attrsOf, castOf, coachBonus, lineupOf, repTier, rosterStrength, standings, teamRatings } from './engine';
 import { coachingSummary } from './legacy';
 import { naturalLeaders, setLeaders } from './roster';
+import { COACH_STAFF, nemesisOf } from './extras';
 
 // THE COACH'S CARD.
 //
@@ -30,6 +31,64 @@ const BARS = [
   { key: 'owner', label: 'Owner', color: '#3b82f6' },
   { key: 'press', label: 'Press & Fans', color: '#F59E0B' }
 ];
+
+// What each story says about the man it's about, for the room's core.
+const STORY_TAGS = {
+  rookieYear: 'His rookie year was under you', kidRising: 'Broke out under you', captainFarewell: 'Captain in his last years', loyalVet: 'Stayed because you asked',
+  captainGrudge: 'Still sore at you', benchedStarter: 'Lost his net once', hurtStar: 'Played hurt for you', loyalGoalie: 'You backed him in public',
+  kidCelebrity: 'The town knows his face', gripeDeal: 'You made him a promise', starPaid: 'Got his extension', kidSettled: 'Settled in with you',
+  oldCaptain: 'Your old captain', calledUp: 'You called him up', draftee: 'Your draft pick', lastDance: 'His last season'
+};
+
+/**
+ * The men who've been with him longest: how many seasons, how much they've
+ * grown, and the stories they're part of. And the coach who's beaten him most.
+ */
+function YourCore({ coach }) {
+  const year = coach.season?.year ?? (coach.since + coach.seasons);
+  const storyOf = (id) => Object.entries(coach.stories || {}).filter(([, r]) => r.id === id).map(([k]) => STORY_TAGS[k]).filter(Boolean);
+  const core = (coach.men || []).filter(m => !m.gone && m.since != null && year - m.since >= 1)
+    .sort((a, b) => (a.since - b.since) || (b.ovr - a.ovr)).slice(0, 5);
+  const foe = nemesisOf(coach.h2h);
+  const staff = COACH_STAFF.filter(x => (coach.staff || []).includes(x.id));
+  if (!core.length && !foe && !staff.length) return null;
+  return (
+    <div className="flex flex-col gap-3">
+      {!!core.length && (
+        <div>
+          <Heading>Your Core</Heading>
+          <div className="space-y-1.5">
+            {core.map(m => {
+              const grew = m.ovr - (m.firstOvr ?? m.ovr);
+              return (
+                <div key={m.id} className="rounded-md bg-white/[0.025] px-2 py-1.5">
+                  <div className="flex items-baseline justify-between gap-2 text-[11px]">
+                    <span className="min-w-0 break-words font-bold text-slate-200">{m.name}{m.captain && <span className="ml-1.5 text-[9px] font-black text-[#F59E0B]">C</span>}</span>
+                    <span className="shrink-0 number-font text-[10px] text-slate-400">{m.firstOvr ?? m.ovr} → <span className={grew > 0 ? 'text-[#22E748] font-black' : grew < 0 ? 'text-[#ef4444] font-black' : 'text-slate-300'}>{m.ovr}</span></span>
+                  </div>
+                  <p className="text-[9px] font-bold text-slate-500 leading-snug">{ordinal(year - m.since + 1)} season with you · {m.pos} · {m.age}</p>
+                  {storyOf(m.id).map(t => <p key={t} className="text-[9px] font-bold text-[#60a5fa] leading-snug">{t}</p>)}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {!!staff.length && (
+        <div>
+          <Heading>Your Staff</Heading>
+          <p className="px-1 text-[11px] font-bold text-slate-300 leading-snug">{staff.map(x => x.name).join(', ')}.</p>
+        </div>
+      )}
+      {foe && (
+        <div>
+          <Heading>Your Nemesis</Heading>
+          <p className="px-1 text-[11px] font-bold text-slate-300 leading-snug">{foe.name} has beaten you in {foe.l} playoff series{foe.w ? `, and you've beaten him in ${foe.w}` : ''}.</p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 const ROLE_TAGS = {
   captain: ['Captain', 'text-slate-300'], star: ['Your best forward', 'text-[#22E748]'],
@@ -221,7 +280,7 @@ function LeadersPicker({ men, onSave }) {
   );
 }
 
-export default function CoachDashboard({ compact = false, onToggleCompact = null }) {
+export default function CoachDashboard({ compact = false, onToggleCompact = null, onOpenShop = null }) {
   const { player, setPlayer } = useAppContext();
   const [showMore, setShowMore] = useState(false);
   const coach = player?.coach;
@@ -512,6 +571,7 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
                     </div>
                   </div>
                 )}
+                <YourCore coach={coach} />
                 <WhatTheyDo />
                 <OvrGrowth />
                 <div className="2xl:hidden"><CareerSection coach={coach} /></div>
@@ -519,6 +579,12 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
             )}
           </div>
 
+          {onOpenShop && coach.phase !== 'retired' && (
+            <button type="button" onClick={onOpenShop}
+                    className="btn-secondary w-full py-2.5 rounded-lg sports-font tracking-[0.16em] text-xs cursor-pointer">
+              🛒 Shop
+            </button>
+          )}
           {coach.phase !== 'retired' && (
             <button type="button" onClick={retire}
                     className="w-full min-h-[44px] rounded-xl border border-[rgba(255,255,255,0.15)] bg-white/[0.03] text-[11px] font-black uppercase tracking-[0.18em] text-slate-200 hover:border-[#ef4444]/60 hover:text-[#ef4444] transition-colors cursor-pointer px-3 shrink-0">

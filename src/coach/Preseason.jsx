@@ -1,7 +1,7 @@
 // THE PRESEASON, ONE CALL AT A TIME.
 //
-// Four calls: the owner's target, a perk, a summer camp and a system. A
-// tracker across the top shows all four and what was picked in each, and the
+// Five calls: the owner's target, a perk, a summer camp, a system and the
+// special teams. A tracker across the top shows all five and what was picked in each, and the
 // screen shows one call's three cards at a time, with Back and Next under
 // them. A pick is saved with the season as it's made (season.picks), so a
 // reload keeps it and the call he was on, and nothing is
@@ -13,7 +13,8 @@ import { TITLE_MD, kickerClass } from '../utils/ui';
 import { LEAGUE_CONFIG, getOpponentPool } from '../data/teams';
 import { clubRecord } from '../utils/leagueState';
 import { ATTRS, CAMP_CARDS, PERKS, SYSTEMS } from './data';
-import { applyEffects, newSeason, raiseAttrs, targetFor } from './engine';
+import { applyEffects, attrsOf, newSeason, raiseAttrs, targetFor } from './engine';
+import { PK_SETUPS, PP_SETUPS, specialTeams } from './extras';
 import { perkChips, systemChips, targetChips } from './labels';
 import { PickCard, PickGrid } from './Cards';
 
@@ -35,15 +36,19 @@ function startWith(coach, picks, state) {
   const sys = byId(SYSTEMS, picks.system);
   c = applyEffects(c, { room: sys.room });
   const clubs = getOpponentPool(s.league).map(x => ({ id: x.id, ...clubRecord(state, x.id, s.league) }));
-  return { ...c, phase: 'season', season: { ...c.season, system: sys.id, sim: newSeason({ clubs, team: s.team, league: s.league, games: LEAGUE_CONFIG[s.league]?.games || 60 }) } };
+  const special = { ...specialTeams({ pp: picks.pp, pk: picks.pk, ratings: s.ratings, staff: coach.staff, tac: attrsOf(c).tac }), ppId: picks.pp, pkId: picks.pk };
+  return { ...c, phase: 'season', season: { ...c.season, system: sys.id, special, sim: newSeason({ clubs, team: s.team, league: s.league, games: LEAGUE_CONFIG[s.league]?.games || 60 }) } };
 }
 
 const STEPS = [
   ['target', "The Owner's Target", 'Target'],
   ['perk', 'A Perk', 'Perk'],
   ['camp', 'Summer Camp', 'Camp'],
-  ['system', 'Your System', 'System']
+  ['system', 'Your System', 'System'],
+  ['special', 'Special Teams', 'Special teams']
 ];
+// A call is made once it has its pick; special teams needs both of its two.
+const made = (picks, k) => (k === 'special' ? !!(picks.pp && picks.pk) : !!picks[k]);
 
 export default function Preseason({ coach, state, save, yearLabel, bank = 0, onPay = () => ({}) }) {
   const s = coach.season;
@@ -51,7 +56,7 @@ export default function Preseason({ coach, state, save, yearLabel, bank = 0, onP
   const club = getFullTeamName(s.team, s.league);
   // The call on screen, saved with the season so a reload keeps it: the
   // first without a pick, or the last, until he moves.
-  const open = STEPS.findIndex(([k]) => !picks[k]);
+  const open = STEPS.findIndex(([k]) => !made(picks, k));
   const step = s.call ?? (open === -1 ? STEPS.length - 1 : open);
   const setStep = (i) => save({ ...coach, season: { ...s, call: i } });
   const setPick = (key, id) => save({ ...coach, season: { ...s, picks: { ...picks, [key]: id } } });
@@ -75,14 +80,18 @@ export default function Preseason({ coach, state, save, yearLabel, bank = 0, onP
   const patience = targetFor(s.projected, 'patience', s.size);
   // A season saved before the camp existed gets the first three.
   const camps = (s.campChoices || CAMP_CARDS.slice(0, 3).map(c => c.id)).map(id => byId(CAMP_CARDS, id)).filter(Boolean);
-  const count = STEPS.filter(([k]) => picks[k]).length;
+  const count = STEPS.filter(([k]) => made(picks, k)).length;
+  const ready = count === STEPS.length;
   const camp = byId(CAMP_CARDS, picks.camp);
   const chosen = {
     target: { accept: `Accept ${ordinal(s.projected)}`, promise: `Promise ${ordinal(promise)}`, patience: `Patience, ${ordinal(patience)}` }[picks.target],
     perk: byId(PERKS, picks.perk)?.name,
     camp: camp?.name,
-    system: byId(SYSTEMS, picks.system)?.name
+    system: byId(SYSTEMS, picks.system)?.name,
+    special: picks.pp && picks.pk ? `${byId(PP_SETUPS, picks.pp).name}, ${byId(PK_SETUPS, picks.pk).name}` : null
   };
+  // What each setup should give this roster, for its card.
+  const stFor = (pp, pk) => specialTeams({ pp, pk, ratings: s.ratings, staff: coach.staff, tac: attrsOf(coach).tac });
   // The camp's boosts ride on the tile's title line, so every tile keeps a
   // title and one name and the titles line up across the four.
   const boosts = camp && ATTRS.filter(a => camp.boost[a.id]).map(a => (
@@ -94,9 +103,10 @@ export default function Preseason({ coach, state, save, yearLabel, bank = 0, onP
     target: `The owner of ${withTeamArticle(club, s.league)} expects a ${ordinal(s.projected)}-place finish out of ${s.size}.`,
     perk: 'Help for this season only.',
     camp: 'Where you spend the summer, and what it teaches you.',
-    system: 'How the team plays, set to this roster.'
+    system: 'How the team plays, set to this roster.',
+    special: 'One power play and one penalty kill. Each leans on a part of your roster.'
   };
-  const missing = STEPS.find(([k]) => !picks[k]);
+  const missing = STEPS.find(([k]) => !made(picks, k));
 
   return (
     <section className="game-panel p-5 sm:p-8 flex flex-col gap-6 sm:gap-8">
@@ -107,13 +117,13 @@ export default function Preseason({ coach, state, save, yearLabel, bank = 0, onP
       </div>
 
       {/* The four calls, and what he picked in each. Any of them opens with a tap. */}
-      <ol className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <ol className="grid grid-cols-2 sm:grid-cols-5 gap-2">
         {STEPS.map(([k, , short], i) => {
           const now = i === step;
-          const done = !!picks[k];
+          const done = made(picks, k);
           const tone = now ? 'border-[#F59E0B] bg-[#F59E0B]/[0.12]' : done ? 'border-[#22E748]/50 bg-[#22E748]/[0.07]' : 'border-[rgba(255,255,255,0.06)] bg-[#0a0d0a]';
           return (
-            <li key={k} className="flex">
+            <li key={k} className="flex last:col-span-2 sm:last:col-span-1">
               <button type="button" onClick={() => setStep(i)} aria-current={now ? 'step' : undefined}
                       className={`flex-1 min-h-[56px] rounded-xl border px-3 py-2.5 text-left sm:text-center flex flex-col justify-start gap-1.5 cursor-pointer transition-colors ${tone}`}>
                 <span className={`flex flex-wrap sm:justify-center gap-x-2 gap-y-1 text-[10px] font-black uppercase tracking-[0.14em] leading-none ${now ? 'text-[#F59E0B]' : done ? 'text-[#22E748]' : 'text-slate-500'}`}>
@@ -163,6 +173,24 @@ export default function Preseason({ coach, state, save, yearLabel, bank = 0, onP
         })}
       </PickGrid>
 
+      {/* Special teams: two short rows of cards, the power play and the kill. */}
+      {key === 'special' && [['pp', 'Power Play', PP_SETUPS], ['pk', 'Penalty Kill', PK_SETUPS]].map(([k, name, list]) => {
+        const pcts = list.map(x => (k === 'pp' ? stFor(x.id, null).pp : stFor(null, x.id).pk));
+        const best = Math.max(...pcts);
+        return (
+          <div key={k} className="flex flex-col gap-3">
+            <h4 className="text-sm font-black uppercase tracking-[0.14em] text-slate-300">{name}</h4>
+            <PickGrid cols="" gap="gap-3">
+              {list.map((x, i) => (
+                <PickCard wide key={x.id} label={pcts[i] === best ? 'Best for this roster' : 'Weaker fit'} tone={pcts[i] === best ? 'green' : 'blue'}
+                          title={x.name} flavor={x.line}
+                          {...{ [pcts[i] >= (k === 'pp' ? 20 : 80) ? 'perks' : 'flaws']: [{ name: k === 'pp' ? 'Expected power play' : 'Expected penalty kill', effect: `${pcts[i]}%` }] }} {...card(k, x.id)} />
+              ))}
+            </PickGrid>
+          </div>
+        );
+      })}
+
       <div className="flex items-center gap-3">
         {step > 0 && (
           <button type="button" onClick={() => setStep(step - 1)}
@@ -172,20 +200,20 @@ export default function Preseason({ coach, state, save, yearLabel, bank = 0, onP
         )}
         {last
           ? (
-            <button type="button" data-play={count === 4 ? '' : undefined} disabled={count < 4}
+            <button type="button" data-play={ready ? '' : undefined} disabled={!ready}
                     onClick={() => save(startWith(coach, picks, state), spent() ? onPay(spent()) : {})}
-                    className={`btn-primary flex-1 sm:flex-none sm:ml-auto px-8 py-3 sm:py-4 rounded-xl text-base sm:text-lg sports-font tracking-widest ${count < 4 ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}>
+                    className={`btn-primary flex-1 sm:flex-none sm:ml-auto px-8 py-3 sm:py-4 rounded-xl text-base sm:text-lg sports-font tracking-widest ${!ready ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}>
               START THE SEASON
             </button>
           )
           : (
-            <button type="button" data-play={picks[key] ? '' : undefined} disabled={!picks[key]} onClick={() => setStep(step + 1)}
-                    className={`btn-primary flex-1 sm:flex-none sm:ml-auto px-8 py-3 sm:py-4 rounded-xl text-base sm:text-lg sports-font tracking-widest uppercase ${picks[key] ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'}`}>
+            <button type="button" data-play={made(picks, key) ? '' : undefined} disabled={!made(picks, key)} onClick={() => setStep(step + 1)}
+                    className={`btn-primary flex-1 sm:flex-none sm:ml-auto px-8 py-3 sm:py-4 rounded-xl text-base sm:text-lg sports-font tracking-widest uppercase ${made(picks, key) ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'}`}>
               Next: {STEPS[step + 1][2]}
             </button>
           )}
       </div>
-      {last && count < 4 && missing[0] !== key && <p className="-mt-3 text-sm text-slate-400 sm:text-right">{missing[2]} still needs a pick.</p>}
+      {last && !ready && missing[0] !== key && <p className="-mt-3 text-sm text-slate-400 sm:text-right">{missing[2]} still needs a pick.</p>}
     </section>
   );
 }
