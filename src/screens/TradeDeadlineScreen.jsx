@@ -316,7 +316,10 @@ export default function TradeDeadlineScreen() {
                       incoming: (() => {
                         if (isSelling || (assetTier !== 'prize' && assetTier !== 'solid')) return null;
                         const prize = assetTier === 'prize';
-                        const man = makeMan(`in${Date.now()}`, { pos: ['C', 'LW', 'RW'][Math.floor(Math.random() * 3)], strength: prize ? 0.9 : 0.7, slot: 0, size: 7, league: tradeLg, age: 26 + Math.floor(Math.random() * 5) });
+                        // His age fits the league: a junior is 17 to 20, a college player
+                        // 19 to 23, a pro in his prime 26 to 30.
+                        const [lo, span] = juniorLeagues.includes(tradeLg) ? [17, 4] : tradeLg === 'NCAA' ? [19, 5] : [26, 5];
+                        const man = makeMan(`in${Date.now()}`, { pos: ['C', 'LW', 'RW'][Math.floor(Math.random() * 3)], strength: prize ? 0.9 : 0.7, slot: 0, size: 7, league: tradeLg, age: lo + Math.floor(Math.random() * span) });
                         const gp = Math.round((LEAGUE_CONFIG[tradeLg]?.games || 82) * (0.62 + Math.random() * 0.08));
                         const ppg = prize ? 0.95 + Math.random() * 0.3 : 0.6 + Math.random() * 0.2;
                         return { name: man.name, age: man.age, gp, pts: Math.round(gp * ppg) };

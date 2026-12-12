@@ -24,12 +24,50 @@ const middleAge = (league) => {
   return Math.round((band.lo + band.hi) / 2 + (band.hi > 30 ? -2 : 0));
 };
 
-const giveTheC = (men) => {
+// The room's own pick: the C to the best senior skater, the two A's to the
+// next two. The coach can name his own in the preseason (setLeaders).
+export const naturalLeaders = (men) => {
   const skaters = men.filter(m => m.pos !== 'G' && !m.gone);
-  const senior = skaters.filter(m => m.age >= 25);
-  const cap = [...(senior.length ? senior : skaters)].sort((a, b) => b.ovr - a.ovr)[0];
-  return men.map(m => ({ ...m, captain: !!cap && m.id === cap.id }));
+  const order = [...skaters].sort((a, b) => (b.age >= 25) - (a.age >= 25) || b.ovr - a.ovr);
+  return { c: order[0]?.id || null, a: order.slice(1, 3).map(m => m.id) };
 };
+
+const giveTheC = (men) => {
+  const { c, a } = naturalLeaders(men);
+  return men.map(m => ({ ...m, captain: m.id === c, alt: a.includes(m.id) }));
+};
+
+const topUpAlts = (men) => {
+  const have = men.filter(m => m.alt && !m.gone).map(m => m.id);
+  if (have.length >= 2) return men;
+  const next = [...men].filter(m => m.pos !== 'G' && !m.gone && !m.captain && !m.alt)
+    .sort((a, b) => (b.age >= 25) - (a.age >= 25) || b.ovr - a.ovr).slice(0, 2 - have.length).map(m => m.id);
+  return men.map(m => (next.includes(m.id) ? { ...m, alt: true } : m));
+};
+
+/**
+ * The coach names his captain and two alternates. What it costs: a captain
+ * stripped of the C loses a lot of trust in him and the room a little, a C
+ * given to a man under 23 puts the veterans' noses out of joint, and each man
+ * named gains some trust. Returns the men and the change to the room.
+ */
+export function setLeaders(men, { c, a = [] }) {
+  const was = { c: men.find(m => m.captain)?.id || null, a: men.filter(m => m.alt).map(m => m.id) };
+  let room = 0;
+  const trustBy = {};
+  const add = (id, d) => { if (id) trustBy[id] = (trustBy[id] || 0) + d; };
+  if (c !== was.c) {
+    add(was.c, -15); add(c, 10); room -= was.c ? 3 : 0;
+    if ((men.find(m => m.id === c)?.age ?? 30) < 23) room -= 2;
+  }
+  for (const id of a) if (!was.a.includes(id) && id !== was.c) add(id, 5);
+  for (const id of was.a) if (!a.includes(id) && id !== c) add(id, -5);
+  const out = men.map(m => ({
+    ...m, captain: m.id === c, alt: a.includes(m.id),
+    ...(trustBy[m.id] ? { trust: Math.max(0, Math.min(100, (m.trust ?? 50) + trustBy[m.id])) } : {})
+  }));
+  return { men: out, room };
+}
 
 // Two men with the same name in one room would be confusing, and rare in real
 // life, so a newcomer who shares a name gets a new one from the same draw.
@@ -111,10 +149,18 @@ function signings(men, { league, strength, seed }) {
  * the men who gave up on him gone at their own request, a drafted kid who's
  * ready arriving, and the holes filled from below.
  */
-export function summerRoster({ men, seed, league, strength, prospects = [], year }) {
+export function summerRoster({ men, seed, league, strength, prospects = [], year, dev = 50 }) {
   const unhappy = leaversOf(men);
   const keep = men.filter(m => !m.gone && !unhappy.includes(m.id));
-  const r = advanceRoom({ men: keep, seed }, { strength, league });
+  const aged = advanceRoom({ men: keep, seed }, { strength, league });
+  // His Development: each summer a man of 23 or under gets a little more
+  // ceiling under a coach above 50 (a point at 65, two at 95).
+  const lift = Math.max(0, Math.round((dev - 50) / 30));
+  const r = !lift ? aged : { ...aged, men: aged.men.map(m => {
+    if (m.age > 23 || m.gone) return m;
+    const grown = { ...m, peak: Math.min(99, m.peak + lift) };
+    return { ...grown, ovr: ovrAt(grown) };
+  }) };
   const ready = prospects.filter(p => p.arrives <= year);
   const arrivals = ready.map(p => {
     const grown = { ...p.man, age: p.man.age + (year - p.drafted) };
@@ -125,7 +171,8 @@ export function summerRoster({ men, seed, league, strength, prospects = [], year
   const fresh = uniqueNames(signed.men.map(m => (m.gripe ? { ...m, gripe: null } : m)), league, men.map(m => m.id));
   return {
     // The C stays where advanceRoom left it, and goes to the best senior man if nobody has it.
-    men: fresh.some(m => m.captain && !m.gone) ? fresh : giveTheC(fresh),
+    // The C stays with him; an A who left is replaced by the room's next pick.
+    men: fresh.some(m => m.captain && !m.gone) ? topUpAlts(fresh) : giveTheC(fresh),
     seed: signed.seed,
     left: [...(r.leftLastSummer || []).map(m => m.name), ...men.filter(m => unhappy.includes(m.id)).map(m => m.name), ...signed.moved],
     leftUnhappy: men.filter(m => unhappy.includes(m.id)),

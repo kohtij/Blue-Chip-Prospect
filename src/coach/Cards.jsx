@@ -6,9 +6,9 @@
 // group table (screens/IntlTournamentScreen) and the playoffs are drawn as the
 // Memorial Cup screen (screens/MemorialCupScreen). Perks and flaws are the
 // same green and red blocks free agency uses.
-import { Fragment } from 'react';
 import PerkChip from '../components/PerkChip';
 import TeamLogo from '../components/TeamLogo';
+import { pairsFor } from './bracket';
 import { getPrimaryRival, getTeamData, readableAccent, teamAccent } from '../data/teams';
 import { getFullTeamName } from '../utils/appHelpers';
 import { formatLeagueName } from '../utils/gameHelpers';
@@ -194,7 +194,9 @@ export function OfferGrid({ children }) {
  * The league table: every club, the playoff places shaded green, his own row
  * a deeper shade, and a legend under it.
  */
-export function StandingsTable({ rows, team, league, spots, target }) {
+// field: the clubs in playoff places under the league's own format (the
+// NHL's division places and wild cards); without it, the top spots.
+export function StandingsTable({ rows, team, league, spots, target, field = null }) {
   return (
     <div>
       <div className="rounded-xl border border-[rgba(255,255,255,0.06)] overflow-hidden bg-[#0a0d0a]">
@@ -209,7 +211,7 @@ export function StandingsTable({ rows, team, league, spots, target }) {
           <tbody>
             {rows.map((r, i) => {
               const me = r.id === team;
-              const inside = i < spots;
+              const inside = field ? field.includes(r.id) : i < spots;
               return (
                 // The owner's target is a dashed amber line under its place:
                 // finish above it and he's happy.
@@ -254,91 +256,140 @@ export function StandingsTable({ rows, team, league, spots, target }) {
  * ({ round, opponent, won, score, bye }); series is the one being played, if
  * any of it has been.
  */
-export function CupFrame({ league, cupName, rounds, path, current, opponent, team, mySeed, oppSeed, series, bestOf, children }) {
+// A seed's short form for a bracket cell: Pacific 2 is P2, a wild card WC1,
+// a plain seed its number.
+const shortSeed = (x) => (x?.label ? (x.label.startsWith('WC') ? x.label : `${x.label[0]}${x.label.split(' ').pop()}`) : x?.seed ? String(x.seed) : '');
+
+// THE CUP SCREEN: the bracket across the top, his half of it as the draw
+// stands (utils/playoffBracket via coach/bracket), with his path lit and the
+// series he's in now in amber; then his series, and the call under it.
+export function CupFrame({ league, cupName, rounds, path, current, opponent, team, mySeed, oppSeed, series, bestOf, draw = null, kicker = null, children }) {
   const name = (id) => getFullTeamName(id, league);
+  const short = (id) => { const t = getTeamData(id, league); return t?.city && t.city.length <= 14 ? t.city : t?.name || id; };
   const rival = getPrimaryRival(team, league)?.id === opponent;
-  const clubs = [
-    { title: mySeed ? `Your club · ${mySeed} seed` : 'Your club', id: team, active: true },
-    { title: rival ? `Arch-rivals${oppSeed ? ` · ${oppSeed} seed` : ''}` : oppSeed ? `${oppSeed} seed` : 'Opponent', id: opponent, rival }
-  ];
+  const R = rounds.length;
+  // Which half of the bracket he's in, from the round he started in.
+  const startR = path.find(p => !p.bye)?.round ?? current;
+  const startPairs = draw ? pairsFor(draw, startR) : [];
+  const half = startPairs.length > 1 ? Math.floor(startPairs.findIndex(p => p.includes(team)) / (startPairs.length / 2)) : 0;
+  const columns = draw ? rounds.map((r, k) => {
+    const pairs = pairsFor(draw, k);
+    const last = k === R - 1;
+    const shown = last || pairs.length < 2 ? pairs : pairs.slice(half * pairs.length / 2, (half + 1) * pairs.length / 2);
+    const results = draw.results?.[k] || [];
+    return {
+      name: r.name, state: k < current ? 'done' : k === current ? 'now' : 'later',
+      series: (shown.length ? shown : [[null, null]]).map(([a, b]) => {
+        const res = results.find(x => x.a === a && x.b === b);
+        const mine = a === team || b === team;
+        const live = mine && k === current && !res;
+        const winsOf = (id) => {
+          if (live) return id === team ? series?.wins ?? 0 : series?.losses ?? 0;
+          if (!res?.score) return '';
+          const [hi, lo] = res.score.split('-').map(Number);
+          return res.winner === id ? hi : lo;
+        };
+        return { mine, live, done: !!res, teams: [a, b].map(id => ({ id, seed: id ? shortSeed(draw.seeds[id]) : '', wins: id ? winsOf(id) : '', out: !!res && res.winner !== id })) };
+      })
+    };
+  }) : null;
+  const games = Array.from({ length: bestOf > 1 ? bestOf : 0 }, (_, k) => series?.games?.[k] || null);
   return (
-    <div className="game-panel p-4 sm:p-10 flex flex-col items-center">
-      <div className="text-center mb-4">
-        <h2 className={TITLE_LG}>{cupName ? `The ${cupName}` : 'The Playoffs'}</h2>
+    <div className="game-panel p-4 sm:p-8 flex flex-col gap-5 sm:gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          {kicker && <p className={kickerClass('amber')}>{kicker}</p>}
+          <h2 className={`${TITLE_MD} mt-1`}>{cupName ? `The ${cupName}` : 'The Playoffs'}</h2>
+        </div>
+        <p className="text-xs sm:text-sm text-slate-400 sm:text-right">
+          {rounds[current]?.name || ''}{R > 1 ? `, round ${current + 1} of ${R}` : ''}
+          {bestOf > 1 && <span className="block text-white font-black">{short(team)} {series?.wins || 0}, {short(opponent)} {series?.losses || 0}</span>}
+        </p>
       </div>
 
-      {/* THE STAGES, one per round, as the Memorial Cup's two. */}
-      <div className="flex items-center justify-center gap-1.5 sm:gap-4 w-full max-w-3xl mb-6 font-sans">
-        {rounds.map((r, i) => {
-          const d = path.find(p => p.round === i);
-          const now = i === current && !d;
-          const vs = d?.opponent || (now ? opponent : null);
-          const final = i === rounds.length - 1;
-          const tone = d
-            ? (d.won ? (final ? 'bg-[#F59E0B]/20 border-[#F59E0B] text-[#F59E0B]' : 'bg-[#22E748]/10 border-[#22E748] text-[#22E748]') : 'bg-[#ef4444]/10 border-[#ef4444] text-[#ef4444]')
-            : now ? 'bg-[#F59E0B]/15 border-[#F59E0B] text-white' : 'bg-[#0a0d0a] border-[rgba(255,255,255,0.04)] opacity-50 text-slate-500';
-          return (
-            <Fragment key={r.name}>
-              {i > 0 && <span className="hidden sm:inline text-slate-600 font-bold">➔</span>}
-              <div className={`flex-1 min-w-0 p-2 rounded-lg text-center border transition-all ${tone}`}>
-                <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider [overflow-wrap:anywhere]">Stage {i + 1}: {r.name}</p>
-                <p className="text-[10px] sm:text-xs font-bold break-words">{d?.bye ? 'Bye' : vs ? `VS ${name(vs)}` : 'To come'}</p>
-                {d && !d.bye && <span className="text-[9px] font-black">{d.won ? (final ? '🏆 CHAMPION' : `✓ WON ${d.score}`) : `✗ LOST ${d.score}`}</span>}
+      {columns ? (
+        // The bracket. On a phone it scrolls sideways, a round at a time.
+        <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto">
+          <div className="grid gap-2 sm:gap-2.5 min-w-[560px] sm:min-w-0" style={{ gridTemplateColumns: `repeat(${R}, minmax(0, 1fr))` }}>
+            {columns.map(col => (
+              <div key={col.name} className="flex flex-col gap-2">
+                <p className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] leading-tight ${col.state === 'now' ? 'text-[#F59E0B]' : col.state === 'done' ? 'text-slate-400' : 'text-slate-600'}`}>{col.name}</p>
+                <div className="flex-1 flex flex-col justify-around gap-2">
+                  {col.series.map((sr, k) => (
+                    <div key={k} className={`rounded-lg border px-2 py-1.5 flex flex-col gap-1 ${sr.live ? 'border-[#F59E0B]/60 bg-[#F59E0B]/[0.06]' : sr.mine ? 'border-[#22E748]/40 bg-[#22E748]/[0.05]' : 'border-[rgba(255,255,255,0.06)] bg-[#0c0f0c]'}`}>
+                      {sr.teams.map((t, n) => (
+                        <div key={n} className={`flex items-center gap-1.5 text-[11px] sm:text-xs ${t.out ? 'opacity-50' : ''}`}>
+                          <span className="w-6 shrink-0 text-[8px] sm:text-[9px] font-black text-slate-500">{t.seed}</span>
+                          <span className={`min-w-0 flex-1 break-words font-bold leading-tight ${t.id === team ? 'text-[#22E748]' : t.id ? 'text-slate-200' : 'text-slate-600'}`}>{t.id ? short(t.id) : 'To come'}</span>
+                          <span className={`shrink-0 font-black tabular-nums ${t.id === team ? 'text-[#22E748]' : 'text-slate-200'}`}>{t.wins}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
               </div>
-            </Fragment>
-          );
-        })}
-      </div>
-
-      {/* THE TWO CLUBS, on the Memorial Cup's team cards. */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full max-w-xl mb-6">
-        {clubs.map(c => (
-          <div key={c.id} className={`p-2.5 sm:p-3 rounded-xl border text-center transition-all relative overflow-hidden flex flex-col justify-center items-center gap-1.5 min-h-[90px] ${
-            c.active ? 'bg-[#F59E0B]/10 border-[#F59E0B]' : c.rival ? 'bg-[#101410] border-[#ef4444]/50' : 'bg-[#101410] border-[#F59E0B]/40'}`}>
-            <div className="absolute inset-0 flex items-center justify-center opacity-[0.08] grayscale pointer-events-none z-0">
-              <div className="w-full h-full flex items-center justify-center transform -rotate-6 scale-[1.6]">
-                <TeamLogo teamId={c.id} league={league} isAHL={league === 'AHL'} size="large" />
-              </div>
-            </div>
-            <div className="flex flex-col mt-0.5 relative z-10">
-              <p className={`text-[8px] sm:text-[9px] font-bold uppercase tracking-wider mb-0.5 ${c.active ? 'text-[#F59E0B] font-sans' : c.rival ? 'text-[#ef4444]' : 'text-slate-400'}`}>{c.title}</p>
-              <p className="text-[10px] sm:text-xs font-black text-white sports-font leading-tight break-words">{name(c.id)}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* THE SERIES SO FAR. The Memorial Cup is one game a stage; a series
-          shows its score and its games here, in a fixed height so nothing
-          moves as games come in. */}
-      {bestOf > 1 && (
-        <div className="flex flex-col items-center mb-6 min-h-[86px]">
-          <span className={`${kickerClass('amber')} mb-1`}>Series · first to {Math.ceil(bestOf / 2)}</span>
-          <span className="sports-font font-black text-3xl sm:text-4xl leading-none tabular-nums text-white">{series?.wins || 0}-{series?.losses || 0}</span>
-          <div className="flex flex-wrap justify-center gap-1.5 mt-3 min-h-[34px]">
-            {(series?.games || []).map((g, i) => (
-              <span key={i} className={`flex flex-col items-center rounded-md px-2 py-1 border ${g === 'W' ? 'border-[#22E748]/30 bg-[#22E748]/[0.08] text-[#22E748]' : 'border-[#ef4444]/30 bg-[#ef4444]/[0.08] text-[#ef4444]'}`}>
-                <span className="text-[8px] font-black uppercase tracking-widest text-slate-500">G{i + 1}</span>
-                <span className="sports-font font-black text-sm leading-none mt-0.5">{g}</span>
-              </span>
             ))}
           </div>
         </div>
+      ) : (
+        // A season saved before the bracket: the rounds in a row.
+        <div className="flex gap-1.5 sm:gap-2">
+          {rounds.map((r, i) => {
+            const d = path.find(p => p.round === i);
+            return (
+              <div key={r.name} className={`flex-1 min-w-0 rounded-lg border p-2 text-center ${d ? (d.won ? 'border-[#22E748]/50 text-[#22E748]' : 'border-[#ef4444]/50 text-[#ef4444]') : i === current ? 'border-[#F59E0B] text-white' : 'border-[rgba(255,255,255,0.06)] text-slate-600'}`}>
+                <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider [overflow-wrap:anywhere]">{r.name}</p>
+                {d && !d.bye && <p className="text-[9px] font-black">{d.won ? `Won ${d.score}` : `Lost ${d.score}`}</p>}
+              </div>
+            );
+          })}
+        </div>
       )}
+
+      {/* HIS SERIES: both clubs, the series score, and a box per game, the
+          boxes there from the start so nothing moves as games come in. */}
+      <div className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#0a0d0a] p-4 sm:p-6 flex flex-col gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <TeamLogo teamId={team} league={league} isAHL={league === 'AHL'} size="small" />
+            <div className="min-w-0">
+              <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] text-[#F59E0B] break-words">You{mySeed ? ` · ${mySeed}` : ''}</p>
+              <p className="text-xs sm:text-base font-black text-white sports-font uppercase leading-tight break-words">{name(team)}</p>
+            </div>
+          </div>
+          <p className="sports-font font-black text-3xl sm:text-5xl leading-none tabular-nums text-white whitespace-nowrap">
+            {bestOf > 1 ? `${series?.wins || 0}-${series?.losses || 0}` : 'VS'}
+          </p>
+          <div className="flex items-center gap-2 sm:gap-3 justify-end text-right min-w-0">
+            <div className="min-w-0">
+              <p className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] break-words ${rival ? 'text-[#ef4444]' : 'text-slate-400'}`}>{rival ? `Arch-rivals${oppSeed ? ` · ${oppSeed}` : ''}` : oppSeed || 'Opponent'}</p>
+              <p className="text-xs sm:text-base font-black text-white sports-font uppercase leading-tight break-words">{name(opponent)}</p>
+            </div>
+            <TeamLogo teamId={opponent} league={league} isAHL={league === 'AHL'} size="small" />
+          </div>
+        </div>
+        {games.length > 0 && (
+          <div className="grid gap-1 sm:gap-1.5" style={{ gridTemplateColumns: `repeat(${games.length}, minmax(0, 1fr))` }}>
+            {games.map((g, k) => (
+              <div key={k} className={`rounded-md border py-1.5 text-center ${g === 'W' ? 'border-[#22E748]/40 bg-[#22E748]/[0.07]' : g === 'L' ? 'border-[#ef4444]/40 bg-[#ef4444]/[0.07]' : 'border-[rgba(255,255,255,0.06)] bg-[#0c0f0c]'}`}>
+                <p className="text-[8px] sm:text-[9px] font-black text-slate-500">G{k + 1}</p>
+                <p className={`text-xs sm:text-sm font-black ${g === 'W' ? 'text-[#22E748]' : g === 'L' ? 'text-[#ef4444]' : 'text-slate-600'}`}>{g || '-'}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {children}
     </div>
   );
 }
-
-/** The matchup over the call or the game, as the Memorial Cup heads its game. */
-export function CupMatchup({ kicker, final, opponentName, children }) {
+// What's being played now (the round, the game), over the call. The clubs
+// and the score are in the series panel above it.
+export function CupMatchup({ kicker, children }) {
   return (
-    <div className="w-full max-w-2xl">
-      <div className="text-center mb-6">
-        <p className="text-[10px] font-bold text-[#F59E0B] uppercase tracking-widest mb-1 font-sans">{final ? '🏆' : '🏒'} {kicker}</p>
-        <h3 className="text-xl sm:text-2xl font-black text-white sports-font uppercase break-words">VS. {opponentName.toUpperCase()}</h3>
-      </div>
+    <div className="w-full">
+      <p className={`${kickerClass('amber')} mb-3`}>{kicker}</p>
       {children}
     </div>
   );
@@ -356,11 +407,12 @@ export function CupVerdict({ tone, title, quote, tiles, children }) {
     <div className={`w-full max-w-2xl p-6 sm:p-8 rounded-2xl border text-center relative overflow-hidden ${frame}`}>
       <h2 className={`${TITLE_LG} mb-3`}>{title}</h2>
       {quote && <p className="text-xs sm:text-sm text-slate-300 font-sans italic max-w-lg mx-auto mb-6">"{quote}"</p>}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6 text-left">
+      <div className={`grid grid-cols-1 ${tiles.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-3 mb-6 text-left`}>
         {tiles.map(t => (
           <div key={t.label} className="bg-[#101410]/80 p-3.5 rounded-xl border border-[rgba(255,255,255,0.065)] flex flex-col justify-start min-h-[72px]">
             <p className="text-[9px] font-bold text-slate-500 uppercase font-sans tracking-wider mb-1">{t.label}</p>
             <p className={`text-sm sm:text-base font-black sports-font leading-tight break-words ${t.tone || 'text-white'}`}>{t.value}</p>
+            {t.sub && <p className="text-xs text-slate-400 font-sans mt-1">{t.sub}</p>}
           </div>
         ))}
       </div>

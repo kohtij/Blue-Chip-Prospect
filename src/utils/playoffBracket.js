@@ -72,8 +72,9 @@ export function bracketOrder(teams) {
 // each first-round series as a pair of teams carrying their seed, the second
 // round of a league with a play-in (the seeds that skipped it, and which
 // play-in series feeds each one), and where his club is in all of it.
-export function seedBracket({ order, teamId = null, playerTeam = null, rounds, hasConfs, confs, divisional, divs, perDiv, byes }) {
+export function seedBracket({ order, teamId = null, playerTeam = null, rounds, hasConfs, confs, divisional, divs, perDiv, byes, wildCard = false }) {
   const withSeed = (t, seed) => ({ ...t, seed });
+  if (wildCard) return seedWildCard({ order, teamId, playerTeam, rounds, confs, divs });
 
   // The groups that seed separately, each with the first-round series it fills.
   const r0 = rounds[0].teams / 2;
@@ -132,6 +133,50 @@ export function seedBracket({ order, teamId = null, playerTeam = null, rounds, h
   return { firstRound, playerMatchIdx, byeRound, playerByeIdx };
 }
 
+// THE NHL'S FORMAT.
+//
+// In each conference the top three in each division go through, and the next
+// two best in the conference take the wild cards. The division winner with
+// more points plays the second wild card, the other the first, and second
+// plays third in each division. So the first two rounds stay inside the
+// division, the conference final is the two division winners' sides, and the
+// conferences meet in the final. Each first-round series carries a seed (its
+// place among the conference's eight by points) and a label (Pacific 1, WC2).
+function seedWildCard({ order, teamId, playerTeam, rounds, confs, divs }) {
+  const firstRound = [];
+  let playerMatchIdx = -1;
+  for (const conf of confs) {
+    const teams = order.filter(t => t.conf === conf);
+    const inConf = divs.filter(d => teams.some(t => t.div === d));
+    if (inConf.length !== 2) return null;
+    const top = inConf.map(d => teams.filter(t => t.div === d).slice(0, 3));
+    if (top.some(t => t.length < 3)) return null;
+    const taken = new Set(top.flat().map(t => t.id));
+    let wild = teams.filter(t => !taken.has(t.id)).slice(0, 2);
+    // He made it, so he's in: past the cut, he takes the last wild card.
+    if (teamId && teams.some(t => t.id === teamId) && !taken.has(teamId) && !wild.some(t => t.id === teamId)) {
+      wild = [wild[0], playerTeam];
+    }
+    if (wild.length < 2) return null;
+    const eight = [...top.flat(), ...wild];
+    const seedOf = (t) => [...eight].sort((a, b) => order.indexOf(a) - order.indexOf(b)).indexOf(t) + 1;
+    const tag = (t, label) => ({ ...t, seed: seedOf(t), seedLabel: label });
+    // The better division winner meets the second wild card.
+    const better = order.indexOf(top[0][0]) <= order.indexOf(top[1][0]) ? 0 : 1;
+    inConf.forEach((d, g) => {
+      const [one, two, three] = top[g];
+      const wc = g === better ? 1 : 0;
+      for (const pair of [[tag(one, `${d} 1`), tag(wild[wc], `WC${wc + 1}`)], [tag(two, `${d} 2`), tag(three, `${d} 3`)]]) {
+        const mine = pair.findIndex(t => t.id === teamId);
+        if (mine >= 0) playerMatchIdx = firstRound.length;
+        firstRound.push(mine === 1 ? [pair[1], pair[0]] : pair);
+      }
+    });
+  }
+  if (firstRound.length !== rounds[0].teams / 2) return null;
+  return { firstRound, playerMatchIdx, byeRound: null, playerByeIdx: -1 };
+}
+
 /** A league's playoff format, as the bracket builders read it. */
 export function bracketFormat(league) {
   const spots = LEAGUE_CONFIG[league]?.playoffSpots ?? 16;
@@ -144,7 +189,8 @@ export function bracketFormat(league) {
   const divisional = !!LEAGUE_CONFIG[league]?.divisionalPlayoffs && divs.length > 0 && firstRoundMatchups % divs.length === 0;
   const perDiv = divisional ? firstRoundMatchups / divs.length : 0;
   const byes = hasConfs ? 0 : playInByes(rounds);
-  return { spots, rounds, hasConfs, confs, divs, divisional, perDiv, byes };
+  const wildCard = !!LEAGUE_CONFIG[league]?.wildCard && hasConfs && divs.length === 4 && firstRoundMatchups === 8;
+  return { spots, rounds, hasConfs, confs, divs, divisional, perDiv, byes, wildCard };
 }
 
 // One series between two clubs of these strengths. The better club wins a

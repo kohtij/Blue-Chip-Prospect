@@ -35,7 +35,7 @@ export function makeEntry(rand = Math.random, offside = rand() < 0.5, margin = 0
 // Changing while his own man still has the puck, while they're coming back
 // the other way, or after they've got it is wrong. Some shifts carry the puck
 // in and cycle first, so a puck deep in their end isn't a cue on its own.
-export const SHIFTS = 5;
+export const SHIFTS = 3;
 export const THEIR_BLUE = 128;
 const lerp = (a, b, t) => a + (b - a) * t;
 const lerpPt = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];

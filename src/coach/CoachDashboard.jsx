@@ -11,6 +11,7 @@ import { leagueHue } from '../utils/statColors';
 import { ARCHETYPES, ATTRS, CAMP_CARDS, OFFER_TRAITS, PERKS, SYSTEMS } from './data';
 import { OVR_CAP, REP_TIERS, attrsOf, castOf, coachBonus, lineupOf, repTier, rosterStrength, standings, teamRatings } from './engine';
 import { coachingSummary } from './legacy';
+import { naturalLeaders, setLeaders } from './roster';
 
 // THE COACH'S CARD.
 //
@@ -53,6 +54,40 @@ const GROWTH = [
 ];
 
 /** How Coach OVR grows, one line per way, in the room's drawer. */
+// What each attribute does, from the engine: coachBonus and momentOdds
+// (engine.js), driftTrust's Motivation, summerRoster's Development, and the
+// draft's Scouting.
+const WHAT_THEY_DO = [
+  ['tac', 'Makes your system count for more. At 100 it adds half again what it does at 50.'],
+  ['mot', "Slows how fast players lose faith in you after a benching or a bad call."],
+  ['dev', 'Raises the ceiling of players aged 23 and under every summer, and helps a young team.'],
+  ['game', 'Better odds that your bench calls work in games, playoffs included.'],
+  ['sco', 'Better prospects at the draft and the combine. The higher it is, the stronger the players on your board.']
+];
+
+function WhatTheyDo() {
+  return (
+    <div>
+      <Heading>What Each Attribute Does</Heading>
+      <ul className="px-1 space-y-1.5">
+        {WHAT_THEY_DO.map(([id, what]) => {
+          const a = ATTRS.find(x => x.id === id);
+          return (
+            <li key={id} className="text-[10px] leading-snug">
+              <span className="font-black uppercase tracking-widest" style={{ color: a.color }}>{a.name}</span>
+              <span className="block text-slate-400">{what}</span>
+            </li>
+          );
+        })}
+        <li className="text-[10px] leading-snug">
+          <span className="font-black uppercase tracking-widest text-white">Coach OVR</span>
+          <span className="block text-slate-400">Makes the team a little stronger, raises your pay and offers, and has owners ask for a bit more.</span>
+        </li>
+      </ul>
+    </div>
+  );
+}
+
 function OvrGrowth() {
   return (
     <div>
@@ -81,7 +116,7 @@ export function CareerSection({ coach }) {
   const w = sum.w + (now?.w || 0), l = sum.l + (now?.l || 0), otl = sum.otl + (now?.otl || 0);
   const rows = [
     ...(coach.history || []).map(h => ({ ...h, key: h.year })),
-    ...(s ? [{ key: 'now', year: s.year, team: s.team, league: s.league, size: s.size, target: s.target, place: now?.place, live: true }] : [])
+    ...(s ? [{ key: 'now', year: s.year, team: s.team, league: s.league, size: s.size, target: s.target, place: now?.place, w: now?.w, l: now?.l, otl: now?.otl, live: true }] : [])
   ];
   return (
     <div>
@@ -98,18 +133,23 @@ export function CareerSection({ coach }) {
         </div>
       </div>
       {!!rows.length && (
-        <ol className="mt-2.5 space-y-1">
+        <ol className="mt-2.5 space-y-1.5">
           {rows.map(h => (
-            <li key={h.key} className={`flex items-center gap-2 rounded-md px-1.5 py-1 text-[10px] font-bold ${h.champion ? 'bg-[#F59E0B]/[0.08]' : 'odd:bg-white/[0.02]'}`}>
-              <span className="text-slate-500 number-font shrink-0 w-11 whitespace-nowrap">{yearLabel(h.year)}</span>
-              <TeamLogo teamId={h.team} league={h.league} isAHL={h.league === 'AHL'} size="tiny" />
-              <span className="min-w-0 flex-1 break-words text-slate-300 leading-tight">
-                {getFullTeamName(h.team, h.league)}
-                <span className="ml-1.5 text-[9px] font-black" style={{ color: leagueHue(h.league) }}>{leagueLabel(h.league)}</span>
-              </span>
-              <span className={`shrink-0 text-right ${h.live ? 'text-slate-400' : h.champion ? 'text-[#F59E0B]' : h.place <= h.target ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>
-                {h.live ? (coach.phase === 'playoffs' ? 'In the playoffs' : h.place ? `${ordinal(h.place)} now` : 'Preseason') : h.champion ? 'Champions' : `${ordinal(h.place)} of ${h.size}`}{h.fired ? ', let go' : ''}
-              </span>
+            <li key={h.key} className={`rounded-md px-2 py-1.5 font-bold ${h.champion ? 'bg-[#F59E0B]/[0.08]' : 'bg-white/[0.025]'}`}>
+              <div className="flex items-baseline justify-between gap-2 text-[10px]">
+                <span className="whitespace-nowrap">
+                  <span className="text-slate-500 number-font">{yearLabel(h.year)}</span>
+                  <span className="ml-1.5 text-[9px] font-black" style={{ color: leagueHue(h.league) }}>{leagueLabel(h.league)}</span>
+                </span>
+                <span className={`text-right font-black ${h.live ? 'text-slate-400' : h.champion ? 'text-[#F59E0B]' : h.place <= h.target ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>
+                  {h.live ? (coach.phase === 'playoffs' ? 'In the playoffs' : h.place ? `${ordinal(h.place)} now` : 'Preseason') : h.champion ? 'Champions' : `${ordinal(h.place)} of ${h.size}`}{h.fired ? ', let go' : ''}
+                </span>
+              </div>
+              <div className="mt-1 flex items-center gap-2 text-[11px]">
+                <TeamLogo teamId={h.team} league={h.league} isAHL={h.league === 'AHL'} size="tiny" />
+                <span className="min-w-0 flex-1 break-words text-slate-200 leading-tight">{getFullTeamName(h.team, h.league)}</span>
+                {h.w != null && <span className="shrink-0 number-font text-[10px] text-slate-500">{h.w}-{h.l}-{h.otl}</span>}
+              </div>
             </li>
           ))}
         </ol>
@@ -127,6 +167,43 @@ export function CoachCareerCard() {
     <div className="border border-[rgba(255,255,255,0.08)] rounded-[14px] p-4 sm:p-5 flex flex-col gap-4 relative overflow-hidden"
          style={{ background: 'linear-gradient(180deg, #12161c 0%, #0a0d0a 38%)' }}>
       <CareerSection coach={coach} />
+    </div>
+  );
+}
+
+// Naming the captain and two alternates, in the preseason only: the letters
+// are handed out before the season, not in the middle of it. What a change
+// costs is in setLeaders (roster.js).
+function LeadersPicker({ men, onSave }) {
+  const skaters = men.filter(m => m.pos !== 'G');
+  const start = { c: men.find(m => m.captain)?.id, a: men.filter(m => m.alt).map(m => m.id) };
+  const room = naturalLeaders(men);
+  const [c, setC] = useState(start.c || room.c);
+  const [a1, setA1] = useState(start.a[0] || room.a[0]);
+  const [a2, setA2] = useState(start.a[1] || room.a[1]);
+  const picked = [c, a1, a2];
+  const clash = new Set(picked).size < 3;
+  const same = c === start.c && [a1, a2].every(id => start.a.includes(id));
+  const select = (label, value, set) => (
+    <label className="flex items-center gap-2">
+      <span className="w-16 shrink-0 text-[9px] font-black uppercase tracking-widest text-slate-500">{label}</span>
+      <select value={value || ''} onChange={(e) => set(e.target.value)}
+              className="min-w-0 flex-1 min-h-[36px] rounded-lg bg-[#0a0d0a] border border-[rgba(255,255,255,0.12)] px-2 text-[11px] text-white">
+        {skaters.map(m => <option key={m.id} value={m.id}>{m.name}, {m.pos}, {m.age}</option>)}
+      </select>
+    </label>
+  );
+  return (
+    <div className="rounded-xl bg-[#0c0f0c] border border-[rgba(255,255,255,0.08)] p-3 space-y-2">
+      <p className="text-[10px] font-black uppercase tracking-widest text-[#F59E0B]">Name your captains</p>
+      {select('Captain', c, setC)}
+      {select('Alternate', a1, setA1)}
+      {select('Alternate', a2, setA2)}
+      <p className="text-[10px] text-slate-500 leading-snug">Taking the C off a man hurts his trust in you and the room's. A young captain can rub the veterans the wrong way.</p>
+      <button type="button" disabled={clash || same} onClick={() => onSave({ c, a: [a1, a2] })}
+              className="btn-secondary w-full min-h-[36px] rounded-lg text-[10px] font-black uppercase tracking-widest cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+        {clash ? 'Pick three different players' : 'Hand out the letters'}
+      </button>
     </div>
   );
 }
@@ -377,6 +454,13 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
             </button>
             {showMore && (
               <div className="flex flex-col gap-4 pt-1">
+                {!!men.length && coach.phase === 'preseason' && (
+                  <LeadersPicker men={men} onSave={(pick) => setPlayer(p => {
+                    const { men: next, room } = setLeaders(p.coach.men, pick);
+                    const season = p.coach.season ? { ...p.coach.season, cast: castOf(next) } : p.coach.season;
+                    return { ...p, coach: { ...p.coach, men: next, season, room: Math.max(0, Math.min(100, (p.coach.room ?? 50) + room)) } };
+                  })} />
+                )}
                 {!!men.length && (
                   <div>
                     <div className="space-y-3">
@@ -390,12 +474,16 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
                             <span className="shrink-0 w-12 text-right">His view</span>
                           </div>
                           {list.map(m => {
-                            const tag = ROLE_TAGS[roleOf[m.id]];
+                            // The C letter says captain; the tag would only repeat it.
+                            const tag = roleOf[m.id] === 'captain' ? null : ROLE_TAGS[roleOf[m.id]];
                             const t = m.trust ?? 50;
                             return (
                               <div key={m.id} className="flex items-center gap-2">
                                 <span className="min-w-0 flex-1">
-                                  <span className="block break-words text-[11px] text-slate-300 font-medium leading-tight">{m.name}</span>
+                                  <span className="block break-words text-[11px] text-slate-300 font-medium leading-tight">
+                                    {m.name}
+                                    {(m.captain || m.alt) && <span className="ml-1.5 text-[9px] font-black text-[#F59E0B]">{m.captain ? 'C' : 'A'}</span>}
+                                  </span>
                                   {tag && <span className={`block break-words text-[9px] font-bold leading-tight ${tag[1]}`}>{tag[0]}</span>}
                                   {m.gripe && <span className="block break-words text-[9px] font-bold leading-tight text-[#ef4444]">{GRIPE_TAGS[m.gripe]}</span>}
                                 </span>
@@ -411,6 +499,7 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
                     </div>
                   </div>
                 )}
+                <WhatTheyDo />
                 <OvrGrowth />
                 <div className="2xl:hidden"><CareerSection coach={coach} /></div>
               </div>

@@ -308,7 +308,7 @@ function LineChangeGame({ onComplete, difficulty }) {
     setMarks(next);
     setTimeout(() => {
       setFlash(null);
-      if (n + 1 >= SHIFTS) { setDone(true); setTimeout(() => onComplete(next.filter(Boolean).length >= 4), 1400); return; }
+      if (n + 1 >= SHIFTS) { setDone(true); setTimeout(() => onComplete(next.filter(Boolean).length >= SHIFTS - 1), 1400); return; }
       tRef.current = 0; setT(0); setN(n + 1);
     }, 1100);
   };
@@ -335,7 +335,7 @@ function LineChangeGame({ onComplete, difficulty }) {
     settle(v.right, v.text);
   };
   useGameKeys({ ' ': change, Enter: change }, !done && !flash);
-  const won = marks.filter(Boolean).length >= 4;
+  const won = marks.filter(Boolean).length >= SHIFTS - 1;
   const at = play ? playAt(play, Math.min(t, play.total)) : null;
 
   return (
@@ -374,7 +374,7 @@ const COACH_GAMES = {
   film: { title: GAME_TITLES.film, blurb: 'Three clips of what they like to do, and the players are waiting to hear the plan.', read: 'Read each clip and make the call a coaching staff would make.', component: FilmGame },
   challenge: { title: GAME_TITLES.challenge, blurb: 'They just scored, and your video coach thinks the zone entry was offside.', read: "It's offside if the attacker has both skates over your blue line before the puck is all the way across it. He skates left to right, and his skates are the two white lines under him. Scrub to the frame where the puck crosses and check his back skate. A wrong challenge costs you a penalty.", component: ChallengeGame },
   whiteboard: { title: GAME_TITLES.whiteboard, blurb: "You've used your timeout, and you have thirty seconds to draw up a play.", read: "Read where their coverage is cheating, and go where they've left room.", component: WhiteboardGame },
-  linechange: { title: GAME_TITLES.linechange, blurb: "You're protecting a lead, and every shift has to end with fresh legs coming on.", read: "Change once your man has dumped the puck in past their blue line, and before their defenceman gets to it. Not while your man still has it, even deep in their end, and not when they've picked it off and are coming back. Get four of the five right.", component: LineChangeGame }
+  linechange: { title: GAME_TITLES.linechange, blurb: "You're protecting a lead, and every shift has to end with fresh legs coming on.", read: "Change once your man has dumped the puck in past their blue line, and before their defenceman gets to it. Not while your man still has it, even deep in their end, and not when they've picked it off and are coming back. Get two of the three right.", component: LineChangeGame }
 };
 
 /** A game's brief, then the game. */

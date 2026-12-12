@@ -78,7 +78,12 @@ export const CAMP_CARDS = [
   { id: 'oldcoach', rarity: 'Rare', name: 'Dinner With an Old Coach', line: 'The man who coached you as a kid tells you everything you did wrong.', boost: { mot: 2, game: 1 } },
   { id: 'hlinka', rarity: 'Rare', name: 'Scouting the Hlinka Gretzky', line: 'The best under-18 players in the world, all in one rink.', boost: { sco: 2, dev: 1 } },
   { id: 'nhlstaff', rarity: 'Epic', name: 'A Week With an NHL Staff', line: 'You sit in on every meeting a playoff team has.', boost: { tac: 2, game: 2 } },
-  { id: 'leadership', rarity: 'Epic', name: 'A Leadership Course', line: 'A week with people who run armies and hospitals.', boost: { mot: 2, dev: 1, sco: 1 } }
+  { id: 'leadership', rarity: 'Epic', name: 'A Leadership Course', line: 'A week with people who run armies and hospitals.', boost: { mot: 2, dev: 1, sco: 1 } },
+  // Paid out of his own pocket: never in the draw, one offered each summer
+  // beside the three, at a share of his salary (paid).
+  { id: 'swissbench', rarity: 'Paid', paid: 0.15, name: 'A Month Behind a Swiss Bench', line: 'You pay your own way to shadow a National League staff for a month.', boost: { tac: 3, game: 1 } },
+  { id: 'analytics', rarity: 'Paid', paid: 0.15, name: 'A Private Analytics Course', line: 'A data team walks you through how they read a game, one-on-one.', boost: { sco: 2, tac: 2 } },
+  { id: 'psych', rarity: 'Paid', paid: 0.15, name: 'A Sports Psychologist of Your Own', line: 'A summer of sessions on handling a room, and yourself.', boost: { mot: 3, game: 1 } }
 ];
 
 // perks and flaws are what the engine does with each one, in the units the
@@ -131,6 +136,9 @@ export const PERKS = [
   { id: 'dinner', name: 'Dinner With the Owner', line: 'He likes you before a game is played.', owner: 12 },
   { id: 'writer', name: 'A Friendly Beat Writer', line: 'The paper gives you the benefit of the doubt.', press: 12 },
   { id: 'clinic', name: 'Summer Coaching Clinic', line: 'A week in Sweden learning from the best.', growth: 1 },
+  // Paid out of his own pocket, a share of his salary (paid): never in the
+  // draw, offered every preseason as a fourth choice.
+  { id: 'ownassistant', paid: 0.25, name: 'An Assistant on Your Own Dime', line: 'The club wouldn\'t pay for him, so you do.', strength: 0.02, moments: 0.04 },
   { id: 'analytics', name: 'Analytics Department', line: 'Better lineups, and better calls late in games.', strength: 0.008, moments: 0.04 },
   { id: 'cupwinner', name: 'Cup-Winning Assistant', line: "He's been through a long spring before.", playoffs: 0.025 },
   { id: 'psych', name: 'Sports Psychologist', line: 'Calmer players, and a calmer bench late in games.', room: 6, moments: 0.04 }
@@ -743,29 +751,34 @@ export const GRIPES = {
 
 // The deciding game of a series: one call, and the series goes with it.
 // {game} is Game Seven, Five or Three.
+// The deciding game. Each call has its own chance of working (odds) and its
+// own swing in this one game (win if it works, lose if it doesn't): the safe
+// call usually works and moves the odds a little, the gamble works less often
+// and moves them a lot, a little better on average for the risk. An
+// underdog has more reason to gamble.
 export const DECIDERS = [
   {
     id: 'decider-goalie', title: '{game}: Who Starts?',
     text: '{goalie} has been good, not great, this series. Your backup won the only game he started.',
     options: [
-      { label: 'Start {goalie_last}', odds: 0.5, win: 1, lose: -1, winText: 'He made 31 saves. Nobody questioned the call after that.', loseText: 'Three goals in the first period, and you had stuck with him.' },
-      { label: 'Start the backup', odds: 0.5, win: 1, lose: -1, winText: 'The backup stopped all 29 shots he faced.', loseText: 'He looked like a man who had never played a game like this, because he hadn\'t.' }
+      { label: 'Start {goalie_last}', safe: true, odds: 0.62, win: 0.06, lose: -0.04, winText: 'He made 31 saves. Nobody questioned the call after that.', loseText: 'Three goals in the first period, and you had stuck with him.' },
+      { label: 'Start the backup', odds: 0.4, win: 0.18, lose: -0.08, winText: 'The backup stopped all 29 shots he faced.', loseText: 'He looked like a man who had never played a game like this, because he hadn\'t.' }
     ]
   },
   {
     id: 'decider-bench', title: '{game}: Shorten the Bench?',
     text: 'One game for the series. Your top two lines want to play every shift they can.',
     options: [
-      { label: 'Three lines, and ride the best', odds: 0.5, win: 1, lose: -1, winText: 'Your top line played 26 minutes and scored the winner with legs to spare.', loseText: 'They ran out of gas in the third, and it showed.' },
-      { label: 'Keep rolling four', odds: 0.5, win: 1, lose: -1, winText: 'Your fourth line was fresher than theirs and scored the goal that settled it.', loseText: 'The fourth line was on the ice for the goal that ended it.' }
+      { label: 'Keep rolling four', safe: true, odds: 0.62, win: 0.055, lose: -0.045, winText: 'Your fourth line was fresher than theirs and scored the goal that settled it.', loseText: 'The fourth line was on the ice for the goal that ended it.' },
+      { label: 'Three lines, and ride the best', odds: 0.42, win: 0.16, lose: -0.08, winText: 'Your top line played 26 minutes and scored the winner with legs to spare.', loseText: 'They ran out of gas in the third, and it showed.' }
     ]
   },
   {
     id: 'decider-speech', title: '{game}: The Last Word',
     text: 'Ten minutes before warm-up, the room goes quiet and every head turns to you.',
     options: [
-      { label: 'Keep it short', odds: 0.5, win: 1, lose: -1, winText: '"You know what to do." They did.', loseText: 'They were flat from the opening faceoff.' },
-      { label: 'Tell them a story', odds: 0.5, win: 1, lose: -1, winText: 'You told them about the night you lost one of these as a player. They made sure it didn\'t happen again.', loseText: 'It went on too long and the moment passed.' }
+      { label: 'Keep it short', safe: true, odds: 0.64, win: 0.05, lose: -0.03, winText: '"You know what to do." They did.', loseText: 'They were flat from the opening faceoff.' },
+      { label: 'Tell them a story', odds: 0.42, win: 0.17, lose: -0.07, winText: 'You told them about the night you lost one of these as a player. They made sure it didn\'t happen again.', loseText: 'It went on too long and the moment passed.' }
     ]
   }
 ];

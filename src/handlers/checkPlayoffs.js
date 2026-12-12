@@ -198,9 +198,11 @@ export function checkPlayoffs(ctx, currentLg, currentTeamId, standings, opts = {
       others.splice(Math.max(0, Math.min(others.length, (standings || others.length + 1) - 1)), 0, playerTeamObj);
       return others;
     })();
+    // The NHL: division places and wild cards (see utils/playoffBracket).
+    const wildCard = !!LEAGUE_CONFIG[currentLg]?.wildCard && hasConfs && divs.length === 4 && firstRoundMatchups === 8;
     const seeding = currentLg === 'NCAA' ? null : seedBracket({
       order: seasonTable, teamId: currentTeamId, playerTeam: playerTeamObj,
-      rounds, hasConfs, confs: [leftConf, rightConf], divisional, divs, perDiv, byes
+      rounds, hasConfs, confs: [leftConf, rightConf], divisional, divs, perDiv, byes, wildCard
     });
     const playerHasBye = seeding ? seeding.playerByeIdx >= 0 : byes > 0 && (standings || 99) <= byes;
     const byeMatchups = byes > 0 ? rounds[1].teams / 2 : 0;
@@ -311,7 +313,8 @@ export function checkPlayoffs(ctx, currentLg, currentTeamId, standings, opts = {
             // neither does a tournament that has a board of its own.
             deck: (isPlayer && !sidelined && !board) ? getDeckForRound(1) : null,
             revealed: [],
-            divisionLabel: getDivLabel(m, numMatchups),
+            // Wild-card series are drawn by division, so the teams know theirs.
+            divisionLabel: wildCard && seeding && t1?.div ? `${t1.div.toUpperCase()} DIV` : getDivLabel(m, numMatchups),
             ...(ncaaPairs ? { regional: ncaaPairs[m]?.[2] || null } : {})
           });
         } else if (r === 1 && byes > 0) {
@@ -428,4 +431,4 @@ export function checkPlayoffs(ctx, currentLg, currentTeamId, standings, opts = {
       board
     });
     setScreen('playoffs');
-}
+}

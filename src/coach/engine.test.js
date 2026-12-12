@@ -614,9 +614,15 @@ test('each attribute does its own job', () => {
 });
 
 test('camp cards raise attributes by what their rarity says, and three different ones are dealt', () => {
-  const total = { Common: 2, Rare: 3, Epic: 4 };
+  // A course he pays for himself is worth an Epic one, and is never in the free draw.
+  const total = { Common: 2, Rare: 3, Epic: 4, Paid: 4 };
   for (const c of CAMP_CARDS) assert.equal(Object.values(c.boost).reduce((a, b) => a + b, 0), total[c.rarity], c.id);
-  for (let n = 0; n < 20; n++) assert.equal(new Set(drawCamps(3, seeded(n))).size, 3);
+  const paid = new Set(CAMP_CARDS.filter(c => c.paid).map(c => c.id));
+  for (let n = 0; n < 20; n++) {
+    const dealt = drawCamps(3, seeded(n));
+    assert.equal(new Set(dealt).size, 3);
+    assert.ok(dealt.every(id => !paid.has(id)));
+  }
 });
 
 test('hitting the owner\'s target wins some trust, even right on it', () => {
@@ -645,4 +651,24 @@ test('game moments bring a minigame more often than not, never the one just play
   assert.ok(games > 300 && games < 420);
   assert.equal(kinds.challenge, undefined);
   assert.ok(kinds.whiteboard > 100 && kinds.linechange > 100);
+});
+
+test('an NHL season looks like a real one, however spread out the clubs are on paper', () => {
+  // Paper strengths as wide as the game's NHL clubs (0.20 to 0.77).
+  const clubs = league(32, (i) => 0.2 + (0.57 * i) / 31);
+  const rand = seeded(11);
+  const top = [], bottom = [], cut = [];
+  for (let n = 0; n < 60; n++) {
+    let s = newSeason({ clubs, team: 'T0', league: 'NHL', games: 84, rand });
+    for (let k = 0; k < 3; k++) s = playSegment(s, s.strengths.T0, rand);
+    const t = standings(s);
+    top.push(t[0].w); bottom.push(t.at(-1).w); cut.push(t[15].pts);
+  }
+  const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  // The real league: the best club wins about 56 to 62, the worst 20 to 30,
+  // and it takes about 92 points to make the playoffs.
+  assert.ok(avg(top) > 50 && avg(top) < 64, `most wins ${avg(top)}`);
+  assert.ok(avg(bottom) > 18 && avg(bottom) < 32, `fewest wins ${avg(bottom)}`);
+  assert.ok(Math.max(...top) < 70, `no 70-win season: ${Math.max(...top)}`);
+  assert.ok(avg(cut) > 86 && avg(cut) < 100, `16th place ${avg(cut)} points`);
 });

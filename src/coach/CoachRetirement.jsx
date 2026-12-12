@@ -6,7 +6,7 @@ import { computeCareerScore } from '../utils/careerScore';
 import { formatMoney, ordinal, withTeamArticle } from '../utils/format';
 import { leagueLabel } from '../utils/peers';
 import { leagueHue } from '../utils/statColors';
-import { coachingRecords, coachingSummary, coachingTier, trophyCase } from './legacy';
+import { COACH_TIERS, coachingRecords, coachingSummary, coachingTier, trophyCase } from './legacy';
 
 // THE END OF A COACHING CAREER, ON ONE PAGE.
 //
@@ -57,6 +57,14 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
   const homeData = homeTeam ? getTeamData(homeTeam, homeLeague) : null;
   const tone = homeData ? teamAccent(homeData) : '#3b82f6';
   const banner = /^#[0-9a-f]{6}$/i.test(homeData?.bg || '') ? homeData.bg : tone;
+  const stripe = /^#[0-9a-f]{6}$/i.test(homeData?.color || '') && homeData.color.toLowerCase() !== banner.toLowerCase() ? homeData.color : '#ffffff';
+  // Where the career lands on the ladder, as the player's does.
+  const tierIdx = COACH_TIERS.findIndex(t => t.name === tier.name);
+  const nextTier = COACH_TIERS[tierIdx + 1];
+  const ladderAt = ((tierIdx + (nextTier ? Math.min(1, Math.max(0, (tier.score - COACH_TIERS[tierIdx].from) / (nextTier.from - COACH_TIERS[tierIdx].from))) : 1)) / COACH_TIERS.length) * 100;
+  // Each season's points %, for the chart.
+  const pct = (x) => (x.w != null ? (2 * x.w + (x.otl || 0)) / (2 * Math.max(1, x.w + x.l + (x.otl || 0))) : null);
+  const clubColor = (x) => { const d = getTeamData(x.team, x.league); return /^#[0-9a-f]{6}$/i.test(d?.bg || '') ? d.bg : '#334155'; };
   const games = sum.w + sum.l + sum.otl;
   const span = h.length ? `${h[0].year}-${h.at(-1).year + 1}` : null;
   const clubName = (s) => getFullTeamName(s.team, s.league);
@@ -80,7 +88,32 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
                               linear-gradient(180deg, color-mix(in srgb, ${banner} 32%, #060908) 0%, #060908 100%)`
                }}>
         <div className="absolute inset-x-0 top-0 h-[6px]" style={{ background: `linear-gradient(90deg, ${tone}, color-mix(in srgb, ${tone} 30%, transparent))` }} />
-        <div className="relative isolate px-4 sm:px-8 pt-7 sm:pt-9 pb-5 sm:pb-7">
+        <div className="relative isolate flex gap-4 sm:gap-8 px-4 sm:px-8 pb-5 sm:pb-7">
+          {/* The banner the club raises for a coach, hanging as the player's
+              number does: the crest, HC for head coach, his name and years. */}
+          <div className="shrink-0 w-[100px] sm:w-[156px] flex flex-col items-center">
+            <div className="w-[62%] flex justify-between h-5 sm:h-7">
+              <span className="w-px h-full bg-white/30" />
+              <span className="w-px h-full bg-white/30" />
+            </div>
+            <div className="relative w-full pt-3 pb-8 px-2 text-center shadow-[0_18px_40px_rgba(0,0,0,0.6)] banner-sway"
+                 style={{
+                   background: `linear-gradient(180deg, color-mix(in srgb, ${banner} 85%, #fff) 0%, ${banner} 40%, color-mix(in srgb, ${banner} 70%, #000) 100%)`,
+                   clipPath: 'polygon(0 0, 100% 0, 100% 86%, 50% 100%, 0 86%)'
+                 }}>
+              <div className="absolute inset-x-0 top-[6px] h-[3px]" style={{ backgroundColor: stripe }} />
+              {homeTeam && (
+                <div className="mx-auto mt-1 w-14 h-14 sm:w-20 sm:h-20 flex items-center justify-center rounded-full bg-black/25">
+                  <TeamLogo teamId={homeTeam} league={homeLeague} isAHL={homeLeague === 'AHL'} size="small" />
+                </div>
+              )}
+              <p className="mt-1 text-[44px] sm:text-[68px] font-black sports-font leading-none text-white drop-shadow-[0_3px_0_rgba(0,0,0,0.35)]">HC</p>
+              <p className="mt-1 text-[10px] sm:text-xs font-black uppercase tracking-wider text-white/90 leading-tight break-words">{(player.name || '').split(' ').slice(-1)[0]}</p>
+              {span && <p className="mt-0.5 text-[9px] sm:text-[11px] font-bold text-white/70 number-font">{span}</p>}
+              <div className="mt-2 -mx-2 h-[3px]" style={{ backgroundColor: stripe }} />
+            </div>
+          </div>
+          <div className="min-w-0 flex-1 pt-6 sm:pt-9">
           {homeTeam && (
             <div aria-hidden="true" className="absolute -z-10 right-[-70px] sm:right-[-2%] top-1/2 -translate-y-1/2 w-[300px] h-[300px] sm:w-[420px] sm:h-[420px] opacity-[0.14] pointer-events-none select-none">
               <TeamLogo teamId={homeTeam} league={homeLeague} isAHL={homeLeague === 'AHL'} size="backdrop" className="w-full h-full" />
@@ -90,7 +123,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
           <h1 className="mt-1 text-[2.1rem] sm:text-6xl font-black sports-font uppercase leading-[0.92] text-white break-words tracking-tight">{player.name}</h1>
           <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] sm:text-sm font-bold text-slate-300">
             <span>Head coach</span>
-            {natObj && <><span className="text-slate-600">/</span>{natObj.img && <img src={natObj.img} alt="" className="w-4 h-3 object-cover rounded-[2px]" />}<span>{natObj.name}</span></>}
+            {natObj && <>{natObj.img && <img src={natObj.img} alt="" className="w-4 h-3 object-cover rounded-[2px]" />}<span>{natObj.name}</span></>}
           </p>
           <p className="mt-0.5 text-[12px] sm:text-sm font-bold text-slate-400">
             Retired at {player.age}, after {sum.seasons} {sum.seasons === 1 ? 'season' : 'seasons'} behind the bench{span ? `, ${span}` : ''}
@@ -101,6 +134,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
             </p>
           )}
           <p className="mt-4 text-[15px] sm:text-xl font-bold text-white leading-snug max-w-lg">{SEND_OFF[tier.name]}</p>
+          </div>
         </div>
         <div className="relative grid grid-cols-2 sm:grid-cols-4 bg-black/30">
           {[
@@ -118,16 +152,28 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
         </div>
       </section>
 
-      {/* EVERY SEASON AT A GLANCE: gold for a title, green for the target
-          met, red for a miss, as the season table colours them. */}
-      {h.length > 1 && (
-        <div className="flex gap-1 w-full" aria-label="Every season, in order">
-          {h.map(x => (
-            <span key={x.year} title={`${seasonLabel(x.year)}: ${clubName(x)}, ${x.champion ? 'champions' : `${ordinal(x.place)} of ${x.size}`}`}
-                  className={`h-3 flex-1 rounded-sm ${x.champion ? 'bg-[#F59E0B]' : x.place <= x.target ? 'bg-[#22E748]/70' : 'bg-[#ef4444]/60'}`} />
-          ))}
+      {/* WHERE THE CAREER LANDS: the coaching ladder, as the player's. */}
+      <Section title="Your Coaching Career">
+        <div className="flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-8">
+          <div className="shrink-0">
+            <p className="text-5xl sm:text-6xl font-black sports-font leading-none number-font" style={{ color: tier.hex, textShadow: `0 0 34px color-mix(in srgb, ${tier.hex} 40%, transparent)` }}>{tier.score.toLocaleString()}</p>
+            <p className="mt-1.5 text-sm sm:text-base font-black text-white">{tier.name}</p>
+          </div>
+          <div className="min-w-0 flex-1 pb-1">
+            <div className="relative">
+              <div className="flex h-3 rounded-full overflow-hidden">
+                {COACH_TIERS.map((t, i) => (
+                  <span key={t.name} className="flex-1" style={{ background: i <= tierIdx ? t.hex : `color-mix(in srgb, ${t.hex} 18%, transparent)`, opacity: i < tierIdx ? 0.55 : 1 }} />
+                ))}
+              </div>
+              <span className="absolute -top-1.5 w-1.5 h-6 rounded-full bg-white shadow-[0_0_0_3px_#060908]" style={{ left: `calc(${ladderAt}% - 3px)` }} aria-hidden="true" />
+            </div>
+            <div className="mt-2 hidden sm:grid grid-cols-5 gap-1">
+              {COACH_TIERS.map((t, i) => <span key={t.name} className={`text-[10px] font-bold leading-tight ${i === tierIdx ? 'text-white' : 'text-slate-500'}`}>{t.name}</span>)}
+            </div>
+          </div>
         </div>
-      )}
+      </Section>
 
       {/* THE BENCHES HE HELD: each club on its own card, crest faint behind
           it, longest spell first. */}
@@ -206,6 +252,34 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
       {/* SEASON BY SEASON. */}
       {!!h.length && (
         <Section title="Season by Season" meta={`${h.length} ${h.length === 1 ? 'season' : 'seasons'}`}>
+          {/* Every season as a bar: its height the points %, gold for a title,
+              green for a playoff run, the club's colour underneath, and a dot
+              for whether the owner's target was met. */}
+          <div className="mb-5">
+            <div className="flex items-end gap-1 h-36 sm:h-44">
+              {h.map(x => {
+                const p = pct(x);
+                return (
+                  <div key={x.year} className="flex-1 min-w-0 h-full flex flex-col justify-end items-center gap-1"
+                       title={`${seasonLabel(x.year)}: ${clubName(x)}, ${x.champion ? 'champions' : `${ordinal(x.place)} of ${x.size}`}`}>
+                    <span className={`text-[8px] sm:text-[9px] font-black leading-none ${x.champion ? 'text-[#F59E0B]' : 'text-slate-400'}`}>{x.champion ? 'CUP' : x.roundsWon ? `R${x.roundsWon + 1}` : ''}</span>
+                    <div className={`w-full rounded-t ${x.champion ? 'bg-[#F59E0B]' : x.roundsWon || x.playoffs ? 'bg-[#22E748]/80' : 'bg-slate-600/70'}`}
+                         style={{ height: `${p == null ? 8 : Math.max(8, Math.round((p - 0.25) / 0.5 * 100))}%` }} />
+                  </div>
+                );
+              })}
+            </div>
+            <div className="flex gap-1 mt-1.5">
+              {h.map(x => (
+                <div key={x.year} className="flex-1 min-w-0 flex flex-col items-center gap-1">
+                  <span className="w-full h-1.5 rounded-sm" style={{ background: clubColor(x) }} />
+                  <span className={`w-1.5 h-1.5 rounded-full ${x.place <= x.target ? 'bg-[#22E748]' : 'bg-[#ef4444]'}`} />
+                  <span className="text-[8px] sm:text-[9px] font-bold text-slate-500 number-font">{String(x.year % 100).padStart(2, '0')}</span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 text-[10px] text-slate-500">Bar: points %. Under it, the club's colour and a dot: green when you met the owner's target.</p>
+          </div>
           <div className="overflow-x-auto -mx-4 sm:-mx-6">
             <table className="w-full text-[12px] sm:text-sm">
               <thead>
@@ -238,9 +312,15 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
         </Section>
       )}
 
-      <div className="flex flex-wrap gap-3 pt-2 pb-6">
-        <button data-play onClick={onNewCareer} className="btn-primary px-6 py-4 rounded-xl text-lg cursor-pointer sports-font tracking-widest uppercase">Start a New Career</button>
-        <button onClick={onKeepCoaching} className="btn-secondary px-5 py-2.5 rounded-lg text-sm cursor-pointer self-center">Keep Coaching</button>
+      {/* As on the player's send-off: two buttons, side by side, full width. */}
+      <div className="pt-2 pb-6 grid gap-3 sm:grid-cols-2">
+        <button onClick={onKeepCoaching}
+                className="btn-secondary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase !border-[#22E748]/60 !text-[#22E748] hover:!bg-[#22E748]/10 shadow-[0_0_18px_rgba(34,231,72,0.18)]">
+          📋 Keep coaching
+        </button>
+        <button data-play onClick={onNewCareer} className="btn-primary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase">
+          Start a new career
+        </button>
       </div>
     </div>
   );

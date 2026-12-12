@@ -9,6 +9,7 @@ import { formatMoney, ordinal } from '../utils/format';
 import { leagueLabel } from '../utils/peers';
 import { TITLE_MD } from '../utils/ui';
 import { ATTRS, CAMP_CARDS } from './data';
+import { PLANS } from '../utils/juniorClub';
 
 const byId = (list, id) => list.find(x => x.id === id);
 const sign = (n) => `${n > 0 ? '+' : ''}${n}`;
@@ -54,7 +55,7 @@ function verdictOf(r) {
   return ['Well Short', 'That was not the season we talked about in the summer.'];
 }
 
-export default function Review({ coach, yearLabel, outgrown, onNext, onOffers }) {
+export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, owned = null, bank = 0, onClubPlan, onClubSell }) {
   const r = coach.review;
   const club = getFullTeamName(r.team, r.league);
   const contractUp = coach.job.years <= 0;
@@ -176,6 +177,36 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
         {r.news?.length > 0 && (
           <RecapRow accent="#64748b" label="📰 Around the league">
             <div className="flex flex-col gap-1">{r.news.map(n => <p key={n}>{n}</p>)}</div>
+          </RecapRow>
+        )}
+
+        {r.club && (
+          // The junior club he owns: how its season went, what it made, and
+          // how to run it next season, as in a player's summer.
+          <RecapRow accent="#c084fc" label="🏟️ Your junior club">
+            <p>
+              {r.club.finish ? `${r.club.name} finished ${ordinal(r.club.finish)} of ${r.club.size}` : `${r.club.name} finished their season`}
+              {r.club.memCup ? ', won the league and then the Memorial Cup' : r.club.champion ? ' and won the league' : ''}.
+              {r.club.drafted ? ` ${r.club.drafted === 1 ? 'One of your players was' : `${r.club.drafted} of your players were`} picked in the NHL draft.` : ''}
+              {' '}{r.club.pnl >= 0 ? `The season made ${formatMoney(r.club.pnl)}.` : `The season lost ${formatMoney(-r.club.pnl)}.`} Your stake is worth about {formatMoney(r.club.value)}.
+            </p>
+            {owned && !r.clubPlan && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {Object.entries(PLANS).map(([key, plan]) => (
+                  <button key={key} type="button" disabled={bank < plan.cost} onClick={() => onClubPlan(key)}
+                          className="btn-secondary px-4 py-2.5 rounded-xl text-xs sm:text-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-left">
+                    <span className="block font-black uppercase tracking-wide">{plan.label}</span>
+                    <span className="block text-[11px] text-slate-400 normal-case">{formatMoney(plan.cost)} this season, {key === 'win' ? 'stronger next season' : 'better in a few years'}</span>
+                  </button>
+                ))}
+                <button type="button" onClick={onClubSell} className="btn-secondary px-4 py-2.5 rounded-xl text-xs sm:text-sm cursor-pointer text-left">
+                  <span className="block font-black uppercase tracking-wide">Sell your stake</span>
+                  <span className="block text-[11px] text-slate-400 normal-case">+{formatMoney(r.club.value)}, and a few fans less</span>
+                </button>
+              </div>
+            )}
+            {r.clubPlan === 'sold' && <p className="mt-1.5 text-slate-400">You sold your stake.</p>}
+            {r.clubPlan && r.clubPlan !== 'sold' && <p className="mt-1.5 text-slate-400">{r.clubPlan === 'win' ? 'You signed off on the budget. The GM went looking for a better coach.' : 'You told the GM to play the kids and keep the costs down.'}</p>}
           </RecapRow>
         )}
 

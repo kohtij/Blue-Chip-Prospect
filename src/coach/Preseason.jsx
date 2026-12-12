@@ -8,7 +8,7 @@
 // applied until he starts the season. The cards are what the checkers click
 // (data-play) until the call has its pick; after that, Next or Start is.
 import { getFullTeamName } from '../utils/appHelpers';
-import { ordinal, withTeamArticle } from '../utils/format';
+import { formatMoney, ordinal, withTeamArticle } from '../utils/format';
 import { TITLE_MD, kickerClass } from '../utils/ui';
 import { LEAGUE_CONFIG, getOpponentPool } from '../data/teams';
 import { clubRecord } from '../utils/leagueState';
@@ -18,7 +18,7 @@ import { perkChips, systemChips, targetChips } from './labels';
 import { PickCard, PickGrid } from './Cards';
 
 const byId = (list, id) => list.find(x => x.id === id);
-const RARITY_TONE = { Common: 'green', Rare: 'blue', Epic: 'amber' };
+const RARITY_TONE = { Common: 'green', Rare: 'blue', Epic: 'amber', Paid: 'amber' };
 // What each answer to the owner does: the bar, and the GM's help.
 const TARGET = { accept: { owner: 0, help: 0 }, promise: { owner: 8, help: 0.015 }, patience: { owner: -8, help: 0 } };
 
@@ -35,7 +35,7 @@ function startWith(coach, picks, state) {
   const sys = byId(SYSTEMS, picks.system);
   c = applyEffects(c, { room: sys.room });
   const clubs = getOpponentPool(s.league).map(x => ({ id: x.id, ...clubRecord(state, x.id, s.league) }));
-  return { ...c, phase: 'season', season: { ...c.season, system: sys.id, sim: newSeason({ clubs, team: s.team, games: LEAGUE_CONFIG[s.league]?.games || 60 }) } };
+  return { ...c, phase: 'season', season: { ...c.season, system: sys.id, sim: newSeason({ clubs, team: s.team, league: s.league, games: LEAGUE_CONFIG[s.league]?.games || 60 }) } };
 }
 
 const STEPS = [
@@ -45,7 +45,7 @@ const STEPS = [
   ['system', 'Your System', 'System']
 ];
 
-export default function Preseason({ coach, state, save, yearLabel }) {
+export default function Preseason({ coach, state, save, yearLabel, bank = 0, onPay = () => ({}) }) {
   const s = coach.season;
   const picks = s.picks || {};
   const club = getFullTeamName(s.team, s.league);
@@ -56,12 +56,21 @@ export default function Preseason({ coach, state, save, yearLabel }) {
   const setStep = (i) => save({ ...coach, season: { ...s, call: i } });
   const setPick = (key, id) => save({ ...coach, season: { ...s, picks: { ...picks, [key]: id } } });
   // A card: lit when picked, stepped back when another one is.
-  const card = (key, id) => ({
-    selected: picks[key] === id,
-    dim: !!picks[key] && picks[key] !== id,
-    play: !picks[key],
-    onPick: () => setPick(key, id)
-  });
+  // A paid option comes out of his own bank, a share of his salary, so it
+  // costs about the same to him at every level. Too dear and it can't be picked.
+  const costOf = (x) => (x?.paid ? Math.max(25000, Math.round((coach.job?.salary || 150000) * x.paid / 5000) * 5000) : 0);
+  const spent = (except) => STEPS.reduce((t, [k]) => t + (k === except ? 0 : costOf(byId(k === 'perk' ? PERKS : CAMP_CARDS, picks[k]))), 0);
+  const card = (key, id, cost = 0) => {
+    const short = cost > 0 && bank - spent(key) < cost;
+    return {
+      selected: picks[key] === id,
+      dim: (!!picks[key] && picks[key] !== id) || short,
+      play: !picks[key] && !short,
+      onPick: short ? () => {} : () => setPick(key, id)
+    };
+  };
+  const paidLabel = (cost) => `Paid · ${formatMoney(cost)}`;
+  const bankLine = (cost, key) => (cost && bank - spent(key) < cost ? ` You have ${formatMoney(bank - spent(key))} to spend.` : '');
   const promise = targetFor(s.projected, 'promise', s.size);
   const patience = targetFor(s.projected, 'patience', s.size);
   // A season saved before the camp existed gets the first three.
@@ -138,14 +147,15 @@ export default function Preseason({ coach, state, save, yearLabel }) {
                       {...targetChips('patience', patience - s.projected)} {...card('target', 'patience')} />
           )}
         </>}
-        {key === 'perk' && s.perkChoices.map(id => byId(PERKS, id)).map(p => {
+        {key === 'perk' && [...s.perkChoices, ...PERKS.filter(p => p.paid).map(p => p.id)].map(id => byId(PERKS, id)).map(p => {
           const { label, tone, perks } = perkChips(p);
-          return <PickCard wide key={p.id} label={label} tone={tone} title={p.name} flavor={p.line} perks={perks} {...card('perk', p.id)} />;
+          const cost = costOf(p);
+          return <PickCard wide key={p.id} label={cost ? paidLabel(cost) : label} tone={cost ? 'amber' : tone} title={p.name} flavor={`${p.line}${bankLine(cost, 'perk')}`} perks={perks} {...card('perk', p.id, cost)} />;
         })}
-        {key === 'camp' && camps.map(c => (
-          <PickCard wide key={c.id} label={c.rarity} tone={RARITY_TONE[c.rarity]} title={c.name} flavor={c.line}
+        {key === 'camp' && [...camps, ...(s.paidCamp ? [byId(CAMP_CARDS, s.paidCamp)] : [])].filter(Boolean).map(c => (
+          <PickCard wide key={c.id} label={c.paid ? paidLabel(costOf(c)) : c.rarity} tone={RARITY_TONE[c.rarity]} title={c.name} flavor={`${c.line}${bankLine(costOf(c), 'camp')}`}
                     pills={ATTRS.filter(a => c.boost[a.id]).map(a => ({ text: `+${c.boost[a.id]} ${a.code}`, color: a.color }))}
-                    {...card('camp', c.id)} />
+                    {...card('camp', c.id, costOf(c))} />
         ))}
         {key === 'system' && s.systemChoices.map(id => byId(SYSTEMS, id)).map(sys => {
           const { label, tone, perks, flaws, note } = systemChips(sys, s.ratings, coach.archetype);
@@ -163,7 +173,7 @@ export default function Preseason({ coach, state, save, yearLabel }) {
         {last
           ? (
             <button type="button" data-play={count === 4 ? '' : undefined} disabled={count < 4}
-                    onClick={() => save(startWith(coach, picks, state))}
+                    onClick={() => save(startWith(coach, picks, state), spent() ? onPay(spent()) : {})}
                     className={`btn-primary flex-1 sm:flex-none sm:ml-auto px-8 py-3 sm:py-4 rounded-xl text-base sm:text-lg sports-font tracking-widest ${count < 4 ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}>
               START THE SEASON
             </button>

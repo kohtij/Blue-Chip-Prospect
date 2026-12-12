@@ -125,27 +125,45 @@ export const targetFor = (projected, expectation, size) =>
 
 // THE SEASON. Every club gets a true strength for the year, a little off its
 // paper strength, and plays a third of its schedule each stretch.
+//
+// How far a club's strength sits from the league's average, counted in the
+// league's own spread, sets its chance of winning a game, scaled by how even
+// the real league is (PARITY: the spread of win chances between its clubs).
+// The NHL is the tightest: its best clubs win about 56 of 82 and its worst
+// about 20, and it takes about 92 points to make the playoffs. Junior and
+// college hockey run wider, with a top CHL club going 55-10. Luck over the
+// schedule adds the rest of the spread.
+const PARITY = {
+  NHL: 0.072, AHL: 0.075, ECHL: 0.08, KHL: 0.075, SHL: 0.075, LIIGA: 0.075, DEL: 0.075, SWISS: 0.075, ICEHL: 0.08,
+  OHL: 0.11, WHL: 0.11, QMJHL: 0.11, USHL: 0.095, NCAA: 0.12, BCHL: 0.11, J20: 0.1, U20: 0.1
+};
+export const parityOf = (league) => PARITY[league] ?? 0.085;
+
+/** A season's mean and spread of strength, and how much of a win chance one unit of strength is worth. */
+export function scaleOf(season) {
+  const all = Object.values(season.strengths);
+  const mean = all.reduce((a, b) => a + b, 0) / all.length;
+  const sd = Math.sqrt(all.reduce((a, b) => a + (b - mean) ** 2, 0) / all.length) || 0.15;
+  return { mean, per: parityOf(season.league) / sd, cap: 3 * parityOf(season.league) };
+}
 
 /** A new season for every club in the league. */
-export function newSeason({ clubs, team, games, rand = Math.random }) {
+export function newSeason({ clubs, team, games, league = null, rand = Math.random }) {
   const strengths = {}, records = {};
   for (const c of clubs) {
     strengths[c.id] = c.id === team ? c.p : clamp(c.p + gauss(rand) * 0.04, 0.02, 0.98);
     records[c.id] = [0, 0, 0];
   }
-  return { team, games, strengths, records, segment: 0 };
+  return { team, games, league, strengths, records, segment: 0 };
 }
-
-const winChance = (s, mean) => clamp(0.5 + (s - mean) * 1.1, 0.15, 0.85);
 
 /** One stretch of the schedule. mine is the coach's club's strength for it. */
 export function playSegment(season, mine, rand = Math.random) {
   const n = season.segment < 2 ? Math.round(season.games / 3) : season.games - 2 * Math.round(season.games / 3);
-  const all = Object.values(season.strengths);
-  const mean = all.reduce((a, b) => a + b, 0) / all.length;
+  const { mean, per, cap } = scaleOf(season);
   const records = {};
   for (const [id, base] of Object.entries(season.strengths)) {
-    const pct = winChance(id === season.team ? mine : base, mean);
+    const pct = clamp(0.5 + ((id === season.team ? mine : base) - mean) * per, 0.5 - cap, 0.5 + cap);
     let [w, l, otl] = season.records[id];
     for (let g = 0; g < n; g++) {
       if (rand() < pct) w++;
@@ -169,9 +187,10 @@ export function standings(season) {
  * One playoff series. Game by game until one side has enough. With decider,
  * it stops when the next game settles it, so the coach can make the call.
  */
-export function playSeries({ mine, theirs, bestOf, rand = Math.random, decider = false, first = null }) {
+export function playSeries({ mine, theirs, bestOf, per = 0.45, rand = Math.random, decider = false, first = null }) {
   const need = Math.ceil(bestOf / 2);
-  const pct = clamp(0.5 + (mine - theirs) * 1.3, 0.1, 0.9);
+  // per: the season's scale (scaleOf), so a series is as even as the league.
+  const pct = clamp(0.5 + (mine - theirs) * per, 0.2, 0.8);
   let wins = 0, losses = 0;
   const games = [];
   while (wins < need && losses < need) {
@@ -183,9 +202,13 @@ export function playSeries({ mine, theirs, bestOf, rand = Math.random, decider =
   return { won: wins === need, wins, losses, games, decider: false };
 }
 
-/** The deciding game. A call that works is worth a lot in one game. */
-export const playDecider = ({ mine, theirs, success, rand = Math.random }) =>
-  rand() < clamp(0.5 + (mine - theirs) * 1.3 + (success ? 0.12 : -0.12), 0.1, 0.9);
+/**
+ * The deciding game. The call's own swing (win if it works, lose if it
+ * doesn't) moves the odds of this one game, so a safe call and a gamble
+ * really are different.
+ */
+export const playDecider = ({ mine, theirs, success, win = 0.12, lose = -0.12, per = 0.45, rand = Math.random }) =>
+  rand() < clamp(0.5 + (mine - theirs) * per + (success ? win : lose), 0.1, 0.9);
 
 // WHAT THE COACH ADDS.
 
@@ -413,7 +436,7 @@ export const MINIGAME_ATTR = { film: 'tac', prep: 'sco', challenge: 'game', whit
 /** Three different camp cards: mostly Common, sometimes Rare, now and then Epic. */
 export function drawCamps(n = 3, rand = Math.random) {
   const weight = { Common: 70, Rare: 25, Epic: 5 };
-  const left = [...CAMP_CARDS];
+  const left = CAMP_CARDS.filter(c => !c.paid);
   const out = [];
   while (out.length < n && left.length) {
     const total = left.reduce((t, c) => t + weight[c.rarity], 0);

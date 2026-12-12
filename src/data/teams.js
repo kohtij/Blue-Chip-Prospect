@@ -35,7 +35,7 @@ export const leagueLogos = {
 };
 
 export const LEAGUE_CONFIG = {
-  NHL:   { name: 'National Hockey League',           games: 84, playoffSpots: 16, logo: leagueLogos.NHL,   conferences: ['East','West'], divisions: ['Atlantic','Metropolitan','Central','Pacific'], playoffFormat: 'best-of-7-16' },
+  NHL:   { name: 'National Hockey League',           games: 84, playoffSpots: 16, logo: leagueLogos.NHL,   conferences: ['East','West'], divisions: ['Atlantic','Metropolitan','Central','Pacific'], wildCard: true, playoffFormat: 'best-of-7-16' },
   AHL:   { name: 'American Hockey League',           games: 72, playoffSpots: 16, logo: leagueLogos.AHL,   conferences: ['East','West'], divisions: ['Atlantic','North','Central','Pacific'],       playoffFormat: 'ahl-16' },
   ECHL:  { name: 'ECHL',                             games: 72, playoffSpots: 16, logo: leagueLogos.ECHL,  conferences: ['East','West'], divisions: ['North','South','Central','Mountain'],         playoffFormat: 'best-of-7-16' },
   OHL:   { name: 'Ontario Hockey League',            games: 68, playoffSpots: 16, logo: leagueLogos.OHL,   conferences: ['East','West'], divisions: ['East','Central','Midwest','West'],           playoffFormat: 'best-of-7-16' },
