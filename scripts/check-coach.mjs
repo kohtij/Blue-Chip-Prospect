@@ -42,6 +42,8 @@ async function playMinigame(page, kind) {
       if (await opt.count()) await opt.click().catch(() => {});
     } else if (kind === 'challenge') {
       await page.getByRole('button', { name: /let it stand/i }).click().catch(() => {});
+    } else if (kind === 'matchups') {
+      await page.locator('[data-minigame] .grid button:not([disabled])').first().click().catch(() => {});
     } else if (kind === 'whiteboard') {
       await page.locator('[data-minigame] .grid button:not([disabled])').first().click().catch(() => {});
     } else {
@@ -128,7 +130,8 @@ await run('development', 5391, async page => {
     if (/NaN|undefined|null,"years"/.test(JSON.stringify(c))) bad.add('a number in the coach record went missing');
     if (c.ovr < 50 || c.ovr > 100) bad.add(`Coach OVR left 50 to 100: ${c.ovr}`);
     for (const k of ['room', 'owner', 'press']) if (!(c[k] >= 0 && c[k] <= 100)) bad.add(`${k} left 0 to 100: ${c[k]}`);
-    if (c.history.length !== c.seasons) bad.add('a season was filed twice or not at all');
+    // A call-up files the part of the year before it as an entry of its own.
+    if (c.history.filter(h => !h.calledUp).length !== c.seasons) bad.add('a season was filed twice or not at all');
     const sim = c.season?.sim;
     if (sim) for (const [id, r] of Object.entries(sim.records)) if (r[0] + r[1] + r[2] > sim.games) bad.add(`${id} played too many games`);
     if (!reloaded && c.phase === 'season' && c.season.card === 1) {

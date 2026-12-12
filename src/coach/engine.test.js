@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   OFFER_TRAITS, momentOdds, ATTRS, CAMP_CARDS, attrsOf, coachOvr, drawCamps, raiseAttrs, startingAttrs, systemFit, OVR_CAP, drawExtraEvent, driftTrust, gmFollows, gripeFor, leaversOf, lineupOf, rosterStrength, summerOwner, drawLateEvent, eventFits, ownerTarget, storiesAfter, applyEffects, castOf, salaryFor, startingBars, coachBonus, coachOfYear, drawCards, fillText, jobOffers, leaguesFor, namesOf,
-  drawMoment, newSeason, playDecider, playSegment, playSeries, playoffStart, repTier, resolveOption, reviewSeason, standings, targetFor, teamRatings
+  drawMoment, newSeason, playDecider, playSegment, playSeries, playoffStart, repTier, resolveOption, reviewSeason, standings, targetFor, teamRatings, firingAfter, callUpChance, parentOfferChance
 } from './engine.js';
 import { DECIDERS, EVENTS, GRIPES, MOMENTS, SYSTEMS } from './data.js';
 
@@ -650,7 +650,7 @@ test('game moments bring a minigame more often than not, never the one just play
   }
   assert.ok(games > 300 && games < 420);
   assert.equal(kinds.challenge, undefined);
-  assert.ok(kinds.whiteboard > 100 && kinds.linechange > 100);
+  for (const k of ['whiteboard', 'linechange', 'pullgoalie', 'matchups']) assert.ok(kinds[k] > 60, `${k} came up ${kinds[k]} times`);
 });
 
 test('an NHL season looks like a real one, however spread out the clubs are on paper', () => {
@@ -671,4 +671,30 @@ test('an NHL season looks like a real one, however spread out the clubs are on p
   assert.ok(avg(bottom) > 18 && avg(bottom) < 32, `fewest wins ${avg(bottom)}`);
   assert.ok(Math.max(...top) < 70, `no 70-win season: ${Math.max(...top)}`);
   assert.ok(avg(cut) > 86 && avg(cut) < 100, `16th place ${avg(cut)} points`);
+});
+
+test('a firing comes from the bottom of the table, never his club, never after the season', () => {
+  const clubs = Array.from({ length: 20 }, (_, i) => ({ id: `T${i}`, p: 0.3 + i * 0.02 }));
+  let season = newSeason({ clubs, team: 'T0', games: 60, rand: seeded(3) });
+  season = playSegment(season, 0.3, seeded(4));
+  const bottom = standings(season).slice(-6).map(r => r.id);
+  let hits = 0;
+  for (let k = 0; k < 400; k++) {
+    const f = firingAfter(season, 'T0', seeded(k + 10));
+    if (!f) continue;
+    hits++;
+    assert.notEqual(f.team, 'T0');
+    assert.ok(bottom.includes(f.team));
+  }
+  assert.ok(hits > 90 && hits < 200);
+  const over = { ...season, segment: 3 };
+  assert.equal(firingAfter(over, 'T0', () => 0), null);
+});
+
+test('only a coach doing the job gets called up or offered the parent bench', () => {
+  assert.equal(callUpChance({ reputation: 300, place: 2, target: 8 }), 0);
+  assert.equal(callUpChance({ reputation: 500, place: 10, target: 8 }), 0);
+  assert.ok(callUpChance({ reputation: 500, place: 3, target: 8, parentP: 0.4 }) > callUpChance({ reputation: 500, place: 3, target: 8, parentP: 0.6 }));
+  assert.equal(parentOfferChance({ reputation: 500, place: 12, target: 8 }), 0);
+  assert.ok(parentOfferChance({ reputation: 500, place: 1, target: 8, champion: true }) > parentOfferChance({ reputation: 500, place: 4, target: 8 }));
 });

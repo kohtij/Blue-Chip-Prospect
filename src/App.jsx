@@ -950,7 +950,7 @@ function App() {
 
         {/* On a wide screen the coaching career sits on its own on the right. */}
         {showPlayerCard && coaching && (
-          <aside aria-label="Your coaching career" className="hidden 2xl:flex w-[320px] shrink-0 flex-col lg:sticky lg:top-6 lg:self-start mt-1 lg:mt-2">
+          <aside aria-label="Your coaching career" className="hidden 2xl:flex w-[320px] shrink-0 flex-col self-start mt-1 lg:mt-2">
             <Suspense fallback={null}>
               <CoachCareerCard />
             </Suspense>

@@ -99,7 +99,10 @@ function ProspectCard({ pr, team, league, status, onBack, onTender, tag, cta = '
         </div>
         {p && (
           <>
-            <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 mb-1.5">Last season · {whereFrom(p)}</p>
+            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 mb-1.5">
+              {p.clubId && <TeamLogo teamId={p.clubId} league={p.clubLeague} size="tiny" />}
+              <span className="min-w-0 break-words">Last season · {whereFrom(p)}</span>
+            </div>
             <div className={`grid ${tiles.length === 3 ? 'grid-cols-3' : 'grid-cols-4'} gap-1 mb-4`}>
               {tiles.map(([label, value]) => <Tile key={label} label={label} value={value} />)}
             </div>
@@ -194,6 +197,7 @@ function Result({ row, r, team, league, club }) {
   const label = r.refused ? 'He said no' : r.blocked ? 'The transfer fell through' : r.tender ? `${withTeamArticle(club, row.league, true)} sign` : row.key === 'ACADEMY' ? 'Called up to the first team' : row.key === 'NTDP' ? 'Into the program' : `${withTeamArticle(club, row.league, true)} select`;
   return (
     <div className="mt-6 flex flex-col items-center text-center">
+      {!r.blocked && !r.refused && <div className="mb-4"><TeamLogo teamId={team} league={league} size="hero" /></div>}
       <p className="text-[11px] sm:text-xs font-black uppercase tracking-[0.18em]" style={{ color: r.blocked || r.refused ? '#ef4444' : accent }}>{label}</p>
       {chosen && <h3 className="text-2xl sm:text-3xl font-black text-white sports-font uppercase tracking-wide mt-1">{chosen.man.name}</h3>}
       {chosen && <p className="mt-1 text-[11px] font-black uppercase tracking-widest text-slate-400">{[chosen.man.nat, chosen.man.pos, whereFrom(chosen.profile)].filter(Boolean).join(' · ')}</p>}

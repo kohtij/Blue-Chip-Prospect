@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from 'react';
 import FilmRoomGame from '../components/FilmRoomGame';
 import { FullSheet, Marker, Move, Puck, Surface, ZoneSheet } from '../components/rink/Ice';
 import { MID, ZONE_VIEW } from '../components/rink/geometry';
-import { FRAMES, PUCK_R, SHIFTS, SKATER_R, changeVerdict, makeEntry, makePlays, playAt, GAME_TITLES } from './minigameLogic';
+import { FRAMES, LINES, PUCK_R, PULL_LATE, PULL_START, SHIFTS, SKATER_R, changeVerdict, makeEntry, makeMatchups, makePlays, makePossessions, playAt, possessionAt, pullVerdict, GAME_TITLES } from './minigameLogic';
 import { ActionButton, Clock, Hud, Pips, Stage, StakesChip, Verdict } from '../components/minigame/Shell';
 import { useGameKeys } from '../utils/a11y';
 import { decisionMs, useCountdown } from '../utils/decisionClock';
@@ -128,6 +128,141 @@ const FILM = [
       { text: 'Chip it past the pinching defenceman and go', isCorrect: true },
       { text: 'Hold it on the wall and wait for help', isCorrect: false },
       { text: 'Ice it every time', isCorrect: false }
+    ]
+  },
+  {
+    frame: 'A two-on-one comes at your last defenceman, and your goalie is set',
+    question: 'What have you taught your defenceman to do?',
+    diagram: {
+      opp: [{ at: [58, 26], label: 'F' }, { at: [58, 54], label: 'F' }],
+      mates: [{ at: [74, 39], label: 'D' }, { at: [88, 39], label: 'G' }],
+      moves: [{ type: 'pass', from: [58, 26], to: [62, 54], curve: [64, 40] }],
+      puck: [58, 26]
+    },
+    options: [
+      { text: 'Take away the pass and leave the shooter to the goalie', isCorrect: true },
+      { text: 'Step up and hit the puck carrier', isCorrect: false },
+      { text: 'Back in to the crease and drop to block', isCorrect: false }
+    ]
+  },
+  {
+    frame: 'Their forwards sag into the slot and give your defencemen the blue line',
+    question: 'How do you get pucks to the net?',
+    diagram: {
+      opp: [{ at: [88, 39], label: 'G' }, { at: [78, 31], label: 'D' }, { at: [78, 47], label: 'D' }, { at: [68, 28], label: 'F' }, { at: [68, 50], label: 'F' }],
+      mates: [{ at: [40, 18], label: 'D' }, { at: [40, 60], label: 'D' }, { at: [84, 36], label: 'F' }],
+      moves: [{ type: 'carry', from: [40, 18], to: [42, 30], curve: [40, 24] }, { type: 'shot', from: [42, 30], to: [89, 38], curve: [66, 32] }],
+      puck: [40, 18]
+    },
+    options: [
+      { text: 'Walk the line and get shots through to a screen in front', isCorrect: true },
+      { text: 'Pass it across the point until a lane opens', isCorrect: false },
+      { text: 'Send both defencemen down low', isCorrect: false }
+    ]
+  },
+  {
+    frame: 'Down a goal with two minutes left, and an icing gives you a faceoff in their zone',
+    question: 'When does your goalie come out?',
+    diagram: {
+      opp: [{ at: [87, 39], label: 'G' }, { at: [76, 18.8], label: 'C' }, { at: [83, 28], label: 'D' }, { at: [82, 52], label: 'D' }, { at: [68, 8], label: 'W' }],
+      mates: [{ at: [67.5, 18.8], label: 'C' }, { at: [63, 27], label: 'W' }, { at: [42, 22], label: 'D' }, { at: [42, 56], label: 'D' }],
+      moves: [],
+      puck: [71.7, 18.8]
+    },
+    options: [
+      { text: 'Now, so you have six skaters for the draw', isCorrect: true },
+      { text: 'Not until there is under a minute left', isCorrect: false },
+      { text: 'Only if you win the faceoff', isCorrect: false }
+    ]
+  },
+  {
+    frame: 'Their goalie comes out to play every dump-in behind his net',
+    question: 'Where do you put the puck when you dump it in?',
+    diagram: {
+      opp: [{ at: [92, 39], label: 'G' }, { at: [80, 28], label: 'D' }, { at: [80, 52], label: 'D' }],
+      mates: [{ at: [36, 30], label: 'C' }, { at: [40, 12], label: 'W' }, { at: [40, 66], label: 'W' }],
+      moves: [{ type: 'pass', from: [36, 30], to: [84, 70], curve: [70, 74] }],
+      puck: [36, 30]
+    },
+    options: [
+      { text: 'Hard around the boards to the far corner, away from him', isCorrect: true },
+      { text: 'A soft chip straight at the net', isCorrect: false },
+      { text: 'Into the corner on his side', isCorrect: false }
+    ]
+  },
+  {
+    frame: 'Their weak-side defenceman keeps sneaking down to the back door in your zone',
+    question: 'Who picks him up?',
+    diagram: {
+      opp: [{ at: [76, 14], label: 'F' }, { at: [86, 22], label: 'F' }, { at: [66, 30], label: 'F' }, { at: [42, 62], label: 'D' }],
+      mates: [{ at: [88, 39], label: 'G' }, { at: [80, 26], label: 'D' }, { at: [82, 46], label: 'D' }, { at: [70, 36], label: 'C' }, { at: [52, 56], label: 'W' }],
+      moves: [{ type: 'skate', from: [42, 62], to: [82, 56], curve: [62, 66] }],
+      puck: [76, 14]
+    },
+    options: [
+      { text: 'Your weak-side winger, who drops down with him', isCorrect: true },
+      { text: 'Your centre, who leaves the slot to chase him', isCorrect: false },
+      { text: 'Nobody, the goalie can see him coming', isCorrect: false }
+    ]
+  },
+  {
+    frame: "On the road, their coach has the last change and keeps his checkers out against your top line",
+    question: 'How do you get your top line away from them?',
+    diagram: {
+      opp: [{ at: [60, 30], label: 'F' }, { at: [60, 48], label: 'F' }, { at: [74, 39], label: 'D' }],
+      mates: [{ at: [44, 30], label: 'F' }, { at: [44, 48], label: 'F' }, { at: [30, 70], label: 'F' }],
+      moves: [{ type: 'pass', from: [44, 30], to: [86, 66], curve: [70, 72] }, { type: 'skate', from: [30, 74], to: [36, 62], curve: [30, 68] }],
+      puck: [44, 30]
+    },
+    options: [
+      { text: 'Change them on the fly, once the puck is deep', isCorrect: true },
+      { text: 'Only play them on the power play', isCorrect: false },
+      { text: 'Start them after every icing', isCorrect: false }
+    ]
+  },
+  {
+    frame: 'Killing a penalty, and you have a faceoff in your own end',
+    question: 'If your centre wins the draw, where does the puck go?',
+    diagram: {
+      opp: [{ at: [67.5, 59.2], label: 'C' }, { at: [62, 68], label: 'W' }, { at: [42, 26], label: 'D' }, { at: [42, 54], label: 'D' }, { at: [63, 49], label: 'F' }],
+      mates: [{ at: [76, 59.2], label: 'C' }, { at: [83, 69], label: 'D' }, { at: [83, 47], label: 'D' }, { at: [87, 39], label: 'G' }],
+      moves: [{ type: 'pass', from: [71.7, 59.2], to: [82, 67], curve: [77, 66] }],
+      puck: [71.7, 59.2]
+    },
+    options: [
+      { text: 'Back to the defenceman in the corner, who clears it down the ice', isCorrect: true },
+      { text: 'Forward to the point, to start a rush', isCorrect: false },
+      { text: 'Your centre keeps it and holds it in the corner', isCorrect: false }
+    ]
+  },
+  {
+    frame: 'Your centre has lost every draw tonight to their best faceoff man',
+    question: 'What is the adjustment?',
+    diagram: {
+      opp: [{ at: [76, 18.8], label: 'C' }, { at: [83, 28], label: 'D' }, { at: [68, 8], label: 'W' }],
+      mates: [{ at: [67.5, 18.8], label: 'C' }, { at: [63, 28], label: 'W' }, { at: [42, 22], label: 'D' }],
+      moves: [{ type: 'skate', from: [63, 28], to: [70, 23], curve: [65, 24] }],
+      puck: [71.7, 18.8]
+    },
+    options: [
+      { text: 'Tie up his stick and have your winger come in for the loose puck', isCorrect: true },
+      { text: 'Have your centre jump before the puck drops', isCorrect: false },
+      { text: 'Line all three forwards up on the boards', isCorrect: false }
+    ]
+  },
+  {
+    frame: 'Their forward hangs back at the far blue line, waiting for a stretch pass whenever they win the puck',
+    question: 'What does your defence do about him?',
+    diagram: {
+      opp: [{ at: [32, 14], label: 'F' }, { at: [76, 30], label: 'F' }, { at: [72, 50], label: 'D' }],
+      mates: [{ at: [84, 30], label: 'D' }, { at: [44, 22], label: 'D' }, { at: [80, 52], label: 'C' }],
+      moves: [{ type: 'pass', from: [76, 30], to: [32, 14], curve: [54, 14] }],
+      puck: [76, 30]
+    },
+    options: [
+      { text: 'Keep one defenceman back, on the inside of him', isCorrect: true },
+      { text: 'Send both defencemen in to win the puck back faster', isCorrect: false },
+      { text: 'Leave him alone, he is out of the play', isCorrect: false }
     ]
   }
 ];
@@ -365,16 +500,129 @@ function LineChangeGame({ onComplete, difficulty }) {
   );
 }
 
+// ── Pull the goalie ─────────────────────────────────────────────────────────
+//
+// The clock runs down from 2:30 at about six times real speed, and the puck
+// goes end to end. One press pulls the goalie (minigameLogic, pullVerdict).
+const clockText = (c) => `${Math.floor(Math.max(0, c) / 60)}:${String(Math.floor(Math.max(0, c) % 60)).padStart(2, '0')}`;
+
+function PullGoalieGame({ onComplete, difficulty }) {
+  const [segs] = useState(() => makePossessions(Math.random, difficulty));
+  const msPerSec = 170 - difficulty * 40;
+  const [clock, setClock] = useState(PULL_START);
+  const [call, setCall] = useState(null);
+  const clockRef = useRef(PULL_START);
+  const decide = (c) => {
+    if (call) return;
+    const v = pullVerdict(segs, c);
+    setCall(v);
+    setTimeout(() => onComplete(v.right), 1800);
+  };
+  useEffect(() => {
+    if (call) return undefined;
+    let raf;
+    const began = performance.now();
+    const tick = (now) => {
+      const c = PULL_START - (now - began) / msPerSec;
+      clockRef.current = c; setClock(c);
+      if (c < PULL_LATE) { decide(c); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+    // decide reads this game's state, which never changes once it starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [call]);
+  const pull = () => decide(clockRef.current);
+  useGameKeys({ ' ': pull, Enter: pull }, !call);
+  const at = possessionAt(segs, Math.max(0.01, clock));
+  const ours = at.who === 'us';
+  return (
+    <Stage
+      hud={<Hud left={<span className="number-font text-lg sm:text-xl font-black text-white tabular-nums">{clockText(clock)}<span className="ml-2 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">Down one</span></span>}
+                right={<span className={`text-[10px] sm:text-[11px] font-black uppercase tracking-[0.16em] ${ours ? 'text-[#60a5fa]' : 'text-[#ef4444]'}`}>{ours ? 'Your puck' : 'Their puck'}</span>} />}
+      verdict={<Verdict show={!!call} won={call?.right} word={call?.right ? 'TIED IT UP' : 'EMPTY NET'} detail={call?.text} />}
+      caption="Pull him when you have the puck in their end, with under two minutes left. Wait past a minute and it's too late."
+      keys="Space or Enter pulls the goalie.">
+      <Surface view="0 0 200 100">
+        <FullSheet />
+        <text x="164" y="8" textAnchor="middle" fontSize="4.5" fontWeight="900" fill="rgba(255,255,255,0.28)" letterSpacing="0.5">THEIR END</text>
+        {/* The carrier trails the puck the way his team is going. */}
+        <Marker at={[at.puck[0] + (ours ? -6 : 6), at.puck[1]]} label="F" kind={ours ? 'mate' : 'opp'} r={3.6} />
+        <Puck at={at.puck} r={2.1} glow />
+      </Surface>
+      <div className="p-3 sm:p-4 flex">
+        <ActionButton wide onClick={pull} disabled={!!call}>Pull the Goalie</ActionButton>
+      </div>
+    </Stage>
+  );
+}
+
+// ── The matchups ────────────────────────────────────────────────────────────
+//
+// Their line comes over the boards and he sends one of his three. Two right
+// out of three wins (minigameLogic, makeMatchups).
+function MatchupsGame({ onComplete, difficulty }) {
+  const [rounds] = useState(() => makeMatchups(Math.random));
+  const [n, setN] = useState(0);
+  const [marks, setMarks] = useState([]);
+  const [sent, setSent] = useState(null);
+  const [done, setDone] = useState(false);
+  const ms = decisionMs(difficulty, 9000, 6000);
+  const r = rounds[n];
+  const choose = (kind) => {
+    if (sent || done) return;
+    const right = kind === r.answer;
+    const next = [...marks, right];
+    setSent({ kind, right }); setMarks(next);
+    setTimeout(() => {
+      setSent(null);
+      if (n + 1 >= rounds.length) { setDone(true); setTimeout(() => onComplete(next.filter(Boolean).length >= 2), 1400); return; }
+      setN(n + 1);
+    }, 1400);
+  };
+  const left = useCountdown(ms, sent || done ? null : `shift${n}`, () => choose(null));
+  useGameKeys({ '1': () => choose(r.yours[0].kind), '2': () => choose(r.yours[1].kind), '3': () => choose(r.yours[2].kind) }, !sent && !done);
+  const won = marks.filter(Boolean).length >= 2;
+  return (
+    <Stage
+      hud={<Hud left={<Pips label="Matchups won" filled={marks.filter(Boolean).length} total={rounds.length} />}
+                right={<Clock msLeft={left} msTotal={ms} urgentAt={3000} />} />}
+      verdict={<Verdict show={done} won={won} word={won ? 'OUTCOACHED THEM' : 'OUTMATCHED'} detail={`${marks.filter(Boolean).length} of ${rounds.length} matchups right`} />}
+      caption={sent ? (sent.right ? 'The right line for it.' : `${LINES[r.answer].yours} was the call.`) : 'Your checkers against their scorers, your scorers against their weakest, and never a tired line.'}
+      keys="1, 2 or 3 sends a line.">
+      <div className="p-3 sm:p-4 flex flex-col gap-3">
+        <div className="rounded-xl border border-[#ef4444]/40 bg-[#ef4444]/[0.07] px-4 py-3 text-left">
+          <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-400">Over the boards · Shift {n + 1} of {rounds.length}</p>
+          <p className="mt-1 text-lg sm:text-xl font-black text-white">{LINES[r.theirs].theirs}</p>
+          <p className="text-[11px] sm:text-xs font-bold text-[#fca5a5]">{LINES[r.theirs].line}</p>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {r.yours.map((y, i) => (
+            <ActionButton key={y.kind} onClick={() => choose(y.kind)} disabled={!!sent || done}
+              state={sent ? (y.kind === r.answer ? 'right' : y.kind === sent.kind ? 'wrong' : 'idle') : 'idle'}>
+              <span className="block">{i + 1}. {LINES[y.kind].yours}</span>
+              <span className={`block mt-0.5 text-[10px] font-bold normal-case tracking-normal ${y.tired ? 'text-[#ef4444]' : 'text-slate-400'}`}>{y.tired ? 'Tired, just came off' : LINES[y.kind].line}</span>
+            </ActionButton>
+          ))}
+        </div>
+      </div>
+    </Stage>
+  );
+}
+
 // ── Before each game: what it is and what it's worth ────────────────────────
 
 // Which attribute a win raises (engine MINIGAME_ATTR), as the brief names it.
-const WIN_ATTR = { film: 'Tactics', challenge: 'Game Management', whiteboard: 'Tactics', linechange: 'Game Management' };
+const WIN_ATTR = { film: 'Tactics', challenge: 'Game Management', whiteboard: 'Tactics', linechange: 'Game Management', pullgoalie: 'Game Management', matchups: 'Tactics' };
 
 const COACH_GAMES = {
   film: { title: GAME_TITLES.film, blurb: 'Three clips of what they like to do, and the players are waiting to hear the plan.', read: 'Read each clip and make the call a coaching staff would make.', component: FilmGame },
   challenge: { title: GAME_TITLES.challenge, blurb: 'They just scored, and your video coach thinks the zone entry was offside.', read: "It's offside if the attacker has both skates over your blue line before the puck is all the way across it. He skates left to right, and his skates are the two white lines under him. Scrub to the frame where the puck crosses and check his back skate. A wrong challenge costs you a penalty.", component: ChallengeGame },
   whiteboard: { title: GAME_TITLES.whiteboard, blurb: "You've used your timeout, and you have thirty seconds to draw up a play.", read: "Read where their coverage is cheating, and go where they've left room.", component: WhiteboardGame },
-  linechange: { title: GAME_TITLES.linechange, blurb: "You're protecting a lead, and every shift has to end with fresh legs coming on.", read: "Change once your man has dumped the puck in past their blue line, and before their defenceman gets to it. Not while your man still has it, even deep in their end, and not when they've picked it off and are coming back. Get two of the three right.", component: LineChangeGame }
+  linechange: { title: GAME_TITLES.linechange, blurb: "You're protecting a lead, and every shift has to end with fresh legs coming on.", read: "Change once your man has dumped the puck in past their blue line, and before their defenceman gets to it. Not while your man still has it, even deep in their end, and not when they've picked it off and are coming back. Get two of the three right.", component: LineChangeGame },
+  pullgoalie: { title: GAME_TITLES.pullgoalie, blurb: 'Down a goal with two and a half minutes left, and the extra attacker is your last card.', read: "Pull him when you have the puck in their end with between two minutes and one minute left. Not when they have it, and not in your own end. Too early and they have all the time in the world to score into the empty net. Wait past a minute and it's too late.", component: PullGoalieGame },
+  matchups: { title: GAME_TITLES.matchups, blurb: "They have the last change tonight, and you're chasing the matchups every time they change.", read: 'Your checking line goes out against their top line, your fourth line against their checkers, and your top line against their fourth line. Never send a line that just came off. Get two of the three right.', component: MatchupsGame }
 };
 
 /** A game's brief, then the game. */

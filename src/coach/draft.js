@@ -175,15 +175,18 @@ export const ceilingOf = (peak) => (peak >= 92 ? 'Star potential' : peak >= 84 ?
 // Points a game for his kind of player in a junior league; minor hockey scores more.
 const PPG = { Sniper: 1.1, Playmaker: 1.1, 'Power Forward': 0.9, 'Two-Way': 0.75, 'Puck-Mover': 0.7, Shutdown: 0.3 };
 const GOAL_SHARE = { Sniper: 0.6, Playmaker: 0.3, 'Puck-Mover': 0.25, Shutdown: 0.25 };
-// What the scouts grade, by kind of player: the skill each one leans on most first.
+// What the scouts grade: the player career's five attributes (components/
+// Dashboard), with how much each kind of player leans on each one.
+const SKATER_ATTRS = ['Shooting', 'Skating', 'Power', 'Hockey IQ', 'Stamina'];
+const GOALIE_ATTRS = ['Reflexes', 'Position', 'Agility', 'Hockey IQ', 'Stamina'];
 const GRADES = {
-  goalie: [['Reflexes', 1], ['Positioning', 0.9], ['Rebounds', 0.8], ['Compete', 0.9]],
-  Sniper: [['Shot', 1], ['Skating', 0.9], ['Vision', 0.75], ['Compete', 0.75]],
-  Playmaker: [['Vision', 1], ['Skating', 0.9], ['Shot', 0.75], ['Compete', 0.75]],
-  'Power Forward': [['Compete', 1], ['Shot', 0.85], ['Skating', 0.75], ['Vision', 0.75]],
-  'Two-Way': [['Hockey sense', 1], ['Compete', 0.9], ['Skating', 0.85], ['Shot', 0.75]],
-  'Puck-Mover': [['Skating', 1], ['Vision', 0.95], ['Defending', 0.75], ['Compete', 0.8]],
-  Shutdown: [['Defending', 1], ['Compete', 0.95], ['Skating', 0.8], ['Vision', 0.7]]
+  goalie: [1, 0.95, 0.85, 0.8, 0.75],
+  Sniper: [1, 0.9, 0.7, 0.8, 0.75],
+  Playmaker: [0.8, 0.9, 0.65, 1, 0.75],
+  'Power Forward': [0.85, 0.75, 1, 0.7, 0.85],
+  'Two-Way': [0.7, 0.85, 0.8, 1, 0.9],
+  'Puck-Mover': [0.7, 1, 0.7, 0.95, 0.8],
+  Shutdown: [0.6, 0.8, 1, 0.9, 0.9]
 };
 const clampN = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
@@ -212,8 +215,8 @@ export function profileOf(man, from, rand = Math.random) {
     line = { gp, g: gl, a: pts - gl, pts };
   }
   // Grades out of 99: his best skill near his ceiling, the rest a little under it.
-  const grades = (GRADES[kind] || GRADES['Two-Way']).map(([name, w]) => ({
-    name, value: Math.round(clampN((man.ovr + (man.peak - man.ovr) * 0.45) * w + (1 - w) * 55 + (rand() - 0.5) * 8, 35, 95))
+  const grades = (GRADES[kind] || GRADES['Two-Way']).map((w, k) => ({
+    name: (g ? GOALIE_ATTRS : SKATER_ATTRS)[k], value: Math.round(clampN((man.ovr + (man.peak - man.ovr) * 0.45) * w + (1 - w) * 55 + (rand() - 0.5) * 8, 35, 95))
   }));
   const hand = g ? (rand() < 0.85 ? 'Catches L' : 'Catches R') : man.pos === 'LD' || man.pos === 'LW' ? (rand() < 0.75 ? 'Shoots L' : 'Shoots R') : man.pos === 'RD' || man.pos === 'RW' ? (rand() < 0.65 ? 'Shoots R' : 'Shoots L') : (rand() < 0.6 ? 'Shoots L' : 'Shoots R');
   return { height: `${Math.floor(inches / 12)}'${inches % 12}"`, weight: `${lbs} lb`, hand, from, line, grades };
@@ -243,7 +246,7 @@ function feederClub(from, rand) {
   const pool = FEEDER_POOL[from] ? getOpponentPool(FEEDER_POOL[from]) || [] : [];
   const t = pool[Math.floor(rand() * pool.length)];
   if (!t) return null;
-  return t.city && t.name && !t.name.includes(t.city) ? `${t.city} ${t.name}` : t.name;
+  return { club: t.city && t.name && !t.name.includes(t.city) ? `${t.city} ${t.name}` : t.name, clubId: t.id, clubLeague: FEEDER_POOL[from] };
 }
 function feederFor(key, nat, rand) {
   if (key === 'NHL') return pick(NHL_FROM[nat] || ['MHL', 'Czech U20'], rand);
@@ -308,7 +311,7 @@ export function prospectsFor(key, { league, pickShare = 0.5, year, scouting = 50
     from ||= feederFor(key, man.nat, rand);
     const kind = pos === 'G' ? 'goalie' : man.archetype;
     const notes = NOTES[kind] || NOTES['Two-Way'];
-    const kid = { man: { ...man, trust: 50 }, perks: [pick(notes, rand), pick(COMBINE, rand)], flaws: [pick(WORRIES[kind] || WORRIES['Two-Way'], rand)], ceiling: ceilingOf(man.peak), profile: { ...profileOf(man, from, rand), ...(key === 'NHL' && { club: feederClub(from, rand) }) } };
+    const kid = { man: { ...man, trust: 50 }, perks: [pick(notes, rand), pick(COMBINE, rand)], flaws: [pick(WORRIES[kind] || WORRIES['Two-Way'], rand)], ceiling: ceilingOf(man.peak), profile: { ...profileOf(man, from, rand), ...(key === 'NHL' && feederClub(from, rand)) } };
     return { ...kid, ...standingOf(key, kid, rand) };
   });
   // The one furthest short of his ceiling is the project, if he's far enough.

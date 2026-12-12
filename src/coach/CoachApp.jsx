@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useAppContext } from '../AppContext';
+import TeamLogo from '../components/TeamLogo';
 import { LEAGUE_CONFIG, getOpponentPool, getPlayoffRounds, getPrimaryRival, getTeamData } from '../data/teams';
 import { getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
 import { clubKey } from '../utils/clubs';
@@ -17,9 +18,10 @@ import { ARCHETYPES, CAMP_CARDS, DECIDERS, EVENTS, FILM_CALL, GRIPES, MARKET, MO
 import {
   MINIGAME_ATTR, attrsOf, drawCamps, raiseAttrs, startingAttrs, applyEffects, castOf, coachBonus, coachOfYear, drawCards, drawMoment, drawExtraEvent, drawLateEvent, driftTrust, fillText, gripeFor, jobOffers, leaguesFor,
   momentOdds, namesOf, ownerTarget, playDecider, playSegment, playSeries, playoffStart, resolveOption, reviewSeason, rosterStrength, scaleOf,
-  salaryFor, standings, startingBars, storiesAfter, summerOwner
+  salaryFor, standings, startingBars, storiesAfter, summerOwner, callUpChance, firingAfter, newSeason, parentOfferChance
 } from './engine';
 import { deadlineDeal, makeRoster, summerRoster } from './roster';
+import { parentOf } from '../utils/rosterMoves';
 import { importsOn, intakeOf, involvementOf, lotteryPick, prospectsFor } from './draft';
 import { fileCoachingCareer } from './legacy';
 import CoachRetirement from './CoachRetirement';
@@ -65,6 +67,12 @@ const SECONDARY = 'btn-secondary px-5 py-2.5 rounded-lg text-sm cursor-pointer';
 function offersFor(coach, state, { resign = false } = {}) {
   const clubsByLeague = Object.fromEntries(leaguesFor(coach.reputation).map(lg => [lg, clubsOf(state, lg)]));
   const offers = jobOffers({ reputation: coach.reputation, ovr: coach.ovr, clubsByLeague, exclude: coach.job?.team });
+  // An AHL coach who did the job can hear from his own NHL parent first.
+  const last = coach.history?.at(-1);
+  const parent = coach.job?.league === 'AHL' && last?.league === 'AHL' ? parentOf(coach.job.team) : null;
+  if (parent && Math.random() < parentOfferChance({ reputation: coach.reputation, place: last.place, target: last.target, champion: last.champion })) {
+    offers.unshift({ team: parent.id, league: 'NHL', years: 3, trait: 'patient', salary: salaryFor('NHL', coach.ovr), parent: true });
+  }
   if (resign) {
     const trait = byId(OFFER_TRAITS, coach.job.trait);
     const salary = Math.round(salaryFor(coach.job.league, coach.ovr) * (trait?.pay || 1) / 5000) * 5000;
@@ -331,7 +339,35 @@ export default function CoachApp() {
       const gap = placeIn(standings(sim), cs.team) - cs.target;
       owner = Math.max(0, Math.min(100, owner + (gap > 4 ? -8 : gap > 2 ? -4 : gap < -2 ? 4 : 0)));
     }
-    save({ ...c, men, room, owner, season: { ...cs, base: ratings.p, ratings, sub: 0, view: 'table', sim } });
+    // Around the league: a coach fired near the bottom, or, for an AHL
+    // coach doing the job, his NHL parent firing its own and calling him up.
+    const parent = cs.league === 'AHL' && !cs.callUpDeclined ? parentOf(cs.team) : null;
+    const callUp = parent && sim.segment < 3 && chance(callUpChance({ reputation: c.reputation, place: placeIn(standings(sim), cs.team), target: cs.target, parentP: clubRecord(state, parent.id, 'NHL').p })) ? parent.id : null;
+    const fired = callUp ? null : firingAfter(sim, cs.team);
+    const news = [...(cs.news || []), ...(callUp ? [{ segment: sim.segment, team: callUp, league: 'NHL', parent: true }] : fired ? [{ segment: sim.segment, league: cs.league, ...fired }] : [])];
+    save({ ...c, men, room, owner, season: { ...cs, base: ratings.p, ratings, sub: 0, view: 'table', sim, news, callUp } });
+  };
+
+  // THE CALL-UP. The AHL part of the year goes into his history as a season
+  // of its own, and he takes over the parent club where it stands: its record
+  // so far, a new room, the system he already runs and no camp.
+  const takeCallUp = () => {
+    const cs = coach.season;
+    const me = standings(cs.sim).find(r => r.id === cs.team);
+    const entry = { year: cs.year, team: cs.team, league: cs.league, place: me.place, size: cs.size, target: cs.target, roundsWon: 0, champion: false, ovr: coach.ovr, w: me.w, l: me.l, otl: me.otl, calledUp: true, playoffs: false };
+    const job = { team: cs.callUp, league: 'NHL', years: 2, salary: salaryFor('NHL', coach.ovr), trait: 'patient', seasons: 0 };
+    const next = startSeason({ ...coach, ...startingBars(job.trait, coach.archetype, 'NHL'), job, history: [...(coach.history || []), entry] }, state);
+    const ns = next.season;
+    const clubs = getOpponentPool('NHL').map(x => ({ id: x.id, ...clubRecord(state, x.id, 'NHL') }));
+    let sim = newSeason({ clubs, team: job.team, league: 'NHL', games: LEAGUE_CONFIG.NHL?.games || 82 });
+    // The man he replaces was losing with this group.
+    for (let k = 0; k < cs.sim.segment; k++) sim = playSegment(sim, sim.strengths[job.team] - 0.04);
+    // The owner asks him to hold the place he inherits, no more.
+    const target = Math.max(ns.target, placeIn(standings(sim), job.team));
+    save({
+      ...next, phase: 'season',
+      season: { ...ns, expectation: 'par', target, system: cs.system, sim, card: cs.card, sub: 0, view: 'table', extras: [null, null, null], calledUpFrom: { team: cs.team, league: cs.league, segment: cs.sim.segment } }
+    }, { team: job.team, league: 'NHL' });
   };
 
   const takeJob = (offer) => {
@@ -467,8 +503,8 @@ export default function CoachApp() {
             const from = coach.job && leagueLabel(coach.job.league);
             return (
               <OfferCard key={`${o.league}:${o.team}`} team={o.team} league={o.league}
-                         tag={o.resign ? 'Extension' : move > 0 ? 'A step up' : move < 0 ? 'A step down' : null}
-                         tagTone={o.resign ? 'text-[#22E748]' : move > 0 ? 'text-[#60a5fa]' : 'text-slate-400'}
+                         tag={o.resign ? 'Extension' : o.parent ? 'Your NHL parent club' : move > 0 ? 'A step up' : move < 0 ? 'A step down' : null}
+                         tagTone={o.resign || o.parent ? 'text-[#22E748]' : move > 0 ? 'text-[#60a5fa]' : 'text-slate-400'}
                          money={money(o.salary)} term={`${o.years}-year contract`}
                          rows={[
                            { label: 'Role', value: 'Head coach' },
@@ -615,11 +651,28 @@ export default function CoachApp() {
             {ordinal(me.place)} of {s.size}, {me.w}-{me.l}-{me.otl}. The target is {ordinal(s.target)}, and {wildCard ? 'the top three in each division and two wild cards in each conference make the playoffs' : `the top ${spots} make the playoffs`}.
           </p>
           {s.deal && s.card >= 2 && <p className="text-slate-400">{s.deal}</p>}
+          {s.calledUpFrom?.segment === s.sim.segment && <p className="text-slate-400">You're behind the bench now. The record so far is the old coach's.</p>}
+          {(s.news || []).filter(n => n.segment === s.sim.segment && !n.parent).map(n => (
+            <p key={n.team} className="text-slate-400">Around the league, {withTeamArticle(getFullTeamName(n.team, n.league), n.league)} fired their head coach after a {n.w}-{n.l}-{n.otl} start.</p>
+          ))}
+          {s.callUp && !done && !firedNow && (
+            <div className="rounded-xl border border-[#22E748]/40 bg-[#22E748]/[0.06] p-4 flex flex-col gap-3">
+              <div className="flex items-center gap-3">
+                <TeamLogo teamId={s.callUp} league="NHL" size="small" />
+                <p className={kickerClass('green')}>A Call From the NHL</p>
+              </div>
+              <p className="text-slate-200">{withTeamArticle(getFullTeamName(s.callUp, 'NHL'), 'NHL', true)} fired their head coach this morning. The GM wants you behind their bench tonight, for the rest of this season and the next.</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <button data-play className={PRIMARY} onClick={takeCallUp}>Take the Job</button>
+                <button className={SECONDARY} onClick={() => saveSeason({ callUp: null, callUpDeclined: true })}>Stay Where You Are</button>
+              </div>
+            </div>
+          )}
           {firedNow && <p className="text-[#ef4444] font-black">The owner has seen enough. You're out, with {s.sim.games - played} games left.</p>}
           {!firedNow && !done && coach.owner < 30 && <p className="text-[#F59E0B] font-black">The owner is losing patience.</p>}
           <StandingsTable rows={table} team={s.team} league={s.league} spots={spots} target={s.target} field={field} />
           {firedNow && <button data-play className={`${PRIMARY} w-full`} onClick={() => finishSeason(coach, { firedMidSeason: true })}>Season Review</button>}
-          {!firedNow && !done && <button data-play className={`${PRIMARY} w-full`} onClick={nextCard}>Continue</button>}
+          {!firedNow && !done && !s.callUp && <button data-play className={`${PRIMARY} w-full`} onClick={nextCard}>Continue</button>}
           {done && inField && <button data-play className={`${PRIMARY} w-full`} onClick={toPlayoffs}>Start the Playoffs</button>}
           {done && !inField && <button data-play className={`${PRIMARY} w-full`} onClick={() => finishSeason(coach)}>Season Review</button>}
         </Panel>

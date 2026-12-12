@@ -6,7 +6,8 @@ export function coachingSummary(coach) {
   const sum = (k) => h.reduce((a, s) => a + (s[k] || 0), 0);
   const best = h.length ? [...h].sort((a, b) => ((b.target - b.place) - (a.target - a.place)) || (a.place - b.place))[0] : null;
   return {
-    seasons: h.length,
+    // A year split between two clubs, a call-up, is one season.
+    seasons: new Set(h.map(s => s.year)).size,
     clubs: new Set(h.map(s => `${s.league}:${s.team}`)).size,
     w: sum('w'), l: sum('l'), otl: sum('otl'),
     titles: h.filter(s => s.champion).length,

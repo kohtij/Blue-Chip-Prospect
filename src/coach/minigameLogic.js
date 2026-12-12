@@ -2,7 +2,7 @@
 // tests can check them.
 import { BLUE_LINE, MID } from '../components/rink/geometry.js';
 
-export const GAME_TITLES = { film: 'The Film Room', challenge: "The Coach's Challenge", whiteboard: 'The Timeout', linechange: 'Change on the Fly' };
+export const GAME_TITLES = { film: 'The Film Room', challenge: "The Coach's Challenge", whiteboard: 'The Timeout', linechange: 'Change on the Fly', pullgoalie: 'Pull the Goalie', matchups: 'The Matchups' };
 
 // ── The coach's challenge ───────────────────────────────────────────────────
 export const FRAMES = 7;
@@ -126,4 +126,91 @@ export function changeVerdict(play, t) {
     dump: "Too early, it wasn't in deep yet", over: 'Too late, tired legs'
   };
   return { right: false, text: why[at.kind] || 'Wrong moment' };
+}
+
+
+// ── Pull the goalie ─────────────────────────────────────────────────────────
+//
+// Down a goal late. The clock runs from 2:30, the puck goes from end to end
+// and changes hands, and he pulls the goalie once. Right means his team has
+// the puck in their end with between two minutes and one minute left. Past a
+// minute with the goalie still in is too late.
+export const PULL_START = 150;
+export const PULL_EARLY = 120;
+export const PULL_LATE = 60;
+// Where the puck sits in each zone on the full sheet (Ice FullSheet, 200 wide).
+const PULL_X = { ours: [22, 62], neutral: [82, 118], theirs: [138, 180] };
+const PULL_STATES = [['us', 'theirs'], ['us', 'neutral'], ['us', 'ours'], ['them', 'ours'], ['them', 'neutral'], ['them', 'theirs']];
+
+/** The stretches of play, top of the clock first: { from, to, who, zone, x0, x1, y0, y1 }. */
+export function makePossessions(rand = Math.random, difficulty = 0) {
+  const segs = [];
+  const between = (lo, hi) => lo + rand() * (hi - lo);
+  const add = (from, to, who, zone) => {
+    const [lo, hi] = PULL_X[zone];
+    segs.push({ from, to, who, zone, x0: between(lo, hi), x1: between(lo, hi), y0: between(18, 82), y1: between(18, 82) });
+  };
+  // One clear chance to do it right, somewhere between 1:50 and 1:15,
+  // shorter on a harder night, and one early spell in their end to tempt him.
+  const window = 9 - difficulty * 3;
+  const wStart = Math.round(between(75 + window, 110));
+  let clock = PULL_START;
+  let last = null;
+  while (clock > 0) {
+    if (clock > wStart && clock - 12 <= wStart) {
+      if (clock > wStart) add(clock, wStart, 'them', 'neutral');
+      add(wStart, wStart - window, 'us', 'theirs');
+      clock = wStart - window; last = 'us,theirs';
+      continue;
+    }
+    const len = Math.round(between(5, 11));
+    const options = PULL_STATES.filter(([w, z]) => `${w},${z}` !== last && !(clock <= PULL_EARLY && clock > PULL_LATE && w === 'us' && z === 'theirs'));
+    const early = clock > PULL_EARLY && clock - len > PULL_EARLY + 4 && !segs.some(sg => sg.who === 'us' && sg.zone === 'theirs');
+    const [who, zone] = early ? ['us', 'theirs'] : options[Math.floor(rand() * options.length)];
+    const to = Math.max(0, Math.min(clock - len, clock > wStart ? Math.max(wStart, clock - len) : clock - len));
+    add(clock, to, who, zone);
+    clock = to; last = `${who},${zone}`;
+  }
+  return segs;
+}
+
+/** The stretch of play at a time on the clock, and where the puck is in it. */
+export function possessionAt(segs, clock) {
+  const seg = segs.find(sg => clock <= sg.from && clock > sg.to) || segs.at(-1);
+  const k = seg.from === seg.to ? 1 : (seg.from - clock) / (seg.from - seg.to);
+  return { ...seg, puck: [seg.x0 + (seg.x1 - seg.x0) * k, seg.y0 + (seg.y1 - seg.y0) * k] };
+}
+
+/** Whether pulling him now is right, and why not. clock: seconds left. */
+export function pullVerdict(segs, clock) {
+  if (clock < PULL_LATE) return { right: false, text: "Too late. You never got the extra man on." };
+  const at = possessionAt(segs, clock);
+  if (clock > PULL_EARLY) return { right: false, text: 'Too early. Two minutes is a long time to defend an empty net.' };
+  if (at.who === 'them') return { right: false, text: 'They had the puck, and they hit the empty net.' };
+  if (at.zone !== 'theirs') return { right: false, text: "You weren't set up in their end, and they cleared it into the empty net." };
+  return { right: true, text: 'Six attackers in their end, and you tied it up.' };
+}
+
+// ── The matchups ────────────────────────────────────────────────────────────
+//
+// Three of their lines come over the boards, one at a time, and he sends one
+// of his. Their scorers get his checkers, their checkers get his fourth line,
+// and his scorers go out against their fourth line. A tired line is never the
+// right one to send.
+export const LINES = {
+  scorers: { theirs: 'Their top line', yours: 'Your top line', line: 'The scorers' },
+  checkers: { theirs: 'Their checking line', yours: 'Your checking line', line: 'The shutdown line' },
+  fourth: { theirs: 'Their fourth line', yours: 'Your fourth line', line: 'The grinders' }
+};
+export const ANSWER = { scorers: 'checkers', checkers: 'fourth', fourth: 'scorers' };
+
+/** Three shifts: their line, and his three with one of the wrong ones tired. */
+export function makeMatchups(rand = Math.random) {
+  const kinds = Object.keys(LINES).sort(() => rand() - 0.5);
+  return kinds.map(theirs => {
+    const wrong = Object.keys(LINES).filter(k => k !== ANSWER[theirs]);
+    const tired = rand() < 0.7 ? wrong[Math.floor(rand() * wrong.length)] : null;
+    const yours = Object.keys(LINES).sort(() => rand() - 0.5).map(kind => ({ kind, tired: kind === tired }));
+    return { theirs, yours, answer: ANSWER[theirs] };
+  });
 }

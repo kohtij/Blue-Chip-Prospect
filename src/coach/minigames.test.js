@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BLUE_LINE } from '../components/rink/geometry.js';
-import { FRAMES, PUCK_R, SHIFTS, SKATER_R, THEIR_BLUE, changeVerdict, makeEntry, makePlays, playAt } from './minigameLogic.js';
+import { ANSWER, FRAMES, PUCK_R, PULL_EARLY, PULL_LATE, PULL_START, SHIFTS, SKATER_R, THEIR_BLUE, changeVerdict, makeEntry, makeMatchups, makePlays, makePossessions, playAt, possessionAt, pullVerdict } from './minigameLogic.js';
 
 const seeded = (n) => { let a = n * 2654435761 >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
@@ -39,5 +39,35 @@ test('every set of shifts has one they pick off and one carried in first', () =>
     const s = makePlays(seeded(n));
     assert.equal(s.length, SHIFTS);
     assert.ok(s.some(x => x.turnover) && s.some(x => x.carryIn));
+  }
+});
+
+test('the clock always has a moment to pull the goalie, and only that kind of moment is right', () => {
+  for (let n = 0; n < 200; n++) {
+    const segs = makePossessions(seeded(n), (n % 5) / 4);
+    assert.equal(segs[0].from, PULL_START);
+    assert.equal(segs.at(-1).to, 0);
+    segs.forEach((sg, i) => { assert.ok(sg.from > sg.to, `segment ${i} of ${n}`); if (i) assert.equal(sg.from, segs[i - 1].to); });
+    let rightAt = 0;
+    for (let c = PULL_START; c > 0; c -= 0.5) {
+      const v = pullVerdict(segs, c);
+      const at = possessionAt(segs, c);
+      assert.equal(v.right, c <= PULL_EARLY && c >= PULL_LATE && at.who === 'us' && at.zone === 'theirs');
+      if (v.right) rightAt += 0.5;
+    }
+    assert.ok(rightAt >= 5, `career ${n} has ${rightAt}s to pull`);
+    assert.ok(segs.some(sg => sg.who === 'us' && sg.zone === 'theirs' && sg.to >= PULL_EARLY), `career ${n} has an early decoy`);
+  }
+});
+
+test('every matchup has one right line, and it is never the tired one', () => {
+  for (let n = 0; n < 100; n++) {
+    const m = makeMatchups(seeded(n));
+    assert.equal(new Set(m.map(x => x.theirs)).size, 3);
+    for (const x of m) {
+      assert.equal(x.answer, ANSWER[x.theirs]);
+      assert.ok(!x.yours.find(y => y.kind === x.answer).tired);
+      assert.equal(x.yours.length, 3);
+    }
   }
 });

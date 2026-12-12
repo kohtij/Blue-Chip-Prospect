@@ -175,6 +175,34 @@ export function playSegment(season, mine, rand = Math.random) {
   return { ...season, records, segment: season.segment + 1 };
 }
 
+/**
+ * Around the league after a stretch: a club near the bottom that fires its
+ * coach, about a third of the time, or null. Never his club, and never once
+ * the season is over.
+ */
+export function firingAfter(season, team, rand = Math.random) {
+  if (season.segment >= 3 || rand() >= 0.35) return null;
+  const pool = standings(season).filter(r => r.id !== team).slice(-5);
+  const r = pool[Math.floor(rand() * pool.length)];
+  return r ? { team: r.id, w: r.w, l: r.l, otl: r.otl } : null;
+}
+
+/**
+ * The chance an AHL coach's NHL parent fires its own coach after this stretch
+ * and calls him up: only for a coach the league has heard of who is doing the
+ * job, and more often when the parent is a weak club.
+ */
+export function callUpChance({ reputation, place, target, parentP = 0.5 }) {
+  if (reputation < 380 || place > target) return 0;
+  return 0.12 * (parentP < 0.45 ? 1.6 : 1);
+}
+
+/** Whether the parent club offers him its bench in the summer, after a season that met the target. */
+export function parentOfferChance({ reputation, place, target, champion = false }) {
+  if (reputation < 350 || place > target) return 0;
+  return champion ? 0.6 : 0.35;
+}
+
 /** The table as it stands, best first. */
 export function standings(season) {
   return Object.entries(season.records)
@@ -431,7 +459,7 @@ export function drawMoment(rand = Math.random, avoid = []) {
   return pick(rand() < 0.6 ? games : MOMENTS.filter(m => !m.game), rand).id;
 }
 
-export const MINIGAME_ATTR = { film: 'tac', prep: 'sco', challenge: 'game', whiteboard: 'tac', linechange: 'game' };
+export const MINIGAME_ATTR = { film: 'tac', prep: 'sco', challenge: 'game', whiteboard: 'tac', linechange: 'game', pullgoalie: 'game', matchups: 'tac' };
 
 /** Three different camp cards: mostly Common, sometimes Rare, now and then Epic. */
 export function drawCamps(n = 3, rand = Math.random) {

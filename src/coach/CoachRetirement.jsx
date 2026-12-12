@@ -1,12 +1,29 @@
 import TeamLogo from '../components/TeamLogo';
-import { getTeamData, nationalities, teamAccent } from '../data/teams';
-import { Honour, Section } from '../screens/RetirementScreen';
+import { getPlayoffRounds, getTeamData, nationalities, teamAccent } from '../data/teams';
+import LeagueLogo from '../components/LeagueLogo';
+import { Honour, Section, YearHonours } from '../screens/RetirementScreen';
 import { getFullTeamName } from '../utils/appHelpers';
 import { computeCareerScore } from '../utils/careerScore';
 import { formatMoney, ordinal, withTeamArticle } from '../utils/format';
 import { leagueLabel } from '../utils/peers';
 import { leagueHue } from '../utils/statColors';
 import { COACH_TIERS, coachingRecords, coachingSummary, coachingTier, trophyCase } from './legacy';
+
+const tint = (hex, pct) => `color-mix(in srgb, ${hex} ${pct}%, transparent)`;
+const Dash = () => <span className="text-slate-600">-</span>;
+// The round he went out in, by its name where the league has one.
+const outIn = (s) => getPlayoffRounds(s.league)?.[s.roundsWon || 0]?.name || `Round ${(s.roundsWon || 0) + 1}`;
+// A line for each league he coached in, in the order he got there.
+function totalsByLeague(h) {
+  const by = new Map();
+  for (const s of h) {
+    const t = by.get(s.league) || { league: s.league, seasons: 0, w: 0, l: 0, otl: 0, met: 0, titles: 0, playoffs: 0 };
+    t.seasons++; t.w += s.w || 0; t.l += s.l || 0; t.otl += s.otl || 0;
+    t.met += s.place <= s.target ? 1 : 0; t.titles += s.champion ? 1 : 0; t.playoffs += s.playoffs ? 1 : 0;
+    by.set(s.league, t);
+  }
+  return [...by.values()];
+}
 
 // THE END OF A COACHING CAREER, ON ONE PAGE.
 //
@@ -251,7 +268,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
 
       {/* SEASON BY SEASON. */}
       {!!h.length && (
-        <Section title="Season by Season" meta={`${h.length} ${h.length === 1 ? 'season' : 'seasons'}`}>
+        <Section title="Season by Season" meta={`${sum.seasons} ${sum.seasons === 1 ? 'season' : 'seasons'}`}>
           {/* Every season as a bar: its height the points %, gold for a title,
               green for a playoff run, the club's colour underneath, and a dot
               for whether the owner's target was met. */}
@@ -260,7 +277,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
               {h.map(x => {
                 const p = pct(x);
                 return (
-                  <div key={x.year} className="flex-1 min-w-0 h-full flex flex-col justify-end items-center gap-1"
+                  <div key={`${x.year}-${x.league}-${x.team}`} className="flex-1 min-w-0 h-full flex flex-col justify-end items-center gap-1"
                        title={`${seasonLabel(x.year)}: ${clubName(x)}, ${x.champion ? 'champions' : `${ordinal(x.place)} of ${x.size}`}`}>
                     <span className={`text-[8px] sm:text-[9px] font-black leading-none ${x.champion ? 'text-[#F59E0B]' : 'text-slate-400'}`}>{x.champion ? 'CUP' : x.roundsWon ? `R${x.roundsWon + 1}` : ''}</span>
                     <div className={`w-full rounded-t ${x.champion ? 'bg-[#F59E0B]' : x.roundsWon || x.playoffs ? 'bg-[#22E748]/80' : 'bg-slate-600/70'}`}
@@ -271,7 +288,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
             </div>
             <div className="flex gap-1 mt-1.5">
               {h.map(x => (
-                <div key={x.year} className="flex-1 min-w-0 flex flex-col items-center gap-1">
+                <div key={`${x.year}-${x.league}-${x.team}`} className="flex-1 min-w-0 flex flex-col items-center gap-1">
                   <span className="w-full h-1.5 rounded-sm" style={{ background: clubColor(x) }} />
                   <span className={`w-1.5 h-1.5 rounded-full ${x.place <= x.target ? 'bg-[#22E748]' : 'bg-[#ef4444]'}`} />
                   <span className="text-[8px] sm:text-[9px] font-bold text-slate-500 number-font">{String(x.year % 100).padStart(2, '0')}</span>
@@ -280,33 +297,83 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
             </div>
             <p className="mt-2 text-[10px] text-slate-500">Bar: points %. Under it, the club's colour and a dot: green when you met the owner's target.</p>
           </div>
-          <div className="overflow-x-auto -mx-4 sm:-mx-6">
-            <table className="w-full text-[12px] sm:text-sm">
-              <thead>
-                <tr className="text-[10px] font-black uppercase tracking-widest text-slate-500">
-                  <th className="text-left pl-4 sm:pl-6 pr-3 py-2">Season</th>
-                  <th className="text-left">Club</th>
-                  <th className="text-right">W-L-OTL</th>
-                  <th className="text-right pr-4 sm:pr-6">Finish</th>
+          {/* The table as the player's send-off draws it (screens/
+              RetirementScreen): it scrolls in its own box under sticky
+              headings, each row in its league's colour, with totals by
+              league at the foot. */}
+          <div tabIndex={0} role="region" aria-label="Table, scrolls both ways"
+               className="-mx-4 sm:-mx-6 overflow-auto max-h-[75svh] overscroll-contain">
+            <table className="w-full min-w-[620px] text-left whitespace-nowrap text-[12px] sm:text-[13px]">
+              <thead className="sticky -top-px z-10 bg-[#0a0d0a] shadow-[0_6px_10px_-6px_rgba(0,0,0,0.8)]">
+                <tr className="text-[10px] font-bold text-slate-600 bg-[#0a0d0a]">
+                  <td colSpan={3} className="bg-[#0a0d0a]" />
+                  <th colSpan={6} className="px-2 pt-2 pb-1 text-center border-l border-[rgba(255,255,255,0.06)] bg-[#0a0d0a]">Regular season</th>
+                  <th className="px-2 pt-2 pb-1 text-center border-l border-[rgba(255,255,255,0.06)] bg-[#0a0d0a]">Playoffs</th>
+                </tr>
+                <tr className="border-y border-[rgba(255,255,255,0.07)] bg-[#0d110d] text-[10px] font-bold text-slate-500 [&>th]:bg-[#0d110d]">
+                  <th className="pl-4 sm:pl-6 pr-2 py-2 font-bold">Season</th>
+                  <th className="px-2 py-2 font-bold">Team</th>
+                  <th className="px-2 py-2 font-bold text-center">League</th>
+                  <th className="px-2 py-2 text-right font-bold border-l border-[rgba(255,255,255,0.06)]">GP</th>
+                  <th className="px-2 py-2 text-right font-bold">W</th>
+                  <th className="px-2 py-2 text-right font-bold">L</th>
+                  <th className="px-2 py-2 text-right font-bold">OTL</th>
+                  <th className="px-2 py-2 text-right font-bold">Pts</th>
+                  <th className="px-2 py-2 text-right font-bold">Finish</th>
+                  <th className="pl-2 pr-4 sm:pr-6 py-2 text-right font-bold border-l border-[rgba(255,255,255,0.06)]">Result</th>
                 </tr>
               </thead>
-              <tbody>
-                {h.map(s => (
-                  <tr key={s.year} className={s.champion ? 'bg-[#F59E0B]/[0.08]' : 'odd:bg-white/[0.02]'}>
-                    <td className="pl-4 sm:pl-6 pr-3 py-2 number-font text-slate-400 whitespace-nowrap align-top">{seasonLabel(s.year)}</td>
-                    <td className="py-2">
-                      <span className="flex items-center gap-2 font-bold text-white break-words">
-                        <TeamLogo teamId={s.team} league={s.league} isAHL={s.league === 'AHL'} size="tiny" />{clubName(s)}
-                      </span>
-                      <span className="block text-[10px] font-black" style={{ color: leagueHue(s.league) }}>{leagueLabel(s.league)}</span>
+              <tbody className="divide-y divide-[rgba(255,255,255,0.04)]">
+                {h.map(s => {
+                  const hue = leagueHue(s.league);
+                  const cell = 'px-2 py-2 text-right number-font text-slate-300';
+                  const has = s.w != null;
+                  return (
+                    <tr key={`${s.year}-${s.league}-${s.team}`} style={{ background: tint(hue, 6) }}>
+                      <td className="pl-4 sm:pl-6 pr-2 py-2 font-bold text-slate-300 number-font" style={{ boxShadow: `inset 4px 0 0 0 ${hue}` }}>{seasonLabel(s.year)}</td>
+                      <td className="px-2 py-2 whitespace-normal w-full min-w-[170px]">
+                        <span className="flex items-center gap-2 min-w-0">
+                          <span className="shrink-0 w-6 h-6 flex items-center justify-center">
+                            <TeamLogo teamId={s.team} league={s.league} isAHL={s.league === 'AHL'} size="tiny" />
+                          </span>
+                          <span className="font-bold text-white text-[11px] sm:text-[13px] leading-tight sm:whitespace-nowrap">{clubName(s)}</span>
+                        </span>
+                        {(s.champion || s.award) && (
+                          <span className="block mt-1.5"><YearHonours season={{ titleWon: s.champion, titleLeague: s.league, league: s.league, awards: s.award ? [s.award] : [] }} /></span>
+                        )}
+                      </td>
+                      <td className="px-2 py-2"><span className="flex justify-center"><LeagueLogo league={s.league} className="w-7 h-7" /></span></td>
+                      <td className={`${cell} !text-slate-500 border-l border-[rgba(255,255,255,0.06)]`}>{has ? s.w + s.l + s.otl : <Dash />}</td>
+                      <td className={cell}>{has ? s.w : <Dash />}</td>
+                      <td className={cell}>{has ? s.l : <Dash />}</td>
+                      <td className={cell}>{has ? s.otl : <Dash />}</td>
+                      <td className={`${cell} text-white font-black`}>{has ? s.w * 2 + s.otl : <Dash />}</td>
+                      <td className={`${cell} font-black ${s.calledUp || s.place <= s.target ? '!text-[#22E748]' : '!text-[#ef4444]'}`}>
+                        {ordinal(s.place)} of {s.size}{s.fired ? ', let go' : ''}
+                      </td>
+                      <td className={`${cell} pr-4 sm:pr-6 border-l border-[rgba(255,255,255,0.06)] font-black ${s.champion ? '!text-[#F59E0B]' : ''}`}>
+                        {s.champion ? (s.cup || 'Champions') : s.calledUp ? 'Called up' : s.playoffs ? outIn(s) : <Dash />}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot className="border-t-2 border-[rgba(255,255,255,0.1)]">
+                {totalsByLeague(h).map(t => (
+                  <tr key={t.league} style={{ background: tint(leagueHue(t.league), 10) }}>
+                    <td colSpan={3} className="pl-4 sm:pl-6 pr-2 py-2 text-[11px] font-bold text-slate-300" style={{ boxShadow: `inset 4px 0 0 0 ${leagueHue(t.league)}` }}>
+                      <span style={{ color: leagueHue(t.league) }}>{leagueLabel(t.league)}</span> totals <span className="text-slate-600">· {t.seasons} {t.seasons === 1 ? 'season' : 'seasons'}</span>
                     </td>
-                    <td className="text-right pl-2 number-font text-slate-300 whitespace-nowrap">{s.w ?? '-'}-{s.l ?? '-'}-{s.otl ?? '-'}</td>
-                    <td className={`text-right pr-4 sm:pr-6 font-black ${s.champion ? 'text-[#F59E0B]' : s.place <= s.target ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>
-                      {s.champion ? (s.cup || 'Champions') : `${ordinal(s.place)} of ${s.size}`}{s.fired ? ', let go' : ''}
+                    {[t.w + t.l + t.otl, t.w, t.l, t.otl, t.w * 2 + t.otl].map((v, k) => (
+                      <td key={k} className={`px-2 py-2 text-right number-font font-black ${k === 4 ? 'text-white' : 'text-slate-200'} ${k === 0 ? 'border-l border-[rgba(255,255,255,0.06)]' : ''}`}>{v}</td>
+                    ))}
+                    <td className="px-2 py-2 text-right text-[11px] font-bold text-slate-400">{t.met} met</td>
+                    <td className="pl-2 pr-4 sm:pr-6 py-2 text-right text-[11px] font-bold border-l border-[rgba(255,255,255,0.06)] text-slate-300">
+                      {t.titles ? <span className="text-[#F59E0B]">{t.titles} {t.titles === 1 ? 'title' : 'titles'}</span> : `${t.playoffs} in the playoffs`}
                     </td>
                   </tr>
                 ))}
-              </tbody>
+              </tfoot>
             </table>
           </div>
         </Section>

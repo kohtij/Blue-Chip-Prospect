@@ -9,7 +9,8 @@
 import PerkChip from '../components/PerkChip';
 import TeamLogo from '../components/TeamLogo';
 import { pairsFor } from './bracket';
-import { getPrimaryRival, getTeamData, readableAccent, teamAccent } from '../data/teams';
+import { useState } from 'react';
+import { getConferences, getDivisions, getPrimaryRival, getTeamData, readableAccent, teamAccent } from '../data/teams';
 import { getFullTeamName } from '../utils/appHelpers';
 import { formatLeagueName } from '../utils/gameHelpers';
 import { kickerClass, TITLE_LG, TITLE_MD } from '../utils/ui';
@@ -196,9 +197,41 @@ export function OfferGrid({ children }) {
  */
 // field: the clubs in playoff places under the league's own format (the
 // NHL's division places and wild cards); without it, the top spots.
+// The table by league, conference or division, where the league has them. A
+// league whose divisions are its conferences (the USHL) gets no Division view.
+function standingsViews(league) {
+  const confs = getConferences(league);
+  const divs = getDivisions(league);
+  return [
+    { name: 'League' },
+    ...(confs.length > 1 ? [{ name: 'Conference', key: 'conf', groups: confs }] : []),
+    ...(divs.length > 1 && divs.length !== confs.length ? [{ name: 'Division', key: 'div', groups: divs }] : [])
+  ];
+}
+
 export function StandingsTable({ rows, team, league, spots, target, field = null }) {
+  const views = standingsViews(league);
+  const [at, setAt] = useState(0);
+  const view = views[at] || views[0];
+  const groups = view.key
+    ? view.groups.map(name => ({ name, rows: rows.filter(r => getTeamData(r.id, league)?.[view.key] === name) })).filter(g => g.rows.length)
+    : [{ name: null, rows }];
   return (
     <div>
+      {views.length > 1 && (
+        <div className="flex gap-1 mb-2" role="group" aria-label="Standings view">
+          {views.map((v, i) => (
+            <button key={v.name} type="button" aria-pressed={i === at} onClick={() => setAt(i)}
+              className={`px-3 py-1.5 rounded-md text-[10px] sm:text-[11px] font-black uppercase tracking-wider cursor-pointer ${i === at ? 'bg-[#22E748]/[0.14] text-[#22E748]' : 'bg-white/[0.03] text-slate-400 hover:text-slate-200'}`}>
+              {v.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="flex flex-col gap-3">
+      {groups.map(g => (
+      <div key={g.name || 'all'}>
+      {g.name && <p className="mb-1.5 px-1 text-[10px] font-black uppercase tracking-[0.14em] text-slate-400">{g.name}</p>}
       <div className="rounded-xl border border-[rgba(255,255,255,0.06)] overflow-hidden bg-[#0a0d0a]">
         <table className="w-full text-[11px] sm:text-xs">
           <thead>
@@ -209,14 +242,17 @@ export function StandingsTable({ rows, team, league, spots, target, field = null
             </tr>
           </thead>
           <tbody>
-            {rows.map((r, i) => {
+            {g.rows.map((r, i) => {
               const me = r.id === team;
-              const inside = field ? field.includes(r.id) : i < spots;
+              const inside = field ? field.includes(r.id) : r.place <= spots;
+              // The owner's target is a league place, so its line is only in
+              // the league view.
+              const targetLine = !g.name && r.place === target;
               return (
                 // The owner's target is a dashed amber line under its place:
                 // finish above it and he's happy.
-                <tr key={r.id} className={`${me ? (inside ? 'bg-[#22E748]/[0.16]' : 'bg-[#3b82f6]/[0.12]') : inside ? 'bg-[#22E748]/[0.07]' : ''} ${r.place === target ? 'border-b-2 border-dashed border-[#F59E0B]/80' : 'border-b border-[rgba(255,255,255,0.04)]'} last:border-0`}>
-                  <td className="py-2 pl-2 number-font font-black text-slate-500">{r.place}</td>
+                <tr key={r.id} className={`${me ? (inside ? 'bg-[#22E748]/[0.16]' : 'bg-[#3b82f6]/[0.12]') : inside ? 'bg-[#22E748]/[0.07]' : ''} ${targetLine ? 'border-b-2 border-dashed border-[#F59E0B]/80' : 'border-b border-[rgba(255,255,255,0.04)]'} last:border-0`}>
+                  <td className="py-2 pl-2 number-font font-black text-slate-500">{g.name ? i + 1 : r.place}</td>
                   <td className="py-2 pr-1">
                     <span className="flex items-center gap-1.5 min-w-0">
                       <TeamLogo teamId={r.id} league={league} isAHL={league === 'AHL'} size="tiny" />
@@ -232,11 +268,14 @@ export function StandingsTable({ rows, team, league, spots, target, field = null
           </tbody>
         </table>
       </div>
+      </div>
+      ))}
+      </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 px-1">
         <span className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-slate-500">
           <span className="w-2.5 h-2.5 rounded-sm bg-[#22E748]/40" />Playoff places
         </span>
-        {target != null && (
+        {target != null && !view.key && (
           <span className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-slate-500">
             <span className="w-3 border-t-2 border-dashed border-[#F59E0B]" />Owner's target
           </span>
@@ -310,7 +349,7 @@ export function CupFrame({ league, cupName, rounds, path, current, opponent, tea
       {columns ? (
         // The bracket. On a phone it scrolls sideways, a round at a time.
         <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto">
-          <div className="grid gap-2 sm:gap-2.5 min-w-[560px] sm:min-w-0" style={{ gridTemplateColumns: `repeat(${R}, minmax(0, 1fr))` }}>
+          <div className="grid gap-2 sm:gap-2.5 min-w-[640px]" style={{ gridTemplateColumns: `repeat(${R}, minmax(0, 1fr))` }}>
             {columns.map(col => (
               <div key={col.name} className="flex flex-col gap-2">
                 <p className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] leading-tight ${col.state === 'now' ? 'text-[#F59E0B]' : col.state === 'done' ? 'text-slate-400' : 'text-slate-600'}`}>{col.name}</p>
@@ -318,8 +357,9 @@ export function CupFrame({ league, cupName, rounds, path, current, opponent, tea
                   {col.series.map((sr, k) => (
                     <div key={k} className={`rounded-lg border px-2 py-1.5 flex flex-col gap-1 ${sr.live ? 'border-[#F59E0B]/60 bg-[#F59E0B]/[0.06]' : sr.mine ? 'border-[#22E748]/40 bg-[#22E748]/[0.05]' : 'border-[rgba(255,255,255,0.06)] bg-[#0c0f0c]'}`}>
                       {sr.teams.map((t, n) => (
-                        <div key={n} className={`flex items-center gap-1.5 text-[11px] sm:text-xs ${t.out ? 'opacity-50' : ''}`}>
+                        <div key={n} className={`flex items-center gap-1 text-[11px] sm:text-xs ${t.out ? 'opacity-50' : ''}`}>
                           <span className="w-6 shrink-0 text-[8px] sm:text-[9px] font-black text-slate-500">{t.seed}</span>
+                          <span className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 flex items-center justify-center">{t.id && <TeamLogo teamId={t.id} league={league} isAHL={league === 'AHL'} size="tiny" />}</span>
                           <span className={`min-w-0 flex-1 break-words font-bold leading-tight ${t.id === team ? 'text-[#22E748]' : t.id ? 'text-slate-200' : 'text-slate-600'}`}>{t.id ? short(t.id) : 'To come'}</span>
                           <span className={`shrink-0 font-black tabular-nums ${t.id === team ? 'text-[#22E748]' : 'text-slate-200'}`}>{t.wins}</span>
                         </div>

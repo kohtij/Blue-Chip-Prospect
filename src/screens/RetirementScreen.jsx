@@ -158,7 +158,7 @@ function Letter({ captain, alternate }) {
 
 // What a year won, at the end of its row: the championship in gold, anything
 // else as a small neutral chip with its own trophy image.
-function YearHonours({ season }) {
+export function YearHonours({ season }) {
   const titleLg = season.titleLeague || season.league || 'NHL';
   const awards = (season.awards || [])
     .filter(aw => !aw.toLowerCase().includes('1st team all-star'))

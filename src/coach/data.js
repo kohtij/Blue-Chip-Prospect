@@ -824,6 +824,20 @@ export const MOMENTS = [
     options: []
   },
   {
+    id: 'empty-net', title: 'Down One, Late', game: 'pullgoalie',
+    text: 'Down a goal with two and a half minutes left. The goalie is looking at the bench, waiting for your call.',
+    gameWin: { edge: 2.5, text: 'You pulled him at the right time, and the extra man tied it. You won it in overtime.' },
+    gameLose: { edge: -1, text: 'They scored into the empty net, and it was over.' },
+    options: []
+  },
+  {
+    id: 'matchups', title: 'Chasing the Matchups', game: 'matchups',
+    text: "On the road, and their coach has the last change. Every time his lines come out, you have to answer.",
+    gameWin: { edge: 2, text: 'Your checkers shut their top line down, and you won it 3-1.' },
+    gameLose: { edge: -1.5, text: 'Their top line kept finding your fourth line, and they won it going away.' },
+    options: []
+  },
+  {
     id: 'overtime', title: 'Three-on-Three Overtime',
     text: 'Five minutes of three-on-three. Who goes out first?',
     options: [
