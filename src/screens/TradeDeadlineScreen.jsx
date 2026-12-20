@@ -81,7 +81,12 @@ export default function TradeDeadlineScreen() {
           // everyone who was not the perfect rental, so a thirty-year-old on an
           // expiring deal on the worst team in the league had the same odds as a
           // signed depth forward on the best one.
+          // He asked his GM to move him rather than walk for nothing in July
+          // (the talk in February), and the GM went looking.
+          const ask = player.storylines?.capTradeAsk;
+          const askedOut = isExpiring && ask?.team === res.currentTeam && ask.salary === (player.contract?.salary || 0);
           const tradeChance = (res.currentTeam === 'NTDP' || !market) ? 0
+            : askedOut ? 0.85
             : (isExpiring && isSelling && isElite) ? 0.40
             : (isExpiring && isSelling) ? 0.18
             : (isSelling && isElite) ? 0.10

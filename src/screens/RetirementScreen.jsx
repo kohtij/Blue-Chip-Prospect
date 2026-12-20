@@ -388,11 +388,12 @@ export default function RetirementScreen() {
 
   // THE CLUB HE IS REMEMBERED AT. Games count, NHL games most, but so does
   // what he did there: a Cup with a club he gave a few seasons to outweighs a
-  // longer stay where nothing happened. A title only counts at a club he
+  // longer stay where nothing happened. An NHL title is worth about six
+  // seasons' games. A title only counts at a club he
   // played a full season's worth of games for, so a deadline rental who wins
   // isn't hung in that club's rafters.
   const LEVEL = (lg) => (lg === 'NHL' ? 1 : isAmateurLeague(lg) ? 0.4 : 0.6);
-  const TITLE = (lg) => (lg === 'NHL' ? 250 : isAmateurLeague(lg) ? 50 : 100);
+  const TITLE = (lg) => (lg === 'NHL' ? 500 : isAmateurLeague(lg) ? 100 : 200);
   const byClub = {};
   clubRows.forEach(r => {
     const k = `${r.team}|${r.league}`;

@@ -9,8 +9,7 @@ import { formatMoney, ordinal } from '../utils/format';
 import { leagueLabel } from '../utils/peers';
 import { TITLE_MD } from '../utils/ui';
 import { ATTRS, CAMP_CARDS } from './data';
-import { PLANS } from '../utils/juniorClub';
-import { FEDERATION, TOURNEY } from './extras';
+import { FEDERATION, TOURNEY, cupRun } from './extras';
 
 const byId = (list, id) => list.find(x => x.id === id);
 const sign = (n) => `${n > 0 ? '+' : ''}${n}`;
@@ -56,7 +55,7 @@ function verdictOf(r) {
   return ['Well Short', 'That was not the season we talked about in the summer.'];
 }
 
-export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, owned = null, bank = 0, onClubPlan, onClubSell, onIntl = () => {} }) {
+export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, onIntl = () => {} }) {
   const r = coach.review;
   const club = getFullTeamName(r.team, r.league);
   const contractUp = coach.job.years <= 0;
@@ -77,7 +76,8 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, o
     ...(Object.values(r.mgGains || {}).some(Boolean) ? [{ why: 'Minigames won', gains: r.mgGains }] : []),
     ...(r.attrGains || [])
   ];
-  const playoffs = r.champion ? { accent: '#F59E0B', text: `Champions. You won the ${r.finalRound}.`, tint: true }
+  const run = cupRun(coach.history).streak;
+  const playoffs = r.champion ? { accent: '#F59E0B', text: `Champions. You won the ${r.finalRound}${run >= 2 ? `, your ${['', '', 'second', 'third', 'fourth', 'fifth'][run] || `${run}th`} in a row` : ''}.`, tint: true }
     : r.madePlayoffs ? { accent: '#ef4444', text: `Out in the ${r.outIn}.` }
       : r.firedMidSeason ? null : { accent: '#64748b', text: 'No playoffs this year.' };
 
@@ -144,15 +144,21 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, o
           </RecapRow>
         )}
 
-        {r.special && (
-          <RecapRow accent="#60a5fa" label="📊 Special teams">
-            <p>
-              Power play <span className={`font-black ${r.special.pp >= 22 ? 'text-[#22E748]' : r.special.pp <= 18 ? 'text-[#ef4444]' : 'text-white'}`}>{r.special.pp}%</span>,
-              penalty kill <span className={`font-black ${r.special.pk >= 82 ? 'text-[#22E748]' : r.special.pk <= 78 ? 'text-[#ef4444]' : 'text-white'}`}>{r.special.pk}%</span>.
-              <span className="text-slate-400"> A league's usual is about 20% and 80%.</span>
-            </p>
-          </RecapRow>
-        )}
+        {r.special && (() => {
+          // Measured against this league this season. A save from before the
+          // league's own numbers were kept falls back to the usual 20 and 80.
+          const lgPP = r.special.lgPP ?? 20, lgPK = r.special.lgPK ?? 80;
+          const tone = (v, avg) => (v >= avg + 2 ? 'text-[#22E748]' : v <= avg - 2 ? 'text-[#ef4444]' : 'text-white');
+          return (
+            <RecapRow accent="#60a5fa" label="📊 Special Teams">
+              <p>
+                Power play <span className={`font-black ${tone(r.special.pp, lgPP)}`}>{r.special.pp}%</span>,
+                penalty kill <span className={`font-black ${tone(r.special.pk, lgPK)}`}>{r.special.pk}%</span>.
+                {r.special.lgPP != null && <span className="text-slate-400"> The {leagueLabel(r.league)} averaged {lgPP}% and {lgPK}% this season.</span>}
+              </p>
+            </RecapRow>
+          );
+        })()}
 
         {r.award && (
           <RecapRow accent="#F59E0B" label="🏅 Hardware" tint>
@@ -192,8 +198,8 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, o
         )}
 
         {r.club && (
-          // The junior club he owns: how its season went, what it made, and
-          // how to run it next season, as in a player's summer.
+          // The junior club he owns: how its season went and what it made.
+          // Its plan for next season is its own screen, after this one.
           <RecapRow accent="#c084fc" label="🏟️ Your junior club">
             <p>
               {r.club.finish ? `${r.club.name} finished ${ordinal(r.club.finish)} of ${r.club.size}` : `${r.club.name} finished their season`}
@@ -201,23 +207,6 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, o
               {r.club.drafted ? ` ${r.club.drafted === 1 ? 'One of your players was' : `${r.club.drafted} of your players were`} picked in the NHL draft.` : ''}
               {' '}{r.club.pnl >= 0 ? `The season made ${formatMoney(r.club.pnl)}.` : `The season lost ${formatMoney(-r.club.pnl)}.`} Your stake is worth about {formatMoney(r.club.value)}.
             </p>
-            {owned && !r.clubPlan && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {Object.entries(PLANS).map(([key, plan]) => (
-                  <button key={key} type="button" disabled={bank < plan.cost} onClick={() => onClubPlan(key)}
-                          className="btn-secondary px-4 py-2.5 rounded-xl text-xs sm:text-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-left">
-                    <span className="block font-black uppercase tracking-wide">{plan.label}</span>
-                    <span className="block text-[11px] text-slate-400 normal-case">{formatMoney(plan.cost)} this season, {key === 'win' ? 'stronger next season' : 'better in a few years'}</span>
-                  </button>
-                ))}
-                <button type="button" onClick={onClubSell} className="btn-secondary px-4 py-2.5 rounded-xl text-xs sm:text-sm cursor-pointer text-left">
-                  <span className="block font-black uppercase tracking-wide">Sell your stake</span>
-                  <span className="block text-[11px] text-slate-400 normal-case">+{formatMoney(r.club.value)}, and a few fans less</span>
-                </button>
-              </div>
-            )}
-            {r.clubPlan === 'sold' && <p className="mt-1.5 text-slate-400">You sold your stake.</p>}
-            {r.clubPlan && r.clubPlan !== 'sold' && <p className="mt-1.5 text-slate-400">{r.clubPlan === 'win' ? 'You signed off on the budget. The GM went looking for a better coach.' : 'You told the GM to play the kids and keep the costs down.'}</p>}
           </RecapRow>
         )}
 

@@ -344,9 +344,6 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
       } else if (verdict === 'room') {
          setEventFeedback("The front office thinks you're a problem in the room, and they have told your agent there will be no extension. You're going to the open market.");
          teamDidNotExtend = true;
-      } else if (verdict === 'cap') {
-         setEventFeedback("Your club can't fit what you're worth under the cap, and they've told your agent there's no offer coming. You're going to the open market.");
-         teamDidNotExtend = true;
       } else if (verdict === 'unqualified') {
          setEventFeedback("Your club didn't send you a qualifying offer. You're an unrestricted free agent.");
          teamDidNotExtend = true;
@@ -382,7 +379,12 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
          // a short deal for what it can pay, which is how a squeezed club
          // bridges its kids.
          const bridged = isRFA && ownFit && ownFit.room !== null && baseSalary > ownFit.most;
-         const extSalary = bridged ? Math.max(leagueMinimum, Math.floor(ownFit.most / 25000) * 25000) : baseSalary;
+         // An unrestricted player it wants and can't afford still gets its
+         // best offer, however light: whatever it can fit, on a short deal.
+         const squeezed = verdict === 'cap';
+         const fitPay = ownFit?.most != null ? ownFit.most : baseSalary * 0.6;
+         const extSalary = bridged || squeezed ? Math.max(leagueMinimum, Math.min(baseSalary, Math.floor(fitPay / 25000) * 25000)) : baseSalary;
+         if (squeezed) setEventFeedback("Your club wants you back but can't fit what you're worth under the cap. The GM told your agent this is the best they can do.");
 
          // 1. Generate the true Fair-Market Extension (for everyone)
          offers.push({
@@ -391,8 +393,8 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
            type: 'EXTENSION', // FIX: Forces the UI to actually render this fair-market offer!
            // Never under the qualifying offer: he could simply take that.
            salary: actingLeague !== 'NHL' ? Math.max(85000, Math.floor(baseSalary * 0.15))
-             : isRFA ? Math.max(extSalary, Math.round(qoSalary / 25000) * 25000) : baseSalary,
-           years: bridged ? Math.min(maxYears, 2) : maxYears,
+             : isRFA ? Math.max(extSalary, Math.round(qoSalary / 25000) * 25000) : extSalary,
+           years: bridged || squeezed ? Math.min(maxYears, 2) : maxYears,
            // A two-way deal for a player in the minors or below an NHL job. It was
            // anyone under 75, which sent NHL regulars' extensions to the AHL.
            role: actingLeague !== 'NHL' ? 'Pro Roster' : ((player.league === 'AHL' || player.ovr < (player.pos === 'G' ? 75 : 68)) ? 'Two-Way Deal (AHL Start)' : getRole(baseSalary, { ...player, league: 'NHL' })),
@@ -438,7 +440,8 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
            : actingTeam === player.boyhoodTeam ? 'boyhood'
              : actingTeam === player.draftTeam && (player.fanStatus || 0) >= 600 ? 'drafted'
                : null;
-         if (discountReason) {
+         // A squeezed club can only take him at a discount it can still fit.
+         if (discountReason && !(squeezed && baseSalary * 0.65 > fitPay)) {
              // We base the cut on the TRUE baseSalary, regardless of if the QO inflated the perceived baseline.
              const discountSalary = Math.max(leagueMinimum, Math.round((baseSalary * 0.65) / 25000) * 25000);
              offers.push({

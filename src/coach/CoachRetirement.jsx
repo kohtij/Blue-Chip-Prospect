@@ -7,7 +7,7 @@ import { computeCareerScore } from '../utils/careerScore';
 import { formatMoney, ordinal, withTeamArticle } from '../utils/format';
 import { leagueLabel } from '../utils/peers';
 import { leagueHue } from '../utils/statColors';
-import { COACH_TIERS, coachingRecords, coachingSummary, coachingTier, trophyCase } from './legacy';
+import { COACH_TIERS, coachingRecords, coachingSummary, coachingTier, signatureClub, trophyCase } from './legacy';
 
 const tint = (hex, pct) => `color-mix(in srgb, ${hex} ${pct}%, transparent)`;
 const Dash = () => <span className="text-slate-600">-</span>;
@@ -28,8 +28,8 @@ function totalsByLeague(h) {
 // THE END OF A COACHING CAREER, ON ONE PAGE.
 //
 // Built the way the player's retirement screen is, from its own Section and
-// Honour pieces: the send-off lit in the colours of the club he coached
-// longest, both careers side by side, the trophy case, his records, and the
+// Honour pieces: the send-off lit in the colours of the club where his
+// coaching mattered most, both careers side by side, the trophy case, his records, and the
 // season-by-season table.
 
 const seasonLabel = (y) => `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
@@ -64,11 +64,11 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
   const nhl = player.stats?.nhl || {};
   const natObj = (nationalities || []).find(n => n.id === player.nat);
 
-  // The club he coached longest, whose colours light the page.
-  const spells = {};
-  for (const s of h) spells[`${s.league}:${s.team}`] = (spells[`${s.league}:${s.team}`] || 0) + 1;
-  const [homeKey, homeSeasons] = Object.entries(spells).sort((a, b) => b[1] - a[1])[0] || [];
-  const [homeLeague, homeTeam] = homeKey ? homeKey.split(':') : [coach.job?.league, coach.job?.team];
+  // The club where his coaching mattered most, whose colours light the page.
+  const sig = signatureClub(h);
+  const [homeLeague, homeTeam] = sig ? [sig.league, sig.team] : [coach.job?.league, coach.job?.team];
+  const homeSeasons = sig?.seasons || 0;
+  const homeTitles = sig?.titles || 0;
   // As on the player's send-off: the club's own colour for the banner, and its
   // accent where the base colour is too dark to light anything.
   const homeData = homeTeam ? getTeamData(homeTeam, homeLeague) : null;
@@ -147,7 +147,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
           </p>
           {homeTeam && (
             <p className="mt-1 text-[12px] sm:text-sm font-black text-white">
-              {homeSeasons} {homeSeasons === 1 ? 'season' : 'seasons'} with {withTeamArticle(getFullTeamName(homeTeam, homeLeague), homeLeague)}
+              {homeSeasons} {homeSeasons === 1 ? 'season' : 'seasons'}{homeTitles ? ` and ${homeTitles} ${homeTitles === 1 ? 'title' : 'titles'}` : ''} with {withTeamArticle(getFullTeamName(homeTeam, homeLeague), homeLeague)}
             </p>
           )}
           <p className="mt-4 text-[15px] sm:text-xl font-bold text-white leading-snug max-w-lg">{SEND_OFF[tier.name]}</p>

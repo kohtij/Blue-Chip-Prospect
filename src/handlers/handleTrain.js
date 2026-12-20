@@ -897,11 +897,25 @@ export function handleTrain(ctx, t) {
         if (verdict) {
           const club = withTeamArticle(getFullTeamName(livePlayer.team, 'NHL'), 'NHL');
           advanceTo(stints, 2);
-          ctx.setActiveEvent({
+          // A club that wants him and can't pay him says so, and the GM has
+          // the talk himself: get something for him now, or try to squeeze
+          // him in for less in July. Any other no is the silence.
+          ctx.setActiveEvent(verdict === 'cap' ? {
+            title: '📝 A TALK WITH THE GM',
+            desc: `Your contract runs out in July, and the GM calls you and your agent into his office. He's straight with you: they want to keep you, but next season's money is mostly spoken for, and the most he could find is well under what you'll be worth on the open market. He'd rather trade you now and get something back than lose you for nothing in the summer, if that's what you want.${player.isCaptain ? " You wear the C here, and he says that's what makes this call so hard." : ''}`,
+            choices: [
+              { label: 'Ask him to move you at the deadline', subLabel: 'He takes calls, and you finish the year somewhere that can pay you.', isRisky: false,
+                feedback: "He said he'd see what's out there, and he'd tell you before anyone else did.",
+                effect: { fanStatus: -5, ovr: 0 }, action: 'CAP_TRADE_ASK' },
+              { label: 'Stay and see what he can find', subLabel: "Finish the year here, and take his best offer in July, even if it's light.", isRisky: false,
+                feedback: "He said he'd find what he could in the summer. He didn't promise it would be much.",
+                effect: { fanStatus: 0, ovr: 0, rel: { coach: 3 } } }
+            ],
+            madePlayoffs: false,
+            isMidSeasonEvent: true
+          } : {
             title: "📝 THE CALL THAT DOESN'T COME",
-            desc: verdict === 'cap'
-              ? `Your contract runs out in July. Your agent has asked ${club} about a new one three times since Christmas. The GM says they want you back, but the money for next season is already spoken for, and he hasn't said where yours would come from.${player.isCaptain ? ' You wear the C here, and the captain usually gets taken care of first.' : ''}`
-              : `Your contract runs out in July. Your agent has asked ${club} about a new one three times since Christmas, and every time the answer has been "after the season", a little shorter each time.${player.isCaptain ? " You wear the C here, and nobody keeps the captain's agent waiting like that by accident." : ''}`,
+            desc: `Your contract runs out in July. Your agent has asked ${club} about a new one three times since Christmas, and every time the answer has been "after the season", a little shorter each time.${player.isCaptain ? " You wear the C here, and nobody keeps the captain's agent waiting like that by accident." : ''}`,
             choices: [
               { label: 'Ask the GM yourself', subLabel: 'Get a straight answer before the deadline.', isRisky: false,
                 feedback: "He said they love what you bring and nothing's been decided. He didn't look at you much while he said it.",

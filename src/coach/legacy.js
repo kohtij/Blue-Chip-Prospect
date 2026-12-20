@@ -17,6 +17,26 @@ export function coachingSummary(coach) {
   };
 }
 
+// The club he's remembered at. Seasons count, but what he won there counts
+// more: three Cups in four years outweigh ten quiet years somewhere else. NHL
+// seasons weigh the most, junior and college ones the least.
+const JUNIOR = new Set(['OHL', 'WHL', 'QMJHL', 'USHL', 'NTDP', 'NCAA', 'J20', 'U20']);
+const level = (lg) => (lg === 'NHL' ? 1 : JUNIOR.has(lg) ? 0.4 : 0.6);
+
+/** { league, team, seasons, titles } of the club where his coaching mattered most. */
+export function signatureClub(history = []) {
+  const clubs = {};
+  for (const s of history) {
+    const k = `${s.league}:${s.team}`;
+    const c = clubs[k] || (clubs[k] = { league: s.league, team: s.team, seasons: 0, titles: 0, score: 0 });
+    c.seasons += 1;
+    c.titles += s.champion ? 1 : 0;
+    c.score += level(s.league) * (10 + (s.roundsWon || 0) * 6 + (s.champion ? 50 : 0) + (s.award ? 15 : 0));
+  }
+  const best = Object.values(clubs).sort((a, b) => b.score - a.score || b.seasons - a.seasons)[0];
+  return best ? { league: best.league, team: best.team, seasons: best.seasons, titles: best.titles } : null;
+}
+
 /**
  * Adds the coaching career to the playing career's entry in the Hall of
  * Records, the one filed when he took the bench. A coach from before the

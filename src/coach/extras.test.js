@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COACH_STAFF, PRESS, PROGRAMS, afterSeries, benchName, benchOf, fireBench, intlOffer, nemesisOf, playIntl, pressAfter, specialTeams, specialTeamsSeason, staffBill, staffEffects, staffFee } from './extras.js';
+import { COACH_STAFF, PRESS, celebration, cupRun, PROGRAMS, afterSeries, benchName, benchOf, fireBench, intlOffer, nemesisOf, playIntl, pressAfter, specialTeams, specialTeamsSeason, staffBill, staffEffects, staffFee } from './extras.js';
 
 const seeded = (n) => () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
@@ -21,7 +21,8 @@ test('the right setup for the room gives better special teams, and staff help', 
   assert.ok(staffed.pp > good.pp && staffed.pk > good.pk);
   for (let n = 0; n < 50; n++) {
     const s = specialTeamsSeason(good, seeded(n));
-    assert.ok(Math.abs(s.pp - good.pp) <= 1.5 && Math.abs(s.pk - good.pk) <= 1.5);
+    assert.ok(Math.abs(s.pp - s.lgPP - (good.pp - 20)) <= 1.5 && Math.abs(s.pk - s.lgPK - (good.pk - 80)) <= 1.5);
+    assert.ok(s.lgPP >= 18.5 && s.lgPP <= 22.5 && Math.abs(s.lgPP + s.lgPK - 100) < 0.01);
   }
 });
 
@@ -57,4 +58,19 @@ test('the setup built on the roster\'s best part wins in a weak league too', () 
   const ratings = { team: 52, forwards: 58, defence: 47, goaltending: 50 };
   const pp = ['umbrella', 'overload', 'netfront'].map(id => specialTeams({ pp: id, pk: 'box', ratings }).pp);
   assert.equal(Math.max(...pp), pp[0]);
+});
+
+test('a title run is counted from the last season back, and the parade names it', () => {
+  const h = [{ champion: true }, { champion: false }, { champion: true }, { champion: true }, { champion: true }];
+  assert.deepEqual(cupRun(h), { streak: 3, total: 4 });
+  assert.deepEqual(cupRun([{ champion: false }]), { streak: 0, total: 0 });
+  const three = celebration({ cup: 'Stanley Cup', league: 'NHL', streak: 3, total: 3, captain: 'Kai Mercer' });
+  assert.match(three.text, /Three in a row/);
+  assert.match(three.text, /Kai Mercer/);
+  assert.equal(three.options.length, 3);
+  const first = celebration({ cup: 'Kelly Cup', league: 'ECHL' });
+  assert.match(first.title, /Kelly Cup Champions/);
+  assert.match(first.text, /first title/);
+  assert.equal(first.options.length, 2);
+  for (const o of [...three.options, ...first.options]) assert.ok(o.result && (o.odds === undefined || o.fail.result));
 });

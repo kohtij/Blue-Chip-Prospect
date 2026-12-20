@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COACH_TIERS, coachingRecords, coachingSummary, coachingTier, trophyCase } from './legacy.js';
+import { COACH_TIERS, coachingRecords, signatureClub, coachingSummary, coachingTier, trophyCase } from './legacy.js';
 
 test('a coaching career adds up across clubs and seasons', () => {
   const coach = {
@@ -62,4 +62,15 @@ test('a Stanley Cup makes a Proven Winner at least, and three make a Hall of Fam
   const cup = { league: 'NHL', w: 40, l: 30, otl: 12, roundsWon: 4, champion: true, place: 9, target: 9, size: 32 };
   assert.equal(coachingTier({ history: [cup], awards: [] }).name, 'Proven Winner');
   assert.equal(coachingTier({ history: [cup, cup, cup], awards: [] }).name, 'Hall of Famer');
+});
+
+test('the club he is remembered at is where he won, not just where he stayed longest', () => {
+  const quiet = Array.from({ length: 10 }, (_, i) => ({ year: 2030 + i, league: 'NHL', team: 'ARI', roundsWon: i % 3 ? 0 : 1 }));
+  const cups = Array.from({ length: 4 }, (_, i) => ({ year: 2040 + i, league: 'NHL', team: 'NYI', roundsWon: i ? 4 : 1, champion: !!i }));
+  assert.deepEqual(signatureClub([...quiet, ...cups]), { league: 'NHL', team: 'NYI', seasons: 4, titles: 3 });
+  // With nothing won anywhere, the longest stay still wins.
+  const a = Array.from({ length: 6 }, (_, i) => ({ year: 2030 + i, league: 'AHL', team: 'HER' }));
+  const b = Array.from({ length: 2 }, (_, i) => ({ year: 2036 + i, league: 'AHL', team: 'PRO' }));
+  assert.equal(signatureClub([...a, ...b]).team, 'HER');
+  assert.equal(signatureClub([]), null);
 });

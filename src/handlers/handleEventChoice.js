@@ -174,6 +174,10 @@ export function handleEventChoice(ctx, choice) {
       updated.season = { ...updated.season, formBoost: boost, slumpShown: true };
     }
     if (d.hire) updated = hire(updated, d.hire);
+  } else if (actionStr === 'CAP_TRADE_ASK') {
+    // He'd rather be moved at the deadline than leave for nothing in July
+    // (see the deadline screen's odds).
+    updated.storylines = { ...(updated.storylines || {}), capTradeAsk: { team: player.team, salary: player.contract?.salary || 0 } };
   } else if (actionStr === 'DECLINE_EXTENSION') {
     updated.storylines = { ...(updated.storylines || {}), declinedExtension: true };
   } else if (actionStr === 'VETERAN_EXTENSION') {

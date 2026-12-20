@@ -19,7 +19,7 @@ import { perkChips, systemChips, targetChips } from './labels';
 import { PickCard, PickGrid } from './Cards';
 
 const byId = (list, id) => list.find(x => x.id === id);
-const RARITY_TONE = { Common: 'green', Rare: 'blue', Epic: 'amber', Paid: 'amber' };
+const RARITY_TONE = { Common: 'green', Rare: 'blue', Epic: 'amber', Paid: 'paid' };
 // What each answer to the owner does: the bar, and the GM's help.
 const TARGET = { accept: { owner: 0, help: 0 }, promise: { owner: 8, help: 0.015 }, patience: { owner: -8, help: 0 } };
 
@@ -160,7 +160,7 @@ export default function Preseason({ coach, state, save, yearLabel, bank = 0, onP
         {key === 'perk' && [...s.perkChoices, ...PERKS.filter(p => p.paid).map(p => p.id)].map(id => byId(PERKS, id)).map(p => {
           const { label, tone, perks } = perkChips(p);
           const cost = costOf(p);
-          return <PickCard wide key={p.id} label={cost ? paidLabel(cost) : label} tone={cost ? 'amber' : tone} title={p.name} flavor={`${p.line}${bankLine(cost, 'perk')}`} perks={perks} {...card('perk', p.id, cost)} />;
+          return <PickCard wide key={p.id} label={cost ? paidLabel(cost) : label} tone={cost ? 'paid' : tone} title={p.name} flavor={`${p.line}${bankLine(cost, 'perk')}`} perks={perks} {...card('perk', p.id, cost)} />;
         })}
         {key === 'camp' && [...camps, ...(s.paidCamp ? [byId(CAMP_CARDS, s.paidCamp)] : [])].filter(Boolean).map(c => (
           <PickCard wide key={c.id} label={c.paid ? paidLabel(costOf(c)) : c.rarity} tone={RARITY_TONE[c.rarity]} title={c.name} flavor={`${c.line}${bankLine(costOf(c), 'camp')}`}

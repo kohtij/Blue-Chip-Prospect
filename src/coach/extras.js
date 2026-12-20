@@ -70,11 +70,22 @@ export function specialTeams({ pp, pk, ratings, staff = [], tac = 50 }) {
   return { pp: Math.round(ppPct * 10) / 10, pk: Math.round(pkPct * 10) / 10, boost: ((ppPct - 20) + (pkPct - 80)) * 0.0018 };
 }
 
-/** The year's real numbers: what the setups promised, give or take. */
-export const specialTeamsSeason = (st, rand = Math.random) => st && ({
-  pp: Math.round(clamp(st.pp + (rand() - 0.5) * 3, 10, 32) * 10) / 10,
-  pk: Math.round(clamp(st.pk + (rand() - 0.5) * 3, 68, 92) * 10) / 10
-});
+/**
+ * The year's real numbers: what the setups promised, give or take, moved by
+ * where the whole league's special teams landed this season. League-wide, a
+ * power play scores what the penalty kills let in, so the two averages always
+ * add up to 100.
+ */
+export const specialTeamsSeason = (st, rand = Math.random) => {
+  if (!st) return st;
+  const lgPP = Math.round((18.5 + rand() * 4) * 10) / 10;
+  const lgPK = Math.round((100 - lgPP) * 10) / 10;
+  return {
+    pp: Math.round(clamp(st.pp + lgPP - 20 + (rand() - 0.5) * 3, 10, 32) * 10) / 10,
+    pk: Math.round(clamp(st.pk + lgPK - 80 + (rand() - 0.5) * 3, 68, 92) * 10) / 10,
+    lgPP, lgPK
+  };
+};
 
 // ── The press ───────────────────────────────────────────────────────────────
 //
@@ -190,4 +201,59 @@ export const afterSeries = (h2h = {}, name, won) => ({ ...h2h, [name]: { w: (h2h
 export function nemesisOf(h2h = {}) {
   const [name, r] = Object.entries(h2h).sort((a, b) => b[1].l - a[1].l || a[1].w - b[1].w)[0] || [];
   return r && r.l >= 2 ? { name, ...r } : null;
+}
+
+// ── The parade ──────────────────────────────────────────────────────────────
+//
+// A title is the biggest thing that happens to a coach too, so it gets its own
+// screen before the review, as a player's does before his summer: the city,
+// the room and the owner reacting, a run of titles named for what it is, and
+// one call on how he spends the day. In the NHL the coach gets his day with
+// the Stanley Cup like every man on the roster.
+
+/** Titles won in a row up to the last season, and titles won in all. */
+export function cupRun(history = []) {
+  let streak = 0;
+  for (let i = history.length - 1; i >= 0 && history[i].champion; i--) streak++;
+  return { streak, total: history.filter(h => h.champion).length };
+}
+
+const ORD = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+const WORD = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+
+/**
+ * The parade screen: { title, text, options }. cup is the trophy's name,
+ * captain the man wearing the C, if there is one.
+ */
+export function celebration({ cup, league, streak = 1, total = 1, captain = null }) {
+  const stanley = league === 'NHL';
+  const run = streak >= 4 ? `${WORD[streak] ? WORD[streak][0].toUpperCase() + WORD[streak].slice(1) : streak} in a row. The papers call it a dynasty now.`
+    : streak === 3 ? 'Three in a row, and people have started to say dynasty out loud.'
+      : streak === 2 ? 'Back-to-back, and you won the second with every team in the league gunning for you.'
+        : total > 1 ? `It's the ${ORD[total] || `${total}th`} title of your coaching career.`
+          : 'Your first title as a head coach.';
+  const room = captain
+    ? `${captain} handed you the trophy before he'd lifted it twice himself.`
+    : 'The players pulled you into the middle of the photo at centre ice.';
+  const owner = streak >= 2 ? 'The owner hugged you on the ice and asked how many more you had in you.'
+    : 'The owner found you on the ice and wouldn\'t let go.';
+  const parade = stanley
+    ? `A million people lined the parade route. ${run} ${room} ${owner} Then the Cup's keeper hands you the schedule: like every man on the roster, you get it for a day this summer.`
+    : `The city shut down the main street for the ${cup} parade. ${run} ${room} ${owner}`;
+  const party = {
+    label: 'Party with the players', odds: 0.7,
+    effects: { room: 10 }, result: "The room will tell stories about that night for years. They'd run through a wall for you now.",
+    fail: { effects: { room: 4, press: -8 }, result: 'Somebody posted a video, and the local news ran it for three days.' }
+  };
+  const options = stanley
+    ? [
+        { label: 'Take it to your hometown rink', effects: { press: 10 }, result: 'The line went around the block. Every kid in town put a hand on the Stanley Cup because of you.' },
+        { label: "Spend the day at the children's hospital", effects: { press: 8, owner: 4 }, result: 'You wheeled the Cup from room to room until visiting hours ended. Nobody who was there will forget it.' },
+        party
+      ]
+    : [
+        { label: 'Soak it in', effects: { press: 6, owner: 3 }, result: "You rode the parade route, shook every hand you could reach, and went home and slept for a day." },
+        party
+      ];
+  return { title: stanley ? '🏆 Your Day With the Cup' : `🏆 ${cup} Champions`, text: parade, options };
 }

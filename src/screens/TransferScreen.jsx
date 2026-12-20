@@ -82,7 +82,9 @@ export default function TransferScreen() {
     // passed on anything.
     if (isAmateurLeague(owningLeague)) first = `Your ${owningLeague === 'NCAA' ? 'college' : 'junior'} hockey with ${club} is done.`;
     else if (s.verdict === 'room') first = `${OwnerThe} told your agent you won't be back. They think you've become a problem in the room.`;
-    else if (s.verdict === 'cap') first = `${OwnerThe} wanted to keep you but couldn't fit you under the cap, so there's no offer from them.`;
+    else if (s.verdict === 'cap') first = own
+      ? `${OwnerThe} want to keep you, but they can't fit what you're worth under the cap. Their offer is the most they can find.`
+      : `${OwnerThe} wanted to keep you but couldn't fit you under the cap.`;
     else if (s.verdict === 'form') first = `${OwnerThe} didn't like what they saw from you this year and didn't offer a new contract.`;
     else if (s.verdict === 'fringe') first = `${OwnerThe} don't see a place for you next season and didn't offer a new contract.`;
     else if (s.verdict === 'direction') first = `${OwnerThe} are going in a different direction and didn't offer you a new contract.`;
