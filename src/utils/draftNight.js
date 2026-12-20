@@ -2,7 +2,7 @@ import { LEAGUE_COUNTRY, nhlTeams } from '../data/teams';
 import { draftOrder, teamStrengthOf } from './leagueState';
 import { gaussianNoise } from './production';
 import {
-  boardOrderPicks, classSalt, DRAFT_DAY_NOISE, DRAFT_POS_MIX, flagFor,
+  boardOrderPicks, classSalt, DRAFT_DAY_NOISE, DRAFT_POS_MIX, flagFor, shootsOf,
   peerBoardScore, playerBoardScore, projectedPeak, roomProspect, GOALIE_DRAFT_DISCOUNT
 } from './peers';
 import { addToPool, ensureFrontOffices, poolGroup, routeOf } from './frontOffice';
@@ -298,7 +298,7 @@ export function centralScouting(player, { limit = 10, ...opts } = {}) {
   const na = northAmerican(player.league);
   const mine = order.filter(c => (c.pos === 'G') === goalie && (c.me || northAmerican(c.juniorLeague) === na));
   const row = (c, i) => ({
-    id: c.key, rank: i + 1, me: !!c.me, name: c.name, nat: c.nat, pos: c.pos, flag: flagFor(c.nat),
+    id: c.key, rank: i + 1, me: !!c.me, name: c.name, nat: c.nat, pos: c.pos, shoots: shootsOf(c), flag: flagFor(c.nat),
     team: c.me ? player.team : c.juniorTeam, league: c.me ? player.league : c.juniorLeague
   });
   const myRank = mine.findIndex(c => c.me) + 1;

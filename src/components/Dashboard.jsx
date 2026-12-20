@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { getTeamData, juniorLeagues, nationalities, nhlAndAhl } from '../data/teams';
 import { accruedSeasons, careerTrophies, formatMoney, getActiveStat, isRestricted, onNhlContract, ordinal, resolveRole, statBucketOf, summariseStints } from '../utils/gameHelpers';
 import { getFullTeamName } from '../utils/appHelpers';
-import { classWord, compGroup, rivalOf, groupName, leagueFlag, leagueLabel, peerStatLine, peerUnit, peerValue, playerCareerValue, playerStatLine } from '../utils/peers';
+import { classWord, compGroup, rivalOf, groupName, leagueFlag, leagueLabel, peerStatLine, peerUnit, peerValue, playerCareerValue, playerStatLine, shootsOf } from '../utils/peers';
 import { centralScouting } from '../utils/draftNight';
 import { deploymentLabel, isDefence } from '../utils/production';
 import { formOf, stretchLine } from '../utils/form';
@@ -390,6 +390,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                       you've picked it at your first camp. A save from before
                       the flag existed has picked it if a season is done. */}
                   <span className="text-[#8c96a8]">Pos </span>{player.pos}
+                  <span className="text-[#8c96a8]"> · {isGoalie ? 'Catches' : 'Shoots'} </span>{shootsOf(player)}
                   <span className="text-[#8c96a8]"> · Age </span>{player.age}
                   {player.archetype && (player.archetypeChosen || (player.stats?.seasonsPlayed || 0) > 0)
                     ? <><span className="text-[#8c96a8]"> · </span>{player.archetype}</>
@@ -900,6 +901,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                   <span className="min-w-0 flex-1">Player</span>
                   <span className="hidden sm:block w-14 shrink-0">League</span>
                   <span className="w-7 text-right shrink-0">Pos</span>
+                  <span className="w-8 text-right shrink-0">{board.goalie ? 'Catch' : 'Shot'}</span>
                 </div>
 
                 {board.near.map(r => (
@@ -936,6 +938,10 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                     <span className={`w-7 text-right shrink-0 text-[9px] font-black uppercase tracking-widest ${
                       r.me ? 'text-white' : 'text-[#7f899b]'}`}>
                       {r.pos}
+                    </span>
+                    <span className={`w-8 text-right shrink-0 text-[9px] font-black uppercase tracking-widest ${
+                      r.me ? 'text-white' : 'text-[#7f899b]'}`}>
+                      {r.shoots}
                     </span>
                   </div>
                 ))}

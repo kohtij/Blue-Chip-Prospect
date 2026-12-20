@@ -101,6 +101,8 @@ export function turnTheYear({
           contract: updatedContract || p.contract,
           skating: nextSkt,
           physicality: nextPhy,
+          // A letter belongs to the room that gave it: a junior A stays in junior.
+          ...(currentTeam !== p.team || currentLeague !== p.league ? { isCaptain: false, isAlternate: false } : {}),
           ...(built ? { fanStatus: fanGain(p.fanStatus || 0, built.fans), legacy: built.legacy } : {})
       };
 

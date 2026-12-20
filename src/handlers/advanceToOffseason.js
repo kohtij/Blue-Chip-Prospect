@@ -232,8 +232,12 @@ export function advanceToOffseason(ctx) {
   // The cards are dealt here, and the camp battle waits until you have picked
   // one, so the summer's work is done before the fight for a roster spot it
   // should help you win.
+  // The new year may have just moved him up (see turnTheYear), and `player`
+  // is still last season's until the next pass, so the letter and camp read
+  // where he is now. Read stale, a junior A went to a 69 rated NHL rookie.
+  const here = { ...player, team: currentTeam, league: currentLeague };
   if (!letters({
-    done, enterStage, LETTER, player, setActiveEvent, setPlayer, setScreen
+    done, enterStage, LETTER, player: here, setActiveEvent, setPlayer, setScreen
   })) return;
 
   // The season's fees and how he spends the summer, then the club he owns.
@@ -255,13 +259,13 @@ export function advanceToOffseason(ctx) {
   }
 
   if (!campIntroduction({
-    CAMP_DONE, currentTeam, done, mark, marks, player, setActiveEvent,
+    CAMP_DONE, currentTeam, done, mark, marks, player: here, setActiveEvent,
     setPlayer, setScreen
   })) return;
 
   if (!trainingCamp({
     CAMP_DONE, ctx, currentTeam, done, enterStage, isCurrentlyAmateur, off,
-    player, setPlayer, updatedContract
+    player: here, setPlayer, updatedContract
   })) return;
 
   // Camp is done, and the training was chosen before it, so the offseason is

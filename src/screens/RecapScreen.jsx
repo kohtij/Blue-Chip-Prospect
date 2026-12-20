@@ -786,9 +786,18 @@ export default function RecapScreen() {
                           : ' As things stand, that is outside the seven rounds.'}
                       </p>
                       <div className="rounded-lg border border-[rgba(255,255,255,0.065)] overflow-hidden">
+                        {/* Named once up here, so the L or R in each row reads as a hand. */}
+                        <div className="flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-3 pt-1.5 pb-1 border-b border-[rgba(255,255,255,0.04)] text-[8.5px] font-black uppercase tracking-[0.12em] text-[#7f899b]">
+                          <span className="w-5 shrink-0 text-right">#</span>
+                          <span className="shrink-0 w-[22px]" />
+                          <span className="min-w-0 flex-1">Player</span>
+                          <span className="shrink-0 w-6 sm:w-8 text-right">Pos</span>
+                          <span className="shrink-0 w-7 sm:w-8 text-center">{b.goalie ? 'Catch' : 'Shot'}</span>
+                          <span className="shrink-0 w-[58px] sm:w-16">League</span>
+                        </div>
                         {b.rows.map((r, i) => (
                           <div key={r.id}
-                               className={`flex items-center gap-2.5 px-3 py-1.5 border-b border-[rgba(255,255,255,0.04)] last:border-0 ${
+                               className={`flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-3 py-1.5 border-b border-[rgba(255,255,255,0.04)] last:border-0 ${
                                  r.me ? 'bg-[#38bdf8]/[0.12]' : ''} ${i > 0 && r.rank > b.rows[i - 1].rank + 1 ? 'border-t-2 border-t-[rgba(255,255,255,0.12)]' : ''}`}>
                             <span className={`w-5 shrink-0 text-right text-[11px] font-black number-font ${
                               r.me ? 'text-[#38bdf8]' : 'text-[#7f899b]'}`}>{r.rank}</span>
@@ -805,7 +814,8 @@ export default function RecapScreen() {
                                 phone. A name truncated to "Con..." is not a
                                 name, and the whole point of this list is that
                                 he comes to know who these people are. */}
-                            <span className="shrink-0 text-[10px] font-black uppercase tracking-widest text-[#8c96a8] w-8 text-right">{r.pos}</span>
+                            <span className="shrink-0 text-[10px] font-black uppercase tracking-widest text-[#8c96a8] w-6 sm:w-8 text-right">{r.pos}</span>
+                            <span className="shrink-0 text-[10px] font-black uppercase tracking-widest text-[#7f899b] w-7 sm:w-8 text-center">{r.shoots}</span>
                             {/* Left-aligned, so the flags make a column.
                                 Aligning this cell to its right edge lined up
                                 the end of the text instead, and because the
