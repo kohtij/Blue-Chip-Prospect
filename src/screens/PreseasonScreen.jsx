@@ -79,6 +79,8 @@ export default function PreseasonScreen() {
     const moved = {
       ...who, team: move.team, league: move.lg,
       teamsPlayedFor: withClub(who.teamsPlayedFor, move.team, move.lg),
+      // A letter belongs to the room that gave it, and he isn't in that room.
+      isCaptain: false, isAlternate: false,
       // Camp has already decided where he starts, so the camp events that ask
       // how he'll handle the week ("decides where you start the season") are
       // skipped this summer. See advanceToOffseason.
@@ -207,7 +209,7 @@ export default function PreseasonScreen() {
                             // Either way the cuts are made first. See leaveCamp.
                             leaveCamp(applied);
                         }}
-                        className={`bg-[#101410] border border-[rgba(255,255,255,0.065)] rounded-xl cursor-pointer transition-all hover:-translate-y-1 flex flex-col sm:grid sm:grid-rows-subgrid sm:row-span-3 sm:gap-y-0 p-5 sm:p-6 min-h-[12rem] text-left relative z-30 ${isArchetypeChoice ? 'hover:border-[#c084fc]' : t.rarity === 'Epic' ? 'hover:border-[#F59E0B]' : t.rarity === 'Rare' ? 'hover:border-[#3b82f6]' : 'hover:border-[#22E748]'}`}
+                        className={`bg-[#101319] border border-[rgba(255,255,255,0.065)] rounded-xl cursor-pointer transition-all hover:-translate-y-1 flex flex-col sm:grid sm:grid-rows-subgrid sm:row-span-3 sm:gap-y-0 p-5 sm:p-6 min-h-[12rem] text-left relative z-30 ${isArchetypeChoice ? 'hover:border-[#c084fc]' : t.rarity === 'Epic' ? 'hover:border-[#F59E0B]' : t.rarity === 'Rare' ? 'hover:border-[#3b82f6]' : 'hover:border-[#22E748]'}`}
                       >
                         <div className="contents pointer-events-none">
                           <div className="contents">

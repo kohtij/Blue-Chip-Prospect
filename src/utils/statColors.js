@@ -42,7 +42,7 @@ export const STAT_TEXT = {
 // For a pill that is not an attribute: a duration, a fan-status award, a
 // contract modifier.
 export const NEUTRAL_PILL = 'text-slate-300 bg-slate-500/10 border-[rgba(255,255,255,0.14)]';
-export const NEUTRAL_PILL_DIM = 'text-slate-600 bg-slate-800/40 border-[rgba(255,255,255,0.06)]';
+export const NEUTRAL_PILL_DIM = 'text-[#7f899b] bg-slate-800/40 border-[rgba(255,255,255,0.06)]';
 
 export const statPillClass = (code) => STAT_PILL[code] || NEUTRAL_PILL;
 

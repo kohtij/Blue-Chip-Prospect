@@ -186,7 +186,7 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
                you are under the puck, and filling it wins the shift. The label
                says that now. */
             <div className="flex items-center gap-2 min-w-[150px]">
-              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
                 Tip
               </span>
               <span className="relative h-1.5 w-20 rounded-full bg-[rgba(255,255,255,0.08)] overflow-hidden">
@@ -195,7 +195,7 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
                   style={{ width: `${hold}%`, transition: 'width 60ms linear' }}
                 />
               </span>
-              <span className={`text-[9px] sm:text-[10px] font-black number-font tabular-nums ${inLane ? 'text-[#22E748]' : 'text-slate-500'}`}>
+              <span className={`text-[9px] sm:text-[10px] font-black number-font tabular-nums ${inLane ? 'text-[#22E748]' : 'text-[#8c96a8]'}`}>
                 {Math.round(hold)}%
               </span>
             </div>
@@ -282,7 +282,7 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
           onPointerDown={() => shove(-1)}
           onKeyDown={e => { if (isPress(e)) shove(-1); }}
           disabled={status !== 'live'}
-          className="flex-1 py-4 rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#101410] text-slate-200 font-black text-[11px] sm:text-xs uppercase tracking-[0.16em] hover:border-[#22E748]/70 hover:text-white transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default"
+          className="flex-1 py-4 rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#101319] text-slate-200 font-black text-[11px] sm:text-xs uppercase tracking-[0.16em] hover:border-[#3F6CF5]/70 hover:text-white transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default"
         >
           Work left
         </button>
@@ -291,7 +291,7 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
           onPointerDown={() => shove(1)}
           onKeyDown={e => { if (isPress(e)) shove(1); }}
           disabled={status !== 'live'}
-          className="flex-1 py-4 rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#101410] text-slate-200 font-black text-[11px] sm:text-xs uppercase tracking-[0.16em] hover:border-[#22E748]/70 hover:text-white transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default"
+          className="flex-1 py-4 rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#101319] text-slate-200 font-black text-[11px] sm:text-xs uppercase tracking-[0.16em] hover:border-[#3F6CF5]/70 hover:text-white transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default"
         >
           Work right
         </button>

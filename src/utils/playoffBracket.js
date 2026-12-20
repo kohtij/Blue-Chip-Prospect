@@ -29,9 +29,15 @@ export const playInByes = (rounds) => {
  * round pairs the winners of neighbouring series. The player's club is
  * always team1. Statuses, decks and scores are the caller's.
  */
-export function seedNextRound(prev, next, prevWN, teamId) {
+export function seedNextRound(prev, next, prevWN, teamId, reseed = false) {
   const winner = (m) => (m.wins1 >= prevWN ? m.team1 : m.team2);
   const playerFirst = (a, b) => (b?.id === teamId ? [b, a] : [a, b]);
+  // A league that reseeds (U20 Nationell) pairs the highest seed left against
+  // the lowest, inside each half of the bracket.
+  if (reseed && prev.every(m => m.team1?.seed && m.team2?.seed)) {
+    const pairs = reseedPairs(prev.map(winner));
+    return next.map((m, k) => (pairs[k] ? { ...m, ...Object.fromEntries(['team1', 'team2'].map((key, i) => [key, playerFirst(...pairs[k])[i]])) } : { ...m }));
+  }
   if (next.some(m => typeof m.feed === 'number')) {
     return next.map(m => {
       if (typeof m.feed !== 'number' || !prev[m.feed]) return { ...m };
@@ -45,6 +51,19 @@ export function seedNextRound(prev, next, prevWN, teamId) {
     if (!m1 || !m2) return { ...m };
     const [team1, team2] = playerFirst(winner(m1), winner(m2));
     return { ...m, team1, team2 };
+  });
+}
+
+/**
+ * Reseeding: the winners of a round, in bracket order, paired highest seed
+ * against lowest inside each half (a conference or region), or across the
+ * whole field once only two are left.
+ */
+export function reseedPairs(winners) {
+  const halves = winners.length > 2 ? [winners.slice(0, winners.length / 2), winners.slice(winners.length / 2)] : [winners];
+  return halves.flatMap(h => {
+    const s = [...h].sort((a, b) => (a.seed || 99) - (b.seed || 99));
+    return Array.from({ length: Math.floor(s.length / 2) }, (_, i) => [s[i], s[s.length - 1 - i]]);
   });
 }
 
@@ -228,7 +247,8 @@ export function simulateLeaguePlayoffs(league, order, strengthOf, teamId = null)
   for (let r = 1; r < fmt.rounds.length; r++) {
     const pairs = r === 1 && seeding.byeRound
       ? seeding.byeRound.map(slot => [slot.team1, slot.feed != null ? winners[slot.feed] : slot.team2])
-      : Array.from({ length: Math.floor(winners.length / 2) }, (_, k) => [winners[2 * k], winners[2 * k + 1]]);
+      : LEAGUE_CONFIG[league]?.reseed ? reseedPairs(winners)
+        : Array.from({ length: Math.floor(winners.length / 2) }, (_, k) => [winners[2 * k], winners[2 * k + 1]]);
     if (!pairs.length) break;
     winners = play(pairs, r);
   }

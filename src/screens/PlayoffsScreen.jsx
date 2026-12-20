@@ -1,3 +1,4 @@
+import PerkChip from '../components/PerkChip';
 import  { useEffect } from 'react';
 import { useAppContext } from '../AppContext';
 import { championsOf, getFullTeamName, getGamesPerMatchup, getPlayoffTitles, getWinsNeeded } from '../utils/appHelpers';
@@ -79,7 +80,7 @@ export default function PlayoffsScreen() {
                 className="shrink-0 block" 
               />
             ) : !tbd ? (
-              <span className="text-[7px] font-black text-slate-500">{label.substring(0, 2)}</span>
+              <span className="text-[7px] font-black text-[#8c96a8]">{label.substring(0, 2)}</span>
             ) : null}
           </div>
           {isRival && <span className="absolute -top-1.5 -right-1.5 text-[8px] leading-none" title="Arch-Rival">🔥</span>}
@@ -88,8 +89,8 @@ export default function PlayoffsScreen() {
         {/* Seeds take the width of two digits, so 1 and 16 line their
             abbreviations up. The bracket's columns were widened to make room,
             or the score was pushed out of the card. */}
-        {!tbd && team?.seed && <span className="inline-block w-[2ch] text-right text-slate-500 font-bold tabular-nums mr-1 shrink-0">{team.seed}</span>}
-        <span className={`font-bold whitespace-nowrap text-left ${tbd ? 'text-slate-500 italic' : ''}`}>
+        {!tbd && team?.seed && <span className="inline-block w-[2ch] text-right text-[#8c96a8] font-bold tabular-nums mr-1 shrink-0">{team.seed}</span>}
+        <span className={`font-bold whitespace-nowrap text-left ${tbd ? 'text-[#8c96a8] italic' : ''}`}>
           {label}
         </span>
         {!hideScore && (
@@ -449,9 +450,9 @@ export default function PlayoffsScreen() {
                   <h3 className={`${TITLE_SM} mb-3`}>From the press box</h3>
                   <div className="w-full flex flex-col gap-2 mb-5">
                     {sidelinedRuns.map(run => (
-                      <div key={run.key} className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#0d110d] text-left">
+                      <div key={run.key} className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#0d1016] text-left">
                         <div className="min-w-0">
-                          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{run.roundName}</p>
+                          <p className="text-[10px] font-bold text-[#8c96a8] uppercase tracking-wider">{run.roundName}</p>
                           <p className="text-xs sm:text-sm text-slate-300 font-sans break-words">vs. {getFullTeamName(run.opponentId, playoffs.currentLg)}</p>
                         </div>
                         <span className={`shrink-0 font-black sports-font text-sm ${run.won ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>
@@ -609,7 +610,7 @@ export default function PlayoffsScreen() {
                     } else if (isRigged) {
                       btnClass += 'bg-[#F59E0B]/20 border-[#F59E0B] text-[#F59E0B] animate-pulse cursor-pointer hover:scale-105 active:scale-95';
                     } else {
-                      btnClass += 'bg-[#151b15] border-[rgba(255,255,255,0.12)] text-slate-400 hover:border-[#22E748]/60 hover:text-white hover:scale-105 active:scale-95 cursor-pointer';
+                      btnClass += 'bg-[#151a22] border-[rgba(255,255,255,0.12)] text-slate-400 hover:border-[#3F6CF5]/60 hover:text-white hover:scale-105 active:scale-95 cursor-pointer';
                     }
 
                     return (
@@ -691,10 +692,13 @@ export default function PlayoffsScreen() {
                               }}
                               className="w-full py-2 bg-[#F59E0B]/10 hover:bg-[#F59E0B]/20 text-[#F59E0B] border border-[#F59E0B]/40 rounded-xl font-black sports-font tracking-widest uppercase transition-all cursor-pointer text-sm"
                             >
-                              <span className="block">📢 CAPTAIN'S SPEECH</span>
-                              <span className="block text-[10px] tracking-wider opacity-80">(Guaranteed next win)</span>
+                              <span className="block">📢 Captain's Speech</span>
+                              <span className="block text-[10px] tracking-wider opacity-80">Wins a game this round</span>
                             </button>
-                            <p className="text-[9px] text-slate-500 font-bold uppercase text-center mt-1">Cost: -10 Coach Trust</p>
+                            {/* What it costs, as a flaw chip like every other choice. */}
+                            <div className="flex justify-center mt-1.5">
+                              <PerkChip perk={{ name: 'Coach', effect: '-10 TRUST' }} isFlaw cell />
+                            </div>
                         </div>
                       )}
                       
@@ -751,7 +755,7 @@ export default function PlayoffsScreen() {
                 {playoffs.bracket.slice(0, playoffs.bracket.length - 1).map((round, rIdx) => (
                   <div key={`left-${rIdx}`} className="flex flex-col gap-1 w-[90px] sm:w-[104px] shrink-0">
                     <div className="min-h-[32px] flex items-center justify-center text-center leading-tight mb-1 px-0.5">
-                      <p className="text-[8px] sm:text-[9px] font-bold text-slate-500 uppercase tracking-wider">
+                      <p className="text-[8px] sm:text-[9px] font-bold text-[#8c96a8] uppercase tracking-wider">
                         {(getPlayoffRounds(playoffs.currentLg)[rIdx]?.name || `ROUND ${rIdx + 1}`).toUpperCase()}
                       </p>
                     </div>
@@ -761,7 +765,7 @@ export default function PlayoffsScreen() {
                         const isLocked = match.status === 'locked';
                         const rWN = getWinsNeeded(playoffs.currentLg, rIdx);
                         return (
-                          <div key={mIdx} className={`rounded p-1 border flex flex-col gap-0.5 transition-all duration-300 ${isLocked ? 'opacity-30 grayscale' : 'opacity-100'} ${match.isPlayerSeries ? 'border-[#3b82f6] bg-[#3b82f6]/10 ring-1 ring-[#3b82f6]' : 'border-[rgba(255,255,255,0.065)] bg-[#101410]'}`}>
+                          <div key={mIdx} className={`rounded p-1 border flex flex-col gap-0.5 transition-all duration-300 ${isLocked ? 'opacity-30 grayscale' : 'opacity-100'} ${match.isPlayerSeries ? 'border-[#3b82f6] bg-[#3b82f6]/10 ring-1 ring-[#3b82f6]' : 'border-[rgba(255,255,255,0.065)] bg-[#101319]'}`}>
                             {renderTeamRow(match.team1, match.wins1, rWN)}
                             {renderTeamRow(match.team2, match.wins2, rWN)}
                           </div>
@@ -795,10 +799,10 @@ export default function PlayoffsScreen() {
                       key={mIdx} 
                       className={`relative z-10 rounded-lg p-1.5 border flex items-center justify-between transition-all duration-300 ${
                         isLocked 
-                          ? 'opacity-30 grayscale border-[#F59E0B]/20 bg-[#101410]' 
+                          ? 'opacity-30 grayscale border-[#F59E0B]/20 bg-[#101319]' 
                           : match.isPlayerSeries 
                           ? 'border-[#3b82f6] bg-[#3b82f6]/10' 
-                          : 'border-[#F59E0B]/50 bg-[#101410]'
+                          : 'border-[#F59E0B]/50 bg-[#101319]'
                       }`}
                     >
                       <div className="flex-1 flex flex-col gap-0.5 min-w-0">
@@ -820,7 +824,7 @@ export default function PlayoffsScreen() {
                 {playoffs.bracket.slice(0, playoffs.bracket.length - 1).map((round, rIdx) => (
                   <div key={`right-${rIdx}`} className="flex flex-col gap-1 w-[90px] sm:w-[104px] shrink-0">
                     <div className="min-h-[32px] flex items-center justify-center text-center leading-tight mb-1 px-0.5">
-                      <p className="text-[8px] sm:text-[9px] font-bold text-slate-500 uppercase tracking-wider">
+                      <p className="text-[8px] sm:text-[9px] font-bold text-[#8c96a8] uppercase tracking-wider">
                         {(getPlayoffRounds(playoffs.currentLg)[rIdx]?.name || `ROUND ${rIdx + 1}`).toUpperCase()}
                       </p>
                     </div>
@@ -830,7 +834,7 @@ export default function PlayoffsScreen() {
                         const isLocked = match.status === 'locked';
                         const rWN = getWinsNeeded(playoffs.currentLg, rIdx);
                         return (
-                          <div key={mIdx} className={`rounded p-1 border flex flex-col gap-0.5 transition-all duration-300 ${isLocked ? 'opacity-30 grayscale' : 'opacity-100'} ${match.isPlayerSeries ? 'border-[#3b82f6] bg-[#3b82f6]/10 ring-1 ring-[#3b82f6]' : 'border-[rgba(255,255,255,0.065)] bg-[#101410]'}`}>
+                          <div key={mIdx} className={`rounded p-1 border flex flex-col gap-0.5 transition-all duration-300 ${isLocked ? 'opacity-30 grayscale' : 'opacity-100'} ${match.isPlayerSeries ? 'border-[#3b82f6] bg-[#3b82f6]/10 ring-1 ring-[#3b82f6]' : 'border-[rgba(255,255,255,0.065)] bg-[#101319]'}`}>
                             {renderTeamRow(match.team1, match.wins1, rWN)}
                             {renderTeamRow(match.team2, match.wins2, rWN)}
                           </div>
@@ -847,7 +851,7 @@ export default function PlayoffsScreen() {
               {playoffs.bracket.map((round, rIdx) => (
                 <div key={`single-${rIdx}`} className="flex flex-col gap-1 w-[95px] sm:w-[110px] shrink-0">
                   <div className="min-h-[32px] flex items-center justify-center text-center leading-tight mb-1 px-0.5">
-                    <p className={`text-[8px] sm:text-[9px] font-bold uppercase tracking-wider ${rIdx === playoffs.bracket.length - 1 ? 'text-[#F59E0B]' : 'text-slate-500'}`}>
+                    <p className={`text-[8px] sm:text-[9px] font-bold uppercase tracking-wider ${rIdx === playoffs.bracket.length - 1 ? 'text-[#F59E0B]' : 'text-[#8c96a8]'}`}>
                       {rIdx === playoffs.bracket.length - 1 ? titles.final.toUpperCase() : (getPlayoffRounds(playoffs.currentLg)[rIdx]?.name || `ROUND ${rIdx + 1}`).toUpperCase()}
                     </p>
                   </div>
@@ -869,8 +873,8 @@ export default function PlayoffsScreen() {
                             match.isPlayerSeries 
                               ? 'border-[#3b82f6] bg-[#3b82f6]/10 ring-1 ring-[#3b82f6]' 
                               : isFinal 
-                              ? 'border-[#F59E0B]/50 bg-[#101410]' 
-                              : 'border-[rgba(255,255,255,0.065)] bg-[#101410]'
+                              ? 'border-[#F59E0B]/50 bg-[#101319]' 
+                              : 'border-[rgba(255,255,255,0.065)] bg-[#101319]'
                           }`}
                         >
                           <div className="flex-1 flex flex-col gap-0.5 min-w-0">

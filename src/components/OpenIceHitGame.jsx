@@ -178,7 +178,7 @@ export default function OpenIceHitGame({ player, onComplete, difficulty = 0 }) {
       hud={
         <Hud
           left={<Pips label="Won" filled={won} total={RUSHES} />}
-          right={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+          right={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
             Rush {Math.min(rush + 1, RUSHES)} of {RUSHES}
           </span>}
         />

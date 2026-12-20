@@ -186,7 +186,7 @@ export const LEAGUE_AWARDS = {
   ICEHL: generic('ICEHL'),
   SLOVAK: generic('Slovak Extraliga'),
 
-  J20: generic('J20 Nationell'),
+  J20: generic('U20 Nationell'),
   U20: generic('U20 SM-sarja')
 };
 

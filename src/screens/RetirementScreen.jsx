@@ -1,3 +1,5 @@
+import CareerCard from '../components/CareerCard';
+import { legacyLine } from '../utils/legacyBuys';
 import { ownershipLine } from '../utils/juniorClub';
 import { useMemo } from 'react';
 import { useAppContext } from '../AppContext';
@@ -61,7 +63,7 @@ const TIERS = [
 const sv3 = (saves, shots) => (shots > 0 ? (saves / shots).toFixed(3).replace('0.', '.') : '.000');
 const gaa2 = (saves, shots, gp) => (gp > 0 ? ((shots - saves) / gp).toFixed(2) : '0.00');
 const seasonLabel = (y) => `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
-const Dash = () => <span className="text-slate-600">-</span>;
+const Dash = () => <span className="text-[#7f899b]">-</span>;
 
 // ── The three pieces ─────────────────────────────────────────────────────────
 
@@ -70,7 +72,7 @@ export function Section({ title, meta, children, className = '' }) {
     <section className={`game-panel p-4 sm:p-6 ${className}`}>
       <header className="flex items-baseline justify-between gap-3 mb-4">
         <h2 className="text-sm sm:text-base font-black text-white">{title}</h2>
-        {meta && <span className="text-[11px] font-bold text-slate-500 text-right">{meta}</span>}
+        {meta && <span className="text-[11px] font-bold text-[#8c96a8] text-right">{meta}</span>}
       </header>
       {children}
     </section>
@@ -514,6 +516,39 @@ export default function RetirementScreen() {
   const titles = champList.reduce((n, c) => n + c.years.length, 0);
   const awards = careerTrophies(player).individual;
 
+  // ── The career card ────────────────────────────────────────────────────────
+  //
+  // What goes on the shareable card (components/CareerCard): the numbers in
+  // the league the career is measured in, the trophy case's top shelves, and
+  // the clubs in the order he played for them.
+  const posName = isGoalie ? 'Goalie' : isDefence(player.pos) ? 'Defence' : { C: 'Centre', LW: 'Left Wing', RW: 'Right Wing' }[player.pos] || 'Forward';
+  const captainYears = history.filter(s => s.isCaptain).length;
+  const shown = headline || all;
+  const cardTiles = isGoalie
+    ? [['GP', shown.games], ['W', shown.wins], ['SV%', sv3(shown.saves, shown.shots)], ['SO', shown.shutouts]]
+    : [['GP', shown.games], ['G', shown.goals], ['A', shown.assists], ['PTS', shown.goals + shown.assists]];
+  // The career as a bar a season (points, or wins for a goalie), the league it
+  // is measured in drawn in the accent, and the clubs as the runs of seasons he
+  // spent at each one.
+  const mainLeague = headline?.league || null;
+  const runs = [];
+  for (const s of history) {
+    const last = runs[runs.length - 1];
+    if (last && last.team === s.team && last.league === s.league) last.n += 1;
+    else runs.push({ team: s.team, league: s.league, start: s.year, n: 1 });
+  }
+  const careerCard = {
+    name: player.name,
+    sub: [posName, country, span.replace('-', ' to ')].filter(Boolean).join(' · '),
+    big: peakOvr, bigLabel: 'PEAK OVR',
+    score: score.total, tier: { name: score.tier, hex: tierHex },
+    bars: history.map(s => ({ v: isGoalie ? (s.wins || 0) : (s.goals || 0) + (s.assists || 0), main: !mainLeague || s.league === mainLeague })),
+    spans: runs.map(r => ({ start: r.start, name: getFullTeamName(r.team, r.league), n: r.n, main: !mainLeague || r.league === mainLeague })),
+    line: [draftLine, captainYears ? `Captain for ${captainYears} ${captainYears === 1 ? 'season' : 'seasons'}` : null].filter(Boolean).join(' · '),
+    tiles: cardTiles.map(([k, v]) => [k, typeof v === 'number' ? v.toLocaleString('en-US') : v]),
+    trophies: shelves.flatMap(sh => sh.items).slice(0, 6).map(t => (t.years.length > 1 ? `${t.years.length}× ${t.name}` : t.name))
+  };
+
   // The last line of a career, in proportion to it.
   const theClub = withTeamArticle(homeName, home.league, true);
   const sendOff = isLegend
@@ -562,7 +597,9 @@ export default function RetirementScreen() {
       cups: history.filter(s => s.titleWon && (s.titleLeague || s.league) === 'NHL').length,
       awards: careerTrophies(player).individual, earnings,
       team: homeName, logo: home.team, league: home.league,
-      isLegend, careerScore: score.total
+      isLegend, careerScore: score.total,
+      // What he built with his own money (utils/legacyBuys).
+      built: legacyLine(player)
     });
   };
 
@@ -614,7 +651,7 @@ export default function RetirementScreen() {
                    borderColor: `color-mix(in srgb, ${tone} 60%, transparent)`,
                    background: `radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, ${tone} 55%, transparent) 0%, transparent 62%),
                                 radial-gradient(90% 80% at 100% 100%, color-mix(in srgb, ${tierHex} 16%, transparent) 0%, transparent 70%),
-                                linear-gradient(180deg, color-mix(in srgb, ${bannerColor} 32%, #060908) 0%, #060908 100%)`
+                                linear-gradient(180deg, color-mix(in srgb, ${bannerColor} 32%, #06090e) 0%, #06090e 100%)`
                  }}>
           {/* The rafters. */}
           <div className="absolute inset-x-0 top-0 h-[6px]"
@@ -669,7 +706,7 @@ export default function RetirementScreen() {
               </h1>
               <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] sm:text-sm font-bold text-slate-300">
                 <span>{POS_NAME[player.pos] || player.pos}</span>
-                <span className="text-slate-600">/</span>
+                <span className="text-[#7f899b]">/</span>
                 {natObj?.img && <img src={natObj.img} alt="" className="w-4 h-3 object-cover rounded-[2px]" />}
                 <span>{country}</span>
               </p>
@@ -749,8 +786,8 @@ export default function RetirementScreen() {
           </section>
         )}
         {hof?.nearMiss && (
-          <section className="rounded-2xl border-2 border-dashed border-[rgba(255,255,255,0.14)] bg-[#0b0e0c] px-5 sm:px-8 py-5 text-center">
-            <p className="text-[11px] font-black tracking-[0.3em] uppercase text-slate-500">Hockey Hall of Fame</p>
+          <section className="rounded-2xl border-2 border-dashed border-[rgba(255,255,255,0.14)] bg-[#0b0e13] px-5 sm:px-8 py-5 text-center">
+            <p className="text-[11px] font-black tracking-[0.3em] uppercase text-[#8c96a8]">Hockey Hall of Fame</p>
             <p className="mt-2 text-sm sm:text-base font-bold text-slate-300 leading-relaxed">
               You were on the ballot from {hof.eligible} and never got in. There's a space on the wall that stayed empty.
             </p>
@@ -777,14 +814,14 @@ export default function RetirementScreen() {
                           style={{ background: i <= tierIdx ? t.hex : tint(t.hex, 18), opacity: i < tierIdx ? 0.55 : 1 }} />
                   ))}
                 </div>
-                <span className="absolute -top-1.5 w-1.5 h-6 rounded-full bg-white shadow-[0_0_0_3px_#060908]"
+                <span className="absolute -top-1.5 w-1.5 h-6 rounded-full bg-white shadow-[0_0_0_3px_#06090e]"
                       style={{ left: `calc(${ladderAt}% - 3px)` }} aria-hidden="true" />
               </div>
               {/* The names only fit side by side on a wider screen; a phone has
                   the tier written out above the bar already. */}
               <div className="mt-2 hidden sm:grid grid-cols-6 gap-1">
                 {TIERS.map((t, i) => (
-                  <span key={t.name} className={`text-[10px] font-bold leading-tight ${i === tierIdx ? 'text-white' : 'text-slate-500'}`}>
+                  <span key={t.name} className={`text-[10px] font-bold leading-tight ${i === tierIdx ? 'text-white' : 'text-[#8c96a8]'}`}>
                     {t.name}
                   </span>
                 ))}
@@ -810,6 +847,10 @@ export default function RetirementScreen() {
         </Section>
 
         {/* THE TROPHY CASE. */}
+        <Section title="Your Career Card" meta="Save it, or share it">
+          <CareerCard card={careerCard} fileName={`${(player.name || 'career').replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/\s+/g, '-').toLowerCase()}-career-card`} />
+        </Section>
+
         <Section title="Trophy Case"
                  meta={shelves.length ? null : 'Empty'}>
           {shelves.length ? (
@@ -830,7 +871,7 @@ export default function RetirementScreen() {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-slate-500">You never won anything you could put on a shelf.</p>
+            <p className="text-sm text-[#8c96a8]">You never won anything you could put on a shelf.</p>
           )}
         </Section>
 
@@ -845,10 +886,10 @@ export default function RetirementScreen() {
               {[{ title: 'Regular Season', po: false }, { title: 'Playoffs', po: true }].map(({ title, po }) => {
                 const cells = statsFor(headline, po);
                 return (
-                  <div key={title} className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#0d110d] overflow-hidden">
+                  <div key={title} className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#0d1016] overflow-hidden">
                     <p className="px-4 sm:px-5 pt-3 text-[11px] font-black text-slate-400">{title}</p>
                     {po && headline.poGames === 0 ? (
-                      <p className="px-4 sm:px-5 pt-2 pb-4 text-sm text-slate-500">You never played a playoff game in the {headline.league}.</p>
+                      <p className="px-4 sm:px-5 pt-2 pb-4 text-sm text-[#8c96a8]">You never played a playoff game in the {headline.league}.</p>
                     ) : (
                       <div className="grid" style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }}>
                         {cells.map(([l, v], i) => (
@@ -860,7 +901,7 @@ export default function RetirementScreen() {
                                style={{ color: '#fff' }}>
                               {v}
                             </p>
-                            <p className="mt-1.5 text-[10px] sm:text-[11px] font-bold text-slate-500">{l}</p>
+                            <p className="mt-1.5 text-[10px] sm:text-[11px] font-bold text-[#8c96a8]">{l}</p>
                           </div>
                         ))}
                       </div>
@@ -912,7 +953,7 @@ export default function RetirementScreen() {
                   );
                 })}
               </div>
-              <div className="flex justify-between mt-1.5 text-[10px] font-bold text-slate-500 number-font">
+              <div className="flex justify-between mt-1.5 text-[10px] font-bold text-[#8c96a8] number-font">
                 <span>{seasonLabel(skyline[0].year)}</span>
                 <span>{seasonLabel(skyline[skyline.length - 1].year)}</span>
               </div>
@@ -939,7 +980,7 @@ export default function RetirementScreen() {
           )}
 
           {clubRows.length === 0 ? (
-            <p className="text-sm text-slate-500">No seasons were recorded for this career.</p>
+            <p className="text-sm text-[#8c96a8]">No seasons were recorded for this career.</p>
           ) : (
             // The table scrolls in its own box, so its headings can stay at
             // the top while a long career goes by underneath them. On the page
@@ -951,13 +992,13 @@ export default function RetirementScreen() {
             <div tabIndex={0} role="region" aria-label="Table, scrolls both ways"
                  className="-mx-4 sm:-mx-6 overflow-auto max-h-[75svh] overscroll-contain">
               <table className="w-full min-w-[620px] text-left whitespace-nowrap text-[12px] sm:text-[13px]">
-                <thead className="sticky -top-px z-10 bg-[#0a0d0a] shadow-[0_6px_10px_-6px_rgba(0,0,0,0.8)]">
-                  <tr className="text-[10px] font-bold text-slate-600 bg-[#0a0d0a]">
-                    <td colSpan={3} className="bg-[#0a0d0a]" />
-                    <th colSpan={regCols} className="px-2 pt-2 pb-1 text-center border-l border-[rgba(255,255,255,0.06)] bg-[#0a0d0a]">Regular season</th>
-                    <th colSpan={4} className="px-2 pt-2 pb-1 text-center border-l border-[rgba(255,255,255,0.06)] bg-[#0a0d0a]">Playoffs</th>
+                <thead className="sticky -top-px z-10 bg-[#0a0d12] shadow-[0_6px_10px_-6px_rgba(0,0,0,0.8)]">
+                  <tr className="text-[10px] font-bold text-[#7f899b] bg-[#0a0d12]">
+                    <td colSpan={3} className="bg-[#0a0d12]" />
+                    <th colSpan={regCols} className="px-2 pt-2 pb-1 text-center border-l border-[rgba(255,255,255,0.06)] bg-[#0a0d12]">Regular season</th>
+                    <th colSpan={4} className="px-2 pt-2 pb-1 text-center border-l border-[rgba(255,255,255,0.06)] bg-[#0a0d12]">Playoffs</th>
                   </tr>
-                  <tr className="border-y border-[rgba(255,255,255,0.07)] bg-[#0d110d] text-[10px] font-bold text-slate-500 [&>th]:bg-[#0d110d]">
+                  <tr className="border-y border-[rgba(255,255,255,0.07)] bg-[#0d1016] text-[10px] font-bold text-[#8c96a8] [&>th]:bg-[#0d1016]">
                     <th className="pl-4 sm:pl-6 pr-2 py-2 font-bold">Season</th>
                     <th className="px-2 py-2 font-bold">Team</th>
                     <th className="px-2 py-2 font-bold text-center">League</th>
@@ -1015,7 +1056,7 @@ export default function RetirementScreen() {
                         <td className="px-2 py-2 text-[11px] font-bold" style={{ color: hue }}>
                           <span className="flex justify-center"><LeagueLogo league={r.league} className="w-7 h-7" /></span>
                         </td>
-                        <td className={`${cell} !text-slate-500 border-l border-[rgba(255,255,255,0.06)]`}>{r.games || 0}</td>
+                        <td className={`${cell} !text-[#8c96a8] border-l border-[rgba(255,255,255,0.06)]`}>{r.games || 0}</td>
                         {isGoalie ? (<>
                           <td className={cell}>{r.wins}-{r.losses}-{r.otl}</td>
                           <td className={cell}>{sv3(r.saves, r.shots)}</td>
@@ -1026,7 +1067,7 @@ export default function RetirementScreen() {
                           <td className={cell}>{r.assists}</td>
                           <td className={`${cell} text-white font-black`}>{r.goals + r.assists}</td>
                         </>)}
-                        <td className={`${cell} !text-slate-500 border-l border-[rgba(255,255,255,0.06)]`}>{po ? r.playoffGames : <Dash />}</td>
+                        <td className={`${cell} !text-[#8c96a8] border-l border-[rgba(255,255,255,0.06)]`}>{po ? r.playoffGames : <Dash />}</td>
                         <td className={cell}>{po ? (isGoalie ? sv3(r.playoffSaves, r.playoffShots) : r.playoffGoals) : <Dash />}</td>
                         <td className={cell}>{po ? (isGoalie ? gaa2(r.playoffSaves, r.playoffShots, r.playoffGames) : r.playoffAssists) : <Dash />}</td>
                         <td className={`${cell} pr-4 sm:pr-6 ${po ? 'text-white font-black' : ''}`}>
@@ -1045,7 +1086,7 @@ export default function RetirementScreen() {
                         <td colSpan={3} className="pl-4 sm:pl-6 pr-2 py-2 text-[11px] font-bold text-slate-300"
                             style={{ boxShadow: `inset 4px 0 0 0 ${hueOf(t.league)}` }}>
                           <span style={{ color: hueOf(t.league) }}>{t.league}</span> totals
-                          <span className="text-slate-600"> ({t.seasons.size} {t.seasons.size === 1 ? 'season' : 'seasons'})</span>
+                          <span className="text-[#7f899b]"> ({t.seasons.size} {t.seasons.size === 1 ? 'season' : 'seasons'})</span>
                         </td>
                         <td className={`${cell} border-l border-[rgba(255,255,255,0.06)]`}>{t.games}</td>
                         {isGoalie ? (<>
@@ -1080,7 +1121,7 @@ export default function RetirementScreen() {
               <div tabIndex={0} role="region" aria-label="Table, scrolls sideways" className="-mx-4 sm:-mx-6 overflow-x-auto">
                 <table className="w-full min-w-[520px] text-left whitespace-nowrap text-[12px] sm:text-[13px]">
                   <thead>
-                    <tr className="border-y border-[rgba(255,255,255,0.07)] bg-[#0d110d] text-[10px] font-bold text-slate-500">
+                    <tr className="border-y border-[rgba(255,255,255,0.07)] bg-[#0d1016] text-[10px] font-bold text-[#8c96a8]">
                       <th className="pl-4 sm:pl-6 pr-2 py-2 font-bold">Tournament</th>
                       <th className="px-2 py-2 text-right font-bold border-l border-[rgba(255,255,255,0.06)]">GP</th>
                       <th className="px-2 py-2 text-right font-bold">{isGoalie ? 'SV%' : 'G'}</th>
@@ -1101,7 +1142,7 @@ export default function RetirementScreen() {
                             <span className="flex items-center gap-1.5">
                               <span style={{ color: hue }}>{t.name}</span>
                               {t.division && t.division !== 'Top Division' && (
-                                <span className="text-[10px] font-bold text-slate-500">{t.division}</span>
+                                <span className="text-[10px] font-bold text-[#8c96a8]">{t.division}</span>
                               )}
                               <Letter captain={t.isCaptain} alternate={t.isAlternate && !t.isCaptain} />
                             </span>
@@ -1148,7 +1189,7 @@ export default function RetirementScreen() {
                     </span>
                     <div className="min-w-0 flex-1 text-[12.5px] leading-snug">
                       <p className="font-bold text-white">{label.charAt(0).toUpperCase() + label.slice(1)}</p>
-                      <p className="text-slate-500">{where}, set in {nb(seasonLabel(r.year))}</p>
+                      <p className="text-[#8c96a8]">{where}, set in {nb(seasonLabel(r.year))}</p>
                       {taken && <p className="mt-0.5 text-slate-300">{taken}</p>}
                     </div>
                   </li>
@@ -1206,7 +1247,7 @@ export default function RetirementScreen() {
               <div tabIndex={0} role="region" aria-label="Table, scrolls sideways" className="-mx-4 sm:-mx-6 overflow-x-auto">
                 <table className="w-full min-w-[560px] text-left whitespace-nowrap text-[12px] sm:text-[13px]">
                   <thead>
-                    <tr className="border-y border-[rgba(255,255,255,0.07)] bg-[#0d110d] text-[10px] font-bold text-slate-500">
+                    <tr className="border-y border-[rgba(255,255,255,0.07)] bg-[#0d1016] text-[10px] font-bold text-[#8c96a8]">
                       <th className="pl-4 sm:pl-6 pr-2 py-2 font-bold w-8">#</th>
                       <th className="px-2 py-2 font-bold">Player</th>
                       <th className="px-2 py-2 font-bold">Pos</th>
@@ -1222,30 +1263,30 @@ export default function RetirementScreen() {
                   </thead>
                   <tbody className="divide-y divide-[rgba(255,255,255,0.04)]">
                     {shown.map((r) => (
-                      <tr key={`${r.name}-${r.pick}`} className={r.me ? 'bg-[#22E748]/[0.08]' : ''}>
-                        <td className="pl-4 sm:pl-6 pr-2 py-2 number-font text-slate-600">{rows.indexOf(r) + 1}</td>
+                      <tr key={`${r.name}-${r.pick}`} className={r.me ? 'bg-[#3F6CF5]/[0.08]' : ''}>
+                        <td className="pl-4 sm:pl-6 pr-2 py-2 number-font text-[#7f899b]">{rows.indexOf(r) + 1}</td>
                         {/* Flag and name laid out inline, not in a flex box: Safari
                             sized the column without the name and let it run into
                             the position. */}
-                        <td className={`pl-2 pr-4 py-2 font-bold ${r.me ? 'text-[#22E748]' : 'text-slate-200'}`}>
+                        <td className={`pl-2 pr-4 py-2 font-bold ${r.me ? 'text-[#9FB4FF]' : 'text-slate-200'}`}>
                           {flagFor(r.nat)
                             ? <img src={flagFor(r.nat)} alt={r.nat} className="inline-block align-middle w-5 h-3.5 object-cover rounded-[2px] mr-2" />
                             : <span className="inline-block w-5 mr-2" />}
                           <span className="align-middle">{r.name}</span>
                         </td>
-                        <td className="px-2 py-2 text-slate-500 font-bold">{isDefence(r.pos) ? 'D' : r.pos}</td>
+                        <td className="px-2 py-2 text-[#8c96a8] font-bold">{isDefence(r.pos) ? 'D' : r.pos}</td>
                         {r.pick ? (
                           <>
-                            <td className="pl-2 pr-0 py-2 text-right text-slate-500 tabular-nums">#{r.pick}</td>
+                            <td className="pl-2 pr-0 py-2 text-right text-[#8c96a8] tabular-nums">#{r.pick}</td>
                             <td className="px-1.5 py-2 w-8">
                               <span className="w-5 h-5 mx-auto flex items-center justify-center">
                                 {r.team && <TeamLogo teamId={r.team} league="NHL" size="tiny" />}
                               </span>
                             </td>
-                            <td className="pl-0 pr-2 py-2 text-left text-slate-500">{r.team || ''}</td>
+                            <td className="pl-0 pr-2 py-2 text-left text-[#8c96a8]">{r.team || ''}</td>
                           </>
                         ) : (
-                          <td colSpan={3} className="px-2 py-2 text-center text-slate-500">Undrafted</td>
+                          <td colSpan={3} className="px-2 py-2 text-center text-[#8c96a8]">Undrafted</td>
                         )}
                         {r.cups > 0 || r.trophies > 0 ? (
                           <>
@@ -1261,9 +1302,9 @@ export default function RetirementScreen() {
                         )}
                         <td className="px-2 py-2 text-right number-font text-slate-400">{r.gp}</td>
                         <td className="px-2 py-2 text-right number-font text-slate-300">
-                          {r.pos === 'G' ? <span>{r.sho} <span className="text-slate-500 text-[10px]">SO</span></span> : r.pts}
+                          {r.pos === 'G' ? <span>{r.sho} <span className="text-[#8c96a8] text-[10px]">SO</span></span> : r.pts}
                         </td>
-                        <td className={`pl-2 pr-4 sm:pr-6 py-2 text-right number-font font-black ${r.me ? 'text-[#22E748]' : 'text-white'}`}>
+                        <td className={`pl-2 pr-4 sm:pr-6 py-2 text-right number-font font-black ${r.me ? 'text-[#9FB4FF]' : 'text-white'}`}>
                           {r.score.toLocaleString()}
                         </td>
                       </tr>
@@ -1280,7 +1321,7 @@ export default function RetirementScreen() {
         <div className={`pt-2 pb-6 grid gap-3 ${canCoach(player) ? 'sm:grid-cols-2' : ''}`}>
           {canCoach(player) && (
             <button onClick={takeTheBench}
-                    className="btn-secondary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase !border-[#22E748]/60 !text-[#22E748] hover:!bg-[#22E748]/10 shadow-[0_0_18px_rgba(34,231,72,0.18)]">
+                    className="btn-secondary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase !border-[#3F6CF5]/60 !text-[#9FB4FF] hover:!bg-[#3F6CF5]/10 shadow-[0_0_18px_rgba(63,108,245,0.18)]">
               📋 Get behind the bench
             </button>
           )}

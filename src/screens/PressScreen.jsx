@@ -16,7 +16,7 @@ export default function PressScreen() {
                  <h2 className={TITLE_MD}>The press conference</h2>
               </div>
               
-              <div className="bg-[#101410] border border-[rgba(255,255,255,0.065)] rounded-xl p-4 sm:p-5 mb-4 sm:mb-6 flex flex-col justify-center min-h-[100px]">
+              <div className="bg-[#101319] border border-[rgba(255,255,255,0.065)] rounded-xl p-4 sm:p-5 mb-4 sm:mb-6 flex flex-col justify-center min-h-[100px]">
                 <p className="text-[10px] sm:text-xs font-bold text-[#F59E0B] tracking-widest uppercase mb-1 font-sans">QUESTION {activePress.currentQ + 1} FROM:</p>
                 
                 {player.hockeyIQ >= 75 ? (
@@ -33,21 +33,21 @@ export default function PressScreen() {
                       🎙️ {journalist?.name}
                       {journalist?.outlet && <span className="bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-widest font-sans">{journalist.outlet}</span>}
                     </p>
-                    <p className="text-xs sm:text-sm text-slate-500 italic">You aren't quite sure what angle they're going for...</p>
+                    <p className="text-xs sm:text-sm text-[#8c96a8] italic">You aren't quite sure what angle they're going for...</p>
                   </>
                 ) : (
                   <>
                     <p className="text-sm sm:text-base font-black text-white mb-1">🎙️ Unfamiliar Reporter</p>
-                    <p className="text-xs sm:text-sm text-slate-500 italic">You have no idea who this is or what they want to hear.</p>
+                    <p className="text-xs sm:text-sm text-[#8c96a8] italic">You have no idea who this is or what they want to hear.</p>
                   </>
                 )}
               </div>
 
               {player.hockeyIQ >= 75 && (
-                <div className="bg-[#22E748]/10 border border-[#22E748]/30 p-3 sm:p-4 rounded-xl mb-4 sm:mb-6 flex items-center gap-3">
+                <div className="bg-[#3F6CF5]/10 border border-[#3F6CF5]/30 p-3 sm:p-4 rounded-xl mb-4 sm:mb-6 flex items-center gap-3">
                   <span className="text-xl sm:text-3xl">🧠</span>
                   <div>
-                    <p className="text-[#22E748] text-[9px] sm:text-[10px] font-black tracking-widest uppercase mb-1">HIGH IQ INSIGHT</p>
+                    <p className="text-[#9FB4FF] text-[9px] sm:text-[10px] font-black tracking-widest uppercase mb-1">HIGH IQ INSIGHT</p>
                     <p className="text-slate-300 text-[10px] sm:text-sm font-medium">Give this reporter a <span className="font-bold text-white uppercase">{journalist?.id}</span> answer.</p>
                   </div>
                 </div>
@@ -67,7 +67,7 @@ export default function PressScreen() {
                     : q.answers[vibeKey];
 
                   return (
-                    <button key={vibeKey} onClick={() => handlePressAnswer(vibeKey)} className="bg-[#101410] hover:bg-[#151b15] border border-[rgba(255,255,255,0.065)] text-left p-4 sm:p-5 rounded-xl transition-colors group flex flex-col justify-center cursor-pointer h-auto">
+                    <button key={vibeKey} onClick={() => handlePressAnswer(vibeKey)} className="bg-[#101319] hover:bg-[#151a22] border border-[rgba(255,255,255,0.065)] text-left p-4 sm:p-5 rounded-xl transition-colors group flex flex-col justify-center cursor-pointer h-auto">
                        <p className="text-sm sm:text-base text-slate-300 font-medium group-hover:text-white transition-colors italic leading-relaxed">
                          "{answerText}"
                        </p>
@@ -86,7 +86,7 @@ export default function PressScreen() {
 
               <div className="flex gap-2 w-full h-1 mt-auto">
                  {[0,1,2].map(step => (
-                    <div key={step} className={`flex-1 rounded-full ${step <= activePress.currentQ ? 'bg-[#3b82f6]' : 'bg-[#1c241c]'}`}></div>
+                    <div key={step} className={`flex-1 rounded-full ${step <= activePress.currentQ ? 'bg-[#3b82f6]' : 'bg-[#1c222c]'}`}></div>
                  ))}
               </div>
             </div>

@@ -13,12 +13,14 @@ import { gaussianNoise, iceTime, zoneStarts, zoneEffect, ageFactor, seasonForm, 
 import { ncaaSelection } from './ncaaTournament';
 import { capFor, seasonYear } from './season';
 import { majorCount, payRate, priceOf } from './contracts';
-import { advancePeers, ensureClass, scoringBar, goalieBar, dmanBar, scoutingBoard, classNews, findRival, playerCareerValue, rivalOf } from './peers';
+import { centralScouting } from './draftNight';
+import { advancePeers, ensureClass, scoringBar, goalieBar, dmanBar, classNews, findRival, playerCareerValue, rivalOf } from './peers';
 import { claimRecords, advanceRecords } from './records';
 import { declineMods, softenColdCarry, staffGrowth } from './staff';
 import { salaryParts, earnedBonuses } from './bonuses';
 import { getActiveStat, recomputeOvr, cap } from './rating';
 import { resolveRole } from './role';
+import { clubPerksHere } from './clubPerks';
 import { onNhlContract } from './eligibility';
 import { _computeAwards, nationalAward } from './seasonAwards';
 import { statBucketOf, careerMilestones } from './careerStats';
@@ -249,7 +251,8 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
     // Where he finished last season, and whether this is the same league. Both
     // are what stop his minutes halving over one summer: see resolveRole.
     lastRoleMulti: p.lastRoleMulti ?? null,
-    sameLeague: !p.league || p.league === currentLg
+    sameLeague: !p.league || p.league === currentLg,
+    floor: clubPerksHere(p, currentTeam, currentLg)?.floor || 0
   });
   let roleMulti = roleResolved.multi;
 
@@ -360,7 +363,7 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   const ncaa = currentLg === 'NCAA'
     ? ncaaSelection({ leagueState: p.leagueState, team: currentTeam, standing: standings, salt: seasonYear(p) }).player
     : null;
-  const madePlayoffs = ncaa ? ncaa.in : standings <= playoffSpots;
+  let madePlayoffs = ncaa ? ncaa.in : standings <= playoffSpots;
 
   let games;
   if (p.pos === 'G') {
@@ -779,6 +782,9 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
     return at >= 0 && ids.length > 1 && ids.length < tableNow.length ? { name: meNow[key], place: at + 1 } : null;
   };
   const groupPlaces = { conf: placeAmong('conf'), div: placeAmong('div') };
+  // U20 Nationell takes the top eight in each region, not the top sixteen
+  // overall, so his place in his region decides it (data/teams, reseed).
+  if (LEAGUE_CONFIG[currentLg]?.reseed && groupPlaces.conf) madePlayoffs = groupPlaces.conf.place <= playoffSpots / 2;
   const nhlChamp = nextLeagueHistory.seasons[closedYear]?.NHL?.champion;
   const inNhlPlayoffs = currentLg === 'NHL' && standings <= (LEAGUE_CONFIG.NHL?.playoffSpots || 16);
   const nextTitleLedger = nhlChamp && !inNhlPlayoffs ? recordTitle(p.titleLedger, nhlChamp, closedYear + 1) : p.titleLedger;
@@ -1027,10 +1033,14 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   }
   const rivalNow = rivalOf(updatedPlayer, nextPeers);
   const undrafted = !p.rights && !p.draftTeam && (p.age + 1) <= 20 && !p.classDraftYear;
+  // The whole draft field at his position (see centralScouting), so the rank
+  // here, the projection after the combine and the night itself agree.
   const scoutBoard = undrafted
-    ? scoutingBoard(nextPeers, updatedPlayer, 8, {
-        pts: seasonTotal.g + seasonTotal.a, gp: seasonTotal.games,
-        saves: seasonTotal.saves, shots: seasonTotal.shots
+    ? centralScouting({ ...updatedPlayer, peers: nextPeers }, {
+        ownSeason: {
+          pts: seasonTotal.g + seasonTotal.a, gp: seasonTotal.games,
+          saves: seasonTotal.saves, shots: seasonTotal.shots
+        }
       })
     : null;
   if (scoutBoard) {

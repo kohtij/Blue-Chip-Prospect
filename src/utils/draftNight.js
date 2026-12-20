@@ -1,9 +1,9 @@
-import { nhlTeams } from '../data/teams';
+import { LEAGUE_COUNTRY, nhlTeams } from '../data/teams';
 import { draftOrder, teamStrengthOf } from './leagueState';
 import { gaussianNoise } from './production';
 import {
-  boardOrderPicks, classSalt, DRAFT_DAY_NOISE, DRAFT_POS_MIX, peerBoardScore,
-  playerBoardScore, projectedPeak, roomProspect, GOALIE_DRAFT_DISCOUNT
+  boardOrderPicks, classSalt, DRAFT_DAY_NOISE, DRAFT_POS_MIX, flagFor,
+  peerBoardScore, playerBoardScore, projectedPeak, roomProspect, GOALIE_DRAFT_DISCOUNT
 } from './peers';
 import { addToPool, ensureFrontOffices, poolGroup, routeOf } from './frontOffice';
 
@@ -170,18 +170,14 @@ function taste(office, c, avgGap) {
 // then and is in the room again as an over-ager). His classmates already have
 // their picks, so they are not on the board a second time and the night leaves
 // them as they are.
-export function runDraftNight(player, { combine = 0, year = 2026, classDone = false } = {}) {
-  const leagueState = player.leagueState;
-  const office = ensureFrontOffices(player.frontOffice, leagueState, year);
-  // The order, the lottery and the deals recorded when the season ended (see
-  // closeSeason), so this is the draft that season earned. A save from before
-  // seasons were recorded projects it from club strength.
-  const hist = player.leagueHistory;
-  const recorded = hist?.seasons?.[hist.latest]?.NHL?.draft;
-  const standard = recorded?.standard || draftOrder(leagueState, nhlTeams || []);
-  const lottery = recorded ? { order: recorded.order, winners: recorded.lottery || [] } : runLottery(standard);
-  const owners = pickOwners(lottery.order, standard, recorded?.traded || pickTrades(lottery.order, standard, office, leagueState));
-
+/**
+ * The whole field on draft night: the class in board order, the player, and
+ * the prospects outside the class that fill the rest of the room, each with
+ * the board score clubs start from. Draft night drafts off it with every
+ * club's own taste on top; the scouting board and the projection read it
+ * as it is, so all three are looking at the same players.
+ */
+export function draftField(player, { combine = 0, classDone = false, noise = false, ownSeason = null } = {}) {
   // THE ROOM.
   //
   // The class, in board order, with the board score each club starts from.
@@ -195,7 +191,7 @@ export function runDraftNight(player, { combine = 0, year = 2026, classDone = fa
   }));
 
   // The player, with the night's nerves on his score.
-  const myScore = playerBoardScore(player, null, combine) + gaussianNoise() * DRAFT_DAY_NOISE;
+  const myScore = playerBoardScore(player, ownSeason, combine) + (noise ? gaussianNoise() * DRAFT_DAY_NOISE : 0);
   const me = {
     key: 'me', me: true, name: player.name, nat: player.nat || player.nationality, pos: player.pos,
     juniorTeam: player.team, juniorLeague: player.league, route: routeOf(player.league),
@@ -267,6 +263,72 @@ export function runDraftNight(player, { combine = 0, year = 2026, classDone = fa
       gap: avgGap + (r.gap - 0.5) * 8
     });
   }
+
+  return { cands, avgGap };
+}
+
+/**
+ * The field in the order the room would take it if every club read the same
+ * board: score less the goalie discount most clubs apply, no taste, no nerves.
+ */
+export function boardOrder(player, opts = {}) {
+  const { cands } = draftField(player, opts);
+  return cands
+    .map(c => ({ ...c, value: c.score - (c.pos === 'G' ? GOALIE_PENALTY.normal : 0) }))
+    .sort((a, b) => b.value - a.value);
+}
+
+/**
+ * NHL Central Scouting's list, the way Central Scouting publishes it: four
+ * lists, North American and International, skaters and goalies, every
+ * position on the skaters' one. Rank, name, position, club and league, and no
+ * season numbers, because the prospects outside the class the game follows
+ * don't play one. His list is the one his league puts him on. It shows the
+ * best `limit`, him added below them when he isn't among them, and the five
+ * around him. Read off the same field the room drafts from (boardOrder), so
+ * the list, the projection and the night agree. His projected pick is his
+ * place in the whole field, or null past the last pick.
+ */
+const northAmerican = (league) => !!league && !LEAGUE_COUNTRY[league];
+export function centralScouting(player, { limit = 10, ...opts } = {}) {
+  const order = boardOrder(player, opts);
+  const at = order.findIndex(c => c.me);
+  if (at < 0) return null;
+  const goalie = player.pos === 'G';
+  const na = northAmerican(player.league);
+  const mine = order.filter(c => (c.pos === 'G') === goalie && (c.me || northAmerican(c.juniorLeague) === na));
+  const row = (c, i) => ({
+    id: c.key, rank: i + 1, me: !!c.me, name: c.name, nat: c.nat, pos: c.pos, flag: flagFor(c.nat),
+    team: c.me ? player.team : c.juniorTeam, league: c.me ? player.league : c.juniorLeague
+  });
+  const myRank = mine.findIndex(c => c.me) + 1;
+  const rows = mine.slice(0, limit).map(row);
+  if (myRank > limit) rows.push(row(mine[myRank - 1], myRank - 1));
+  const from = Math.max(0, Math.min(myRank - 3, mine.length - 5));
+  return {
+    rows, myRank, total: mine.length, goalie,
+    list: `${na ? 'North American' : 'International'} ${goalie ? 'goalies' : 'skaters'}`,
+    ahead: myRank > 1 ? row(mine[myRank - 2], myRank - 2) : null,
+    // The stretch he is standing in: two above him, him, two below, clamped
+    // so the top and the bottom of the list still show five.
+    near: mine.slice(from, from + 5).map((c, i) => row(c, from + i)),
+    projectedPick: at + 1 <= SIM_ROUNDS * ROUND ? at + 1 : null
+  };
+}
+
+export function runDraftNight(player, { combine = 0, year = 2026, classDone = false } = {}) {
+  const leagueState = player.leagueState;
+  const office = ensureFrontOffices(player.frontOffice, leagueState, year);
+  // The order, the lottery and the deals recorded when the season ended (see
+  // closeSeason), so this is the draft that season earned. A save from before
+  // seasons were recorded projects it from club strength.
+  const hist = player.leagueHistory;
+  const recorded = hist?.seasons?.[hist.latest]?.NHL?.draft;
+  const standard = recorded?.standard || draftOrder(leagueState, nhlTeams || []);
+  const lottery = recorded ? { order: recorded.order, winners: recorded.lottery || [] } : runLottery(standard);
+  const owners = pickOwners(lottery.order, standard, recorded?.traded || pickTrades(lottery.order, standard, office, leagueState));
+
+  const { cands, avgGap } = draftField(player, { combine, classDone, noise: true });
 
   // THE PICKS.
   const picks = [];

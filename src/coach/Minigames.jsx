@@ -323,7 +323,7 @@ function ChallengeGame({ onComplete, difficulty }) {
   const word = !call ? null : call.right ? (call.challenge ? 'OVERTURNED' : 'GOOD CALL') : (call.challenge ? 'GOAL STANDS' : 'IT WAS OFFSIDE');
   return (
     <Stage
-      hud={<Hud left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">Frame {frame + 1} of {FRAMES}</span>}
+      hud={<Hud left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">Frame {frame + 1} of {FRAMES}</span>}
                 right={<Clock msLeft={left} msTotal={ms} urgentAt={3000} />} />}
       verdict={<Verdict show={!!call} won={call?.right} word={word} detail={call && !call.right && call.challenge ? 'Two minutes for delay of game' : null} />}
       caption="He skates left to right. Offside: both his skates, the white lines, over the blue line before the puck is all the way across it."
@@ -398,7 +398,7 @@ function WhiteboardGame({ onComplete, difficulty }) {
   const won = pick === open;
   return (
     <Stage
-      hud={<Hud left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">Their coverage</span>}
+      hud={<Hud left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">Their coverage</span>}
                 right={<Clock msLeft={left} msTotal={ms} urgentAt={3000} />} />}
       verdict={<Verdict show={!!pick} won={won} word={won ? 'SCORES' : pick === 'none' ? 'TIME' : 'BROKEN UP'} detail={won ? 'They left it open' : `${SPOTS[open].label} was open`} />}
       caption="Their five in red. Pick the play that goes where they've left room."
@@ -476,7 +476,7 @@ function LineChangeGame({ onComplete, difficulty }) {
   return (
     <Stage
       hud={<Hud left={<Pips label="Clean changes" filled={marks.filter(Boolean).length} total={SHIFTS} />}
-                right={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">Shift {Math.min(n + 1, SHIFTS)} of {SHIFTS}</span>} />}
+                right={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">Shift {Math.min(n + 1, SHIFTS)} of {SHIFTS}</span>} />}
       verdict={<Verdict show={done} won={won} word={won ? 'FRESH LEGS' : 'CAUGHT OUT'} detail={`${marks.filter(Boolean).length} of ${SHIFTS} changes right`} />}
       caption={flash ? flash.text : 'Blue is yours, red is theirs. Change once it\'s dumped in deep, before their D gets there.'}
       keys="Space or Enter makes the change.">
@@ -539,7 +539,7 @@ function PullGoalieGame({ onComplete, difficulty }) {
   const ours = at.who === 'us';
   return (
     <Stage
-      hud={<Hud left={<span className="number-font text-lg sm:text-xl font-black text-white tabular-nums">{clockText(clock)}<span className="ml-2 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">Down one</span></span>}
+      hud={<Hud left={<span className="number-font text-lg sm:text-xl font-black text-white tabular-nums">{clockText(clock)}<span className="ml-2 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">Down one</span></span>}
                 right={<span className={`text-[10px] sm:text-[11px] font-black uppercase tracking-[0.16em] ${ours ? 'text-[#60a5fa]' : 'text-[#ef4444]'}`}>{ours ? 'Your puck' : 'Their puck'}</span>} />}
       verdict={<Verdict show={!!call} won={call?.right} word={call?.right ? 'TIED IT UP' : 'EMPTY NET'} detail={call?.text} />}
       caption="Pull him when you have the puck in their end, with under two minutes left. Wait past a minute and it's too late."
@@ -639,8 +639,8 @@ export function CoachMinigame({ kind, stakes = 'Regular season', difficulty = 0.
         <StakesChip label={stakes} difficulty={difficulty} />
         <h2 className={`${TITLE_LG} mt-5`}>{title || g.title}</h2>
         <p className="mt-4 text-base sm:text-lg text-slate-300 max-w-xl leading-relaxed">{blurb || g.blurb}</p>
-        <p className="mt-3 text-sm text-slate-500 max-w-xl leading-relaxed">{g.read}</p>
-        <p className="mt-5 text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-slate-500">
+        <p className="mt-3 text-sm text-[#8c96a8] max-w-xl leading-relaxed">{g.read}</p>
+        <p className="mt-5 text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-[#8c96a8]">
           A win adds <span className="text-[#22E748]">+1 {reward || WIN_ATTR[kind]}</span>
         </p>
         <button type="button" data-play onClick={() => setStarted(true)}

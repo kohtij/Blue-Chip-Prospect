@@ -29,6 +29,7 @@ import { isAmateurLeague } from '../data/teams';
 import { gamesInLeague } from './careerStats';
 import { projectDraftPick } from './draftScouting';
 import { fanGain } from './fame';
+import { owns } from './legacyBuys';
 
 export const itemOf = (id) => shopItems.find(i => i.id === id) || null;
 export const hasStaff = (p, id) => (p?.staff || []).includes(id);
@@ -186,6 +187,13 @@ const GROWTH = [
 export function staffGrowth(p, newAge) {
   const st = {};
   const { caps } = archetypeTraits(p?.archetype, p?.pos);
+  // His own training centre: most summers, a point on whatever is weakest
+  // and still under his ceiling, at any age (utils/legacyBuys).
+  if (owns(p, 'centre') && Math.random() < 0.6) {
+    const open = ['shooting', 'skating', 'physicality', 'hockeyIQ', 'stamina'].filter(k => caps?.[k] == null || (p[k] ?? 0) < caps[k]);
+    const weakest = open.sort((a, b) => (p[a] ?? 0) - (p[b] ?? 0))[0];
+    if (weakest) st[weakest] = 1;
+  }
   for (const g of GROWTH) {
     if (!hasStaff(p, g.id) || newAge > g.until) continue;
     if (g.who === 'skater' && p.pos === 'G') continue;
@@ -201,6 +209,8 @@ export function declineMods(p) {
   const m = { skating: 1, stamina: 1, physicality: 1, shooting: 1, hockeyIQ: 1 };
   if (hasStaff(p, 'strength')) { m.stamina = 0.5; m.physicality = 0.5; }
   if (hasStaff(p, 'nutritionist')) m.stamina *= 0.7;
+  // His own training centre halves what's left.
+  if (owns(p, 'centre')) for (const k of Object.keys(m)) m[k] *= 0.5;
   return m;
 }
 
@@ -219,7 +229,7 @@ export const agencyLift = (p) => (hasStaff(p, 'agency') ? 1.06 : 1);
  * This summer's group, as the number of preseason options it guarantees are
  * among the stronger ones: one for a training group, two for an elite group.
  */
-export const summerGroupTier = (p) => (p?.summerGroup?.season === seasonKey(p) ? p.summerGroup.tier || 0 : 0);
+export const summerGroupTier = (p) => (owns(p, 'centre') ? 2 : p?.summerGroup?.season === seasonKey(p) ? p.summerGroup.tier || 0 : 0);
 // The summer plan is a standing choice, made once and kept every summer until
 // he changes it in the store or can't pay for it. See summer/staffing.
 export const SUMMER_GROUPS = [

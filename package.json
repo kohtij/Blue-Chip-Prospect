@@ -13,7 +13,7 @@
     "check:coach": "node scripts/check-coach.mjs",
     "check:live": "node scripts/check-live-build.mjs",
     "dev:coach:quick": "vite --mode coach --port 5174 --strictPort --open /?coach",
-    "test:coach": "node --test \"src/coach/*.test.js\""
+    "test:coach": "node --test \"src/coach/*.test.js\" \"src/utils/*.test.js\""
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -78,7 +78,7 @@ function ZoneTrack({ at, done }) {
           <div key={z} className={`rounded-md px-2 py-1.5 text-center text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] ${
             past ? 'bg-[#22E748]/[0.10] text-[#22E748]'
               : here ? 'bg-white/[0.08] text-white'
-                : 'bg-white/[0.03] text-slate-600'}`}>
+                : 'bg-white/[0.03] text-[#7f899b]'}`}>
             {z}
           </div>
         );
@@ -199,7 +199,7 @@ export default function DekeGame({ player, onComplete, difficulty = 0 }) {
         <>
           <Hud
             left={<Pips label="Beaten" filled={beaten} total={MEN.length} />}
-            right={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+            right={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
               {MEN[Math.min(man, MEN.length - 1)]}
             </span>}
           />

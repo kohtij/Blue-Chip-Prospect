@@ -91,12 +91,12 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
       keys="Space or Enter to take the draw"
       hud={
         <Hud
-          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
             Centre ice draw
           </span>}
           right={
             <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] ${
-              warned && phase !== 'done' ? 'text-[#F59E0B]' : 'text-slate-600'
+              warned && phase !== 'done' ? 'text-[#F59E0B]' : 'text-[#7f899b]'
             }`}>
               {warned && phase !== 'done' ? 'Warned once' : 'Clean'}
             </span>
@@ -142,7 +142,7 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
 
           {/* The two centres. */}
           <circle cx="15" cy="78" r="6" fill="#22E748" stroke="rgba(0,0,0,0.55)" strokeWidth="0.8" />
-          <text x="15" y="80.4" textAnchor="middle" fontSize="6" fontWeight="900" fill="#07120b"
+          <text x="15" y="80.4" textAnchor="middle" fontSize="6" fontWeight="900" fill="#070f1c"
                 style={{ fontFamily: 'inherit' }}>C</text>
           <circle cx="85" cy="22" r="6" fill="rgba(200,44,44,0.9)" stroke="rgba(0,0,0,0.55)" strokeWidth="0.8" />
           <text x="85" y="24.4" textAnchor="middle" fontSize="6" fontWeight="900" fill="#fff"

@@ -199,8 +199,8 @@ const handleQuickSim = () => {
             <li key={st.day} aria-current={st.on ? 'step' : undefined}
                 className={`rounded-xl border px-2 py-3 text-center transition-colors ${st.on
                   ? 'border-[#F59E0B]/70 bg-[#F59E0B]/[0.10]'
-                  : 'border-[rgba(255,255,255,0.08)] bg-[#0a0d0a]'}`}>
-              <p className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.18em] ${st.on ? 'text-[#F59E0B]' : 'text-slate-500'}`}>{st.day}</p>
+                  : 'border-[rgba(255,255,255,0.08)] bg-[#0a0d12]'}`}>
+              <p className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.18em] ${st.on ? 'text-[#F59E0B]' : 'text-[#8c96a8]'}`}>{st.day}</p>
               <p className={`mt-1 text-xs sm:text-sm font-black sports-font uppercase leading-tight ${st.on ? 'text-white' : 'text-slate-400'}`}>{st.what}</p>
             </li>
           ))}
@@ -213,7 +213,7 @@ const handleQuickSim = () => {
                The invitation, the captain's call and the entrance all belong
                together: pick an entrance and you are on the ice. */}
            {isCaptain && (
-           <div className="bg-[#101410] border border-[#F59E0B]/30 p-5 sm:p-6 rounded-xl text-left">
+           <div className="bg-[#101319] border border-[#F59E0B]/30 p-5 sm:p-6 rounded-xl text-left">
              <h3 className="text-lg sm:text-xl font-black sports-font uppercase mb-1 text-[#F59E0B]">
                Pick your team
              </h3>
@@ -221,7 +221,7 @@ const handleQuickSim = () => {
                As captain of the {eventName} you draft a squad as well as play for it.
              </p>
                <div className="mt-4">
-                 <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2">
+                 <p className="text-[10px] font-black uppercase tracking-widest text-[#8c96a8] mb-2">
                    Draft philosophy · buffs your skills event
                  </p>
                  <div className="grid grid-cols-3 gap-2">
@@ -237,7 +237,7 @@ const handleQuickSim = () => {
                        className="py-2.5 px-2 rounded-lg font-black sports-font uppercase text-[11px] sm:text-xs tracking-widest transition-colors cursor-pointer border"
                        style={captainStrategy === opt.key
                          ? { borderColor: opt.accent, background: `${opt.accent}1f`, color: '#fff' }
-                         : { borderColor: 'rgba(255,255,255,0.1)', background: '#0a0d0a', color: '#94a3b8' }}
+                         : { borderColor: 'rgba(255,255,255,0.1)', background: '#0a0d12', color: '#94a3b8' }}
                      >
                        {opt.label}
                      </button>
@@ -313,11 +313,11 @@ const handleQuickSim = () => {
       {phase === 'result' && skillsFeedback && carpetFeedback && (
         <div className="max-w-2xl w-full mt-2 animate-fade-in flex flex-col items-center">
            
-           <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">{skillsFeedback.simmed ? 'YOUR WEEKEND' : 'SKILLS COMPETITION RESULT'}</p>
+           <p className="text-[10px] font-bold text-[#8c96a8] uppercase tracking-widest mb-1">{skillsFeedback.simmed ? 'YOUR WEEKEND' : 'SKILLS COMPETITION RESULT'}</p>
            <p className="text-3xl font-black text-white mb-4 sports-font uppercase text-center leading-snug">{skillsFeedback.msg}</p>
            
            {!skillsFeedback.simmed && (
-             <div className="bg-[#151b15] border border-slate-700 w-full py-4 rounded-lg flex justify-center divide-x divide-slate-600 mb-6">
+             <div className="bg-[#151a22] border border-slate-700 w-full py-4 rounded-lg flex justify-center divide-x divide-slate-600 mb-6">
                 <div className="px-6 text-center">
                     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">EVENT</p>
                     <p className="text-lg font-black text-white sports-font">{skillsFeedback.eventName}</p>
@@ -334,7 +334,7 @@ const handleQuickSim = () => {
            )}
            {skillsFeedback.simmed && <div className="mb-2" />}
            
-           <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3">WEEKEND REWARDS EARNED</p>
+           <p className="text-[10px] font-bold text-[#8c96a8] uppercase tracking-widest mb-3">WEEKEND REWARDS EARNED</p>
            <div className="flex flex-wrap justify-center gap-3 w-full">
              {(carpetFeedback.fanHit + skillsFeedback.fanBoost) > 0 && (
                <span className="font-black sports-font tracking-widest text-sm px-4 py-2 rounded border text-[#22E748] bg-[#22E748]/10 border-[#22E748]/30">

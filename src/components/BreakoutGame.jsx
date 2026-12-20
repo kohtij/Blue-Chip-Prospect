@@ -95,12 +95,12 @@ export default function BreakoutGame({ player, onComplete, difficulty = 0 }) {
       keys="Left, up or right arrow (or 1, 2, 3) to make the pass"
       hud={
         <Hud
-          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
             Own zone, under pressure
           </span>}
           right={
             <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] ${
-              isOpen ? 'text-[#22E748]' : 'text-slate-600'
+              isOpen ? 'text-[#22E748]' : 'text-[#7f899b]'
             }`}>
               {phase === 'result' ? '--' : isOpen ? 'Lane open' : 'Checking'}
             </span>

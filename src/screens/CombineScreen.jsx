@@ -80,7 +80,7 @@ const getRandomTarget = (exclude = -1) => {
 // The combine's shared furniture, laid out the way a minigame brief is: a
 // kicker, a white title, a line of explanation, one green button.
 const PANEL = 'game-panel p-6 sm:p-10 mt-2 flex flex-col items-center text-center';
-const PLAY_BTN = 'mx-auto rounded-xl border-2 border-[rgba(255,255,255,0.16)] bg-[#101410] text-white font-black sports-font uppercase tracking-[0.16em] transition-colors cursor-pointer select-none hover:border-[#22E748]/70 active:bg-[#22E748]/15 active:border-[#22E748]';
+const PLAY_BTN = 'mx-auto rounded-xl border-2 border-[rgba(255,255,255,0.16)] bg-[#101319] text-white font-black sports-font uppercase tracking-[0.16em] transition-colors cursor-pointer select-none hover:border-[#3F6CF5]/70 active:bg-[#3F6CF5]/15 active:border-[#3F6CF5]';
 const START_BTN = 'btn-primary py-4 px-10 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-[0.18em]';
 
 const Readout = ({ items }) => (
@@ -88,7 +88,7 @@ const Readout = ({ items }) => (
     {items.map(([label, value]) => (
       <div key={label} className="flex flex-col items-center">
         <span className="number-font font-black text-white tabular-nums leading-none text-3xl sm:text-4xl">{value}</span>
-        <span className="mt-1.5 text-[10px] sm:text-xs font-black uppercase tracking-[0.18em] text-slate-500">{label}</span>
+        <span className="mt-1.5 text-[10px] sm:text-xs font-black uppercase tracking-[0.18em] text-[#8c96a8]">{label}</span>
       </div>
     ))}
   </div>
@@ -127,10 +127,10 @@ const ExerciseBike = ({ strokes = 0, active = false }) => {
       <path d="M58 58 L90 58" stroke={ink} strokeWidth="7" strokeLinecap="round" />
       <path d="M150 52 L176 44 L182 52" stroke={ink} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
       {/* console on the bars, lit while the test runs */}
-      <rect x="138" y="36" width="20" height="12" rx="2" fill={active ? '#22E748' : '#1f2a1f'} opacity={active ? 0.85 : 1} />
+      <rect x="138" y="36" width="20" height="12" rx="2" fill={active ? '#22E748' : '#1f2734'} opacity={active ? 0.85 : 1} />
       {/* flywheel */}
       <g transform={`rotate(${wheel} 160 104)`} style={{ transition: 'transform 140ms ease-out' }}>
-        <circle cx="160" cy="104" r="26" fill="#101410" stroke={ink} strokeWidth="5" />
+        <circle cx="160" cy="104" r="26" fill="#101319" stroke={ink} strokeWidth="5" />
         <line x1="160" y1="80" x2="160" y2="128" stroke={dim} strokeWidth="3" />
         <line x1="136" y1="104" x2="184" y2="104" stroke={dim} strokeWidth="3" />
       </g>
@@ -144,7 +144,7 @@ const ExerciseBike = ({ strokes = 0, active = false }) => {
         <rect x="103" y="78" width="18" height="6" rx="2" fill="#22E748" />
         <rect x="103" y="124" width="18" height="6" rx="2" fill="#22E748" />
       </g>
-      <circle cx="112" cy="104" r="8" fill="#101410" stroke={ink} strokeWidth="4" />
+      <circle cx="112" cy="104" r="8" fill="#101319" stroke={ink} strokeWidth="4" />
     </svg>
   );
 };
@@ -159,16 +159,16 @@ const CombineClock = ({ msLeft, msTotal, countLabel, count }) => {
           <span className={`number-font font-black tabular-nums leading-none text-5xl sm:text-6xl transition-colors ${urgent ? 'text-[#ef4444]' : 'text-white'}`}>
             {(Math.max(0, msLeft) / 1000).toFixed(1)}
           </span>
-          <span className="mt-1.5 text-[10px] sm:text-xs font-black uppercase tracking-[0.18em] text-slate-500">Seconds</span>
+          <span className="mt-1.5 text-[10px] sm:text-xs font-black uppercase tracking-[0.18em] text-[#8c96a8]">Seconds</span>
         </div>
         <div className="flex flex-col items-end">
           <span className="number-font font-black tabular-nums leading-none text-5xl sm:text-6xl text-white">{count}</span>
-          <span className="mt-1.5 text-[10px] sm:text-xs font-black uppercase tracking-[0.18em] text-slate-500">{countLabel}</span>
+          <span className="mt-1.5 text-[10px] sm:text-xs font-black uppercase tracking-[0.18em] text-[#8c96a8]">{countLabel}</span>
         </div>
       </div>
       <div className="mt-4 h-2.5 rounded-full bg-[rgba(255,255,255,0.08)] overflow-hidden">
         <div
-          className={`h-full rounded-full transition-colors ${urgent ? 'bg-[#ef4444]' : 'bg-[#22E748]'}`}
+          className={`h-full rounded-full transition-colors ${urgent ? 'bg-[#ef4444]' : 'bg-[#3F6CF5]'}`}
           style={{ width: `${pct}%`, transition: `width ${TICK_MS}ms linear` }}
         />
       </div>
@@ -182,13 +182,13 @@ const CombineClock = ({ msLeft, msTotal, countLabel, count }) => {
 const LeadIn = ({ n, size = 'h-32' }) => (
   <div className={`${size} flex flex-col items-center justify-center select-none`} aria-live="assertive">
     <span key={n} className="pop-in number-font font-black text-white tabular-nums leading-none text-7xl sm:text-8xl">{n}</span>
-    <span className="mt-2 text-[10px] sm:text-xs font-black uppercase tracking-[0.18em] text-slate-500">Get ready</span>
+    <span className="mt-2 text-[10px] sm:text-xs font-black uppercase tracking-[0.18em] text-[#8c96a8]">Get ready</span>
   </div>
 );
 
 const Row = ({ label, children }) => (
   <div className="flex justify-between items-baseline gap-4 py-3 border-t border-[rgba(255,255,255,0.06)] first:border-t-0">
-    <span className="text-[10px] sm:text-xs font-black text-slate-500 uppercase tracking-[0.18em] text-left">{label}</span>
+    <span className="text-[10px] sm:text-xs font-black text-[#8c96a8] uppercase tracking-[0.18em] text-left">{label}</span>
     {children}
   </div>
 );
@@ -460,7 +460,7 @@ export default function CombineScreen() {
   const marquee = (
     <>
       <div className="mb-6 flex flex-col items-center">
-        <span className="text-[11px] sm:text-xs font-black uppercase tracking-[0.22em] text-[#22E748]">Buffalo, a month before the draft</span>
+        <span className="text-[11px] sm:text-xs font-black uppercase tracking-[0.22em] text-[#9FB4FF]">Buffalo, a month before the draft</span>
         <h2 className={`mt-2 ${TITLE_LG}`}>NHL Draft Combine</h2>
         <p className="mt-3 text-sm sm:text-base text-slate-300 max-w-xl" style={{ textWrap: 'balance' }}>
           Your last chance to impress the GMs before draft day. They test your body first, then sit you down to understand how you think.
@@ -472,9 +472,9 @@ export default function CombineScreen() {
           return (
             <li key={st.label} aria-current={on ? 'step' : undefined}
                 className={`rounded-xl border px-2 py-3 text-center transition-colors ${on
-                  ? 'border-[#22E748]/70 bg-[#22E748]/[0.08]'
-                  : 'border-[rgba(255,255,255,0.08)] bg-[#0a0d0a]'}`}>
-              <p className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.18em] ${on ? 'text-[#22E748]' : 'text-slate-500'}`}>
+                  ? 'border-[#3F6CF5]/70 bg-[#3F6CF5]/[0.08]'
+                  : 'border-[rgba(255,255,255,0.08)] bg-[#0a0d12]'}`}>
+              <p className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.18em] ${on ? 'text-[#9FB4FF]' : 'text-[#8c96a8]'}`}>
                 {st.label}
               </p>
               <p className={`mt-1 text-xs sm:text-sm font-black sports-font uppercase leading-tight ${on ? 'text-white' : 'text-slate-400'}`}>{st.what}</p>
@@ -488,10 +488,10 @@ export default function CombineScreen() {
   // What the test area shows once the test is over, before the interview
   // takes its place.
   const testOver = testDone && testResult && (
-    <div className="pop-in w-full max-w-md mx-auto rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#0d110d] p-6" aria-live="polite">
+    <div className="pop-in w-full max-w-md mx-auto rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#0d1016] p-6" aria-live="polite">
       <div className="flex items-end justify-center gap-2">
         <span className="number-font font-black text-white tabular-nums leading-none text-5xl">{testResult.finalScore}</span>
-        <span className="pb-1 text-xs font-black uppercase tracking-[0.18em] text-slate-500">{testResult.unit}</span>
+        <span className="pb-1 text-xs font-black uppercase tracking-[0.18em] text-[#8c96a8]">{testResult.unit}</span>
       </div>
       <p className={`mt-3 text-sm sm:text-base font-black uppercase tracking-[0.12em] ${toneOf(testResult.pts)}`}>{testResult.msg}</p>
     </div>
@@ -512,7 +512,7 @@ export default function CombineScreen() {
                      Press <strong className="text-white">PUSH</strong> while the bar is inside the green band. Every rep is tougher than the last.
                    </p>
                    <Readout items={[['Reps', `${bpReps} / 5`]]} />
-                   <div className="w-full max-w-md mx-auto h-10 bg-[#0d110d] rounded-full relative overflow-hidden border border-[rgba(255,255,255,0.1)] mb-8">
+                   <div className="w-full max-w-md mx-auto h-10 bg-[#0d1016] rounded-full relative overflow-hidden border border-[rgba(255,255,255,0.1)] mb-8">
                       <div className="absolute top-0 bottom-0 left-[40%] right-[40%] bg-[#22E748]/25 border-l-2 border-r-2 border-[#22E748]"></div>
                       <div
                         className="absolute top-0 bottom-0 w-2 bg-white rounded-full"
@@ -567,7 +567,7 @@ export default function CombineScreen() {
                          onPointerDown={() => handleRxTap(idx)}
                          onKeyDown={e => { if (isPress(e)) handleRxTap(idx); }}
                          aria-label={`Square ${idx + 1}${idx === rxTarget ? ', lit' : ''}`}
-                         className={`rounded-lg transition-colors duration-75 border ${idx === rxTarget ? 'bg-[#22E748] border-[#22E748] cursor-pointer' : 'bg-[#101410] border-[rgba(255,255,255,0.08)] cursor-default'}`}
+                         className={`rounded-lg transition-colors duration-75 border ${idx === rxTarget ? 'bg-[#22E748] border-[#22E748] cursor-pointer' : 'bg-[#101319] border-[rgba(255,255,255,0.08)] cursor-default'}`}
                        ></button>
                      ))}
                    </div>
@@ -580,8 +580,8 @@ export default function CombineScreen() {
           if (combinePhase === 2 && interviewData) {
              return (
                <div className="w-full max-w-xl flex flex-col items-center animate-fade-in">
-                 <div className="w-full bg-[#0d110d] border border-[rgba(255,255,255,0.08)] p-5 rounded-xl text-left">
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.18em] mb-1.5">Interviewing with</p>
+                 <div className="w-full bg-[#0d1016] border border-[rgba(255,255,255,0.08)] p-5 rounded-xl text-left">
+                    <p className="text-[10px] font-black text-[#8c96a8] uppercase tracking-[0.18em] mb-1.5">Interviewing with</p>
                     <h3 className={`text-lg sm:text-xl font-black uppercase sports-font ${interviewData.scout.color} mb-1`}>{interviewData.scout.name}</h3>
                     <p className="text-xs sm:text-sm text-slate-400">{interviewData.scout.desc}</p>
                  </div>
@@ -618,7 +618,7 @@ export default function CombineScreen() {
              return (
                <div className="w-full max-w-xl flex flex-col items-center animate-fade-in">
                  <p className="text-base sm:text-lg text-slate-300 leading-relaxed">{verdict}</p>
-                 <div className="mt-6 w-full bg-[#0d110d] border border-[rgba(255,255,255,0.08)] rounded-xl px-5 py-2">
+                 <div className="mt-6 w-full bg-[#0d1016] border border-[rgba(255,255,255,0.08)] rounded-xl px-5 py-2">
                     {testResult && (
                       <Row label={testName}>
                         <span className={`number-font text-xl sm:text-2xl font-black ${toneOf(testResult.pts)}`}>{testResult.finalScore} {testResult.unit.toLowerCase()}</span>
@@ -642,7 +642,7 @@ export default function CombineScreen() {
                             : moved < 0 ? `${-moved} ${moved === -1 ? 'spot' : 'spots'} lower`
                               : 'No change'}
                         </span>
-                        <span className="mt-0.5 text-[11px] sm:text-xs font-semibold text-slate-500">
+                        <span className="mt-0.5 text-[11px] sm:text-xs font-semibold text-[#8c96a8]">
                           {moved === 0
                             ? 'vs. an average Combine'
                             : neutral.pick > 224
@@ -652,7 +652,7 @@ export default function CombineScreen() {
                       </span>
                     </Row>
                     <Row label="Projected pick">
-                      <span className="number-font text-xl sm:text-2xl font-black text-white">Round {projected.round}, #{projected.pick}</span>
+                      <span className="number-font text-xl sm:text-2xl font-black text-white">{projected.pick > 224 ? 'Undrafted' : `Round ${projected.round}, #${projected.pick}`}</span>
                     </Row>
                  </div>
                  <button

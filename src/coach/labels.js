@@ -106,6 +106,7 @@ export function effectChips(effects = {}, { names = {}, archetype } = {}) {
     if (v) chips.push({ name, effect: `${sign(v)} ${unit}`, flaw: v < 0 });
   }
   if (effects.edge) chips.push({ name: 'Team form', effect: teamMetric(effects.edge / 100), flaw: effects.edge < 0 });
+  if (effects.rep) chips.push({ name: 'Reputation', effect: `${sign(effects.rep)} REP`, flaw: effects.rep < 0 });
   for (const [role, d] of Object.entries(effects.trust || {})) {
     if (d && names[role]) chips.push({ name: `${names[role]}'s view`, effect: `${sign(d)} VIEW`, flaw: d < 0 });
   }
@@ -120,6 +121,7 @@ export function diffChips(diff = {}) {
   const chips = [];
   for (const [k, name, unit] of BAR_NAMES) if (diff[k]) chips.push({ name, effect: `${sign(diff[k])} ${unit}`, flaw: diff[k] < 0 });
   if (diff.edge) chips.push({ name: 'Team form', effect: teamMetric(diff.edge / 100), flaw: diff.edge < 0 });
+  if (diff.rep) chips.push({ name: 'Reputation', effect: `${sign(diff.rep)} REP`, flaw: diff.rep < 0 });
   for (const a of ATTRS) if (diff.gains?.[a.id]) chips.push({ name: a.name, effect: `+${diff.gains[a.id]} ${a.code}` });
   for (const t of diff.trust || []) chips.push({ name: `${t.name}'s view`, effect: `${sign(t.d)} VIEW`, flaw: t.d < 0 });
   return split(chips);

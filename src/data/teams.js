@@ -44,12 +44,13 @@ export const LEAGUE_CONFIG = {
   USHL:  { name: 'United States Hockey League',      games: 62, playoffSpots: 8,  logo: leagueLogos.USHL,  conferences: ['East','West'], divisions: ['Eastern','Western'],                         playoffFormat: 'ushl-8' },
   NCAA:  { name: 'NCAA Division I Hockey',           games: 34, playoffSpots: 16, logo: leagueLogos.NCAA,  conferences: [],              divisions: [], ncaaConferences: ['Hockey East','Big Ten','NCHC','ECAC','CCHA','Atlantic Hockey America','Independent'], playoffFormat: 'ncaa-3' },
   SHL:   { name: 'Swedish Hockey League',            games: 52, playoffSpots: 10,  logo: leagueLogos.SHL,   conferences: [],              divisions: [], playoffFormat: 'shl-10' },
-  // Both junior tiers play for a national title. J20 Nationell sends sixteen
-  // clubs into the SM-slutspel, and every round is best-of-five. U20 SM-sarja
+  // Both junior tiers play for a national title. U20 Nationell (the J20 until
+  // 2025) sends the top eight of its North and South into the SM-slutspel,
+  // and every round is best-of-five. U20 SM-sarja
   // takes twelve: fifth to twelfth play best-of-three eighth-finals while the
   // top four wait, then best-of-five the rest of the way, with a bronze game
   // for the two beaten semifinalists.
-  J20:   { name: 'J20 Nationell',                    games: 44, playoffSpots: 16, logo: leagueLogos.J20,   conferences: [],              divisions: [], playoffFormat: 'j20-16' },
+  J20:   { name: 'U20 Nationell',                    games: 44, playoffSpots: 16, logo: leagueLogos.J20,   conferences: ['North', 'South'], divisions: [], playoffFormat: 'j20-16', reseed: true },
   U20:   { name: 'U20 SM-sarja',                     games: 44, playoffSpots: 12, logo: leagueLogos.U20,   conferences: [],              divisions: [], playoffFormat: 'u20-12', bronzeGame: true },
   // Liiga 2026-27: seventeen clubs, twelve into the playoffs. Fifth to twelfth
   // play a best-of-five first round, the quarterfinals are best-of-five too,
@@ -207,7 +208,10 @@ export const PLAYOFF_ROUNDS = {
     { name: 'Semifinal',         teams: 4,  gamesPerMatchup: 7 },
     { name: 'Championship',      teams: 2,  gamesPerMatchup: 7 }
   ],
-  // J20 Nationell: best-of-five from the eighth-finals to the final.
+  // U20 Nationell (the J20 until 2025): the top eight in the North and the
+  // South, best of five every round. The regions stay apart until the final,
+  // and each round after the first pairs the highest seed left against the
+  // lowest (reseed). No bronze game. Swedish federation rules for 2026-27.
   'j20-16': [
     { name: 'Eighth-Final',      teams: 16, gamesPerMatchup: 5 },
     { name: 'Quarterfinal',      teams: 8,  gamesPerMatchup: 5 },
@@ -651,25 +655,31 @@ export const liigaTeams = [
 // this season, so the step up finds the club in whichever tier it's in
 // (findClubLeague) rather than assuming the SHL.
 export const j20Teams = [
-  { id: 'LHF-J20', city: 'Luleå', name: 'HF J20', bg: '#C8102E', color: '#FFB81C', rival: 'SAIK-J20', seniorId: 'LHF', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/lule%C3%A5_hf_j20.png' },
-  { id: 'SAIK-J20', city: 'Skellefteå', name: 'AIK J20', bg: '#000000', color: '#FFB81C', rival: 'LHF-J20', seniorId: 'SAIK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/skellefte%C3%A5_aik_j20.png' },
-  { id: 'FBK-J20', city: 'Färjestad', name: 'BK J20', bg: '#00471B', color: '#FFB81C', rival: 'FHC-J20', seniorId: 'FBK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/f%C3%A4rjestads_bk_j20.png' },
-  { id: 'FHC-J20', city: 'Frölunda', name: 'HC J20', bg: '#C8102E', color: '#00471B', rival: 'FBK-J20', seniorId: 'FHC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/fr%C3%B6lunda_hc_j20.png' },
-  { id: 'VHK-J20', city: 'Växjö', name: 'Lakers J20', bg: '#00205B', color: '#F26522', rival: 'RBK-J20', seniorId: 'VHK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/v%C3%A4xj%C3%B6_lakers_hc_j20.png' },
-  { id: 'RBK-J20', city: 'Rögle', name: 'BK J20', bg: '#00471B', color: '#FFFFFF', rival: 'MIF-J20', seniorId: 'RBK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/r%C3%B6gle_bk_j20.png' },
-  { id: 'LIF-J20', city: 'Leksands', name: 'IF J20', bg: '#00205B', color: '#FFFFFF', rival: 'MORA-J20', seniorId: 'LIF', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/leksands_if_j20.png' },
-  { id: 'MIF-J20', city: 'Malmö', name: 'Redhawks J20', bg: '#000000', color: '#C8102E', rival: 'RBK-J20', seniorId: 'MIF', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/if_malm%C3%B6_redhawks_j20.png' },
-  { id: 'LHC-J20', city: 'Linköping', name: 'HC J20', bg: '#00205B', color: '#C8102E', rival: 'HV71-J20', seniorId: 'LHC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/link%C3%B6ping_hc_j20.png' },
-  { id: 'OHK-J20', city: 'Örebro', name: 'HK J20', bg: '#C8102E', color: '#000000', rival: 'TIK-J20', seniorId: 'OHK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/%C3%B6rebro_hk_j20.png' },
-  { id: 'TIK-J20', city: 'Timrå', name: 'IK J20', bg: '#C8102E', color: '#FFFFFF', rival: 'OHK-J20', seniorId: 'TIK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/timr%C3%A5_ik_j20.png' },
-  { id: 'HV71-J20', city: 'HV71', name: 'Jönköping J20', bg: '#00205B', color: '#FFB81C', rival: 'LHC-J20', seniorId: 'HV71', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/hv71_j20.png' },
-  { id: 'BIF-J20', city: 'Brynäs', name: 'IF J20', bg: '#000000', color: '#C8102E', rival: 'LIF-J20', seniorId: 'BIF', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/bryn%C3%A4s_if_j20.png' },
-  { id: 'MODO-J20', city: 'MoDo', name: 'Hockey J20', bg: '#C8102E', color: '#00471B', rival: 'BJL-J20', seniorId: 'MODO', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/modo_hockey_j20.png' },
-  { id: 'DIF-J20', city: 'Djurgårdens', name: 'IF J20', bg: '#002E5F', color: '#D2232A', rival: 'AIK-J20', seniorId: 'DIF', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/djurg%C3%A5rdens_if_j20.png' },
-  { id: 'AIK-J20', city: 'AIK', name: 'Stockholm J20', bg: '#000000', color: '#FFDA00', rival: 'DIF-J20', seniorId: 'AIK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/aik_j20.png' },
-  { id: 'SSK-J20', city: 'Södertälje', name: 'SK J20', bg: '#C8102E', color: '#FFFFFF', rival: 'DIF-J20', seniorId: 'SSK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/s%C3%B6dert%C3%A4lje_sk_j20.png' },
-  { id: 'MORA-J20', city: 'Mora', name: 'IK J20', bg: '#C8102E', color: '#000000', rival: 'LIF-J20', seniorId: 'MORA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/mora_ik_j20.png' },
-  { id: 'BJL-J20', city: 'Björklöven', name: 'Umeå J20', bg: '#00693E', color: '#FFB81C', rival: 'MODO-J20', seniorId: 'BJO', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/if_bj%C3%B6rkl%C3%B6ven_j20.png' }
+  { id: 'LHF-J20', conf: 'North', city: 'Luleå', name: 'HF J20', bg: '#C8102E', color: '#FFB81C', rival: 'SAIK-J20', seniorId: 'LHF', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/lule%C3%A5_hf_j20.png' },
+  { id: 'SAIK-J20', conf: 'North', city: 'Skellefteå', name: 'AIK J20', bg: '#000000', color: '#FFB81C', rival: 'LHF-J20', seniorId: 'SAIK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/skellefte%C3%A5_aik_j20.png' },
+  { id: 'FBK-J20', conf: 'South', city: 'Färjestad', name: 'BK J20', bg: '#00471B', color: '#FFB81C', rival: 'FHC-J20', seniorId: 'FBK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/f%C3%A4rjestads_bk_j20.png' },
+  { id: 'FHC-J20', conf: 'South', city: 'Frölunda', name: 'HC J20', bg: '#C8102E', color: '#00471B', rival: 'FBK-J20', seniorId: 'FHC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/fr%C3%B6lunda_hc_j20.png' },
+  { id: 'VHK-J20', conf: 'South', city: 'Växjö', name: 'Lakers J20', bg: '#00205B', color: '#F26522', rival: 'RBK-J20', seniorId: 'VHK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/v%C3%A4xj%C3%B6_lakers_hc_j20.png' },
+  { id: 'RBK-J20', conf: 'South', city: 'Rögle', name: 'BK J20', bg: '#00471B', color: '#FFFFFF', rival: 'MIF-J20', seniorId: 'RBK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/r%C3%B6gle_bk_j20.png' },
+  { id: 'LIF-J20', conf: 'North', city: 'Leksands', name: 'IF J20', bg: '#00205B', color: '#FFFFFF', rival: 'MORA-J20', seniorId: 'LIF', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/leksands_if_j20.png' },
+  { id: 'MIF-J20', conf: 'South', city: 'Malmö', name: 'Redhawks J20', bg: '#000000', color: '#C8102E', rival: 'RBK-J20', seniorId: 'MIF', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/if_malm%C3%B6_redhawks_j20.png' },
+  { id: 'LHC-J20', conf: 'South', city: 'Linköping', name: 'HC J20', bg: '#00205B', color: '#C8102E', rival: 'HV71-J20', seniorId: 'LHC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/link%C3%B6ping_hc_j20.png' },
+  { id: 'OHK-J20', conf: 'South', city: 'Örebro', name: 'HK J20', bg: '#C8102E', color: '#000000', rival: 'TIK-J20', seniorId: 'OHK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/%C3%B6rebro_hk_j20.png' },
+  { id: 'TIK-J20', conf: 'North', city: 'Timrå', name: 'IK J20', bg: '#C8102E', color: '#FFFFFF', rival: 'OHK-J20', seniorId: 'TIK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/timr%C3%A5_ik_j20.png' },
+  { id: 'HV71-J20', conf: 'South', city: 'HV71', name: 'Jönköping J20', bg: '#00205B', color: '#FFB81C', rival: 'LHC-J20', seniorId: 'HV71', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/hv71_j20.png' },
+  { id: 'BIF-J20', conf: 'North', city: 'Brynäs', name: 'IF J20', bg: '#000000', color: '#C8102E', rival: 'LIF-J20', seniorId: 'BIF', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/bryn%C3%A4s_if_j20.png' },
+  { id: 'MODO-J20', conf: 'North', city: 'MoDo', name: 'Hockey J20', bg: '#C8102E', color: '#00471B', rival: 'BJL-J20', seniorId: 'MODO', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/modo_hockey_j20.png' },
+  { id: 'DIF-J20', conf: 'North', city: 'Djurgårdens', name: 'IF J20', bg: '#002E5F', color: '#D2232A', rival: 'AIK-J20', seniorId: 'DIF', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/djurg%C3%A5rdens_if_j20.png' },
+  { id: 'AIK-J20', conf: 'North', city: 'AIK', name: 'Stockholm J20', bg: '#000000', color: '#FFDA00', rival: 'DIF-J20', seniorId: 'AIK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/aik_j20.png' },
+  { id: 'SSK-J20', conf: 'South', city: 'Södertälje', name: 'SK J20', bg: '#C8102E', color: '#FFFFFF', rival: 'DIF-J20', seniorId: 'SSK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/s%C3%B6dert%C3%A4lje_sk_j20.png' },
+  { id: 'MORA-J20', conf: 'North', city: 'Mora', name: 'IK J20', bg: '#C8102E', color: '#000000', rival: 'LIF-J20', seniorId: 'MORA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/mora_ik_j20.png' },
+  { id: 'BJL-J20', conf: 'North', city: 'Björklöven', name: 'Umeå J20', bg: '#00693E', color: '#FFB81C', rival: 'MODO-J20', seniorId: 'BJO', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/if_bj%C3%B6rkl%C3%B6ven_j20.png' },
+  // In the league since it grew to 24 in 2026, with their senior clubs' crests.
+  { id: 'HUD-J20', conf: 'North', city: 'Huddinge', name: 'IK J20', bg: '#242A76', color: '#C194A6', rival: 'SOL-J20', seniorId: 'HUD', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/huddinge_ik.png' },
+  { id: 'SOL-J20', conf: 'North', city: 'Sollentuna', name: 'HC J20', bg: '#6E1929', color: '#C59398', rival: 'HUD-J20', seniorId: 'SOL', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/sollentuna_hc.png' },
+  { id: 'VIK-J20', conf: 'South', city: 'Västerås', name: 'IK J20', bg: '#000000', color: '#F2D200', rival: 'OHK-J20', seniorId: 'VIK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/vik_v%C3%A4ster%C3%A5s_hk.png' },
+  { id: 'BIK-J20', conf: 'South', city: 'BIK', name: 'Karlskoga J20', bg: '#1A6BB0', color: '#FFFFFF', rival: 'FBK-J20', seniorId: 'BIK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/bik_karlskoga.png' },
+  { id: 'TAIF-J20', conf: 'South', city: 'Tingsryds', name: 'AIF J20', bg: '#75A093', color: '#FFFFFF', rival: 'VHK-J20', seniorId: 'TAIF', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/tingsryds_aif.png' }
 ];
 
 // U20 SM-sarja, the Finnish under-twenty league. Finland calls these the
@@ -942,7 +952,7 @@ export const getTeamData = (teamId, league) => {
     if (parent) return parent;
   }
 
-  return { id: teamId, name: teamId, bg: '#101410', color: '#FFFFFF' };
+  return { id: teamId, name: teamId, bg: '#101319', color: '#FFFFFF' };
 };
 
 // Each league's own list of clubs, as it was drawn up for 2026-27.
@@ -1097,7 +1107,7 @@ const LEAGUE_ROUND_NAMES = {
   KHL:    ['Conference Quarterfinal', 'Conference Semifinal', 'Conference Final', 'Gagarin Cup Final'],
   SHL:    ['Play-In', 'Quarterfinal', 'Semifinal', 'Le Mat Trophy Final'],
   LIIGA:  ['First Round', 'Quarterfinal', 'Semifinal', 'Kanada-malja Final'],
-  J20:    ['Eighth-Final', 'Quarterfinal', 'Semifinal', 'J20 SM Final'],
+  J20:    ['Eighth-Final', 'Quarterfinal', 'Semifinal', 'U20 SM Final'],
   U20:    ['Eighth-Final', 'Quarterfinal', 'Semifinal', 'U20 SM Final'],
   DEL:    ['Pre-Playoffs', 'Viertelfinale', 'Halbfinale', 'DEL Final'],
   ICEHL:  ['Pre-Playoffs', 'Quarterfinal', 'Semifinal', 'ICEHL Final'],

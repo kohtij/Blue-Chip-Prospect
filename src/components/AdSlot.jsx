@@ -8,7 +8,7 @@ export default function AdSlot() {
       <p className="text-sm text-slate-300">Enjoying your career? Tell me what you'd like to see in the game next.</p>
       <a
         href="mailto:ferreirahockey@gmail.com?subject=Blue%20Chip%20Prospect%20feedback"
-        className="w-fit py-1 text-sm font-bold text-[#22E748] hover:underline"
+        className="w-fit py-1 text-sm font-bold text-[#9FB4FF] hover:underline"
       >
         Email feedback
       </a>

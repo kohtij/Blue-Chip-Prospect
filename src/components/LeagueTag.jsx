@@ -25,7 +25,7 @@ import LeagueLogo from './LeagueLogo';
  * where it would only leave a gap before the code.
  */
 export default function LeagueTag({ league, flagClass = 'w-[14px] h-[10px]', logoClass = null, inline = false }) {
-  if (!league) return <span className="text-slate-600">&mdash;</span>;
+  if (!league) return <span className="text-[#7f899b]">&mdash;</span>;
   const flag = leagueFlag(league);
   const flagImg = flag
     ? <img src={flag} alt="" className={`${flagClass} shrink-0 object-cover rounded-[1px]`} />

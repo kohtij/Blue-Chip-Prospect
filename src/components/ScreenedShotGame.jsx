@@ -89,12 +89,12 @@ export default function ScreenedShotGame({ player, onComplete, difficulty = 0 })
       keys="Left, up or right arrow (or 1, 2, 3) to commit"
       hud={
         <Hud
-          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
             Point shot through traffic
           </span>}
           right={
             <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] ${
-              phase === 'clear' ? 'text-[#F59E0B]' : 'text-slate-600'
+              phase === 'clear' ? 'text-[#F59E0B]' : 'text-[#7f899b]'
             }`}>
               {phase === 'result' ? '--' : phase === 'clear' ? 'Picked it up' : 'Screened'}
             </span>

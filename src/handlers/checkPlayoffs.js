@@ -46,7 +46,7 @@ function simulateBracketWithoutPlayer({ bracket, currentLg, currentTeamId, stand
     // Seed this round from the previous winners, using the same pairing rule the
     // live bracket uses, and keep the player's club as team1.
     if (r > 0) {
-      const seeded = seedNextRound(bracket[r - 1], round, getWinsNeeded(currentLg, r - 1), currentTeamId);
+      const seeded = seedNextRound(bracket[r - 1], round, getWinsNeeded(currentLg, r - 1), currentTeamId, !!LEAGUE_CONFIG[currentLg]?.reseed);
       seeded.forEach((m, slot) => {
         round[slot] = {
           ...m,
@@ -404,7 +404,7 @@ export function checkPlayoffs(ctx, currentLg, currentTeamId, standings, opts = {
       const gpm0 = getGamesPerMatchup(currentLg, 0);
       bracket[0] = bracket[0].map(m => ({ ...m, ...simulateSeries(0.5, wn0, gpm0), status: 'simulated', deck: null }));
       const gpm1 = rounds[1]?.gamesPerMatchup || 7;
-      bracket[1] = seedNextRound(bracket[0], bracket[1], wn0, currentTeamId).map(m => {
+      bracket[1] = seedNextRound(bracket[0], bracket[1], wn0, currentTeamId, !!LEAGUE_CONFIG[currentLg]?.reseed).map(m => {
         const mine = m.team1?.id === currentTeamId;
         return {
           ...m,

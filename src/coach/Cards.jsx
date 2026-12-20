@@ -90,7 +90,7 @@ export function PickCard({ label, tone = 'purple', title, flavor, perks, flaws, 
   return (
     <button type="button" data-play={play ? '' : undefined} aria-pressed={selected || undefined} onClick={onPick} {...attrs}
             style={selected ? { borderColor: hex, backgroundColor: `${hex}0f` } : undefined}
-            className={`bg-[#101410] border border-[rgba(255,255,255,0.065)] rounded-xl cursor-pointer transition-all min-w-0 flex flex-col ${wide ? `sm:grid sm:grid-cols-[minmax(0,1fr)_17rem] ${label ? 'sm:grid-rows-[auto_auto_1fr]' : 'sm:grid-rows-[auto_1fr]'} sm:gap-x-8 sm:items-start p-5` : 'sm:grid sm:grid-rows-subgrid sm:row-span-3 sm:gap-y-0 p-5 sm:p-6'} text-left ${hover} ${dim ? 'opacity-50 hover:opacity-100' : ''}`}>
+            className={`bg-[#101319] border border-[rgba(255,255,255,0.065)] rounded-xl cursor-pointer transition-all min-w-0 flex flex-col ${wide ? `sm:grid sm:grid-cols-[minmax(0,1fr)_17rem] ${label ? 'sm:grid-rows-[auto_auto_1fr]' : 'sm:grid-rows-[auto_1fr]'} sm:gap-x-8 sm:items-start p-5` : 'sm:grid sm:grid-rows-subgrid sm:row-span-3 sm:gap-y-0 p-5 sm:p-6'} text-left ${hover} ${dim ? 'opacity-50 hover:opacity-100' : ''}`}>
       <span className={`mb-3 flex flex-col items-start gap-1 ${wide ? 'sm:contents' : ''}`}>
         {label && (
           <span className={`flex items-center gap-2 w-full ${text} ${wide ? 'sm:col-start-1 sm:mb-1' : ''}`}>
@@ -129,7 +129,7 @@ export function PickGrid({ children, cols = 'sm:grid-cols-3', gap = 'gap-4 sm:ga
 export function Row({ label, value, tone = 'text-white' }) {
   return (
     <p className="flex items-baseline gap-2 font-bold uppercase tracking-wider">
-      <span className="text-slate-500 shrink-0">{label}</span>
+      <span className="text-[#8c96a8] shrink-0">{label}</span>
       <span className={`ml-auto min-w-0 break-words text-right ${tone}`}>{value}</span>
     </p>
   );
@@ -146,8 +146,7 @@ export function OfferCard({ team, league, name, sub, crest, tag, tagTone = 'text
   const fullName = name || getFullTeamName(team, league);
   const size = fullName.length > 26 ? 'text-[10px] sm:text-[11px]' : fullName.length > 21 ? 'text-[11px] sm:text-xs' : fullName.length > 16 ? 'text-xs sm:text-sm' : 'text-sm sm:text-base';
   return (
-    <div className="bg-[#0a0d0a] border border-[rgba(255,255,255,0.065)] rounded-xl relative overflow-hidden flex flex-col transition-all hover:scale-[1.02] shadow-lg group">
-      <div className="absolute inset-x-0 top-0 h-[3px] z-10" style={{ backgroundColor: accent }} />
+    <div className="bg-[#0a0d12] border border-[rgba(255,255,255,0.065)] rounded-xl relative overflow-hidden flex flex-col transition-all hover:scale-[1.02] shadow-lg group">
       <div className="absolute inset-x-0 top-0 h-24 z-0 pointer-events-none opacity-[0.14] group-hover:opacity-[0.22] transition-opacity duration-300"
            style={{ background: `radial-gradient(120% 100% at 50% 0%, ${accent} 0%, transparent 70%)` }} />
       <div className="p-4 sm:p-5 flex flex-col flex-1 relative z-10">
@@ -167,9 +166,9 @@ export function OfferCard({ team, league, name, sub, crest, tag, tagTone = 'text
           <div className="flex flex-col mb-4">
             <div className="flex items-baseline gap-1.5">
               <span className="text-3xl sm:text-4xl font-black text-white sports-font tracking-tighter">{money}</span>
-              {moneyUnit && <span className="text-[10px] sm:text-[11px] font-black text-slate-500 uppercase tracking-widest">{moneyUnit}</span>}
+              {moneyUnit && <span className="text-[10px] sm:text-[11px] font-black text-[#8c96a8] uppercase tracking-widest">{moneyUnit}</span>}
             </div>
-            {term && <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-widest mt-1">{term}</span>}
+            {term && <span className="text-[10px] sm:text-xs font-bold text-[#8c96a8] uppercase tracking-widest mt-1">{term}</span>}
           </div>
         )}
         {rows.length > 0 && (
@@ -224,7 +223,7 @@ export function StandingsTable({ rows, team, league, spots, target, field = null
         <div className="flex gap-1 mb-2" role="group" aria-label="Standings view">
           {views.map((v, i) => (
             <button key={v.name} type="button" aria-pressed={i === at} onClick={() => setAt(i)}
-              className={`px-3 py-1.5 rounded-md text-[10px] sm:text-[11px] font-black uppercase tracking-wider cursor-pointer ${i === at ? 'bg-[#22E748]/[0.14] text-[#22E748]' : 'bg-white/[0.03] text-slate-400 hover:text-slate-200'}`}>
+              className={`px-3 py-1.5 rounded-md text-[10px] sm:text-[11px] font-black uppercase tracking-wider cursor-pointer ${i === at ? 'bg-[#3F6CF5]/[0.14] text-[#9FB4FF]' : 'bg-white/[0.03] text-slate-400 hover:text-slate-200'}`}>
               {v.name}
             </button>
           ))}
@@ -234,10 +233,10 @@ export function StandingsTable({ rows, team, league, spots, target, field = null
       {groups.map(g => (
       <div key={g.name || 'all'}>
       {g.name && <p className="mb-1.5 px-1 text-[10px] font-black uppercase tracking-[0.14em] text-slate-400">{g.name}</p>}
-      <div className="rounded-xl border border-[rgba(255,255,255,0.06)] overflow-hidden bg-[#0a0d0a]">
+      <div className="rounded-xl border border-[rgba(255,255,255,0.06)] overflow-hidden bg-[#0a0d12]">
         <table className="w-full text-[11px] sm:text-xs">
           <thead>
-            <tr className="text-[9px] sm:text-[10px] font-black text-slate-500 border-b border-[rgba(255,255,255,0.06)]">
+            <tr className="text-[9px] sm:text-[10px] font-black text-[#8c96a8] border-b border-[rgba(255,255,255,0.06)]">
               <th className="w-6 py-2 pl-2 text-left font-black">#</th>
               <th className="py-2 text-left font-black">Club</th>
               {['GP', 'W', 'L', 'OTL', 'PTS'].map(c => <th key={c} className={`${c === 'PTS' ? 'w-9 sm:w-11' : 'w-7 sm:w-9'} py-2 px-0.5 text-center font-black last:pr-2`}>{c}</th>)}
@@ -254,7 +253,7 @@ export function StandingsTable({ rows, team, league, spots, target, field = null
                 // The owner's target is a dashed amber line under its place:
                 // finish above it and he's happy.
                 <tr key={r.id} className={`${me ? (inside ? 'bg-[#22E748]/[0.16]' : 'bg-[#3b82f6]/[0.12]') : inside ? 'bg-[#22E748]/[0.07]' : ''} ${targetLine ? 'border-b-2 border-dashed border-[#F59E0B]/80' : 'border-b border-[rgba(255,255,255,0.04)]'} last:border-0`}>
-                  <td className="py-2 pl-2 number-font font-black text-slate-500">{g.name ? i + 1 : r.place}</td>
+                  <td className="py-2 pl-2 number-font font-black text-[#8c96a8]">{g.name ? i + 1 : r.place}</td>
                   <td className="py-2 pr-1">
                     <span className="flex items-center gap-1.5 min-w-0">
                       <TeamLogo teamId={r.id} league={league} isAHL={league === 'AHL'} size="tiny" />
@@ -274,11 +273,11 @@ export function StandingsTable({ rows, team, league, spots, target, field = null
       ))}
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 px-1">
-        <span className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-slate-500">
+        <span className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-[#8c96a8]">
           <span className="w-2.5 h-2.5 rounded-sm bg-[#22E748]/40" />Playoff places
         </span>
         {target != null && !view.key && (
-          <span className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-slate-500">
+          <span className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-[#8c96a8]">
             <span className="w-3 border-t-2 border-dashed border-[#F59E0B]" />Owner's target
           </span>
         )}
@@ -354,16 +353,16 @@ export function CupFrame({ league, cupName, rounds, path, current, opponent, tea
           <div className="grid gap-2 sm:gap-2.5 min-w-[640px]" style={{ gridTemplateColumns: `repeat(${R}, minmax(0, 1fr))` }}>
             {columns.map(col => (
               <div key={col.name} className="flex flex-col gap-2">
-                <p className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] leading-tight ${col.state === 'now' ? 'text-[#F59E0B]' : col.state === 'done' ? 'text-slate-400' : 'text-slate-600'}`}>{col.name}</p>
+                <p className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] leading-tight ${col.state === 'now' ? 'text-[#F59E0B]' : col.state === 'done' ? 'text-slate-400' : 'text-[#7f899b]'}`}>{col.name}</p>
                 <div className="flex-1 flex flex-col justify-around gap-2">
                   {col.series.map((sr, k) => (
-                    <div key={k} className={`rounded-lg border px-2 py-1.5 flex flex-col gap-1 ${sr.live ? 'border-[#F59E0B]/60 bg-[#F59E0B]/[0.06]' : sr.mine ? 'border-[#22E748]/40 bg-[#22E748]/[0.05]' : 'border-[rgba(255,255,255,0.06)] bg-[#0c0f0c]'}`}>
+                    <div key={k} className={`rounded-lg border px-2 py-1.5 flex flex-col gap-1 ${sr.live ? 'border-[#F59E0B]/60 bg-[#F59E0B]/[0.06]' : sr.mine ? 'border-[#3F6CF5]/40 bg-[#3F6CF5]/[0.05]' : 'border-[rgba(255,255,255,0.06)] bg-[#0c0f14]'}`}>
                       {sr.teams.map((t, n) => (
                         <div key={n} className={`flex items-center gap-1 text-[11px] sm:text-xs ${t.out ? 'opacity-50' : ''}`}>
-                          <span className="w-6 shrink-0 text-[8px] sm:text-[9px] font-black text-slate-500">{t.seed}</span>
+                          <span className="w-6 shrink-0 text-[8px] sm:text-[9px] font-black text-[#8c96a8]">{t.seed}</span>
                           <span className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 flex items-center justify-center">{t.id && <TeamLogo teamId={t.id} league={league} isAHL={league === 'AHL'} size="tiny" />}</span>
-                          <span className={`min-w-0 flex-1 break-words font-bold leading-tight ${t.id === team ? 'text-[#22E748]' : t.id ? 'text-slate-200' : 'text-slate-600'}`}>{t.id ? short(t.id) : 'To come'}</span>
-                          <span className={`shrink-0 font-black tabular-nums ${t.id === team ? 'text-[#22E748]' : 'text-slate-200'}`}>{t.wins}</span>
+                          <span className={`min-w-0 flex-1 break-words font-bold leading-tight ${t.id === team ? 'text-[#9FB4FF]' : t.id ? 'text-slate-200' : 'text-[#7f899b]'}`}>{t.id ? short(t.id) : 'To come'}</span>
+                          <span className={`shrink-0 font-black tabular-nums ${t.id === team ? 'text-[#9FB4FF]' : 'text-slate-200'}`}>{t.wins}</span>
                         </div>
                       ))}
                     </div>
@@ -379,7 +378,7 @@ export function CupFrame({ league, cupName, rounds, path, current, opponent, tea
           {rounds.map((r, i) => {
             const d = path.find(p => p.round === i);
             return (
-              <div key={r.name} className={`flex-1 min-w-0 rounded-lg border p-2 text-center ${d ? (d.won ? 'border-[#22E748]/50 text-[#22E748]' : 'border-[#ef4444]/50 text-[#ef4444]') : i === current ? 'border-[#F59E0B] text-white' : 'border-[rgba(255,255,255,0.06)] text-slate-600'}`}>
+              <div key={r.name} className={`flex-1 min-w-0 rounded-lg border p-2 text-center ${d ? (d.won ? 'border-[#22E748]/50 text-[#22E748]' : 'border-[#ef4444]/50 text-[#ef4444]') : i === current ? 'border-[#F59E0B] text-white' : 'border-[rgba(255,255,255,0.06)] text-[#7f899b]'}`}>
                 <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider [overflow-wrap:anywhere]">{r.name}</p>
                 {d && !d.bye && <p className="text-[9px] font-black">{d.won ? `Won ${d.score}` : `Lost ${d.score}`}</p>}
               </div>
@@ -390,7 +389,7 @@ export function CupFrame({ league, cupName, rounds, path, current, opponent, tea
 
       {/* HIS SERIES: both clubs, the series score, and a box per game, the
           boxes there from the start so nothing moves as games come in. */}
-      <div className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#0a0d0a] p-4 sm:p-6 flex flex-col gap-4">
+      <div className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#0a0d12] p-4 sm:p-6 flex flex-col gap-4">
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <TeamLogo teamId={team} league={league} isAHL={league === 'AHL'} size="small" />
@@ -413,9 +412,9 @@ export function CupFrame({ league, cupName, rounds, path, current, opponent, tea
         {games.length > 0 && (
           <div className="grid gap-1 sm:gap-1.5" style={{ gridTemplateColumns: `repeat(${games.length}, minmax(0, 1fr))` }}>
             {games.map((g, k) => (
-              <div key={k} className={`rounded-md border py-1.5 text-center ${g === 'W' ? 'border-[#22E748]/40 bg-[#22E748]/[0.07]' : g === 'L' ? 'border-[#ef4444]/40 bg-[#ef4444]/[0.07]' : 'border-[rgba(255,255,255,0.06)] bg-[#0c0f0c]'}`}>
-                <p className="text-[8px] sm:text-[9px] font-black text-slate-500">G{k + 1}</p>
-                <p className={`text-xs sm:text-sm font-black ${g === 'W' ? 'text-[#22E748]' : g === 'L' ? 'text-[#ef4444]' : 'text-slate-600'}`}>{g || '-'}</p>
+              <div key={k} className={`rounded-md border py-1.5 text-center ${g === 'W' ? 'border-[#22E748]/40 bg-[#22E748]/[0.07]' : g === 'L' ? 'border-[#ef4444]/40 bg-[#ef4444]/[0.07]' : 'border-[rgba(255,255,255,0.06)] bg-[#0c0f14]'}`}>
+                <p className="text-[8px] sm:text-[9px] font-black text-[#8c96a8]">G{k + 1}</p>
+                <p className={`text-xs sm:text-sm font-black ${g === 'W' ? 'text-[#22E748]' : g === 'L' ? 'text-[#ef4444]' : 'text-[#7f899b]'}`}>{g || '-'}</p>
               </div>
             ))}
           </div>
@@ -451,7 +450,7 @@ export function CupMatchup({ kicker, children }) {
  */
 export function CupVerdict({ tone, title, quote, tiles, children }) {
   const frame = tone === 'gold' ? 'bg-gradient-to-b from-[#1a1405] to-[#0a0802] border-[#F59E0B]'
-    : tone === 'green' ? 'bg-gradient-to-b from-[#07180b] to-[#040a05] border-[#22E748]'
+    : tone === 'green' ? 'bg-gradient-to-b from-[#071225] to-[#040911] border-[#22E748]'
       : 'bg-gradient-to-b from-[#180a0a] to-[#0a0404] border-[#ef4444]';
   return (
     <div className={`w-full max-w-2xl p-6 sm:p-8 rounded-2xl border text-center relative overflow-hidden ${frame}`}>
@@ -459,8 +458,8 @@ export function CupVerdict({ tone, title, quote, tiles, children }) {
       {quote && <p className="text-xs sm:text-sm text-slate-300 font-sans italic max-w-lg mx-auto mb-6">"{quote}"</p>}
       <div className={`grid grid-cols-1 ${tiles.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-3 mb-6 text-left`}>
         {tiles.map(t => (
-          <div key={t.label} className="bg-[#101410]/80 p-3.5 rounded-xl border border-[rgba(255,255,255,0.065)] flex flex-col justify-start min-h-[72px]">
-            <p className="text-[9px] font-bold text-slate-500 uppercase font-sans tracking-wider mb-1">{t.label}</p>
+          <div key={t.label} className="bg-[#101319]/80 p-3.5 rounded-xl border border-[rgba(255,255,255,0.065)] flex flex-col justify-start min-h-[72px]">
+            <p className="text-[9px] font-bold text-[#8c96a8] uppercase font-sans tracking-wider mb-1">{t.label}</p>
             <p className={`text-sm sm:text-base font-black sports-font leading-tight break-words ${t.tone || 'text-white'}`}>{t.value}</p>
             {t.sub && <p className="text-xs text-slate-400 font-sans mt-1">{t.sub}</p>}
           </div>

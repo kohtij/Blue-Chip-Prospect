@@ -60,21 +60,21 @@ export default function MemorialCupScreen() {
                      ? 'bg-[#22E748]/10 border-[#22E748] text-[#22E748]' 
                      : !isFinal 
                        ? 'bg-[#F59E0B]/15 border-[#F59E0B] text-white' 
-                       : 'bg-[#0a0d0a] border-[rgba(255,255,255,0.04)] text-slate-500'
+                       : 'bg-[#0a0d12] border-[rgba(255,255,255,0.04)] text-[#8c96a8]'
                  }`}>
                     <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider">STAGE 1: SEMI-FINAL</p>
                     <p className="text-[10px] sm:text-xs font-bold break-words">VS {semiOpponent}</p>
                     {(memCup.status === 'semi_won' || isFinal) && <span className="text-[9px] font-black">✓ WON</span>}
                  </div>
 
-                 <span className="text-slate-600 font-bold">➔</span>
+                 <span className="text-[#7f899b] font-bold">➔</span>
 
                  <div className={`flex-1 p-2 rounded-lg text-center border transition-all ${
                    memCup.status === 'won' 
                      ? 'bg-[#F59E0B]/20 border-[#F59E0B] text-[#F59E0B]' 
                      : isFinal 
                        ? 'bg-[#F59E0B]/15 border-[#F59E0B] text-white' 
-                       : 'bg-[#0a0d0a] border-[rgba(255,255,255,0.04)] opacity-50 text-slate-500'
+                       : 'bg-[#0a0d12] border-[rgba(255,255,255,0.04)] opacity-50 text-[#8c96a8]'
                  }`}>
                     <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider">STAGE 2: FINAL</p>
                     <p className="text-[10px] sm:text-xs font-bold break-words">VS {finalOpponent}</p>
@@ -101,10 +101,10 @@ export default function MemorialCupScreen() {
                     return teamsToRender.map((team, idx) => (
                        <div key={idx} className={`p-2.5 sm:p-3 rounded-xl border text-center transition-all relative overflow-hidden flex flex-col justify-center items-center gap-1.5 min-h-[90px] ${
                          team.isHost 
-                           ? 'bg-[#101410] border-[#F59E0B]/40' 
+                           ? 'bg-[#101319] border-[#F59E0B]/40' 
                            : team.active 
                              ? 'bg-[#F59E0B]/10 border-[#F59E0B]' 
-                             : 'bg-[#101410] border-[rgba(255,255,255,0.065)] opacity-60'
+                             : 'bg-[#101319] border-[rgba(255,255,255,0.065)] opacity-60'
                        }`}>
                           
                           {/* MASSIVE BACKGROUND WATERMARK (MATCHING TRANSFER SCREEN) */}
@@ -196,8 +196,8 @@ export default function MemorialCupScreen() {
 
                   {/* SCOUT EVALUATION & IMPACT RECAP */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6 text-left">
-                    <div className="bg-[#101410]/80 p-3.5 rounded-xl border border-[rgba(255,255,255,0.065)] flex flex-col justify-start min-h-[72px]">
-                      <p className="text-[9px] font-bold text-slate-500 uppercase font-sans tracking-wider mb-1">
+                    <div className="bg-[#101319]/80 p-3.5 rounded-xl border border-[rgba(255,255,255,0.065)] flex flex-col justify-start min-h-[72px]">
+                      <p className="text-[9px] font-bold text-[#8c96a8] uppercase font-sans tracking-wider mb-1">
                         {(player.rights || player.draftTeam) ? 'FRONT OFFICE IMPRESSION' : 'NHL DRAFT IMPACT'}
                       </p>
                       <p className={`text-sm sm:text-base font-black sports-font leading-tight ${
@@ -209,8 +209,8 @@ export default function MemorialCupScreen() {
                       </p>
                     </div>
 
-                    <div className="bg-[#101410]/80 p-3.5 rounded-xl border border-[rgba(255,255,255,0.065)] flex flex-col justify-start min-h-[72px]">
-                      <p className="text-[9px] font-bold text-slate-500 uppercase font-sans tracking-wider mb-1">
+                    <div className="bg-[#101319]/80 p-3.5 rounded-xl border border-[rgba(255,255,255,0.065)] flex flex-col justify-start min-h-[72px]">
+                      <p className="text-[9px] font-bold text-[#8c96a8] uppercase font-sans tracking-wider mb-1">
                         MEDIA HEADLINE
                       </p>
                       <p className="text-xs sm:text-sm font-black text-white sports-font leading-tight break-words uppercase">
@@ -218,8 +218,8 @@ export default function MemorialCupScreen() {
                       </p>
                     </div>
 
-                    <div className="bg-[#101410]/80 p-3.5 rounded-xl border border-[rgba(255,255,255,0.065)] flex flex-col justify-start min-h-[72px]">
-                      <p className="text-[9px] font-bold text-slate-500 uppercase font-sans tracking-wider mb-1">
+                    <div className="bg-[#101319]/80 p-3.5 rounded-xl border border-[rgba(255,255,255,0.065)] flex flex-col justify-start min-h-[72px]">
+                      <p className="text-[9px] font-bold text-[#8c96a8] uppercase font-sans tracking-wider mb-1">
                         FAN REACTION
                       </p>
                       <p className={`text-sm sm:text-base font-black sports-font leading-tight ${

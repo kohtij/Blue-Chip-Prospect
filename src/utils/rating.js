@@ -3,6 +3,7 @@
 // The attributes, the overall rating worked out from them, and how a point
 // handed out by a moment is paid.
 import { isDefence } from './production';
+import { ovrGainFactor } from './ovrGain.js';
 
 // The lowest an attribute goes. Nobody still playing pro hockey has none of
 // any of them, and a stat at zero must never be read back as the default of
@@ -50,14 +51,7 @@ export const recomputeOvr = (p) => {
 // point is a point; at the top it is a sliver of one. Nothing is thrown away:
 // the remainder is carried on the player and paid out when it adds up to a
 // whole point. Losses are never damped, because falling off is easy.
-const ovrGainFactor = (ovr) =>
-  ovr >= 92 ? 0.02
-    : ovr >= 88 ? 0.05
-      : ovr >= 84 ? 0.10
-        : ovr >= 80 ? 0.12
-          : ovr >= 75 ? 0.25
-            : ovr >= 70 ? 0.60
-              : 0.85;
+export { ovrGainFactor };
 
 // What an OVR perk on an offer is really worth to this player. Gains shrink as
 // the rating climbs (see ovrGainFactor), so "+2 OVR" to an 84 pays about a

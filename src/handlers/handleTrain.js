@@ -656,8 +656,9 @@ export function handleTrain(ctx, t) {
     setPlayer(prev => ({
       ...prev, team: move.team, league: move.lg,
       teamsPlayedFor: withClub(prev.teamsPlayedFor, move.team, move.lg),
-      // A claim is a new club, and the letter stays with the old one.
-      ...(move.type === 'CLAIMED' ? { isCaptain: false, isAlternate: false } : {}),
+      // A letter belongs to the room that gave it. Claimed, sent down or
+      // recalled, he walks into another dressing room without it.
+      isCaptain: false, isAlternate: false,
       season: { ...(prev.season || {}), moves: (prev.season?.moves || 0) + 1, lastMove: move.type === 'RECALL' ? 'UP' : 'DOWN' }
     }));
     ctx.setActiveEvent(ev);

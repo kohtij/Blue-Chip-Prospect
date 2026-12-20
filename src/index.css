@@ -47,9 +47,9 @@
 :root {
   /* Base palette */
   --page-bg: #040505;
-  --header-bg: #050706;
-  --card-bg: #090B0A;
-  --card-bg-elevated: #101410;
+  --header-bg: #05070b;
+  --card-bg: #090b0f;
+  --card-bg-elevated: #101319;
   --card-border: rgba(255, 255, 255, .065);
 
   /* Accents */
@@ -127,8 +127,8 @@ html, body, #root {
   -moz-osx-font-smoothing: grayscale;
   color: #f8fafc;
   background:
-    radial-gradient(circle at 50% -10%, rgba(34,231,72,0.055) 0%, transparent 34%),
-    linear-gradient(180deg, #050706 0%, var(--page-bg) 52%, #020303 100%);
+    radial-gradient(circle at 50% -10%, rgba(63,108,245,0.055) 0%, transparent 34%),
+    linear-gradient(180deg, #05070b 0%, var(--page-bg) 52%, #020303 100%);
 }
 
 /* A paragraph never ends with one word on a line of its own. Firefox has no
@@ -172,7 +172,7 @@ body::before {
    ============================================================ */
 
 /* Panel surfaces — the exact combo repeated dozens of times in App.jsx.
-   Use these instead of inlining `bg-[#101410] border border-[rgba(255,255,255,0.065)]`.
+   Use these instead of inlining `bg-[#101319] border border-[rgba(255,255,255,0.065)]`.
    Kept as separate classes so each radius can be picked without a Tailwind rebuild. */
 .panel-surface       { background: var(--card-bg-elevated); border: 1px solid var(--card-border); }
 .panel-surface-lg    { background: var(--card-bg-elevated); border: 1px solid var(--card-border); border-radius: 0.5rem; }
@@ -199,24 +199,6 @@ body::before {
   animation: bcp-panel-in .18s ease-out both;
 }
 
-/* The strip across the top of every panel, in the club's colour.
-   It used to be a flat 3px bar that relied on the panel's overflow: hidden to
-   trim it to the rounded corners. Safari on iPhone drops that clipping when a
-   panel has a composited layer inside it (the entry animation, the foil on an
-   event), so the bar ran square past both corners and sat on top of the
-   border. It's now the top border of a box with the panel's own corners, so it
-   curves and tapers into them by itself and needs no clipping at all. The
-   radius is the panel's 14px less its 1px border. */
-.game-panel::after {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 13px;
-  border-top: 3px solid var(--club, var(--accent-blue));
-  border-radius: 13px 13px 0 0;
-  pointer-events: none;
-}
-
 .stat-box {
   background-color: var(--card-bg-elevated);
   border: 1px solid var(--card-border);
@@ -225,8 +207,8 @@ body::before {
 
 .btn-primary {
   font-family: 'Inter', system-ui, sans-serif !important;
-  background-color: var(--accent-green);
-  color: #000000;
+  background-color: #3F6CF5;
+  color: #ffffff;
   font-weight: 800; /* ExtraBold replaces the old Bebas weight */
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -254,7 +236,7 @@ body::before {
   text-transform: uppercase;
   transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
-.btn-secondary:hover { border-color: rgba(34, 231, 72, 0.55); color: #ffffff; }
+.btn-secondary:hover { border-color: rgba(63,108,245, 0.55); color: #ffffff; }
 
 .btn-danger {
   font-family: 'Inter', system-ui, sans-serif !important;
@@ -276,9 +258,9 @@ body::before {
 button { outline-style: none; }
 /* The colour is set before focus arrives, so elements that animate their
    colours do not fade the ring in from white. */
-:where(a, button, input, select, textarea, summary, [tabindex], [role="button"]) { outline-color: #22E748; }
+:where(a, button, input, select, textarea, summary, [tabindex], [role="button"]) { outline-color: #3F6CF5; }
 :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role="button"]):focus-visible {
-  outline: 2px solid #22E748;
+  outline: 2px solid #3F6CF5;
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -567,7 +549,7 @@ input:focus-visible { outline-offset: 4px; }
 
 /* Slim scrollbar */
 ::-webkit-scrollbar          { width: 4px; height: 4px; }
-::-webkit-scrollbar-thumb    { background: rgba(34, 231, 75, 0.14); border-radius: 99px; }
+::-webkit-scrollbar-thumb    { background: rgba(63,108,245, 0.14); border-radius: 99px; }
 ::-webkit-scrollbar-track    { background: transparent; }
 
 /* ============================================================

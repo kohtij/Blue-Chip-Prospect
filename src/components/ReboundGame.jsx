@@ -167,7 +167,7 @@ export default function ReboundGame({ player, onComplete, difficulty = 0 }) {
       hud={
         <Hud
           left={<Pips label="Dead rebounds" filled={saves} total={NEEDED} />}
-          right={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+          right={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
             Low shot from the point
           </span>}
         />

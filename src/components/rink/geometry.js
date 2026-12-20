@@ -17,7 +17,7 @@
 // disc.
 
 // --- the palette ----------------------------------------------------------
-export const ICE = '#0c1512';
+export const ICE = '#0c121d';
 export const RED = 'rgba(214,52,52,0.55)';
 export const BLUE = 'rgba(56,120,220,0.55)';
 export const BOARD = 'rgba(255,255,255,0.14)';

@@ -26,7 +26,7 @@ const ROLE_STEP = 0.22;
 
 export const resolveRole = ({ contractRole = '', ovr = 50, pos = 'C', league = 'NHL',
                               coachTrust = 50, lastRoleMulti = null, sameLeague = true,
-                              depth = 0 }) => {
+                              depth = 0, floor = 0 }) => {
   // 1. What he signed for.
   let signed = null;
   for (const [keys, multi] of CONTRACT_TIERS) {
@@ -96,6 +96,10 @@ export const resolveRole = ({ contractRole = '', ovr = 50, pos = 'C', league = '
   if (lastRoleMulti != null && sameLeague) {
     multi = Math.max(lastRoleMulti - ROLE_STEP, Math.min(lastRoleMulti + ROLE_STEP, multi));
   }
+
+  // A role his club promised him when he signed, kept while he's there (see
+  // utils/clubPerks). The coach can't play him below it.
+  if (floor) multi = Math.max(multi, floor);
 
   // The name for where that lands him.
   const isDef = isDefence(pos);

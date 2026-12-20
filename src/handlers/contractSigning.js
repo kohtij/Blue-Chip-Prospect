@@ -4,6 +4,7 @@
 //
 // Each one is handed what it reads from App (`app` in App.jsx) and returns
 // the handler itself.
+import { clubPerksFrom } from '../utils/clubPerks';
 import { SB_SHARE, salaryParts, veteranBonuses } from '../utils/bonuses';
 import {
   applyOvrDelta, fanGain, formatMoney3, recomputeOvr, withTeamArticle
@@ -12,7 +13,7 @@ import { careerAwardList } from '../utils/awardList';
 import { clubMatchesOfferSheet, offerSheetCompLong } from '../utils/contracts';
 import { getFullTeamName } from '../utils/appHelpers';
 import { getPrimaryRival, nhlFarmLeagues, nhlTeams } from '../data/teams';
-import { seasonYear } from '../utils/season';
+import { leagueMinimumFor, seasonYear } from '../utils/season';
 import { withClub } from '../utils/clubs';
 
 export const signContract = ({
@@ -80,8 +81,11 @@ export const signContract = ({
   // What the perks and flaws on the card were actually worth. Without this
   // they are only decoration: the screen would promise elite coaching and
   // warn about a crowded depth chart, and signing would ignore both.
+  // The perks' rating points are no longer paid here: they last as long as he
+  // plays for this club (see utils/clubPerks). The flaws still land once.
   const bonus = o.perkTotals || { ovr: 0, fanStatus: 0, money: 0 };
-  const withPerks = applyOvrDelta(p, bonus.ovr || 0);
+  const flawOvr = (o.flaws || []).reduce((n, f) => n + Math.min(0, f.ovr || 0), 0);
+  const withPerks = applyOvrDelta(p, flawOvr);
 
   // A deal paid partly as signing bonuses pays the first of them today. The
   // rest land on each July 1 the deal still runs, and the season's cheques
@@ -104,6 +108,9 @@ export const signContract = ({
     // is in the player object, and everything downstream that asks "is he
     // signed?" gets the wrong answer. See hasProContract in gameHelpers.
     teamsPlayedFor: newTeams,
+    // What this club promised him, for as long as he's there. A new deal
+    // replaces the old promises, even at the same club.
+    clubPerks: clubPerksFrom(o),
     contract: {
       salary: o.salary, years: o.years, role: o.role, nmc: o.nmc, ntc: !o.nmc && !!o.ntc,
       // Whether an NHL club holds this deal, or only the club he signed with.
@@ -179,20 +186,24 @@ export const handleArbitration = ({ playerRef, setArbState, setScreen }) => (off
   // Season trophies live on the history, not on stats.awards, so a Hart is
   // read from the full award list.
   const careerAwards = careerAwardList(player);
+  // Nobody is awarded less than the league minimum for the season he'd play,
+  // and the club can't table less either. The baseline started from the old
+  // $900K minimum, so a 70-rated player's hearing could end near $775K.
+  const minimum = leagueMinimumFor(seasonYear(player) + 1);
   const isSuperstar = player.ovr >= 88 || careerAwards.some(a => ['Hart', 'Vezina', 'Norris', 'Art Ross', 'Rocket'].some(aw => a.includes(aw)));
 
   if (player.ovr >= 85 || isSuperstar) baseline = 7500000 + ((player.ovr - 85) * 1000000);
   else if (player.ovr >= 80) baseline = 4500000 + ((player.ovr - 80) * 600000);
   else if (player.ovr >= 75) baseline = 2000000 + ((player.ovr - 75) * 500000);
-  else baseline = 900000 + 150000 + ((player.ovr - 70) * 100000);
+  else baseline = minimum + 150000 + ((player.ovr - 70) * 100000);
 
   if (isSuperstar) baseline = Math.max(baseline, 10500000);
   if (anchor > 0) baseline = anchor;
   baseline = Math.min(13500000, baseline); 
 
-  const teamOffer = Math.round((baseline * 0.70) / 25000) * 25000;
-  const playerAsk = Math.round((baseline * 1.35) / 25000) * 25000;
-  const startingRuling = Math.round(baseline / 25000) * 25000;
+  const teamOffer = Math.max(minimum, Math.round((baseline * 0.70) / 25000) * 25000);
+  const playerAsk = Math.max(teamOffer + 100000, Math.round((baseline * 1.35) / 25000) * 25000);
+  const startingRuling = Math.max(teamOffer, Math.round(baseline / 25000) * 25000);
 
   setArbState({ teamOffer, playerAsk, currentRuling: startingRuling, rounds: 3, offerData: offer, log: ["The arbitrator calls the hearing to order."] });
   setScreen('arbitration_minigame');

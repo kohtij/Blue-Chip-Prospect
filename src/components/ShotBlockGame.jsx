@@ -125,7 +125,7 @@ export default function ShotBlockGame({ player, onComplete, difficulty = 0 }) {
           left={<Pips label="Blocked" filled={blocks} total={NEEDED} />}
           right={phase === 'live'
             ? <Clock msLeft={windowMs - elapsed} msTotal={windowMs} urgentAt={windowMs * 0.4} />
-            : <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+            : <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
                 Defensive slot
               </span>}
         />

@@ -21,8 +21,9 @@ import {
   salaryFor, standings, startingBars, storiesAfter, summerOwner, callUpChance, firingAfter, newSeason, parentOfferChance
 } from './engine';
 import { callUpKid, deadlineDeal, makeRoster, summerRoster } from './roster';
+import { legacyLine, legacySummer } from '../utils/legacyBuys';
 import { parentOf } from '../utils/rosterMoves';
-import { PRESS, afterSeries, benchOf, celebration, cupRun, fireBench, intlOffer, playIntl, pressAfter, specialTeamsSeason, staffBill, staffEffects } from './extras';
+import { FEDERATION, PRESS, TOURNEY, afterSeries, benchOf, celebration, cupRun, fireBench, intlOffer, playIntl, pressAfter, specialTeamsSeason, staffBill, staffEffects } from './extras';
 import { importsOn, intakeOf, involvementOf, lotteryPick, prospectsFor } from './draft';
 import { fileCoachingCareer } from './legacy';
 import CoachRetirement from './CoachRetirement';
@@ -100,7 +101,7 @@ function rosterForSeason(coach, team, league, strength, year) {
     }
     return { men, menSeed: r.seed, menClub: key, prospects: mine.filter(p => p.arrives > year), left: [], leftUnhappy: [] };
   }
-  const r = summerRoster({ men: coach.men, seed: coach.menSeed, league, strength, prospects: coach.prospects || [], year, dev: attrsOf(coach).dev + staffEffects(coach.staff).dev });
+  const r = summerRoster({ men: coach.men, seed: coach.menSeed, league, strength, prospects: coach.prospects || [], year, dev: attrsOf(coach).dev + staffEffects(coach.staff).dev + (coach.built?.centre != null ? 30 : 0) });
   const draftee = r.arrivals.find(a => (coach.prospects || []).some(p => p.backed && p.man.id === a.id));
   return { men: r.men, menSeed: r.seed, menClub: key, prospects: r.prospects, left: r.left, leftUnhappy: r.leftUnhappy, draftee };
 }
@@ -183,6 +184,11 @@ function startSeason(coach, state) {
   const lastDelta = coach.job.seasons > 0 && last?.team === team && last?.league === league ? last.target - last.place : 0;
   const me = clubRecord(state, team, league);
   const { left, leftUnhappy, draftee, ...room } = rosterForSeason(coach, team, league, me.p, year);
+  // Now and then one of his academy's graduates is ready, and he takes the
+  // place of the weakest skater (utils/legacyBuys).
+  const grad = coach.built?.academy != null && coach.job.seasons > 0 && chance(0.35)
+    ? callUpKid(room.men, { league, strength: me.p, seed: room.menSeed }) : null;
+  if (grad) { room.men = grad.men; room.menSeed = grad.seed; }
   // His club is as strong as its players, and the owner's projection knows it.
   const rs = rosterStrength(room.men, league);
   const key = league === 'NHL' ? team : clubKey(team, league);
@@ -194,6 +200,7 @@ function startSeason(coach, state) {
   const stories = coach.job.seasons > 0 ? { ...(coach.stories || {}) } : {};
   if (gone) stories.departed = { id: gone.id, name: gone.name, year: year - 1 };
   if (draftee) stories.draftee = { id: draftee.id, name: draftee.name, year: year - 1 };
+  if (grad) stories.academy = { id: grad.in.id, name: grad.in.name, year };
   // When each man joined him and what he was then, for the room's arcs.
   room.men = room.men.map(m => ({ ...m, since: m.since ?? year, firstOvr: m.firstOvr ?? m.ovr }));
   const cast = castOf(room.men);
@@ -287,8 +294,8 @@ function Tracker({ steps, on }) {
         <li key={what} aria-current={i === on ? 'step' : undefined}
             className={`rounded-xl border px-1 sm:px-2 py-3 text-center transition-colors ${i === on
               ? 'border-[#F59E0B]/70 bg-[#F59E0B]/[0.10]'
-              : 'border-[rgba(255,255,255,0.08)] bg-[#0a0d0a]'}`}>
-          <p className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.18em] ${i === on ? 'text-[#F59E0B]' : 'text-slate-500'}`}>{when}</p>
+              : 'border-[rgba(255,255,255,0.08)] bg-[#0a0d12]'}`}>
+          <p className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.18em] ${i === on ? 'text-[#F59E0B]' : 'text-[#8c96a8]'}`}>{when}</p>
           <p className={`mt-1 text-[10px] sm:text-sm font-black sports-font uppercase leading-tight ${i === on ? 'text-white' : 'text-slate-400'}`}>{what}</p>
         </li>
       ))}
@@ -318,7 +325,8 @@ export default function CoachApp() {
     );
   }
   // A coach saved before the coaching year existed starts at the top of it.
-  const coach = { room: 55, owner: 60, press: 50, phase: 'archetype', offers: [], seen: {}, awards: [], ...player.coach };
+  // What he built with his own money is the player's, and the coach reads it (utils/legacyBuys).
+  const coach = { room: 55, owner: 60, press: 50, phase: 'archetype', offers: [], seen: {}, awards: [], ...player.coach, built: player.built || {} };
   const state = player.leagueState;
   const s = coach.season;
   const words = leagueWords(s?.league || coach.job?.league);
@@ -461,7 +469,12 @@ export default function CoachApp() {
       ...(peers || []).filter(x => x.justRetired).slice(0, 2).map(x => `${x.name}, from your draft year, has retired.`),
       ...changed
     ];
+    // What he built with his own money, a year on (utils/legacyBuys).
+    const built = legacySummer({ built: player.built, legacy: player.legacy }, ss.year, { coach: true });
+    next.reputation += built.rep;
+    const grad = base.stories?.academy?.year === ss.year ? base.stories.academy.name : null;
     next.review.news = news;
+    next.review.built = [...(grad ? [`${grad}, from your academy, played his first season for you.`] : []), ...built.lines];
     if (pr.mine) next.job = { ...next.job, league: pr.mine.to };
     // He's paid for the year, and a year older at the end of it.
     let after = {
@@ -474,6 +487,7 @@ export default function CoachApp() {
     // or loss, and the plan for next season wait on the review.
     const owned = clubSummer(after);
     if (owned) { after = owned.player; next.review.club = owned.report; }
+    if (player.built) after.legacy = built.legacy;
     delete after.coach;
     save(next, after);
   };
@@ -723,7 +737,7 @@ export default function CoachApp() {
               return { coach: { ...coach, job: { ...coach.job, years: coach.job.years + 2, salary } }, note: `Two more years, at ${money(salary)} a season.` };
             });
             return (
-              <div className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#0a0d0a] p-4 flex flex-col gap-3">
+              <div className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#0a0d12] p-4 flex flex-col gap-3">
                 <p className={kickerClass('neutral')}>The Front Office</p>
                 {s.gmNote && <p className="text-slate-300">{s.gmNote}</p>}
                 {(canTrade || canCall || canTalk) && (
@@ -734,7 +748,7 @@ export default function CoachApp() {
                   </div>
                 )}
                 {(canTrade || canTalk) && (
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-[#8c96a8]">
                     {canTrade && 'A trade is likelier when the owner is behind you, and a refusal costs you with him. '}
                     {canTalk && 'A new contract needs an owner at 65 or more.'}
                   </p>
@@ -810,8 +824,8 @@ export default function CoachApp() {
       <div className="text-center">
         <h4 className="text-xl sm:text-2xl font-black text-white sports-font uppercase mb-3">{title}</h4>
         <p className="text-sm sm:text-base text-slate-300 font-sans mb-3 max-w-lg mx-auto">{blurb}</p>
-        <p className="text-sm text-slate-500 font-sans mb-5 max-w-lg mx-auto">{read}</p>
-        <p className="mb-6 text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-slate-500">A win adds <span className="text-[#22E748]">+1 {reward}</span></p>
+        <p className="text-sm text-[#8c96a8] font-sans mb-5 max-w-lg mx-auto">{read}</p>
+        <p className="mb-6 text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-[#8c96a8]">A win adds <span className="text-[#22E748]">+1 {reward}</span></p>
         <button type="button" data-play onClick={start}
                 className={`py-4 px-8 rounded-xl font-black sports-font text-lg uppercase tracking-widest hover:scale-105 transition-transform cursor-pointer ${last ? 'bg-[#F59E0B] text-black hover:bg-[#d97706]' : 'btn-primary'}`}>
           Play {title}
@@ -947,10 +961,14 @@ export default function CoachApp() {
     // The junior club he owns gets its own screen once he leaves the review,
     // as the owner's report is its own screen in a player's summer. Its plan
     // costs him now and pushes the club now (see utils/juniorClub).
+    // His country's call for the summer gets its own screen after that.
     const rv = coach.review;
     const clubDue = !!(player.club && rv.club && !rv.clubPlan);
+    const intlDue = (r) => !!(r.intl && !r.intlResult?.seen && !r.intlResult?.passed);
     const go = (c, st, then) => (then.offers ? { ...c, phase: 'offers', offers: offersFor(c, st, then.opts) } : toNextSeason(c, st));
-    const leave = (then) => save(clubDue ? { ...coach, review: { ...rv, clubThen: then } } : go(coach, state, then));
+    // On to the next screen still owed, or on with the summer.
+    const onward = (c, st, then, patch) => save(intlDue(c.review) ? { ...c, review: { ...c.review, clubThen: then } } : go(c, st, then), patch);
+    const leave = (then) => save(clubDue || intlDue(rv) ? { ...coach, review: { ...rv, clubThen: then } } : go(coach, state, then));
     if (rv.champion && !rv.parade?.seen) {
       // The parade comes first: the title's own screen, then the review.
       const { streak, total } = cupRun(coach.history);
@@ -970,8 +988,9 @@ export default function CoachApp() {
                     options={c.options.map(o => ({ ...optionChips(o, { names: {}, archetype: coach.archetype }), label: o.label, o }))}
                     onPick={({ o }) => {
                       const res = resolveOption(o);
-                      const after = applyEffects(coach, res.effects);
-                      save({ ...after, review: { ...rv, parade: { label: o.label, text: res.text, success: res.success, risky: o.odds !== undefined, diff: diffOf(coach, after) } } });
+                      const rep = res.effects.rep || 0;
+                      const after = { ...applyEffects(coach, res.effects), reputation: coach.reputation + rep };
+                      save({ ...after, review: { ...rv, parade: { label: o.label, text: res.text, success: res.success, risky: o.odds !== undefined, diff: { ...diffOf(coach, after), rep } } } });
                     }} />
         );
     } else if (clubDue && rv.clubThen) {
@@ -1000,34 +1019,50 @@ export default function CoachApp() {
                   onPick={({ key }) => {
                     if (key === 'sold') {
                       const { club, pastClubs, stats } = sellClub(player);
-                      save(go(done('sold'), state, then), { club, pastClubs, stats, fanStatus: Math.max(0, (player.fanStatus || 0) - 10) });
+                      onward(done('sold'), state, then, { club, pastClubs, stats, fanStatus: Math.max(0, (player.fanStatus || 0) - 10) });
                     } else if (key === 'kept') {
-                      save(go(done('kept'), state, then));
+                      onward(done('kept'), state, then);
                     } else {
                       const club = { ...player.club, plan: key, planPaid: PLANS[key].cost };
                       const ls = ownerPush(state, club);
-                      save(go(done(key), ls, then), { club, leagueState: ls, stats: { ...player.stats, earnings: bank - PLANS[key].cost } });
+                      onward(done(key), ls, then, { club, leagueState: ls, stats: { ...player.stats, earnings: bank - PLANS[key].cost } });
                     }
                   }} />
       );
+    } else if (intlDue(rv) && rv.clubThen) {
+      // A summer with his country: the tournament from the quarterfinal on.
+      const then = rv.clubThen;
+      const title = '🌍 A Call From Home';
+      const text = `${FEDERATION[rv.intl.nat]} wants you behind the bench at ${TOURNEY[rv.intl.kind]} this summer. It's a short tournament, and a medal does a lot for a coach's name.`;
+      const kicker = `${yearLabel(rv.year)} · Summer`;
+      const res = rv.intlResult;
+      body = res
+        ? (
+          <Outcome kicker={kicker} kickerTone="amber" title={title} text={text} label="Take it" result={res.line} success={res.medal ? true : null}
+                   chips={res.rep ? { perks: res.rep > 0 ? [{ name: 'Reputation', effect: `+${res.rep} REP` }] : [], flaws: res.rep < 0 ? [{ name: 'Reputation', effect: `${res.rep} REP` }] : [] } : {}}>
+            <button data-play className={`${PRIMARY} self-start`} onClick={() => save(go({ ...coach, review: { ...rv, intlResult: { ...res, seen: true }, clubThen: null } }, state, then))}>Continue</button>
+          </Outcome>
+        )
+        : (
+          <CallCard kicker={kicker} kickerTone="amber" title={title} text={text}
+                    options={[{ label: 'Take it', key: 'take', works: {} }, { label: 'Pass', key: 'pass', works: {} }]}
+                    onPick={({ key }) => {
+                      if (key === 'pass') { save(go({ ...coach, review: { ...rv, intlResult: { passed: true }, clubThen: null } }, state, then)); return; }
+                      const played = playIntl({ nat: rv.intl.nat, ovr: coach.ovr });
+                      const event = rv.intl.kind === 'wjc' ? 'World Juniors' : 'World Championship';
+                      const medal = played.medal ? { year: rv.year, name: `${event} ${played.medal}`, league: 'INTL' } : null;
+                      save({ ...coach, reputation: coach.reputation + played.rep, awards: medal ? [...(coach.awards || []), medal] : coach.awards, intl: [...(coach.intl || []), { year: rv.year, kind: rv.intl.kind, nat: rv.intl.nat, medal: played.medal }], review: { ...rv, intlResult: played } });
+                    }} />
+        );
     } else
     body = <Review coach={coach} yearLabel={yearLabel} outgrown={!leaguesFor(coach.reputation).includes(coach.review.league)}
-                   onIntl={(take) => {
-                     // A summer with his country: the tournament from the quarterfinal on.
-                     const rv = coach.review;
-                     if (!take) { save({ ...coach, review: { ...rv, intlResult: { passed: true } } }); return; }
-                     const res = playIntl({ nat: rv.intl.nat, ovr: coach.ovr });
-                     const event = rv.intl.kind === 'wjc' ? 'World Juniors' : 'World Championship';
-                     const medal = res.medal ? { year: rv.year, name: `${event} ${res.medal}`, league: 'INTL' } : null;
-                     save({ ...coach, reputation: coach.reputation + res.rep, awards: medal ? [...(coach.awards || []), medal] : coach.awards, intl: [...(coach.intl || []), { year: rv.year, kind: rv.intl.kind, nat: rv.intl.nat, medal: res.medal }], review: { ...rv, intlResult: res } });
-                   }}
                    onNext={() => leave({})}
                    onOffers={(opts) => leave({ offers: true, opts })} />;
   } else if (coach.phase === 'retired') {
     body = (
       <CoachRetirement
         player={player} coach={coach}
-        onNewCareer={() => { fileCoachingCareer(coach, player.name); handleNewGame(); }}
+        onNewCareer={() => { fileCoachingCareer(coach, player.name, legacyLine(player)); handleNewGame(); }}
         onKeepCoaching={() => save({ ...coach, phase: coach.backTo || 'review' })}
       />
     );

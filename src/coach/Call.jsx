@@ -27,7 +27,7 @@ function Gamble({ works = {}, fails = {} }) {
     <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 mt-2.5 w-full items-start">
       {rows.map(([lead, x]) => (
         <Fragment key={lead}>
-          <span className="h-7 flex items-center whitespace-nowrap text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">{lead}</span>
+          <span className="h-7 flex items-center whitespace-nowrap text-[10px] font-black uppercase tracking-[0.14em] text-[#8c96a8]">{lead}</span>
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             {(x.perks || []).map((p, i) => <PerkChip key={`p${i}`} perk={p} cell />)}
             {(x.flaws || []).map((f, i) => <PerkChip key={`f${i}`} perk={f} isFlaw cell />)}
@@ -45,7 +45,7 @@ function Head({ kicker, kickerTone, title, text, top, quiet = false }) {
       <div>
         {kicker && <span className={`${kickerClass(kickerTone)} mb-2`}>{kicker}</span>}
         <h2 className={`${TITLE_SM} mb-3 sm:mb-4 text-left`}>{title}</h2>
-        <p className={`w-full font-sans text-left leading-relaxed ${quiet ? 'text-sm sm:text-base text-slate-500' : 'text-sm sm:text-lg text-slate-300'}`}>{text}</p>
+        <p className={`w-full font-sans text-left leading-relaxed ${quiet ? 'text-sm sm:text-base text-[#8c96a8]' : 'text-sm sm:text-lg text-slate-300'}`}>{text}</p>
       </div>
     </>
   );
@@ -63,7 +63,7 @@ export function CallCard({ kicker, kickerTone, title, text, top, options, onPick
       <div className="grid grid-cols-1 gap-3 sm:gap-4 font-sans">
         {options.map((o, i) => (
           <button key={i} type="button" data-play onClick={() => onPick(o, i)}
-                  className="relative overflow-hidden group p-4 sm:p-5 rounded-xl text-left transition-colors flex flex-col justify-center shadow-lg h-full border bg-[#101410] hover:bg-[#151b15] text-white border-[rgba(255,255,255,0.08)] hover:border-[rgba(255,255,255,0.22)] cursor-pointer">
+                  className="relative overflow-hidden group p-4 sm:p-5 rounded-xl text-left transition-colors flex flex-col justify-center shadow-lg h-full border bg-[#101319] hover:bg-[#151a22] text-white border-[rgba(255,255,255,0.08)] hover:border-[rgba(255,255,255,0.22)] cursor-pointer">
             <div className="flex justify-between items-start w-full gap-4">
               <span className="font-bold text-left leading-tight text-sm sm:text-base text-white">{o.label}</span>
               {o.risky && <span className={`${o.tagTone || TAG_RED} shrink-0`}>{o.tag || 'Risky'}</span>}

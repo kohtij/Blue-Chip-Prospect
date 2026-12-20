@@ -112,7 +112,7 @@ export default function ArbitrationScreen() {
   return (
     <div className="min-h-svh flex items-center justify-center p-4 sm:p-8 bg-[#040505]">
       <div className="w-full max-w-2xl space-y-6">
-        <div className="game-panel p-6 sm:p-8 border border-[rgba(255,255,255,0.08)] bg-[#0a0d0a] shadow-2xl relative">
+        <div className="game-panel p-6 sm:p-8 border border-[rgba(255,255,255,0.08)] bg-[#0a0d12] shadow-2xl relative">
           
           <div className="flex items-center justify-between pb-4 mb-6">
             <div>
@@ -126,7 +126,7 @@ export default function ArbitrationScreen() {
             <div className="text-3xl sm:text-4xl text-white opacity-50">⚖️</div>
           </div>
 
-          <div className="mb-8 bg-[#101410] p-4 rounded-xl border border-white/5 shadow-inner">
+          <div className="mb-8 bg-[#101319] p-4 rounded-xl border border-white/5 shadow-inner">
             <div className="flex justify-between text-[10px] sm:text-xs text-slate-400 font-bold mb-2 uppercase sports-font">
               <span>Team Offer: {formatMoney(arbState.teamOffer)}</span>
               <span>Your Ask: {formatMoney(arbState.playerAsk)}</span>
@@ -140,7 +140,7 @@ export default function ArbitrationScreen() {
             </div>
             
             <div className="mt-4 text-center">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-widest block mb-1">Current Arbitrator Lean:</span>
+              <span className="text-xs font-bold text-[#8c96a8] uppercase tracking-widest block mb-1">Current Arbitrator Lean:</span>
               <div className="number-font text-3xl sm:text-4xl text-white drop-shadow-md">{formatMoney(arbState.currentRuling)}</div>
             </div>
             
@@ -168,7 +168,7 @@ export default function ArbitrationScreen() {
 
           {arbState.rounds > 0 ? (
             <div className="space-y-4 fade-up">
-              <p className="text-[10px] sm:text-xs font-black text-slate-500 uppercase tracking-[0.18em] text-center mb-4">Arguments left: <span className="text-white number-font text-sm">{arbState.rounds}</span></p>
+              <p className="text-[10px] sm:text-xs font-black text-[#8c96a8] uppercase tracking-[0.18em] text-center mb-4">Arguments left: <span className="text-white number-font text-sm">{arbState.rounds}</span></p>
               
               <div className="flex flex-col gap-3">
                 {/* The three arguments, drawn the same way as the moves in

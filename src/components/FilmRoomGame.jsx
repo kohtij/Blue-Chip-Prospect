@@ -367,7 +367,7 @@ export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, 
     const win = score >= 2;
     return (
       <div className="w-full max-w-xl mx-auto fade-up text-center">
-        <p className="text-[10px] sm:text-xs font-black uppercase tracking-[0.22em] text-slate-500">
+        <p className="text-[10px] sm:text-xs font-black uppercase tracking-[0.22em] text-[#8c96a8]">
           Session reviewed
         </p>
         <div className={`mt-4 rounded-2xl border p-7 ${
@@ -375,7 +375,7 @@ export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, 
         }`}>
           <div className={`sports-font font-black leading-none tracking-tighter ${win ? 'text-[#22E748]' : 'text-[#ef4444]'}`}
                style={{ fontSize: 'clamp(2.6rem,12vw,4.2rem)' }}>
-            {score}<span className="text-slate-600 text-[0.45em]"> / {scenarios.length}</span>
+            {score}<span className="text-[#7f899b] text-[0.45em]"> / {scenarios.length}</span>
           </div>
           <div className="mt-4 flex justify-center">
             <Pips label="Reads" filled={marks.filter(Boolean).length} total={scenarios.length} />
@@ -404,7 +404,7 @@ export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, 
     <div className="w-full max-w-xl mx-auto fade-up">
       {/* The tape strip: three frames, and which one is up. */}
       <div className="flex items-center justify-between gap-4 px-1">
-        <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+        <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
           Clip {step + 1} of {scenarios.length}
         </span>
         <Clock msLeft={clipLeft} msTotal={clipMs} urgentAt={2500} />
@@ -422,7 +422,7 @@ export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, 
         </span>
       </div>
 
-      <div className="mt-3 rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[#070b09] overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+      <div className="mt-3 rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[#070a10] overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         {/* The situation.
             This is the only thing that says what you are looking at, and it was
             a ten pixel grey line, truncated, in a thin strip above the board,
@@ -462,8 +462,8 @@ export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, 
           const cls = picked && shown.isCorrect ? 'border-[#22E748] bg-[#22E748]/12 text-[#22E748]'
             : picked ? 'border-[#ef4444] bg-[#ef4444]/12 text-[#ef4444]'
               : reveal ? 'border-[#22E748]/50 bg-[#22E748]/[0.06] text-[#22E748]'
-                : shown ? 'border-[rgba(255,255,255,0.06)] bg-[#0a0d0a] text-slate-600'
-                  : 'border-[rgba(255,255,255,0.08)] bg-[#101410] text-slate-300 hover:border-[#22E748]/50 hover:text-white';
+                : shown ? 'border-[rgba(255,255,255,0.06)] bg-[#0a0d12] text-[#7f899b]'
+                  : 'border-[rgba(255,255,255,0.08)] bg-[#101319] text-slate-300 hover:border-[#3F6CF5]/50 hover:text-white';
           return (
             <button
               key={i}
@@ -480,7 +480,7 @@ export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, 
           );
         })}
       </div>
-      <p className="mt-3 hidden [@media(pointer:fine)]:block text-center text-[10px] sm:text-[11px] text-slate-500">
+      <p className="mt-3 hidden [@media(pointer:fine)]:block text-center text-[10px] sm:text-[11px] text-[#8c96a8]">
         A, B or C (or 1, 2, 3) to answer
       </p>
     </div>

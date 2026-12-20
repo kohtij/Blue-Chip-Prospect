@@ -240,19 +240,22 @@ export function celebration({ cup, league, streak = 1, total = 1, captain = null
   const parade = stanley
     ? `A million people lined the parade route. ${run} ${room} ${owner} Then the Cup's keeper hands you the schedule: like every man on the roster, you get it for a day this summer.`
     : `The city shut down the main street for the ${cup} parade. ${run} ${room} ${owner}`;
+  // A title has already filled the owner's and the press's bars (reviewSeason),
+  // so the parade's call is worth Reputation, which has no ceiling and is what
+  // brings the bigger jobs, or the room, which is what carries into camp.
   const party = {
     label: 'Party with the players', odds: 0.7,
-    effects: { room: 10 }, result: "The room will tell stories about that night for years. They'd run through a wall for you now.",
-    fail: { effects: { room: 4, press: -8 }, result: 'Somebody posted a video, and the local news ran it for three days.' }
+    effects: { room: 12 }, result: "The room will tell stories about that night for years. They'd run through a wall for you now.",
+    fail: { effects: { room: 5, press: -10, owner: -5 }, result: 'Somebody posted a video, and the local news ran it for three days.' }
   };
   const options = stanley
     ? [
-        { label: 'Take it to your hometown rink', effects: { press: 10 }, result: 'The line went around the block. Every kid in town put a hand on the Stanley Cup because of you.' },
-        { label: "Spend the day at the children's hospital", effects: { press: 8, owner: 4 }, result: 'You wheeled the Cup from room to room until visiting hours ended. Nobody who was there will forget it.' },
+        { label: 'Take it to your hometown rink', effects: { rep: 30, press: 5 }, result: 'The line went around the block. Every kid in town put a hand on the Stanley Cup because of you.' },
+        { label: "Spend the day at the children's hospital", effects: { rep: 20, owner: 6, press: 5 }, result: 'You wheeled the Cup from room to room until visiting hours ended. Nobody who was there will forget it.' },
         party
       ]
     : [
-        { label: 'Soak it in', effects: { press: 6, owner: 3 }, result: "You rode the parade route, shook every hand you could reach, and went home and slept for a day." },
+        { label: 'Soak it in', effects: { rep: 15, owner: 4 }, result: 'You rode the parade route, shook every hand you could reach, and went home and slept for a day.' },
         party
       ];
   return { title: stanley ? '🏆 Your Day With the Cup' : `🏆 ${cup} Champions`, text: parade, options };

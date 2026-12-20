@@ -105,7 +105,7 @@ export default function AllStarSaveStreak({ onComplete, strategy }) {
           keys={ZONE_KEY_HINT}
           hud={
             <div className="flex items-center justify-between gap-2 px-1">
-              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
                 Breakaway relay
               </span>
               <span className="flex gap-1">

@@ -11,6 +11,7 @@ import {
   availability, chargeSummer, DRAFT_COVER, feeOf, hasStaff, isPro, itemOf, joinSummerGroup, SUMMER_GROUPS
 } from '../../utils/staff';
 import { clubSummer, PLANS } from '../../utils/juniorClub';
+import { owns } from '../../utils/legacyBuys';
 import { formatMoney, ordinal } from '../../utils/gameHelpers';
 
 // What a choice costs, as a chip on the card the way the commercials show
@@ -52,7 +53,10 @@ export function summerBill({ done, mark, marks, player, setActiveEvent, setPlaye
     // A summer with nothing to decide passes without an event.
     const standing = p.summerPlan;
     const plan = SUMMER_GROUPS[standing ?? 0] || SUMMER_GROUPS[0];
-    const askPlan = standing == null || bank < plan.cost;
+    // His own training centre is an elite summer every year, for nothing.
+    const centre = owns(p, 'centre');
+    if (centre && standing) setPlayer(q => ({ ...q, summerPlan: 0 }));
+    const askPlan = !centre && (standing == null || bank < plan.cost);
     const coach = [
       { id: p.pos === 'G' ? 'goalie_coach' : 'skating_coach', stat: 'skating', until: 26 },
       { id: 'strength', stat: 'physicality', until: 28 },
@@ -62,7 +66,7 @@ export function summerBill({ done, mark, marks, player, setActiveEvent, setPlaye
       .sort((a, b) => (p[a.stat] || 0) - (p[b.stat] || 0))[0];
 
     if (!askPlan && !coach && !res.dropped.length) {
-      setPlayer(q => joinSummerGroup(q, standing));
+      setPlayer(q => joinSummerGroup(q, centre ? 0 : standing));
       return true;
     }
 
@@ -88,17 +92,17 @@ export function summerBill({ done, mark, marks, player, setActiveEvent, setPlaye
       choices.push({
         label: `Hire the ${item.name.toLowerCase()}`, subLabel: `${item.effect}.`, isRisky: false, ...costs('Every year', feeOf(p, item)),
         feedback: `You hired a ${item.name.toLowerCase()} and spent the summer working with him.`,
-        effect: { fanStatus: 0, ovr: 0 }, action: 'SUMMER_PLAN', actionData: { tier: standing, hire: coach.id, offered: coach.id }
+        effect: { fanStatus: 0, ovr: 0 }, action: 'SUMMER_PLAN', actionData: { tier: centre ? 0 : standing, hire: coach.id, offered: coach.id }
       }, {
         label: 'Not now', subLabel: "You can hire one in the store whenever you want.", isRisky: false,
         feedback: 'You told him you were fine as you were.', effect: { fanStatus: 0, ovr: 0 },
-        action: 'SUMMER_PLAN', actionData: { tier: standing, offered: coach.id }
+        action: 'SUMMER_PLAN', actionData: { tier: centre ? 0 : standing, offered: coach.id }
       });
     } else {
       choices.push({
-        label: 'Carry on', subLabel: `${plan.label} this summer, as usual.`, isRisky: false,
+        label: 'Carry on', subLabel: centre ? 'A summer at your own training centre, as usual.' : `${plan.label} this summer, as usual.`, isRisky: false,
         feedback: 'You got on with your summer.', effect: { fanStatus: 0, ovr: 0 },
-        action: 'SUMMER_PLAN', actionData: { tier: standing }
+        action: 'SUMMER_PLAN', actionData: { tier: centre ? 0 : standing }
       });
     }
   } else {

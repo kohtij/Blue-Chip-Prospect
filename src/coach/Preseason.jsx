@@ -113,7 +113,7 @@ export default function Preseason({ coach, state, save, yearLabel, bank = 0, onP
       <div>
         <span className={kickerClass('neutral')}>{yearLabel(s.year)} · {club}</span>
         <h2 className={`${TITLE_MD} mt-1`}>Preseason</h2>
-        {!!s.left?.length && <p className="text-sm text-slate-500 mt-2">Gone since last season: {s.left.join(', ')}.</p>}
+        {!!s.left?.length && <p className="text-sm text-[#8c96a8] mt-2">Gone since last season: {s.left.join(', ')}.</p>}
       </div>
 
       {/* The four calls, and what he picked in each. Any of them opens with a tap. */}
@@ -121,16 +121,16 @@ export default function Preseason({ coach, state, save, yearLabel, bank = 0, onP
         {STEPS.map(([k, , short], i) => {
           const now = i === step;
           const done = made(picks, k);
-          const tone = now ? 'border-[#F59E0B] bg-[#F59E0B]/[0.12]' : done ? 'border-[#22E748]/50 bg-[#22E748]/[0.07]' : 'border-[rgba(255,255,255,0.06)] bg-[#0a0d0a]';
+          const tone = now ? 'border-[#F59E0B] bg-[#F59E0B]/[0.12]' : done ? 'border-[#22E748]/50 bg-[#22E748]/[0.07]' : 'border-[rgba(255,255,255,0.06)] bg-[#0a0d12]';
           return (
             <li key={k} className="flex last:col-span-2 sm:last:col-span-1">
               <button type="button" onClick={() => setStep(i)} aria-current={now ? 'step' : undefined}
                       className={`flex-1 min-h-[56px] rounded-xl border px-3 py-2.5 text-left sm:text-center flex flex-col justify-start gap-1.5 cursor-pointer transition-colors ${tone}`}>
-                <span className={`flex flex-wrap sm:justify-center gap-x-2 gap-y-1 text-[10px] font-black uppercase tracking-[0.14em] leading-none ${now ? 'text-[#F59E0B]' : done ? 'text-[#22E748]' : 'text-slate-500'}`}>
+                <span className={`flex flex-wrap sm:justify-center gap-x-2 gap-y-1 text-[10px] font-black uppercase tracking-[0.14em] leading-none ${now ? 'text-[#F59E0B]' : done ? 'text-[#22E748]' : 'text-[#8c96a8]'}`}>
                   <span>{done ? '✓' : `${i + 1} ·`} {short}</span>
                   {k === 'camp' && boosts}
                 </span>
-                <span className={`text-xs sm:text-[13px] font-bold leading-tight break-words ${done || now ? 'text-white' : 'text-slate-500'}`}>
+                <span className={`text-xs sm:text-[13px] font-bold leading-tight break-words ${done || now ? 'text-white' : 'text-[#8c96a8]'}`}>
                   {done ? chosen[k] : now ? 'Pick one' : 'To come'}
                 </span>
               </button>

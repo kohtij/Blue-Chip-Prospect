@@ -7,7 +7,7 @@
 // The slot itself comes from the draft class: see projectDraftPick. What lives
 // here is the scouting file, which is what the combine screen shows him.
 
-import { draftSlotFromBoard } from './peers';
+import { boardOrder } from './draftNight';
 import { D_WEIGHT, defensiveHalf, isDefence, NHLE_STAR, nhleOf, POS_PACE } from './production';
 import { careerAwardList } from './awardList';
 
@@ -172,21 +172,24 @@ export function projectDraftPick(player, rawCombine = 0, applyNoise = true) {
   // player watched himself rise all winter and then slide on the night for no
   // reason anyone had given him.
   //
-  // draftSlotFromBoard settles it against the class itself: the twenty-eight
-  // classmates hold picks across the first two rounds, the final board decides
-  // the order, and he takes the slot his own score earns. Everything that used
-  // to feed this curve now feeds that board, the combine included.
-  const slot = draftSlotFromBoard(player?.peers, player, {
-    combine: rawCombine, noise: applyNoise
-  });
-
-  if (slot) {
-    const pick = Math.max(1, Math.min(LAST_PICK, slot.pick));
+  // It is settled against the whole draft field now: the classmates, the
+  // prospects around them and him, scored the way the room scores them.
+  // Everything that used to feed this curve feeds that score, the combine
+  // included.
+  // The same field and the same order the scouting board and draft night
+  // use (see draftNight), so the projection here is his place in it. Past
+  // the last pick reads as an eighth round, which is undrafted.
+  const order = (player?.peers || []).some(p => p.pick)
+    ? boardOrder(player, { combine: rawCombine, noise: applyNoise, classDone: !!player?.classDraftYear })
+    : [];
+  const at = order.findIndex(c => c.me);
+  if (at >= 0) {
+    const pick = at + 1;
     return {
       pick,
-      round: Math.min(DRAFT_ROUNDS, Math.ceil(pick / PICKS_PER_ROUND)),
-      score: slot.score,
-      ahead: slot.ahead,
+      round: pick > LAST_PICK ? DRAFT_ROUNDS + 1 : Math.ceil(pick / PICKS_PER_ROUND),
+      score: order[at].score,
+      ahead: order.slice(0, at).filter(c => c.peerId).length,
       parts: computeScoutingScore(player, rawCombine, false).parts
     };
   }

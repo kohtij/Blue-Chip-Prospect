@@ -57,14 +57,14 @@ export function Brief({ stakes, title, blurb, read, stat, onStart }) {
       </p>
 
       {read && (
-        <p className="mt-3 text-sm text-slate-500 max-w-xl leading-relaxed">
+        <p className="mt-3 text-sm text-[#8c96a8] max-w-xl leading-relaxed">
           {read}
         </p>
       )}
 
       {stat && (
-        <p className="mt-6 text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-slate-500">
-          Decided by <span className="text-[#22E748]">{STAT_LABEL[stat] || stat}</span>
+        <p className="mt-6 text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-[#8c96a8]">
+          Decided by <span className="text-[#9FB4FF]">{STAT_LABEL[stat] || stat}</span>
         </p>
       )}
 
@@ -86,19 +86,19 @@ export function Stage({ hud, children, verdict, caption, keys }) {
   return (
     <div className="w-full max-w-xl mx-auto">
       {hud}
-      <div className="relative mt-3 rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[#070b09] overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_18px_40px_-24px_rgba(0,0,0,0.9)]">
+      <div className="relative mt-3 rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[#070a10] overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_18px_40px_-24px_rgba(0,0,0,0.9)]">
         {children}
         {verdict}
       </div>
       {caption && (
-        <p className="mt-3 text-center text-[11px] sm:text-xs text-slate-500 leading-relaxed min-h-[2.2em]">
+        <p className="mt-3 text-center text-[11px] sm:text-xs text-[#8c96a8] leading-relaxed min-h-[2.2em]">
           {caption}
         </p>
       )}
       {/* The keyboard controls, for anybody playing with one. Hidden on a
           touch screen, where there is no keyboard to use them with. */}
       {keys && (
-        <p className="mt-1 hidden [@media(pointer:fine)]:block text-center text-[10px] sm:text-[11px] text-slate-500 leading-relaxed">
+        <p className="mt-1 hidden [@media(pointer:fine)]:block text-center text-[10px] sm:text-[11px] text-[#8c96a8] leading-relaxed">
           {keys}
         </p>
       )}
@@ -113,7 +113,7 @@ export function Pips({ label, filled, total, tone = 'good' }) {
   const on = tone === 'bad' ? 'bg-[#ef4444] border-[#ef4444]' : 'bg-[#22E748] border-[#22E748]';
   return (
     <div className="flex items-center gap-2">
-      <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">{label}</span>
+      <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">{label}</span>
       <span className="flex gap-1">
         {Array.from({ length: total }, (_, i) => (
           <span
@@ -140,7 +140,7 @@ export function Clock({ msLeft, msTotal, urgentAt = 2000 }) {
       </span>
       <span className="relative h-1.5 flex-1 rounded-full bg-[rgba(255,255,255,0.08)] overflow-hidden">
         <span
-          className={`absolute inset-y-0 left-0 rounded-full ${urgent ? 'bg-[#ef4444]' : 'bg-[#22E748]'}`}
+          className={`absolute inset-y-0 left-0 rounded-full ${urgent ? 'bg-[#ef4444]' : 'bg-[#3F6CF5]'}`}
           style={{ width: `${pct}%`, transition: 'width 100ms linear' }}
         />
       </span>
@@ -163,7 +163,7 @@ export function Hud({ left, right }) {
 export function Verdict({ show, won, word, detail }) {
   if (!show) return null;
   return (
-    <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#040706]/82 backdrop-blur-[2px] fade-up px-4">
+    <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#04070c]/82 backdrop-blur-[2px] fade-up px-4">
       <span
         className={`sports-font font-black uppercase tracking-tighter leading-none text-center text-[clamp(2.2rem,11vw,4.5rem)] ${
           won ? 'text-[#22E748]' : 'text-[#ef4444]'
@@ -203,8 +203,8 @@ export function ActionButton({ children, onClick, disabled, state = 'idle', wide
   const cls = state === 'right' ? 'border-[#22E748] bg-[#22E748]/15 text-[#22E748]'
     : state === 'wrong' ? 'border-[#ef4444] bg-[#ef4444]/15 text-[#ef4444]'
       : state === 'warn' ? 'border-[#ef4444]/60 bg-[#ef4444]/[0.06] text-[#fca5a5] hover:border-[#ef4444]'
-      : state === 'spent' ? 'border-[rgba(255,255,255,0.08)] bg-[#0a0d0a] text-slate-600'
-        : 'border-[rgba(255,255,255,0.14)] bg-[#101410] text-slate-200 hover:border-[#22E748]/70 hover:text-white';
+      : state === 'spent' ? 'border-[rgba(255,255,255,0.08)] bg-[#0a0d12] text-[#7f899b]'
+        : 'border-[rgba(255,255,255,0.14)] bg-[#101319] text-slate-200 hover:border-[#3F6CF5]/70 hover:text-white';
   return (
     <button
       type="button"
@@ -226,7 +226,7 @@ export function EventHeader({ event, buff, readout, unit, note }) {
   return (
     <div className="text-center">
       <div className="flex items-center justify-center gap-2 flex-wrap">
-        <span className="text-[10px] sm:text-xs font-black uppercase tracking-[0.22em] text-slate-500">
+        <span className="text-[10px] sm:text-xs font-black uppercase tracking-[0.22em] text-[#8c96a8]">
           {event}
         </span>
         {buff && (
@@ -242,14 +242,14 @@ export function EventHeader({ event, buff, readout, unit, note }) {
             {readout}
           </span>
           {unit && (
-            <span className="pb-1 text-xs sm:text-sm font-black uppercase tracking-[0.18em] text-slate-500">
+            <span className="pb-1 text-xs sm:text-sm font-black uppercase tracking-[0.18em] text-[#8c96a8]">
               {unit}
             </span>
           )}
         </div>
       )}
       {note && (
-        <p className="mt-1.5 text-[11px] sm:text-xs text-slate-500 uppercase tracking-[0.14em] font-black">
+        <p className="mt-1.5 text-[11px] sm:text-xs text-[#8c96a8] uppercase tracking-[0.14em] font-black">
           {note}
         </p>
       )}

@@ -10,7 +10,7 @@ import { isDefence } from '../utils/production';
 import { buildRun } from '../utils/intlRun';
 import { grudgeAgainst, nhlSeasonsOf, onNhlContract, withTeamArticle } from '../utils/gameHelpers';
 import { rivalOf } from '../utils/peers';
-import { lineFor, roomFor } from '../utils/roster';
+import { CAPTAIN_TASTE_LINE, captainMaterial, captainTaste, lineFor, roomFor } from '../utils/roster';
 import { parentOf } from '../utils/rosterMoves';
 import { boyhoodLine, boyhoodShortlist } from '../utils/boyhood';
 import { seasonYear } from '../utils/season';
@@ -272,7 +272,8 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
             });
             setScreen('event');
             return;
-        } else if (coachTrust >= 80 && pAge >= 21 && wearsOrWoreTheA) {
+        } else if (coachTrust >= 80 && pAge >= 21 && wearsOrWoreTheA
+            && captainMaterial(player, roomFor(player.rooms, currentTeam, currentLg), currentLg)) {
             // RESOLUTION B: PASSING THE TORCH (You earned their respect)
             setPlayer(p => ({ ...p, storylines: { ...p.storylines, lockerRoom: 2 } })); // Ends arc
             setActiveEvent({
@@ -947,8 +948,11 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         const trades = !!market && market !== 'fees' && player.team !== 'NTDP';
         deck = deck.filter(e => (!e.minAge || (player.age || 0) >= e.minAge) && (!e.proOnly || pro)
           && (!e.tradesOnly || trades) && (!e.northAmericaOnly || northAmerica) && affordable(e));
-        // A captain isn't in a captaincy vote.
-        if (player.isCaptain) deck = deck.filter(e => e.title !== 'The Captaincy Vote');
+        // A captain isn't in a captaincy vote, and nor is a man the room
+        // wouldn't give it to (captainMaterial).
+        if (player.isCaptain || !captainMaterial(player, roomFor(player.rooms, currentTeam, currentLg), currentLg)) {
+          deck = deck.filter(e => e.title !== 'The Captaincy Vote');
+        }
         // Nothing he has seen in the last twelve draws, so the same scandal
         // doesn't find him four times in one career.
         const dealt = player.dealtEvents || [];
@@ -974,6 +978,10 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
                    feedback: 'You told the coaches he was ready. He asked you to keep the stall next to his.', effect: { fanStatus: 10, ovr: 0, rel: { teammates: 15, coach: 5 } } }
                ]
              };
+           }
+           // Which way this club leans when it hands out the C, said in the vote.
+           if (randomEvt.title === 'The Captaincy Vote') {
+             randomEvt = { ...randomEvt, desc: `${randomEvt.desc} ${CAPTAIN_TASTE_LINE[captainTaste(player.team)]}` };
            }
            // The derby against the club's actual rival, by name.
            if (randomEvt.title === 'The Derby' && rivalObj) {

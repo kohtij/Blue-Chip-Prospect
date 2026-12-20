@@ -335,7 +335,7 @@ export default function RecapScreen() {
               `}</style>
 
               <div className="flex items-center pb-4 mb-6">
-                <p className="text-slate-500 font-black uppercase tracking-[0.18em] text-[10px] sm:text-xs">
+                <p className="text-[#8c96a8] font-black uppercase tracking-[0.18em] text-[10px] sm:text-xs">
                   {/* The SHL and Liiga are professional leagues, so they count
                       as pro seasons, and the label shares one list with the
                       season counter. */}
@@ -478,19 +478,19 @@ export default function RecapScreen() {
                           )}
                           <div className={`grid ${main.length === 4 ? 'grid-cols-4' : 'grid-cols-5'} gap-1.5 sm:gap-2`}>
                             {main.map(([label, value]) => (
-                              <div key={label} className="rounded-lg bg-[#0a0d0a] border border-[rgba(255,255,255,0.065)] px-1.5 py-2.5 sm:py-3 text-center">
+                              <div key={label} className="rounded-lg bg-[#0a0d12] border border-[rgba(255,255,255,0.065)] px-1.5 py-2.5 sm:py-3 text-center">
                                 {/* A long value (a goalie's 38-20-6) is set smaller rather
                                     than broken across two lines. */}
                                 <p className={`number-font font-black text-white leading-none tabular-nums whitespace-nowrap ${
                                   String(value).length > 5 ? 'text-[15px] sm:text-2xl' : 'text-xl sm:text-3xl'}`}>{value}</p>
-                                <p className="mt-1.5 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">{label}</p>
+                                <p className="mt-1.5 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] text-[#8c96a8]">{label}</p>
                               </div>
                             ))}
                           </div>
                           {extra.length > 0 && (
                             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] sm:text-xs font-bold uppercase tracking-wider">
                               {extra.map(([label, value]) => (
-                                <span key={label} className="text-slate-500">{label} <span className="text-slate-200 number-font">{value}</span></span>
+                                <span key={label} className="text-[#8c96a8]">{label} <span className="text-slate-200 number-font">{value}</span></span>
                               ))}
                             </div>
                           )}
@@ -682,7 +682,7 @@ export default function RecapScreen() {
                   const lg = bar.league || seasonRecap.league;
                   const where = leagueWithArticle(lg);
                   return (
-                    <RecapRow accent={won ? '#22E748' : '#64748b'}
+                    <RecapRow accent={won ? '#22E748' : '#8c96a8'}
                               label={won ? `🥇 You led ${formatLeagueName(lg)} in scoring` : `📊 The ${formatLeagueName(lg)} scoring race`}
                               tint={won}>
                       {won
@@ -713,7 +713,7 @@ export default function RecapScreen() {
                     : yrs === 1 ? ' It was your first season together.'
                       : ` It was your ${ordinal(yrs)} season together${isD ? '' : ` with ${names[0]}`}.`;
                   return (
-                    <RecapRow accent="#64748b" label={isG ? '🛡️ In front of you' : isD ? '🤝 Your defence partner' : '🤝 Your line'}>
+                    <RecapRow accent="#8c96a8" label={isG ? '🛡️ In front of you' : isD ? '🤝 Your defence partner' : '🤝 Your line'}>
                       {line + together}
                     </RecapRow>
                   );
@@ -754,7 +754,7 @@ export default function RecapScreen() {
                         : ` You had ${myPts}, ${hisPts - myPts} fewer than him.`;
                   }
                   return (
-                    <RecapRow accent={ahead ? '#22E748' : '#64748b'} label="👀 Your rival" tint={ahead && sameLg}>
+                    <RecapRow accent={ahead ? '#22E748' : '#8c96a8'} label="👀 Your rival" tint={ahead && sameLg}>
                       {`${r.name} had ${his} in ${where}.${mine}`}
                     </RecapRow>
                   );
@@ -770,8 +770,7 @@ export default function RecapScreen() {
                   return (
                     <RecapRow accent="#38bdf8" label="🔭 Central Scouting rankings" tint={b.myRank <= 5}>
                       <p className="text-slate-300 leading-relaxed mb-3">
-                        NHL Central Scouting ranks you <span className="font-black text-white">{ordinal(b.myRank)}</span> among
-                        the {b.groupLabel} eligible for your draft
+                        NHL Central Scouting ranks you <span className="font-black text-white">{ordinal(b.myRank)}</span> among {b.list}
                         {moved > 0
                           ? `, up ${moved} place${moved === 1 ? '' : 's'} from last winter.`
                           : moved < 0
@@ -780,18 +779,23 @@ export default function RecapScreen() {
                               ? ', exactly where you were last winter.'
                               : '.'}
                         {ahead ? ` ${ahead.name} is the one directly in front of you.` : ''}
+                        {/* Where that puts him in the whole draft: his place
+                            in the same field the room drafts from. */}
+                        {b.projectedPick
+                          ? ` That projects to the ${ordinal(Math.ceil(b.projectedPick / 32))} round, around pick ${b.projectedPick}.`
+                          : ' As things stand, that is outside the seven rounds.'}
                       </p>
                       <div className="rounded-lg border border-[rgba(255,255,255,0.065)] overflow-hidden">
-                        {b.rows.map(r => (
+                        {b.rows.map((r, i) => (
                           <div key={r.id}
                                className={`flex items-center gap-2.5 px-3 py-1.5 border-b border-[rgba(255,255,255,0.04)] last:border-0 ${
-                                 r.me ? 'bg-[#38bdf8]/[0.12]' : ''}`}>
+                                 r.me ? 'bg-[#38bdf8]/[0.12]' : ''} ${i > 0 && r.rank > b.rows[i - 1].rank + 1 ? 'border-t-2 border-t-[rgba(255,255,255,0.12)]' : ''}`}>
                             <span className={`w-5 shrink-0 text-right text-[11px] font-black number-font ${
-                              r.me ? 'text-[#38bdf8]' : 'text-slate-600'}`}>{r.rank}</span>
+                              r.me ? 'text-[#38bdf8]' : 'text-[#7f899b]'}`}>{r.rank}</span>
                             <span className="shrink-0 w-[22px] flex items-center justify-center">
                               {r.flag
                                 ? <img src={r.flag} alt="" className="w-[18px] h-[13px] object-cover rounded-[1px]" />
-                                : <span className="w-[18px] h-[13px] rounded-[1px] bg-[#151b15]" />}
+                                : <span className="w-[18px] h-[13px] rounded-[1px] bg-[#151a22]" />}
                             </span>
                             {/* You, not your own name, the same as every
                                 other board in the game. */}
@@ -801,7 +805,7 @@ export default function RecapScreen() {
                                 phone. A name truncated to "Con..." is not a
                                 name, and the whole point of this list is that
                                 he comes to know who these people are. */}
-                            <span className="hidden sm:block shrink-0 text-[10px] font-black uppercase tracking-widest text-slate-500 w-8 text-right">{r.pos}</span>
+                            <span className="shrink-0 text-[10px] font-black uppercase tracking-widest text-[#8c96a8] w-8 text-right">{r.pos}</span>
                             {/* Left-aligned, so the flags make a column.
                                 Aligning this cell to its right edge lined up
                                 the end of the text instead, and because the
@@ -818,13 +822,8 @@ export default function RecapScreen() {
                                 six come off the name, which truncates anyway
                                 and has the whole middle of the row to do it
                                 in. */}
-                            <span className="flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-600 w-[58px] sm:w-16">
+                            <span className="flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#7f899b] w-[58px] sm:w-16">
                               <LeagueLogo league={r.league} className="w-[22px] h-[22px]" />
-                            </span>
-                            <span className={`shrink-0 text-[11px] font-black number-font w-[52px] sm:w-16 text-right ${
-                              r.me ? 'text-[#38bdf8]' : 'text-slate-400'}`}>
-                              {r.sv != null ? r.sv.toFixed(3).replace('0.', '.')
-                                : r.pts != null ? `${r.pts} pts` : ''}
                             </span>
                           </div>
                         ))}
@@ -960,7 +959,7 @@ export default function RecapScreen() {
                           <RecapRow key={`event-${i}`} accent="#c084fc"
                                     label={[ev.title || '📰 In the news', ev.stakes].filter(Boolean).join(' · ')}>
                             {ev.setup && (
-                              <p className="text-slate-500 text-[11px] sm:text-xs leading-relaxed mb-1.5">{ev.setup}</p>
+                              <p className="text-[#8c96a8] text-[11px] sm:text-xs leading-relaxed mb-1.5">{ev.setup}</p>
                             )}
                             <p className="text-slate-300 leading-relaxed">{ev.feedback}</p>
                             <PillRow effect={ev.effect} perks={ev.perks} flaws={ev.flaws} isGoalie={player.pos === 'G'} />

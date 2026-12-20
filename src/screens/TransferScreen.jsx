@@ -1,9 +1,10 @@
+import { ROLE_FLOOR, lastingText } from '../utils/clubPerks';
 import 'react';
 import PerkChip from '../components/PerkChip';
 import { useAppContext } from '../AppContext';
 import { getFullTeamName } from '../utils/appHelpers';
 import { formatComp, offerSheetComp, offerSheetCompLong } from '../utils/contracts';
-import { formatMoney, formatMoney3, isRestricted, onNhlContract, ovrEffectText, withTeamArticle, rightsExpiryYear, formatLeagueName } from '../utils/gameHelpers';
+import { formatMoney, formatMoney3, isRestricted, onNhlContract, withTeamArticle, rightsExpiryYear, formatLeagueName } from '../utils/gameHelpers';
 import { bonusCeiling } from '../utils/bonuses';
 import { getPrimaryRival, getTeamData, isAmateurLeague, nhlTeams, readableAccent, teamAccent, nhlFarmLeagues } from '../data/teams';
 import TeamLogo from '../components/TeamLogo';
@@ -65,6 +66,13 @@ export default function TransferScreen() {
   })();
   // WHERE HE STANDS. His own club's side first, then the market's, read off
   // what generateOffers decided and the offers on the table.
+  // A perk as the card shows it. A promised role names the line he's kept on;
+  // a development perk says what it adds each season he stays.
+  const perkShown = (p) => {
+    const floor = ROLE_FLOOR[p.name];
+    if (floor) return { ...p, effect: player.pos === 'G' ? 'Starts in net' : floor >= 1.12 ? '1st line' : '2nd line or up' };
+    return p.ovr > 0 ? { ...p, effect: lastingText(player.ovr, p.ovr) } : p;
+  };
   const situationText = (() => {
     const s = freeAgencyOffers.find(o => o.situation)?.situation;
     if (!s) return null;
@@ -169,7 +177,7 @@ export default function TransferScreen() {
               const y = seasonYear(player);
               return (
                 <div className="-mt-4 sm:-mt-6 mb-8 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 text-center">
-                  <span className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-slate-500">{y}-{String(y + 1).slice(2)} NHL salary cap</span>
+                  <span className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-[#8c96a8]">{y}-{String(y + 1).slice(2)} NHL salary cap</span>
                   <span className="text-base sm:text-lg font-black text-white number-font">{formatMoney3(capFor(y))}</span>
                 </div>
               );
@@ -268,7 +276,7 @@ export default function TransferScreen() {
                   // carries its compensation line, and the rival and hometown
                   // deals say so on the button you press to take them.
                   return (
-                    <div key={i} className="bg-[#0a0d0a] border border-[rgba(255,255,255,0.065)] rounded-xl relative overflow-hidden flex flex-col transition-all hover:scale-[1.02] shadow-lg group">
+                    <div key={i} className="bg-[#0a0d12] border border-[rgba(255,255,255,0.065)] rounded-xl relative overflow-hidden flex flex-col transition-all hover:scale-[1.02] shadow-lg group">
 
                       <div className="p-4 sm:p-5 flex flex-col flex-1">
 
@@ -297,7 +305,6 @@ export default function TransferScreen() {
                             crest that is actually legible, then the money. The
                             order is deliberate: who, how much, for how long, what
                             you would be there, and only then the trade-offs. */}
-                        <div className="absolute inset-x-0 top-0 h-[3px] z-10" style={{ backgroundColor: accent }} />
                         <div
                           className="absolute inset-x-0 top-0 h-24 z-0 pointer-events-none opacity-[0.14] group-hover:opacity-[0.22] transition-opacity duration-300"
                           style={{ background: `radial-gradient(120% 100% at 50% 0%, ${accent} 0%, transparent 70%)` }}
@@ -343,9 +350,9 @@ export default function TransferScreen() {
                              <span className="text-3xl sm:text-4xl font-black text-white sports-font tracking-tighter">
                               {formatMoney3(o.salary)}
                             </span>
-                             <span className="text-[10px] sm:text-[11px] font-black text-slate-500 uppercase tracking-widest">/{o.type === 'SCHOLARSHIP' ? 'NIL' : 'YR'}</span>
+                             <span className="text-[10px] sm:text-[11px] font-black text-[#8c96a8] uppercase tracking-widest">/{o.type === 'SCHOLARSHIP' ? 'NIL' : 'YR'}</span>
                            </div>
-                           <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-widest mt-1">
+                           <span className="text-[10px] sm:text-xs font-bold text-[#8c96a8] uppercase tracking-widest mt-1">
                              {o.type === 'SCHOLARSHIP' ? '4-YEAR ELIGIBILITY' : `${o.years}-YEAR CONTRACT`}
                              {/* The cap grows every year, so a figure decades on reads best
                                  against it: 13% of the cap is a top-line deal in any year. */}
@@ -372,12 +379,12 @@ export default function TransferScreen() {
                                #8 / STAYING PUT" and left you to guess that #8
                                was where the club is projected to finish. */}
                            <p className="flex items-baseline gap-1 font-bold uppercase tracking-wider">
-                             <span className="text-slate-500 shrink-0">Role</span>
+                             <span className="text-[#8c96a8] shrink-0">Role</span>
                              <span className="ml-auto min-w-0 break-words text-right text-white" title={o.role}>{o.role}</span>
                            </p>
                            {o.standing && (
                              <p className="flex items-baseline gap-1 font-bold uppercase tracking-wider">
-                               <span className="text-slate-500 shrink-0">Projected finish</span>
+                               <span className="text-[#8c96a8] shrink-0">Projected finish</span>
                                <span className="ml-auto shrink-0 whitespace-nowrap text-white">#{o.standing}</span>
                              </p>
                            )}
@@ -385,7 +392,7 @@ export default function TransferScreen() {
                                or that it has to move a contract to fit him. */}
                            {o.capLeft != null && (
                              <p className="flex items-baseline gap-1 font-bold uppercase tracking-wider">
-                               <span className="text-slate-500 shrink-0">Cap space after</span>
+                               <span className="text-[#8c96a8] shrink-0">Cap space after</span>
                                <span className={`ml-auto min-w-0 break-words text-right ${o.capLeft < 0 ? 'text-[#F59E0B]' : 'text-white'}`}>
                                  {o.capLeft < 0 ? 'Has to move a contract' : formatMoney3(o.capLeft)}
                                </span>
@@ -393,7 +400,7 @@ export default function TransferScreen() {
                            )}
                            {dealContext && (
                              <p className="flex items-baseline gap-1 font-bold uppercase tracking-wider">
-                               <span className="text-slate-500 shrink-0">Situation</span>
+                               <span className="text-[#8c96a8] shrink-0">Situation</span>
                                <span className="ml-auto min-w-0 break-words text-right text-white" title={dealContext}>{dealContext}</span>
                              </p>
                            )}
@@ -402,7 +409,7 @@ export default function TransferScreen() {
                                 title={perkFans !== 0
                                   ? `${o.fanHit > 0 ? '+' : ''}${o.fanHit || 0} for the move, ${perkFans > 0 ? '+' : ''}${perkFans} from the perks and flaws below`
                                   : 'The reaction to the move itself'}>
-                               <span className="text-slate-500 shrink-0">Fan impact</span>
+                               <span className="text-[#8c96a8] shrink-0">Fan impact</span>
                                <span className={`ml-auto shrink-0 whitespace-nowrap ${netFans > 0 ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>
                                  {netFans > 0 ? '+' : ''}{netFans} FANS
                                </span>
@@ -410,19 +417,19 @@ export default function TransferScreen() {
                            )}
                            {(o.nmc || o.ntc) && (
                              <p className="flex items-baseline gap-1 font-bold uppercase tracking-wider">
-                               <span className="text-slate-500 shrink-0">Clause</span>
+                               <span className="text-[#8c96a8] shrink-0">Clause</span>
                                <span className="ml-auto shrink-0 text-[#c084fc]">{o.nmc ? 'No-Movement' : 'No-Trade'}</span>
                              </p>
                            )}
                            {o.sbShare > 0 && (
                              <p className="flex items-baseline gap-1 font-bold uppercase tracking-wider">
-                               <span className="text-slate-500 shrink-0">Paid up front</span>
+                               <span className="text-[#8c96a8] shrink-0">Paid up front</span>
                                <span className="ml-auto shrink-0 whitespace-nowrap text-[#F59E0B]">{Math.round(o.sbShare * 100)}% each July 1</span>
                              </p>
                            )}
                            {o.bonuses?.length > 0 && (
                              <p className="flex items-baseline gap-1 font-bold uppercase tracking-wider">
-                               <span className="text-slate-500 shrink-0">Games bonuses</span>
+                               <span className="text-[#8c96a8] shrink-0">Games bonuses</span>
                                <span className="ml-auto shrink-0 whitespace-nowrap text-[#F59E0B]">Up to {formatMoney(bonusCeiling(o.bonuses))}</span>
                              </p>
                            )}
@@ -431,25 +438,25 @@ export default function TransferScreen() {
                                the least they can offer and keep his rights. */}
                            {qoOffer && (
                              <p className="flex items-baseline gap-1 font-bold uppercase tracking-wider">
-                               <span className="text-slate-500 shrink-0">Qualifying offer</span>
+                               <span className="text-[#8c96a8] shrink-0">Qualifying offer</span>
                                <span className="ml-auto shrink-0 whitespace-nowrap text-white">{formatMoney3(qoOffer.salary)} · 1 yr</span>
                              </p>
                            )}
                            {(qoOffer?.arbitration || (o.type === 'QUALIFYING OFFER' && o.arbitration)) && (
                              <p className="flex items-baseline gap-1 font-bold uppercase tracking-wider">
-                               <span className="text-slate-500 shrink-0">Arbitration</span>
+                               <span className="text-[#8c96a8] shrink-0">Arbitration</span>
                                <span className="ml-auto shrink-0 whitespace-nowrap text-white">Eligible</span>
                              </p>
                            )}
                            {o.type === 'OFFER SHEET' && (
                              <p className="flex items-baseline gap-1 font-bold uppercase tracking-wider">
-                               <span className="text-slate-500 shrink-0">Your club</span>
+                               <span className="text-[#8c96a8] shrink-0">Your club</span>
                                <span className="ml-auto shrink-0 whitespace-nowrap text-white">Can match it</span>
                              </p>
                            )}
                            {o.type === 'OFFER SHEET' && (
                              <p className="flex items-baseline gap-1 font-bold uppercase tracking-wider">
-                               <span className="text-slate-500 shrink-0">Compensation</span>
+                               <span className="text-[#8c96a8] shrink-0">Compensation</span>
                                <span className="ml-auto min-w-0 break-words text-right text-[#c084fc]" title={compensationLong(o.salary, summerNow)}>{getCompensation(o.salary, summerNow)}</span>
                              </p>
                            )}
@@ -459,7 +466,7 @@ export default function TransferScreen() {
                           <div className="flex flex-col gap-1.5 mb-5 z-10 relative">
                              {o.perks?.length > 0 && (
                                <div className="rounded-lg bg-[#22E748]/[0.07] px-2.5 py-1">
-                                 {o.perks.map((p, pIdx) => <PerkChip key={`perk-${pIdx}`} perk={p.ovr > 0 ? { ...p, effect: ovrEffectText(player, p.ovr) } : p} />)}
+                                 {o.perks.map((p, pIdx) => <PerkChip key={`perk-${pIdx}`} perk={perkShown(p)} />)}
                                </div>
                              )}
                              {o.flaws?.length > 0 && (
@@ -579,9 +586,9 @@ export default function TransferScreen() {
                 : (c) => `${c.pts} pts in ${c.gp} GP`;
               const short = market.anchor - best;
               return (
-                <div className="max-w-2xl mx-auto mt-2 mb-8 rounded-xl border border-[rgba(255,255,255,0.07)] bg-[#0a0d0a] overflow-hidden">
+                <div className="max-w-2xl mx-auto mt-2 mb-8 rounded-xl border border-[rgba(255,255,255,0.07)] bg-[#0a0d12] overflow-hidden">
                   <div className="px-4 py-2 flex items-baseline justify-between gap-3">
-                    <span className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-500">
+                    <span className="text-[9px] font-black uppercase tracking-[0.18em] text-[#8c96a8]">
                       Your agent&rsquo;s comparables
                     </span>
                     <span className="text-[11px] font-bold text-slate-400">
@@ -592,8 +599,8 @@ export default function TransferScreen() {
                     <div key={c.id || c.name}
                          className="flex items-center gap-2.5 px-4 py-1.5 border-b border-[rgba(255,255,255,0.04)] last:border-0">
                       <span className="min-w-0 flex-1 break-words text-[12.5px] font-medium text-slate-300">{c.name}</span>
-                      <span className="hidden sm:block shrink-0 text-[10px] font-black uppercase tracking-widest text-slate-500 w-8 text-right">{c.pos}</span>
-                      <span className="shrink-0 text-[11px] font-bold text-slate-500 w-[104px] text-right break-words">{unit(c)}</span>
+                      <span className="hidden sm:block shrink-0 text-[10px] font-black uppercase tracking-widest text-[#8c96a8] w-8 text-right">{c.pos}</span>
+                      <span className="shrink-0 text-[11px] font-bold text-[#8c96a8] w-[104px] text-right break-words">{unit(c)}</span>
                       <span className="shrink-0 text-[11px] font-black number-font text-slate-300 w-[62px] text-right">{formatComp(c.salary)}</span>
                     </div>
                   ))}

@@ -432,7 +432,6 @@ export default function TradeDeadlineScreen() {
   <div className="w-full max-w-[420px] md:max-w-4xl lg:max-w-5xl mx-auto game-panel p-5 sm:p-8 mt-2 text-center relative overflow-hidden">
     {/* The club paints the whole panel: its colour along the top edge and
         washed in behind the title, with no card of its own inside it. */}
-    <div className="absolute inset-x-0 top-0 h-[3px] z-10" style={{ backgroundColor: accent }} />
     <div
       className="absolute inset-x-0 top-0 h-40 z-0 pointer-events-none opacity-[0.14]"
       style={{ background: `radial-gradient(120% 100% at 50% 0%, ${accent} 0%, transparent 70%)` }}
@@ -478,7 +477,7 @@ export default function TradeDeadlineScreen() {
               on the standing's line and the outlook beside it gets the full
               width. */}
           <div className="min-w-0">
-            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">
+            <p className="text-[10px] font-black text-[#8c96a8] uppercase tracking-widest mb-1">
               {isProgram ? 'WHERE YOU STAND' : 'TEAM OUTLOOK'}
             </p>
             <p className={`text-xl sm:text-2xl font-black sports-font uppercase leading-tight ${isContender ? 'text-[#22E748]' : isBottomTier ? 'text-[#ef4444]' : 'text-[#F59E0B]'}`}>
@@ -507,7 +506,7 @@ export default function TradeDeadlineScreen() {
 
         {res.partial && (
           <div className="mt-6">
-            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">
+            <p className="text-[10px] font-black text-[#8c96a8] uppercase tracking-widest mb-2">
               YOUR SEASON SO FAR
             </p>
             {/* Each tile is as wide as what's in it, and the spare width is
@@ -542,7 +541,7 @@ export default function TradeDeadlineScreen() {
         <div className={`grid gap-4 mt-6 ${showContract && showRumour ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
           {showContract && (
             <div>
-              <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">
+              <p className="text-[10px] font-black text-[#8c96a8] uppercase tracking-widest mb-1">
                 YOUR CONTRACT
               </p>
               <p className={`text-base sm:text-lg font-black sports-font uppercase leading-tight ${isExpiring ? 'text-[#F59E0B]' : 'text-white'}`}>
@@ -558,7 +557,7 @@ export default function TradeDeadlineScreen() {
           {showRumour && (
             <div>
               <div className="flex items-center justify-between gap-2 mb-1">
-                <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                <p className="text-[10px] font-black text-[#8c96a8] uppercase tracking-widest">
                   THE RUMOUR MILL
                 </p>
                 {/* How loud it actually is. The screen already knew the odds and
@@ -585,7 +584,7 @@ export default function TradeDeadlineScreen() {
 
           {!showContract && !showRumour && (
             <div>
-              <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">
+              <p className="text-[10px] font-black text-[#8c96a8] uppercase tracking-widest mb-1">
                 WHAT IS LEFT
               </p>
               <p className={`text-base sm:text-lg font-black sports-font uppercase leading-tight ${isContender ? 'text-white' : 'text-slate-300'}`}>

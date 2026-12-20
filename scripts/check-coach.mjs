@@ -87,7 +87,7 @@ async function run(mode, port, checks) {
 }
 
 await run('development', 5391, async page => {
-  expect(/v2\./.test(await page.locator('footer').innerText()), 'footer shows version 2');
+  expect(/v3\./.test(await page.locator('footer').innerText()), 'footer shows version 3');
 
   await retireAt(page, 20);
   expect(await bench(page).count() === 0, 'a 20 year old is not offered the bench');

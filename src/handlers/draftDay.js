@@ -7,8 +7,7 @@
 // handler itself.
 import { fanGain } from '../utils/gameHelpers';
 import { nhlTeams } from '../data/teams';
-import { runDraftNight } from '../utils/draftNight';
-import { scoutingBoard } from '../utils/peers';
+import { centralScouting, runDraftNight } from '../utils/draftNight';
 import { seasonYear } from '../utils/season';
 
 // LOSS OF VALUE. A draft-year policy pays when an injury that season cost him
@@ -41,7 +40,7 @@ export const handleDraftDay = ({
   // picks. classDraftYear is the year his class went, which is what
   // "your draft class" means from then on.
   const classDone = !!who.classDraftYear;
-  const finalBoard = classDone ? null : scoutingBoard(scouted.peers, scouted, 30);
+  const finalBoard = classDone ? null : centralScouting(scouted, { combine: rawCombine });
 
   // The room decides. The lottery, the picks that have changed hands and
   // every club's own list, built from its prospect pool and its general
@@ -66,7 +65,7 @@ export const handleDraftDay = ({
       combineRaw: rawCombine,
       scoutRank: finalBoard?.myRank ?? p.scoutRank
     }));
-    setSeasonRecap(r => ({ ...r, draftPick: null, draftRound: null, draftedBy: null, undrafted: true, draftYear, juniorTeam: who.team, juniorLeague: who.league, insurancePaid: insured }));
+    setSeasonRecap(r => ({ ...r, draftPick: null, draftRound: null, draftedBy: null, undrafted: true, draftYear, projectedPick: finalBoard?.projectedPick ?? null, scoutList: finalBoard?.list ?? null, juniorTeam: who.team, juniorLeague: who.league, insurancePaid: insured }));
     setScreen('draft');
     return;
   }
@@ -104,6 +103,6 @@ export const handleDraftDay = ({
   // Nothing here for the NCAA: the National Champion achievement is awarded
   // where the title is won.
 
-  setSeasonRecap(r => ({ ...r, draftPick: overallPick, draftRound: round, draftedBy: draftedBy, undrafted: false, draftYear, classDone, juniorTeam: who.team, juniorLeague: who.league, insurancePaid: insured }));
+  setSeasonRecap(r => ({ ...r, draftPick: overallPick, draftRound: round, draftedBy: draftedBy, undrafted: false, draftYear, classDone, projectedPick: finalBoard?.projectedPick ?? null, scoutList: finalBoard?.list ?? null, juniorTeam: who.team, juniorLeague: who.league, insurancePaid: insured }));
   setScreen('draft');
 };

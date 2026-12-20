@@ -1,3 +1,4 @@
+import { LEGACY_BUYS, owns } from '../utils/legacyBuys';
 import { useRef, useState } from 'react';
 import { useDialog } from '../utils/a11y';
 import { shopItems } from '../data/economy';
@@ -21,13 +22,15 @@ import { COACH_STAFF, staffBill, staffFee } from '../coach/extras';
 const SHELVES = [
   { id: 'staff', label: 'Staff', blurb: 'People on your own payroll. Each one is paid every summer for the season ahead.' },
   { id: 'cover', label: 'Cover', blurb: 'Getting ready for the draft, and insuring what you earn.' },
-  { id: 'own', label: 'Ownership', blurb: 'A majority stake in a junior club. Its seasons go on without you, and you take the profit or cover the loss.' }
+  { id: 'own', label: 'Ownership', blurb: 'A majority stake in a junior club. Its seasons go on without you, and you take the profit or cover the loss.' },
+  { id: 'legacy', label: 'Legacy', blurb: 'What only years at the top can pay for. Each one is yours for good, and it changes the rest of your career.' }
 ];
 
 // A coach's store: his own assistants, and the same junior club stake.
 const COACH_SHELVES = [
   { id: 'coachstaff', label: 'Staff', blurb: 'Assistants on your own payroll. Each one is paid out of your salary at the end of the season.' },
-  SHELVES[2]
+  SHELVES[2],
+  SHELVES[3]
 ];
 
 const ROW = 'w-full text-left p-3.5 rounded-xl border';
@@ -66,28 +69,28 @@ export default function Store({ player, shop, onClose }) {
       ? `Covered for ${formatMoney(player.cover.amount)}`
       : item.id === 'pre_draft' && player.preDraft ? 'Booked for the summer' : null;
     return (
-      <div key={item.id} className={`${ROW} ${hired ? 'border-[#22E748]/40 bg-[#22E748]/[0.07]' : live ? 'border-[rgba(255,255,255,0.1)] bg-[#101410]' : 'border-[rgba(255,255,255,0.05)] bg-[#0d100d]'}`}>
+      <div key={item.id} className={`${ROW} ${hired ? 'border-[#3F6CF5]/40 bg-[#3F6CF5]/[0.07]' : live ? 'border-[rgba(255,255,255,0.1)] bg-[#101319]' : 'border-[rgba(255,255,255,0.05)] bg-[#0d1015]'}`}>
         <div className="flex items-start justify-between gap-3">
-          <p className={`font-black text-sm sports-font uppercase tracking-wide leading-tight ${hired ? 'text-[#22E748]' : live ? 'text-white' : 'text-slate-500'}`}>{item.name}</p>
-          <span className={`shrink-0 font-black number-font text-sm leading-tight text-right ${live ? 'text-slate-200' : 'text-slate-600'}`}>{priceOf(item)}</span>
+          <p className={`font-black text-sm sports-font uppercase tracking-wide leading-tight ${hired ? 'text-[#9FB4FF]' : live ? 'text-white' : 'text-[#8c96a8]'}`}>{item.name}</p>
+          <span className={`shrink-0 font-black number-font text-sm leading-tight text-right ${live ? 'text-slate-200' : 'text-[#7f899b]'}`}>{priceOf(item)}</span>
         </div>
-        <p className={`text-[11px] mt-1 leading-snug ${live ? 'text-slate-400' : 'text-slate-600'}`}>{item.desc}</p>
+        <p className={`text-[11px] mt-1 leading-snug ${live ? 'text-slate-400' : 'text-[#7f899b]'}`}>{item.desc}</p>
         <div className="flex items-end justify-between gap-3 mt-2">
-          <p className={`text-[11px] font-bold leading-snug ${live ? 'text-slate-200' : 'text-slate-500'}`}>{item.effect}</p>
+          <p className={`text-[11px] font-bold leading-snug ${live ? 'text-slate-200' : 'text-[#8c96a8]'}`}>{item.effect}</p>
           {hired ? (
             note ? (
               item.id === 'insurance'
-                ? <button type="button" onClick={() => shop.letGo(item.id)} className={`${BTN} text-slate-400 hover:text-white bg-[#151b15]`}>Cancel</button>
+                ? <button type="button" onClick={() => shop.letGo(item.id)} className={`${BTN} text-slate-400 hover:text-white bg-[#151a22]`}>Cancel</button>
                 : <span className="shrink-0 text-[11px] font-bold text-[#22E748]">{note}</span>
             ) : (
-              <button type="button" onClick={() => shop.letGo(item.id)} className={`${BTN} text-slate-400 hover:text-white bg-[#151b15]`}>Let go</button>
+              <button type="button" onClick={() => shop.letGo(item.id)} className={`${BTN} text-slate-400 hover:text-white bg-[#151a22]`}>Let go</button>
             )
           ) : !ok ? (
-            <span className="shrink-0 text-[11px] font-bold text-slate-500 text-right">{why}</span>
+            <span className="shrink-0 text-[11px] font-bold text-[#8c96a8] text-right">{why}</span>
           ) : short > 0 ? (
-            <span className="shrink-0 text-[11px] font-bold text-slate-500 text-right">{formatMoney(short)} short</span>
+            <span className="shrink-0 text-[11px] font-bold text-[#8c96a8] text-right">{formatMoney(short)} short</span>
           ) : (
-            <button type="button" onClick={() => shop.hire(item.id)} className={`${BTN} bg-[#22E748] text-black hover:bg-[#4dff6e]`}>
+            <button type="button" onClick={() => shop.hire(item.id)} className={`${BTN} bg-[#3F6CF5] text-white hover:bg-[#5F86FF]`}>
               {item.shelf === 'staff' ? 'Hire' : item.id === 'insurance' ? 'Take out' : 'Book'}
             </button>
           )}
@@ -102,21 +105,46 @@ export default function Store({ player, shop, onClose }) {
     const fee = staffFee(st.id, salary);
     const short = fee - bank;
     return (
-      <div key={st.id} className={`${ROW} ${hired ? 'border-[#22E748]/40 bg-[#22E748]/[0.07]' : 'border-[rgba(255,255,255,0.1)] bg-[#101410]'}`}>
+      <div key={st.id} className={`${ROW} ${hired ? 'border-[#3F6CF5]/40 bg-[#3F6CF5]/[0.07]' : 'border-[rgba(255,255,255,0.1)] bg-[#101319]'}`}>
         <div className="flex items-start justify-between gap-3">
-          <p className={`font-black text-sm sports-font uppercase tracking-wide leading-tight ${hired ? 'text-[#22E748]' : 'text-white'}`}>{st.name}</p>
+          <p className={`font-black text-sm sports-font uppercase tracking-wide leading-tight ${hired ? 'text-[#9FB4FF]' : 'text-white'}`}>{st.name}</p>
           <span className="shrink-0 font-black number-font text-sm leading-tight text-right text-slate-200">{formatMoney(fee)} a year</span>
         </div>
         <p className="text-[11px] mt-1 leading-snug text-slate-400">{st.line}</p>
         <div className="flex items-end justify-between gap-3 mt-2">
           <p className="text-[11px] font-bold leading-snug text-slate-200">{st.effect}</p>
           {hired
-            ? <button type="button" onClick={() => shop.coachLetGo(st.id)} className={`${BTN} text-slate-400 hover:text-white bg-[#151b15]`}>Let go</button>
+            ? <button type="button" onClick={() => shop.coachLetGo(st.id)} className={`${BTN} text-slate-400 hover:text-white bg-[#151a22]`}>Let go</button>
             : !coach.job
-              ? <span className="shrink-0 text-[11px] font-bold text-slate-500 text-right">Needs a job first</span>
+              ? <span className="shrink-0 text-[11px] font-bold text-[#8c96a8] text-right">Needs a job first</span>
               : short > 0
-                ? <span className="shrink-0 text-[11px] font-bold text-slate-500 text-right">{formatMoney(short)} short</span>
-                : <button type="button" onClick={() => shop.coachHire(st.id)} className={`${BTN} bg-[#22E748] text-black hover:bg-[#4dff6e]`}>Hire</button>}
+                ? <span className="shrink-0 text-[11px] font-bold text-[#8c96a8] text-right">{formatMoney(short)} short</span>
+                : <button type="button" onClick={() => shop.coachHire(st.id)} className={`${BTN} bg-[#3F6CF5] text-white hover:bg-[#5F86FF]`}>Hire</button>}
+        </div>
+      </div>
+    );
+  };
+
+  // The legacy shelf: a once-in-a-career buy, two presses to pay for it.
+  const legacyRow = (b) => {
+    const mine = owns(player, b.id);
+    const short = b.cost - bank;
+    const buying = confirm === b.id;
+    return (
+      <div key={b.id} className={`${ROW} ${mine ? 'border-[#3F6CF5]/40 bg-[#3F6CF5]/[0.07]' : short > 0 ? 'border-[rgba(255,255,255,0.05)] bg-[#0d1015]' : 'border-[rgba(255,255,255,0.1)] bg-[#101319]'}`}>
+        <div className="flex items-start justify-between gap-3">
+          <p className={`font-black text-sm sports-font uppercase tracking-wide leading-tight ${mine ? 'text-[#9FB4FF]' : short > 0 ? 'text-slate-400' : 'text-white'}`}>{b.name}</p>
+          <span className={`shrink-0 font-black number-font text-sm leading-tight text-right ${short > 0 && !mine ? 'text-[#8c96a8]' : 'text-slate-200'}`}>{formatMoney(b.cost)}</span>
+        </div>
+        <p className="text-[11px] mt-1 leading-snug text-slate-400">{b.desc}</p>
+        <div className="flex items-end justify-between gap-3 mt-2">
+          <p className="text-[11px] font-bold leading-snug text-slate-200">{coach ? b.coachEffect : b.effect}</p>
+          {mine
+            ? <span className="shrink-0 text-[11px] font-bold text-[#9FB4FF] text-right">Yours since {player.built[b.id]}</span>
+            : short > 0
+              ? <span className="shrink-0 text-[11px] font-bold text-[#8c96a8] text-right">{formatMoney(short)} short</span>
+              : <button type="button" onClick={() => { if (buying) { shop.build(b.id); setConfirm(null); } else setConfirm(b.id); }}
+                        className={`${BTN} bg-[#3F6CF5] text-white hover:bg-[#5F86FF]`}>{buying ? `Pay ${formatMoney(b.cost)}` : 'Build'}</button>}
         </div>
       </div>
     );
@@ -128,11 +156,11 @@ export default function Store({ player, shop, onClose }) {
       const stake = Math.round(clubValue(player, c.team, c.league) * STAKE / 100000) * 100000;
       const selling = confirm === 'sell';
       return (
-        <div className={`${ROW} border-[#22E748]/40 bg-[#22E748]/[0.07]`}>
+        <div className={`${ROW} border-[#3F6CF5]/40 bg-[#3F6CF5]/[0.07]`}>
           <div className="flex items-center gap-3">
             <TeamLogo teamId={c.team} league={c.league} size="row" />
             <div className="min-w-0 flex-1">
-              <p className="font-black text-sm sports-font uppercase tracking-wide leading-tight text-[#22E748]">{getFullTeamName(c.team, c.league)}</p>
+              <p className="font-black text-sm sports-font uppercase tracking-wide leading-tight text-[#9FB4FF]">{getFullTeamName(c.team, c.league)}</p>
               <p className="text-[11px] mt-1 text-slate-400">51% yours since {c.since}</p>
             </div>
             <LeagueLogo league={c.league} className="w-7 h-7" />
@@ -145,7 +173,7 @@ export default function Store({ player, shop, onClose }) {
               ['This season', PLANS[c.plan]?.label, 'text-white'],
               ['So far', c.seasons ? `${c.profit < 0 ? '-' : '+'}${formatMoney(Math.abs(c.profit))}` : 'Nothing yet', c.seasons && c.profit < 0 ? 'text-[#f87171]' : 'text-white']
             ].map(([label, value, tone]) => (
-              <div key={label} className="rounded-lg bg-[#0d110d] px-2.5 py-2">
+              <div key={label} className="rounded-lg bg-[#0d1016] px-2.5 py-2">
                 <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{label}</p>
                 <p className={`mt-0.5 text-[13px] font-black leading-tight ${tone}`}>{value}</p>
               </div>
@@ -159,7 +187,7 @@ export default function Store({ player, shop, onClose }) {
           <div className="flex items-center justify-between gap-3 mt-3">
             <p className="text-[11px] text-slate-400">You choose the plan each summer.</p>
             <button type="button" onClick={() => { if (selling) { shop.sellClub(); setConfirm(null); } else setConfirm('sell'); }}
-              className={`${BTN} ${selling ? 'bg-[#22E748] text-black' : 'bg-[#151b15] text-slate-300 hover:text-white'}`}>
+              className={`${BTN} ${selling ? 'bg-[#3F6CF5] text-white' : 'bg-[#151a22] text-slate-300 hover:text-white'}`}>
               {selling ? `Sell for ${formatMoney(stake)}` : 'Sell'}
             </button>
           </div>
@@ -174,19 +202,19 @@ export default function Store({ player, shop, onClose }) {
           const short = o.price - bank;
           const buying = confirm === key;
           return (
-            <div key={key} className={`${ROW} ${short > 0 ? 'border-[rgba(255,255,255,0.05)] bg-[#0d100d]' : 'border-[rgba(255,255,255,0.1)] bg-[#101410]'}`}>
+            <div key={key} className={`${ROW} ${short > 0 ? 'border-[rgba(255,255,255,0.05)] bg-[#0d1015]' : 'border-[rgba(255,255,255,0.1)] bg-[#101319]'}`}>
               <div className="flex items-center gap-3">
                 <TeamLogo teamId={o.team} league={o.league} size="row" />
-                <p className={`min-w-0 flex-1 font-black text-sm sports-font uppercase tracking-wide leading-tight ${short > 0 ? 'text-slate-500' : 'text-white'}`}>{o.name}</p>
-                <span className={`shrink-0 font-black number-font text-sm leading-tight ${short > 0 ? 'text-slate-600' : 'text-slate-200'}`}>{formatMoney(o.price)}</span>
+                <p className={`min-w-0 flex-1 font-black text-sm sports-font uppercase tracking-wide leading-tight ${short > 0 ? 'text-[#8c96a8]' : 'text-white'}`}>{o.name}</p>
+                <span className={`shrink-0 font-black number-font text-sm leading-tight ${short > 0 ? 'text-[#7f899b]' : 'text-slate-200'}`}>{formatMoney(o.price)}</span>
               </div>
               <div className="flex items-center justify-between gap-3 mt-2">
-                <p className="flex items-center gap-2 text-[11px] leading-snug text-slate-500"><LeagueLogo league={o.league} className="w-5 h-5" />{o.mine ? 'Your old club' : ''}</p>
+                <p className="flex items-center gap-2 text-[11px] leading-snug text-[#8c96a8]"><LeagueLogo league={o.league} className="w-5 h-5" />{o.mine ? 'Your old club' : ''}</p>
                 {short > 0 ? (
-                  <span className="shrink-0 text-[11px] font-bold text-slate-500">{formatMoney(short)} short</span>
+                  <span className="shrink-0 text-[11px] font-bold text-[#8c96a8]">{formatMoney(short)} short</span>
                 ) : (
                   <button type="button" onClick={() => { if (buying) { shop.buyClub(o.team, o.league); setConfirm(null); } else setConfirm(key); }}
-                    className={`${BTN} bg-[#22E748] text-black hover:bg-[#4dff6e]`}>
+                    className={`${BTN} bg-[#3F6CF5] text-white hover:bg-[#5F86FF]`}>
                     {buying ? `Pay ${formatMoney(o.price)}` : 'Buy'}
                   </button>
                 )}
@@ -206,15 +234,15 @@ export default function Store({ player, shop, onClose }) {
         className="w-full max-w-md game-panel h-full flex flex-col border border-[rgba(255,255,255,0.1)] overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
-        <div className="px-5 pt-5 pb-4 bg-[#101410] shrink-0">
+        <div className="px-5 pt-5 pb-4 bg-[#101319] shrink-0">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 id="store-title" className="text-xl font-black text-white sports-font tracking-wide uppercase leading-none">The Store</h2>
-              <p className="text-[10px] text-slate-500 font-bold mt-1.5">Career earnings are what you spend here.</p>
+              <p className="text-[10px] text-[#8c96a8] font-bold mt-1.5">Career earnings are what you spend here.</p>
             </div>
             <button
               type="button" onClick={onClose}
-              className="text-slate-500 hover:text-white text-xl leading-none -mt-2 -mr-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg cursor-pointer"
+              className="text-[#8c96a8] hover:text-white text-xl leading-none -mt-2 -mr-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg cursor-pointer"
               aria-label="Close the store"
             >
               ×
@@ -222,7 +250,7 @@ export default function Store({ player, shop, onClose }) {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-3xl font-black number-font text-[#22E748] leading-none">{formatMoney(bank)}</span>
-            <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">in the bank</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.18em] text-[#8c96a8]">in the bank</span>
           </div>
           {(bill > 0 || family > 0) && (
             <p className="text-[11px] text-slate-400 font-bold mt-2 leading-snug">
@@ -233,24 +261,30 @@ export default function Store({ player, shop, onClose }) {
         </div>
 
         <div className="px-4 pt-3 shrink-0">
-          <div className={`grid ${shelves.length === 2 ? 'grid-cols-2' : 'grid-cols-3'} gap-1 p-1 rounded-xl bg-[#0a0d0a] border border-[rgba(255,255,255,0.06)]`}>
+          <div className={`grid ${{ 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' }[shelves.length]} gap-1 p-1 rounded-xl bg-[#0a0d12] border border-[rgba(255,255,255,0.06)]`}>
             {shelves.map(s => (
               <button
                 key={s.id} type="button" onClick={() => { setShelf(s.id); setConfirm(null); }} aria-pressed={shelf === s.id}
                 className={`py-2 rounded-lg text-[10px] font-black uppercase tracking-[0.14em] transition-colors cursor-pointer ${
-                  shelf === s.id ? 'bg-[#151b15] text-white shadow-inner' : 'text-slate-500 hover:text-slate-300'}`}
+                  shelf === s.id ? 'bg-[#151a22] text-white shadow-inner' : 'text-[#8c96a8] hover:text-slate-300'}`}
               >
                 {s.label}
               </button>
             ))}
           </div>
-          <p className="text-[10px] text-slate-500 font-bold mt-2.5 px-0.5 leading-snug">{shelfMeta.blurb}</p>
+          <p className="text-[10px] text-[#8c96a8] font-bold mt-2.5 px-0.5 leading-snug">{shelfMeta.blurb}</p>
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
           {/* The standing summer plan, changed here and kept from next summer. */}
-          {shelf === 'staff' && !coach && isPro(player) && (
-            <div className={`${ROW} border-[rgba(255,255,255,0.1)] bg-[#101410]`}>
+          {shelf === 'staff' && !coach && isPro(player) && owns(player, 'centre') && (
+            <div className={`${ROW} border-[#3F6CF5]/40 bg-[#3F6CF5]/[0.07]`}>
+              <p className="font-black text-sm sports-font uppercase tracking-wide leading-tight text-[#9FB4FF]">Your Summers</p>
+              <p className="text-[11px] mt-1 leading-snug text-slate-300">At your own training centre, the same as an elite group, every summer and for nothing.</p>
+            </div>
+          )}
+          {shelf === 'staff' && !coach && isPro(player) && !owns(player, 'centre') && (
+            <div className={`${ROW} border-[rgba(255,255,255,0.1)] bg-[#101319]`}>
               <p className="font-black text-sm sports-font uppercase tracking-wide leading-tight text-white">Your Summers</p>
               <p className="text-[11px] mt-1 leading-snug text-slate-400">How you train every summer, from next summer on.</p>
               <div className="grid grid-cols-3 gap-1.5 mt-2.5" role="radiogroup" aria-label="Your summers">
@@ -258,9 +292,9 @@ export default function Store({ player, shop, onClose }) {
                   const on = (player.summerPlan ?? 0) === g.tier;
                   return (
                     <button key={g.tier} type="button" role="radio" aria-checked={on} onClick={() => shop.summerPlan(g.tier)}
-                      className={`px-2 py-2 rounded-lg border text-left cursor-pointer transition-colors ${on ? 'border-[#22E748]/60 bg-[#22E748]/[0.08]' : 'border-[rgba(255,255,255,0.08)] hover:border-[#22E748]/40'}`}>
-                      <span className={`block text-[11px] font-black uppercase tracking-wide ${on ? 'text-[#22E748]' : 'text-slate-200'}`}>{g.label}</span>
-                      <span className="block text-[11px] font-bold text-slate-500 number-font">{g.cost ? `${formatMoney(g.cost)}` : 'Free'}</span>
+                      className={`px-2 py-2 rounded-lg border text-left cursor-pointer transition-colors ${on ? 'border-[#3F6CF5]/60 bg-[#3F6CF5]/[0.08]' : 'border-[rgba(255,255,255,0.08)] hover:border-[#3F6CF5]/40'}`}>
+                      <span className={`block text-[11px] font-black uppercase tracking-wide ${on ? 'text-[#9FB4FF]' : 'text-slate-200'}`}>{g.label}</span>
+                      <span className="block text-[11px] font-bold text-[#8c96a8] number-font">{g.cost ? `${formatMoney(g.cost)}` : 'Free'}</span>
                     </button>
                   );
                 })}
@@ -269,13 +303,13 @@ export default function Store({ player, shop, onClose }) {
               <p className="text-[11px] font-bold leading-snug text-slate-200 mt-2 min-h-[2.75em]">{(SUMMER_GROUPS[player.summerPlan ?? 0] || SUMMER_GROUPS[0]).effect}</p>
             </div>
           )}
-          {shelf === 'coachstaff' ? COACH_STAFF.map(coachRow) : shelf === 'own' ? ownership() : shopItems.filter(i => i.shelf === shelf && i.who !== (player.pos === 'G' ? 'skater' : 'goalie')).map(itemRow)}
+          {shelf === 'coachstaff' ? COACH_STAFF.map(coachRow) : shelf === 'own' ? ownership() : shelf === 'legacy' ? LEGACY_BUYS.map(legacyRow) : shopItems.filter(i => i.shelf === shelf && i.who !== (player.pos === 'G' ? 'skater' : 'goalie')).map(itemRow)}
         </div>
 
-        <div className="p-4 bg-[#101410] shrink-0">
+        <div className="p-4 bg-[#101319] shrink-0">
           <button
             type="button" onClick={onClose}
-            className="w-full bg-[#151b15] hover:bg-[#1c241c] border border-[rgba(255,255,255,0.065)] text-white py-3 rounded-xl font-black sports-font uppercase tracking-[0.16em] text-xs transition-colors cursor-pointer"
+            className="w-full bg-[#151a22] hover:bg-[#1c222c] border border-[rgba(255,255,255,0.065)] text-white py-3 rounded-xl font-black sports-font uppercase tracking-[0.16em] text-xs transition-colors cursor-pointer"
           >
             Back to the rink
           </button>

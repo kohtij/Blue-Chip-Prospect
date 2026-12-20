@@ -92,7 +92,7 @@ export default function PlayCard({ play, state = 'open', disabled, onPick, myLab
   const tone =
     state === 'favourite' ? '#38bdf8'
       : state === 'burned' ? '#ef4444'
-        : state === 'picked' ? '#22E748'
+        : state === 'picked' ? '#3F6CF5'
           : state === 'flagged' ? '#F59E0B'
             : state === 'tape' ? 'dim'
               : '#22E748';
@@ -100,16 +100,16 @@ export default function PlayCard({ play, state = 'open', disabled, onPick, myLab
   const frame =
     state === 'favourite' ? 'border-[#38bdf8]/70 bg-[#38bdf8]/[0.07] shadow-[0_0_12px_rgba(56,189,248,0.18)]'
       : state === 'burned' ? 'border-[#ef4444] bg-[#ef4444]/[0.08]'
-        : state === 'picked' ? 'border-[#22E748] bg-[#22E748]/[0.08] shadow-[0_0_14px_rgba(34,231,72,0.25)]'
+        : state === 'picked' ? 'border-[#3F6CF5] bg-[#3F6CF5]/[0.08] shadow-[0_0_14px_rgba(63,108,245,0.25)]'
           : state === 'flagged' ? 'border-[#F59E0B]/60 bg-[#F59E0B]/[0.05]'
-            : state === 'tape' ? 'border-[rgba(255,255,255,0.10)] bg-[#0a0d0a] opacity-80'
-              : 'border-[rgba(255,255,255,0.10)] bg-[#0a0d0a]';
+            : state === 'tape' ? 'border-[rgba(255,255,255,0.10)] bg-[#0a0d12] opacity-80'
+              : 'border-[rgba(255,255,255,0.10)] bg-[#0a0d12]';
 
   const Tag = disabled ? 'div' : 'button';
 
   // The line under the name, if the card has one.
   const tag =
-    state === 'tape' ? { text: 'On tape', cls: 'text-slate-500' }
+    state === 'tape' ? { text: 'On tape', cls: 'text-[#8c96a8]' }
       : state === 'flagged' ? { text: 'In their pre-scout', cls: 'text-[#F59E0B]' }
         : state === 'favourite' ? { text: 'The room’s play', cls: 'text-[#38bdf8]' }
           : state === 'burned' ? { text: 'Scouted', cls: 'text-[#ef4444]' }
@@ -127,7 +127,7 @@ export default function PlayCard({ play, state = 'open', disabled, onPick, myLab
       {...(disabled ? {} : { type: 'button', onClick: () => onPick?.(play) })}
       title={play.blurb}
       className={`group h-full w-full flex flex-col justify-start items-stretch rounded-xl border p-1.5 sm:p-2 text-left transition-all ${frame} ${
-        disabled ? '' : 'cursor-pointer hover:border-[#22E748]/70 hover:scale-[1.03] active:scale-[0.99]'
+        disabled ? '' : 'cursor-pointer hover:border-[#3F6CF5]/70 hover:scale-[1.03] active:scale-[0.99]'
       }`}
     >
       <div className="rounded-lg overflow-hidden shrink-0">

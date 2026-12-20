@@ -117,14 +117,14 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
     <Stage
       hud={
         <Hud
-          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
             {player.pos === 'LW' || player.pos === 'RW'
               ? `Cross-seam feed, ${onRight ? 'right' : 'left'} wing`
               : 'Cross-seam feed'}
           </span>}
           right={
             <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] ${
-              live ? 'text-[#F59E0B]' : 'text-slate-600'
+              live ? 'text-[#F59E0B]' : 'text-[#7f899b]'
             }`}>
               {status === 'waiting' ? 'Setting it up' : live ? 'On its way' : '--'}
             </span>
@@ -201,7 +201,7 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
           className={`w-full py-4 rounded-xl border font-black text-sm sm:text-base sports-font uppercase tracking-[0.18em] transition-all ${
             live
               ? 'border-[#F59E0B] bg-[#F59E0B]/15 text-[#F59E0B] cursor-pointer active:scale-[0.99]'
-              : 'border-[rgba(255,255,255,0.08)] bg-[#0a0d0a] text-slate-600 cursor-default'
+              : 'border-[rgba(255,255,255,0.08)] bg-[#0a0d12] text-[#7f899b] cursor-default'
           }`}
         >
           {status === 'waiting' ? 'Wait for the feed' : live ? 'Rip it' : 'Shot gone'}

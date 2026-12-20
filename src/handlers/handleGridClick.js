@@ -4,6 +4,7 @@ import { fanGain, generatePlayoffDeck, singleGameScore } from '../utils/gameHelp
 import { getGamesPerMatchup, getWinsNeeded } from '../utils/appHelpers';
 import { seedNextRound } from './checkPlayoffs';
 import { getMinigamePool } from '../data/minigames';
+import { LEAGUE_CONFIG } from '../data/teams';
 
 // THE FINAL SHIFT.
 //
@@ -169,7 +170,7 @@ export function playCard(ctx, rIndex, mIndex, cIndex, shiftWon = null) {
           const nextIsFF = getGamesPerMatchup(playoffs.currentLg, r + 1) === 1;
 
           // seedNextRound knows a play-in round from an ordinary one.
-          newBracket[r + 1] = seedNextRound(newBracket[r], newBracket[r + 1], currWN, playoffs.currentTeamId).map(m => {
+          newBracket[r + 1] = seedNextRound(newBracket[r], newBracket[r + 1], currWN, playoffs.currentTeamId, !!LEAGUE_CONFIG[playoffs.currentLg]?.reseed).map(m => {
             const t1W = Math.random() > 0.5;
             const lw = nextIsFF ? 0 : Math.floor(Math.random() * nextWN);
             return {
@@ -187,7 +188,7 @@ export function playCard(ctx, rIndex, mIndex, cIndex, shiftWon = null) {
 
           // seedNextRound knows a play-in round from an ordinary one, and puts
           // his club first in its matchup.
-          const seeded = seedNextRound(newRound, newBracket[rIndex + 1], winsNeeded, playoffs.currentTeamId);
+          const seeded = seedNextRound(newRound, newBracket[rIndex + 1], winsNeeded, playoffs.currentTeamId, !!LEAGUE_CONFIG[playoffs.currentLg]?.reseed);
           const nextR = seeded.map(m => {
             const isPlayerMatch = m.team1?.id === playoffs.currentTeamId;
 

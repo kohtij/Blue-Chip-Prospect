@@ -18,7 +18,7 @@ import { PerksAndFlaws, Row, ScreenHead } from './Cards';
 // What became of each kid, on his card where the button was.
 const GREEN = 'text-[#22E748] border-[#22E748]/40 bg-[#22E748]/[0.08]';
 const AMBER = 'text-[#F59E0B] border-[#F59E0B]/40 bg-[#F59E0B]/[0.08]';
-const GREY = 'text-slate-500 border-[rgba(255,255,255,0.08)]';
+const GREY = 'text-[#8c96a8] border-[rgba(255,255,255,0.08)]';
 const STATUS = {
   drafted: ['DRAFTED', GREEN], signed: ['SIGNED A TENDER', GREEN], called: ['CALLED UP', GREEN], picked: ['IN THE PROGRAM', GREEN],
   blocked: ['TRANSFER REFUSED', 'text-[#ef4444] border-[#ef4444]/40 bg-[#ef4444]/[0.08]'],
@@ -56,9 +56,9 @@ function picksAround(row, chosen, team, league) {
 
 function Tile({ label, value }) {
   return (
-    <div className="rounded-lg bg-[#101410] border border-[rgba(255,255,255,0.065)] px-1 py-2 text-center">
+    <div className="rounded-lg bg-[#101319] border border-[rgba(255,255,255,0.065)] px-1 py-2 text-center">
       <p className="number-font font-black text-white leading-none tabular-nums text-base sm:text-lg whitespace-nowrap">{value}</p>
-      <p className="mt-1 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.14em] text-slate-500">{label}</p>
+      <p className="mt-1 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.14em] text-[#8c96a8]">{label}</p>
     </div>
   );
 }
@@ -71,8 +71,7 @@ function ProspectCard({ pr, team, league, status, onBack, onTender, tag, cta = '
   const tiles = p && (g ? [['GP', p.line.gp], ['SV%', p.line.sv], ['GAA', p.line.gaa]] : [['GP', p.line.gp], ['G', p.line.g], ['A', p.line.a], ['PTS', p.line.pts]]);
   const ceiling = CEILING_TONE[pr.ceiling] || '#94a3b8';
   return (
-    <div className={`bg-[#0a0d0a] border rounded-xl relative overflow-hidden flex flex-col shadow-lg transition-opacity ${status === 'drafted' ? 'border-[#22E748]' : 'border-[rgba(255,255,255,0.065)]'} ${status === 'passed' ? 'opacity-50' : ''}`}>
-      <div className="absolute inset-x-0 top-0 h-[3px] z-10" style={{ backgroundColor: accent }} />
+    <div className={`bg-[#0a0d12] border rounded-xl relative overflow-hidden flex flex-col shadow-lg transition-opacity ${status === 'drafted' ? 'border-[#22E748]' : 'border-[rgba(255,255,255,0.065)]'} ${status === 'passed' ? 'opacity-50' : ''}`}>
       <div className="absolute inset-x-0 top-0 h-24 z-0 pointer-events-none opacity-[0.14]" style={{ background: `radial-gradient(120% 100% at 50% 0%, ${accent} 0%, transparent 70%)` }} />
       <div className="p-4 sm:p-5 flex flex-col flex-1 relative z-10">
         {/* The ceiling, once, on the card's top line. */}
@@ -91,22 +90,22 @@ function ProspectCard({ pr, team, league, status, onBack, onTender, tag, cta = '
         <div className="flex flex-col mb-4">
           <div className="flex items-baseline gap-1.5">
             <span className="text-3xl sm:text-4xl font-black text-white sports-font tracking-tighter">{pr.man.ovr}</span>
-            <span className="text-[10px] sm:text-[11px] font-black text-slate-500 uppercase tracking-widest">OVR today</span>
+            <span className="text-[10px] sm:text-[11px] font-black text-[#8c96a8] uppercase tracking-widest">OVR today</span>
           </div>
-          <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-widest mt-1">
+          <span className="text-[10px] sm:text-xs font-bold text-[#8c96a8] uppercase tracking-widest mt-1">
             {[`Age ${pr.man.age}`, p?.height, p?.weight, p?.hand].filter(Boolean).join(' · ')}
           </span>
         </div>
         {p && (
           <>
-            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 mb-1.5">
+            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-[#8c96a8] mb-1.5">
               {p.clubId && <TeamLogo teamId={p.clubId} league={p.clubLeague} size="tiny" />}
               <span className="min-w-0 break-words">Last season · {whereFrom(p)}</span>
             </div>
             <div className={`grid ${tiles.length === 3 ? 'grid-cols-3' : 'grid-cols-4'} gap-1 mb-4`}>
               {tiles.map(([label, value]) => <Tile key={label} label={label} value={value} />)}
             </div>
-            <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 mb-1.5">Scouts' grades</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#8c96a8] mb-1.5">Scouts' grades</p>
             <div className="flex flex-col gap-1.5 mb-4">
               {p.grades.map(x => (
                 <div key={x.name} className="flex items-center gap-2 text-[11px] sm:text-xs">
@@ -127,7 +126,7 @@ function ProspectCard({ pr, team, league, status, onBack, onTender, tag, cta = '
             {pr.rights?.map(r => (
               <div key={r.league} className="flex items-start gap-2">
                 <span className="shrink-0 w-7 h-7 flex items-center justify-center">{r.team && <TeamLogo teamId={r.team} league={r.league} size="row" />}</span>
-                <span className="min-w-0 text-slate-300 leading-snug"><span className="font-black text-white">{getFullTeamName(r.team, r.league)}</span> hold his {r.league} rights. <span className="text-slate-500">{r.label}.</span></span>
+                <span className="min-w-0 text-slate-300 leading-snug"><span className="font-black text-white">{getFullTeamName(r.team, r.league)}</span> hold his {r.league} rights. <span className="text-[#8c96a8]">{r.label}.</span></span>
               </div>
             ))}
             {pr.will && (
@@ -205,22 +204,22 @@ function Result({ row, r, team, league, club }) {
       {r.around?.length > 0 && (
         <div className="w-full max-w-xl mt-5 text-left">
           <p className={`${kickerClass('neutral')} mb-2 px-1`}>Around Your Pick</p>
-          <div className="rounded-xl overflow-hidden bg-[#0a0d0a]">
+          <div className="rounded-xl overflow-hidden bg-[#0a0d12]">
             {r.around.map((x, i) => {
               const nat = flagOf(x.nat);
               return (
-                <div key={`${x.pick}-${x.name}`} className={`flex items-center gap-3 px-3 sm:px-4 py-2.5 ${x.mine ? 'bg-[rgba(34,231,72,0.08)]' : i % 2 ? 'bg-[#0d110d]' : 'bg-[#101410]'}`}>
-                  <span className={`w-8 shrink-0 text-right text-xs font-black number-font tabular-nums ${x.mine ? 'text-[#22E748]' : 'text-slate-500'}`}>{x.pick}</span>
+                <div key={`${x.pick}-${x.name}`} className={`flex items-center gap-3 px-3 sm:px-4 py-2.5 ${x.mine ? 'bg-[rgba(63,108,245,0.08)]' : i % 2 ? 'bg-[#0d1016]' : 'bg-[#101319]'}`}>
+                  <span className={`w-8 shrink-0 text-right text-xs font-black number-font tabular-nums ${x.mine ? 'text-[#9FB4FF]' : 'text-[#8c96a8]'}`}>{x.pick}</span>
                   <span className="shrink-0 w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center">{x.team && <TeamLogo teamId={x.team} league={x.league || league} size="row" />}</span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2 min-w-0">
                       {nat?.img ? <img src={nat.img} alt="" className="w-[18px] h-[13px] object-cover rounded-[1px] shrink-0" /> : <span className="w-[18px] h-[13px] shrink-0" />}
                       <span className={`break-words text-sm ${x.mine ? 'text-white font-black' : 'text-slate-200 font-medium'}`}>{x.name}</span>
                     </span>
-                    <span className="flex items-center flex-wrap gap-x-1.5 text-[11px] text-slate-500 leading-snug mt-0.5">
-                      <span className={`font-black ${x.mine ? 'text-[#22E748]' : 'text-slate-400'}`}>{x.pos}</span>
-                      <span className="text-slate-600">·</span><span>{getFullTeamName(x.team, x.league || league)}</span>
-                      {x.from && <><span className="text-slate-600">·</span><span>From {x.from}</span></>}
+                    <span className="flex items-center flex-wrap gap-x-1.5 text-[11px] text-[#8c96a8] leading-snug mt-0.5">
+                      <span className={`font-black ${x.mine ? 'text-[#9FB4FF]' : 'text-slate-400'}`}>{x.pos}</span>
+                      <span className="text-[#7f899b]">·</span><span>{getFullTeamName(x.team, x.league || league)}</span>
+                      {x.from && <><span className="text-[#7f899b]">·</span><span>From {x.from}</span></>}
                     </span>
                   </span>
                 </div>
@@ -285,8 +284,8 @@ export default function Combine({ coach, save, onStart, yearLabel }) {
               {rows.length > 1 && <h3 className="text-lg sm:text-xl font-black text-white sports-font uppercase tracking-wide">{head.title}</h3>}
               {rows.length > 1 && head.line && <p className="text-slate-400 mt-1">{head.line}</p>}
               {row.lottery && <p className="text-sm text-[#F59E0B] mt-1.5">{row.lottery}</p>}
-              {row.ntdp && <p className="text-sm text-slate-500 mt-1.5">{row.ntdp}, the best sixteen-year-old you saw, is going to the US National Team Development Program. By agreement, no club drafts him.</p>}
-              {row.tender && !row.result && <p className="text-sm text-slate-500 mt-1.5">Before the draft you can offer one of them a tender. If he signs, he's yours, and {row.key === 'USHL1' ? 'your first two picks in Phase I go' : 'it takes the place of your first-round pick'}.</p>}
+              {row.ntdp && <p className="text-sm text-[#8c96a8] mt-1.5">{row.ntdp}, the best sixteen-year-old you saw, is going to the US National Team Development Program. By agreement, no club drafts him.</p>}
+              {row.tender && !row.result && <p className="text-sm text-[#8c96a8] mt-1.5">Before the draft you can offer one of them a tender. If he signs, he's yours, and {row.key === 'USHL1' ? 'your first two picks in Phase I go' : 'it takes the place of your first-round pick'}.</p>}
             </div>
             {!row.passed && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
@@ -306,7 +305,7 @@ export default function Combine({ coach, save, onStart, yearLabel }) {
       <div className="flex flex-col items-center gap-2">
         <button type="button" data-play={done ? '' : undefined} disabled={!done} onClick={onStart}
                 className={`btn-primary px-10 py-4 rounded-xl text-base sm:text-lg sports-font tracking-widest ${done ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'}`}>START THE SEASON</button>
-        {!done && <p className="text-sm text-slate-500">Pick one first.</p>}
+        {!done && <p className="text-sm text-[#8c96a8]">Pick one first.</p>}
       </div>
     </section>
   );

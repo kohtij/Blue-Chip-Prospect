@@ -66,7 +66,7 @@ export default function DraftScreen() {
               : "That was your last Draft. The way in from here to the show is a free-agent deal. And plenty of NHL players were never drafted at all."}
           </p>
           {seasonRecap.insurancePaid > 0 && (
-            <p className="mt-3 text-sm sm:text-base text-[#22E748] leading-relaxed max-w-lg">
+            <p className="mt-3 text-sm sm:text-base text-[#9FB4FF] leading-relaxed max-w-lg">
               Your loss-of-value policy pays out {formatMoney(seasonRecap.insurancePaid)} for the draft position the injury cost you.
             </p>
           )}
@@ -88,8 +88,6 @@ export default function DraftScreen() {
   // The night around him: the lottery, and why the club that took him did.
   const clubName = (id) => withTeamArticle(getFullTeamName(id, 'NHL'), 'NHL');
   const ClubName = (id) => withTeamArticle(getFullTeamName(id, 'NHL'), 'NHL', true);
-  // The Maple Leafs' scouts, the Wild's scouts.
-  const possessive = (name) => (name.endsWith('s') ? `${name}'` : `${name}'s`);
   const lotteryLine = night?.lottery?.length
     ? night.lottery.map(w => {
       const drew = w.draw === 2 ? 'the second draw' : 'the Draft Lottery';
@@ -167,9 +165,9 @@ export default function DraftScreen() {
             : null}
           <span className="text-[11px] font-black uppercase tracking-wider text-white">
             {player.nat}
-            <span className="text-slate-500"> · </span>{player.pos}
+            <span className="text-[#8c96a8]"> · </span>{player.pos}
             {player.archetype && (player.archetypeChosen || (player.stats?.seasonsPlayed || 0) > 0)
-              ? <><span className="text-slate-500"> · </span>{player.archetype}</>
+              ? <><span className="text-[#8c96a8]"> · </span>{player.archetype}</>
               : null}
           </span>
         </div>
@@ -200,7 +198,7 @@ export default function DraftScreen() {
           player passed over in an earlier year has no board in this draft, so
           he gets the plain story instead. */}
       {seasonRecap?.insurancePaid > 0 && (
-        <p className="text-xs sm:text-sm text-[#22E748] leading-relaxed max-w-xl mx-auto mb-6 px-2">
+        <p className="text-xs sm:text-sm text-[#9FB4FF] leading-relaxed max-w-xl mx-auto mb-6 px-2">
           Your loss-of-value policy pays out {formatMoney(seasonRecap.insurancePaid)} for the draft position the injury cost you.
         </p>
       )}
@@ -211,25 +209,22 @@ export default function DraftScreen() {
         </p>
       )}
       {/* WHERE HE WENT, AND WHERE THE SCOUTS HAD HIM.
-          Two facts, said once each: how many at his position the whole draft
-          took before him, and how the board's ranking played out. The board
-          only ranks the players the scouts followed, so the second fact is
-          told against those players, never against the whole draft. */}
+          How many at his position the whole draft took before him, and the
+          final Central Scouting list against what happened. The list and the
+          projection are read off the same field the room drafted from (see
+          centralScouting), so the two can be compared directly. */}
       {seasonRecap?.draftPick && !seasonRecap?.classDone && (takenLine || player.scoutRank) && (() => {
-        const slot = positionDraftSlot(player.peers, player.pos, seasonRecap.draftPick);
-        const onBoard = (player.peers || []).filter(p => !p.retired && compGroup(p.pos) === slot.group).length + 1;
-        const gap = slot.slot - player.scoutRank;
-        const count = (n) => (n === 1 ? 'one' : n);
-        const tail = gap > 0
-          ? `, but ${count(gap)} they ranked lower went before you.`
-          : gap < 0
-            ? `, and you went ahead of ${count(-gap)} they ranked higher.`
-            : ', and you went right where they had you.';
+        const proj = seasonRecap.projectedPick;
+        const diff = proj ? proj - seasonRecap.draftPick : null;
+        const tail = diff == null ? ''
+          : diff >= 4 ? ` You went ${diff} picks earlier than that.`
+            : diff <= -4 ? ` You went ${-diff} picks later than that.`
+              : ' You went about where they had you.';
         return (
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl mx-auto mb-6 px-2">
             {takenLine}
             {player.scoutRank
-              ? ` ${clubId ? possessive(ClubName(clubId)) : 'The'} scouts had you ${ordinal(player.scoutRank)} of ${onBoard} on their board${tail}`
+              ? ` Central Scouting's final list had you ${ordinal(player.scoutRank)} among ${seasonRecap.scoutList || `the ${groupName(compGroup(player.pos))}`}${proj ? `, projected around pick ${proj}.` : ', outside the seven rounds.'}${tail}`
               : null}
           </p>
         );
@@ -238,7 +233,7 @@ export default function DraftScreen() {
       {(lotteryLine || reasonLine) && (
         <div className="max-w-xl mx-auto mb-8 px-2 space-y-1.5 text-xs sm:text-sm text-slate-400 leading-relaxed">
           {reasonLine && <p>{reasonLine}</p>}
-          {lotteryLine && <p className="text-slate-500">{lotteryLine}</p>}
+          {lotteryLine && <p className="text-[#8c96a8]">{lotteryLine}</p>}
         </div>
       )}
 
@@ -249,7 +244,7 @@ export default function DraftScreen() {
       {board && (board.before.length > 0 || board.after.length > 0) && (
         <div className="max-w-xl mx-auto mb-10 text-left">
           <p className={`${kickerClass('neutral')} mb-2 px-1`}>Around Your Pick</p>
-          <div className="rounded-xl overflow-hidden bg-[#0a0d0a]">
+          <div className="rounded-xl overflow-hidden bg-[#0a0d12]">
             {[
               ...board.before,
               {
@@ -263,12 +258,12 @@ export default function DraftScreen() {
               <div
                 key={`${r.name}-${i}`}
                 className={`flex items-center gap-3 px-3 sm:px-4 py-2.5 ${
-                  r.me ? 'bg-[rgba(34,231,72,0.08)]' : i % 2 ? 'bg-[#0d110d]' : 'bg-[#101410]'}`}
+                  r.me ? 'bg-[rgba(63,108,245,0.08)]' : i % 2 ? 'bg-[#0d1016]' : 'bg-[#101319]'}`}
               >
                 {/* Fixed widths for the pick and the crest, so every name
                     starts at the same place whatever shape the crest is. */}
                 <span className={`w-7 shrink-0 text-right text-xs font-black number-font tabular-nums ${
-                  r.me ? 'text-[#22E748]' : 'text-slate-500'}`}>
+                  r.me ? 'text-[#9FB4FF]' : 'text-[#8c96a8]'}`}>
                   {r.pick}
                 </span>
 
@@ -289,16 +284,16 @@ export default function DraftScreen() {
                   </span>
                   {/* Each part carries the dot in front of it, so a line that
                       wraps never leaves a dot hanging at the end. */}
-                  <span className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 text-[11px] text-slate-500 leading-snug mt-0.5">
-                    <span className={`font-black ${r.me ? 'text-[#22E748]' : 'text-slate-400'}`}>{r.pos}</span>
+                  <span className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 text-[11px] text-[#8c96a8] leading-snug mt-0.5">
+                    <span className={`font-black ${r.me ? 'text-[#9FB4FF]' : 'text-slate-400'}`}>{r.pos}</span>
                     {r.from && (
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="text-slate-600">·</span>{getFullTeamName(r.from, r.fromLeague)}
+                        <span className="text-[#7f899b]">·</span>{getFullTeamName(r.from, r.fromLeague)}
                       </span>
                     )}
                     {r.fromLeague && (
                       <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                        <span className="text-slate-600">·</span>
+                        <span className="text-[#7f899b]">·</span>
                         <span className="inline-flex items-center gap-1">
                           <LeagueTag league={r.fromLeague} flagClass="w-[12px] h-[9px]" logoClass="w-5 h-4" />
                         </span>
@@ -306,7 +301,7 @@ export default function DraftScreen() {
                     )}
                     {r.via && (
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="text-slate-600">·</span>Pick from {r.via}
+                        <span className="text-[#7f899b]">·</span>Pick from {r.via}
                       </span>
                     )}
                   </span>

@@ -295,7 +295,7 @@ export default function EventScreen() {
               const ctaText = isCHLChoice ? 'SIGN' : (isNCAAChoice || isTransfer) ? 'COMMIT' : 'ACCEPT TRADE';
 
               return (
-                <div key={key} className="bg-[#0a0d0a] border border-[rgba(255,255,255,0.065)] rounded-xl relative overflow-hidden flex flex-col transition-all hover:scale-[1.02] shadow-lg group">
+                <div key={key} className="bg-[#0a0d12] border border-[rgba(255,255,255,0.065)] rounded-xl relative overflow-hidden flex flex-col transition-all hover:scale-[1.02] shadow-lg group">
                   <div className="p-4 sm:p-5 flex flex-col flex-1">
 
                     <div className="h-4 mb-2 z-10 relative flex items-center">
@@ -306,7 +306,6 @@ export default function EventScreen() {
                       )}
                     </div>
 
-                    <div className="absolute inset-x-0 top-0 h-[3px] z-10" style={{ backgroundColor: accent }} />
                     <div
                       className="absolute inset-x-0 top-0 h-24 z-0 pointer-events-none opacity-[0.14] group-hover:opacity-[0.22] transition-opacity duration-300"
                       style={{ background: `radial-gradient(120% 100% at 50% 0%, ${accent} 0%, transparent 70%)` }}
@@ -333,10 +332,10 @@ export default function EventScreen() {
                            {hero.value}
                          </span>
                          {hero.unit && (
-                           <span className="text-[10px] sm:text-[11px] font-black text-slate-500 uppercase tracking-widest">{hero.unit}</span>
+                           <span className="text-[10px] sm:text-[11px] font-black text-[#8c96a8] uppercase tracking-widest">{hero.unit}</span>
                          )}
                        </div>
-                       <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-widest mt-1">
+                       <span className="text-[10px] sm:text-xs font-bold text-[#8c96a8] uppercase tracking-widest mt-1">
                          {hero.caption}
                        </span>
                     </div>
@@ -345,19 +344,19 @@ export default function EventScreen() {
                       <div className="z-10 relative mb-4 pt-3 flex flex-col gap-1.5 text-[11px] sm:text-xs font-sans">
                          {finishRow && (
                            <p className="flex items-baseline gap-1 font-bold uppercase tracking-wider">
-                             <span className="text-slate-500 shrink-0">Projected finish</span>
+                             <span className="text-[#8c96a8] shrink-0">Projected finish</span>
                              <span className="ml-auto shrink-0 whitespace-nowrap text-white">#{data.teamStandings}</span>
                            </p>
                          )}
                          {situation && (
                            <p className="flex items-baseline gap-1 font-bold uppercase tracking-wider">
-                             <span className="text-slate-500 shrink-0">Situation</span>
+                             <span className="text-[#8c96a8] shrink-0">Situation</span>
                              <span className="ml-auto min-w-0 break-words text-right text-white">{situation}</span>
                            </p>
                          )}
                          {fanStatus !== 0 && (
                            <p className="flex items-baseline gap-1 font-bold uppercase tracking-wider">
-                             <span className="text-slate-500 shrink-0">Fan impact</span>
+                             <span className="text-[#8c96a8] shrink-0">Fan impact</span>
                              <span className={`ml-auto shrink-0 whitespace-nowrap ${fanStatus > 0 ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>
                                {fanStatus > 0 ? '+' : ''}{fanStatus} FANS
                              </span>
@@ -405,8 +404,8 @@ export default function EventScreen() {
               onClick={() => fireChoice(displayChoice)}
               className={`relative overflow-hidden group p-4 sm:p-5 rounded-xl text-left transition-all flex flex-col justify-center shadow-lg h-full border ${
                 shortBy > 0
-                  ? 'bg-[#0d100d] text-slate-500 border-[rgba(255,255,255,0.05)] cursor-not-allowed'
-                  : `bg-[#101410] hover:bg-[#151b15] text-white border-[rgba(255,255,255,0.08)] hover:border-[rgba(255,255,255,0.22)] ${isProcessing ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}`}
+                  ? 'bg-[#0d1015] text-[#8c96a8] border-[rgba(255,255,255,0.05)] cursor-not-allowed'
+                  : `bg-[#101319] hover:bg-[#151a22] text-white border-[rgba(255,255,255,0.08)] hover:border-[rgba(255,255,255,0.22)] ${isProcessing ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}`}
             >
               <div className="flex justify-between items-start w-full gap-4 relative z-10">
                  {displayChoice.logo && (
@@ -415,7 +414,7 @@ export default function EventScreen() {
                    </div>
                  )}
                  <div className="flex flex-col min-w-0 flex-1">
-                     <span className={`font-bold text-left leading-tight text-sm sm:text-base ${shortBy > 0 ? 'text-slate-500' : 'text-white'}`}>
+                     <span className={`font-bold text-left leading-tight text-sm sm:text-base ${shortBy > 0 ? 'text-[#8c96a8]' : 'text-white'}`}>
                          {displayChoice.label}
                      </span>
                      {displayChoice.subLabel && (
@@ -446,10 +445,10 @@ export default function EventScreen() {
                 return (
                   <div className="mt-4 w-full max-w-sm relative z-10">
                     <div className="flex items-baseline gap-1.5">
-                      <span className={`text-3xl sm:text-4xl font-black sports-font tracking-tighter ${shortBy > 0 ? 'text-slate-500' : 'text-white'}`}>{salaryText}</span>
-                      {k.years > 0 && <span className="text-[10px] sm:text-[11px] font-black text-slate-500 uppercase tracking-widest">/YR</span>}
+                      <span className={`text-3xl sm:text-4xl font-black sports-font tracking-tighter ${shortBy > 0 ? 'text-[#8c96a8]' : 'text-white'}`}>{salaryText}</span>
+                      {k.years > 0 && <span className="text-[10px] sm:text-[11px] font-black text-[#8c96a8] uppercase tracking-widest">/YR</span>}
                     </div>
-                    <span className="block text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-widest mt-1">
+                    <span className="block text-[10px] sm:text-xs font-bold text-[#8c96a8] uppercase tracking-widest mt-1">
                       {k.years > 0 ? `${k.years}-YEAR CONTRACT` : (k.caption || 'For the rest of this season')}
                     </span>
 
@@ -457,19 +456,19 @@ export default function EventScreen() {
                       <div className="mt-3 pt-3 flex flex-col gap-1.5 text-[11px] sm:text-xs font-sans">
                         {k.role && (
                           <p className={rowCls}>
-                            <span className="text-slate-500 shrink-0">Role</span>
+                            <span className="text-[#8c96a8] shrink-0">Role</span>
                             <span className="ml-auto min-w-0 break-words text-right text-white">{k.role}</span>
                           </p>
                         )}
                         {k.starts && (
                           <p className={rowCls}>
-                            <span className="text-slate-500 shrink-0">Starts</span>
+                            <span className="text-[#8c96a8] shrink-0">Starts</span>
                             <span className="ml-auto min-w-0 break-words text-right text-white">{k.starts}</span>
                           </p>
                         )}
                         {(k.nmc || k.ntc) && (
                           <p className={rowCls}>
-                            <span className="text-slate-500 shrink-0">Clause</span>
+                            <span className="text-[#8c96a8] shrink-0">Clause</span>
                             <span className="ml-auto shrink-0 text-[#c084fc]">{k.nmc ? 'No-Movement' : 'No-Trade'}</span>
                           </p>
                         )}
@@ -547,7 +546,7 @@ export default function EventScreen() {
                 const colour = Object.fromEntries(GROUPS.map(([k, , c]) => [k, c]));
                 const shown = GROUPS.filter(([k]) => lines.some(l => l.group === k));
                 return (
-                  <div className="w-full mb-6 sm:mb-8 rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#0d110d] px-4 py-3 text-left flex flex-col gap-3">
+                  <div className="w-full mb-6 sm:mb-8 rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#0d1016] px-4 py-3 text-left flex flex-col gap-3">
                     <div className="flex items-end justify-between gap-3">
                       <div>
                         <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">Your Payroll</p>

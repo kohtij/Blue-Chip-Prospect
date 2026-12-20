@@ -403,7 +403,7 @@ export function Marker({ at, label, kind = 'me', tone = '#22E748', r = 4.1, dim 
              number of characters instead. */
           fontSize={r * (label.length > 2 ? 0.74 : label.length > 1 ? 0.95 : 1.12)}
           fontWeight="900"
-          fill={kind === 'me' ? '#07120b' : '#fff'}
+          fill={kind === 'me' ? '#070f1c' : '#fff'}
           style={{ fontFamily: 'inherit', letterSpacing: '-0.3px' }}
         >
           {label}

@@ -1,4 +1,5 @@
-// The game's version, shown in the footer: 1 was the player career and 2 adds
-// the coaching career. The number after the point is the batch, and every
-// batch delivered raises it by one. A third number is a small fix to that batch.
-export const VERSION = '2.8.0';
+// The game's version, shown in the footer. 1 was the player career, 2 added the
+// coaching career, and 3 is the game in blue with the international screen
+// rebuilt. A minor number is something new to see or do, and a third number is
+// a fix, a tune or a wording change.
+export const VERSION = '3.2.1';

@@ -57,6 +57,8 @@ import { VERSION } from './version';
 import { makeCoachRecord } from './coach/record';
 import { hire as hireStaff, itemOf, letGo as letGoStaff, summerGroupTier } from './utils/staff';
 import { buyClub, sellClub } from './utils/juniorClub';
+import { buildOn } from './utils/legacyBuys';
+import { fanGain } from './utils/fame';
 import { lazyScreen, preloadScreens } from './utils/lazyScreen';
 
 // Loaded when first needed, and in the background before that. See
@@ -743,6 +745,16 @@ function App() {
       setPlayer(p => buyClub(p, team, league));
     },
     sellClub: () => setPlayer(p => sellClub(p)),
+    // A legacy buy (utils/legacyBuys). The rink is felt the day it opens: by
+    // the fans for a player, in his reputation for a coach.
+    build: (id) => setPlayer(p => {
+      const coaching = p.coach && p.coach.phase !== 'retired' ? p.coach : null;
+      const next = buildOn(p, id, coaching ? coaching.since + coaching.seasons : seasonYear(p));
+      if (next === p || id !== 'rink') return next;
+      return coaching
+        ? { ...next, coach: { ...next.coach, reputation: (next.coach.reputation || 0) + 60 } }
+        : { ...next, fanStatus: fanGain(next.fanStatus || 0, 150) };
+    }),
     // A coach's own assistants, paid at the end of each season.
     coachHire: (id) => setPlayer(p => ({ ...p, coach: { ...p.coach, staff: [...new Set([...(p.coach.staff || []), id])] } })),
     coachLetGo: (id) => setPlayer(p => ({ ...p, coach: { ...p.coach, staff: (p.coach.staff || []).filter(x => x !== id) } })),
@@ -856,7 +868,7 @@ function App() {
         {achievementToast ? `Achievement unlocked: ${achievementToast.name}. ${achievementToast.desc || ''}` : ''}
       </div>
       <a href="#main"
-         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-lg focus:bg-[#22E748] focus:px-4 focus:py-2 focus:text-sm focus:font-black focus:text-black">
+         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-lg focus:bg-[#3F6CF5] focus:px-4 focus:py-2 focus:text-sm focus:font-black focus:text-white">
         Skip to the game
       </a>
 
@@ -866,7 +878,7 @@ function App() {
         // thumb. On a wider screen it slides in at the top right, clear of the
         // centred titles.
         <div data-nosnippet aria-hidden="true"
-          className="achievement-toast fixed top-3 inset-x-3 mx-auto sm:top-6 sm:right-6 sm:left-auto sm:mx-0 z-50 max-w-sm sm:max-w-xs bg-[#101410] border border-[#F59E0B]/60 p-4 rounded-xl shadow-[0_18px_40px_-12px_rgba(0,0,0,0.8)] flex items-center gap-4 pointer-events-none"
+          className="achievement-toast fixed top-3 inset-x-3 mx-auto sm:top-6 sm:right-6 sm:left-auto sm:mx-0 z-50 max-w-sm sm:max-w-xs bg-[#101319] border border-[#F59E0B]/60 p-4 rounded-xl shadow-[0_18px_40px_-12px_rgba(0,0,0,0.8)] flex items-center gap-4 pointer-events-none"
         >
           <style>{`
             .achievement-toast { animation: toastDrop 4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
@@ -964,20 +976,20 @@ function App() {
           `relative` keeps it above the creation screen's backdrop, which is
           its own layer and would otherwise paint over it. */}
       <footer className="relative mt-auto w-full px-4 pt-5 pb-7">
-        <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-0 sm:gap-y-2 text-[10px] font-black uppercase tracking-[0.18em] text-slate-600">
+        <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-0 sm:gap-y-2 text-[10px] font-black uppercase tracking-[0.18em] text-[#7f899b]">
           <span>Blue Chip Prospect <span className="normal-case tabular-nums">v{VERSION}</span></span>
           {/* On a phone the name and version get a line of their own. */}
           <span aria-hidden="true" className="h-3 w-px bg-[rgba(255,255,255,0.1)] max-sm:hidden" />
           <span aria-hidden="true" className="basis-full h-0 sm:hidden" />
           {/* Feedback by email or on X: two small links, so nobody is sent
               off to X who'd rather write an email. */}
-          <span className="inline-flex items-center gap-1 text-slate-500">
+          <span className="inline-flex items-center gap-1 text-[#8c96a8]">
             Send feedback
             <a
               href="mailto:ferreirahockey@gmail.com?subject=Blue%20Chip%20Prospect%20feedback"
               aria-label="Send feedback by email"
               title="ferreirahockey@gmail.com"
-              className="ml-1 px-1.5 py-2 text-[13px] leading-none normal-case tracking-normal transition-colors hover:text-[#22E748]"
+              className="ml-1 px-1.5 py-2 text-[13px] leading-none normal-case tracking-normal transition-colors hover:text-[#9FB4FF]"
             >
               @
             </a>
@@ -987,7 +999,7 @@ function App() {
               rel="noopener noreferrer"
               aria-label="Send feedback on X"
               title="@ferreirahockey on X"
-              className="px-1.5 py-2 text-[13px] leading-none normal-case tracking-normal transition-colors hover:text-[#22E748]"
+              className="px-1.5 py-2 text-[13px] leading-none normal-case tracking-normal transition-colors hover:text-[#9FB4FF]"
             >
               {'\u{1D54F}'}
             </a>
@@ -996,8 +1008,8 @@ function App() {
           <span aria-hidden="true" className="h-3 w-px bg-[rgba(255,255,255,0.1)] max-sm:hidden" />
           <span aria-hidden="true" className="basis-full h-0 sm:hidden" />
           <span className="inline-flex gap-x-3">
-            <a href="/privacy.html" className="py-2 text-slate-500 transition-colors hover:text-[#22E748]">Privacy</a>
-            <a href="/terms.html" className="py-2 text-slate-500 transition-colors hover:text-[#22E748]">Terms</a>
+            <a href="/privacy.html" className="py-2 text-[#8c96a8] transition-colors hover:text-[#9FB4FF]">Privacy</a>
+            <a href="/terms.html" className="py-2 text-[#8c96a8] transition-colors hover:text-[#9FB4FF]">Terms</a>
           </span>
         </div>
       </footer>

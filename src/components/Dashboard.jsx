@@ -1,12 +1,14 @@
+import { clubPerksHere } from '../utils/clubPerks';
 import { useState } from 'react';
 import { getTeamData, juniorLeagues, nationalities, nhlAndAhl } from '../data/teams';
 import { accruedSeasons, careerTrophies, formatMoney, getActiveStat, isRestricted, onNhlContract, ordinal, resolveRole, statBucketOf, summariseStints } from '../utils/gameHelpers';
 import { getFullTeamName } from '../utils/appHelpers';
-import { classWord, compGroup, rivalOf, groupName, leagueFlag, leagueLabel, peerStatLine, peerUnit, peerValue, playerCareerValue, playerStatLine, scoutingBoard } from '../utils/peers';
+import { classWord, compGroup, rivalOf, groupName, leagueFlag, leagueLabel, peerStatLine, peerUnit, peerValue, playerCareerValue, playerStatLine } from '../utils/peers';
+import { centralScouting } from '../utils/draftNight';
 import { deploymentLabel, isDefence } from '../utils/production';
 import { formOf, stretchLine } from '../utils/form';
 import { bonusCeiling, bonusLabels, salaryParts } from '../utils/bonuses';
-import { COACH_SYSTEMS, coachFor, depthAhead, goaliePartner, lineFor, roomFor } from '../utils/roster';
+import { CAPTAIN_TASTE_LINE, COACH_SYSTEMS, captainTaste, coachFor, depthAhead, goaliePartner, lineFor, roomFor } from '../utils/roster';
 import { STAT_TEXT, leagueHue, statCode } from '../utils/statColors';
 import TeamLogo from './TeamLogo';
 import LeagueTag from './LeagueTag';
@@ -53,17 +55,8 @@ export const Cell = ({ value, label, tone = 'text-white', hint, children }) => (
 // The heading over a group: a name, and nothing else. Anything beside it would
 // repeat something the card already says better.
 export const Heading = ({ children }) => (
-  <p className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-500 mb-1.5 px-0.5">{children}</p>
+  <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#8c96a8] mb-1.5 px-0.5">{children}</p>
 );
-
-// The scouting board's one scoring figure: points for a skater, save
-// percentage for a goalie, and a dash for a prospect who has not played,
-// because nought points in nought games is not a fact about him. The unit is
-// named in the column header, so the cell is a bare number.
-const boardStat = (r, goalie) => {
-  if (goalie) return r.sv != null ? r.sv.toFixed(3).replace('0.', '.') : '—';
-  return (r.pts != null && r.gp) ? r.pts : '—';
-};
 
 // The ladder the fan status climbs. These thresholds are getFanTier's, and
 // the point of showing all five is that a player can see the one he is on and
@@ -79,7 +72,7 @@ const FAN_LADDER = [
 export const Strip = ({ title, children, cols = 5, footer = null }) => (
   <div>
     {title && <Heading>{title}</Heading>}
-    <div className="bg-[#101410] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden shadow-lg">
+    <div className="bg-[#101319] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden shadow-lg">
       <div
         className="grid divide-x divide-[rgba(255,255,255,0.05)] text-center"
         style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
@@ -92,7 +85,7 @@ export const Strip = ({ title, children, cols = 5, footer = null }) => (
 );
 
 export const Bar = ({ pct, color, className = '' }) => (
-  <div className={`h-1.5 w-full bg-[#0a0d0a] rounded-full overflow-hidden border border-[rgba(255,255,255,0.05)] ${className}`}>
+  <div className={`h-1.5 w-full bg-[#0a0d12] rounded-full overflow-hidden border border-[rgba(255,255,255,0.05)] ${className}`}>
     <div className="h-full rounded-full transition-all duration-500"
          style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: color }} />
   </div>
@@ -107,12 +100,8 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
   const isGoalie = player.pos === 'G';
   const isDman = isDefence(player.pos);
   const teamObj = getTeamData(player.team, player.league);
-  const teamBg = player.ovr >= 90 ? '#F59E0B' : (teamObj?.bg || '#101410');
+  const teamBg = player.ovr >= 90 ? '#F59E0B' : (teamObj?.bg || '#101319');
 
-  let frameColor = '#8a95a1';
-  if (player.ovr >= 75) frameColor = '#c98a4b';
-  if (player.ovr >= 82) frameColor = '#e2e8f0';
-  if (player.ovr >= 90) frameColor = '#F59E0B';
 
   // How the deal reads against what the club thinks you are worth.
 
@@ -122,12 +111,12 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
       if (player.ovr >= 68) return { label: 'U20 star', text: 'text-[#22E748]' };
       if (player.ovr >= 60) return { label: 'U20 squad', text: 'text-[#3b82f6]' };
       if (player.ovr >= 55) return { label: 'U20 bubble', text: 'text-[#F59E0B]' };
-      return { label: 'U20 radar', text: 'text-slate-500' };
+      return { label: 'U20 radar', text: 'text-[#8c96a8]' };
     }
     if (player.ovr >= 88) return { label: "Nat'l icon", text: 'text-[#F59E0B]' };
     if (player.ovr >= 80) return { label: "Nat'l squad", text: 'text-[#22E748]' };
     if (player.ovr >= 75) return { label: "Nat'l bubble", text: 'text-[#3b82f6]' };
-    return { label: 'Domestic', text: 'text-slate-500' };
+    return { label: 'Domestic', text: 'text-[#8c96a8]' };
   })();
 
   // HIS LETTER FOR HIS COUNTRY.
@@ -202,7 +191,8 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
     coachTrust: player.relationships?.coach ?? 50,
     // The men already doing his job, so the card and the engine cannot say
     // different things about what line he is on.
-    depth: depthAhead(roomFor(player.rooms, player.team, player.league), player.pos, player.ovr)
+    depth: depthAhead(roomFor(player.rooms, player.team, player.league), player.pos, player.ovr),
+    floor: clubPerksHere(player)?.floor || 0
   });
 
   // The one from your draft class whose career is the measuring stick. Goalies
@@ -221,13 +211,12 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
   // scouting board, the same comparison in the only currency a seventeen-year-
   // old has: where he is ranked and who is next to him.
   const undrafted = !player.draftTeam && !player.rights;
-  const board = undrafted ? scoutingBoard(player.peers, player, 3) : null;
+  const board = undrafted ? centralScouting(player, { classDone: !!player.classDraftYear }) : null;
   // Which way he has moved since the last board, which the recap screen has
   // always shown him and the card never did.
   const boardMove = board?.myRank && player.prevScoutRank
     ? player.prevScoutRank - board.myRank
     : 0;
-  const boardIsGoalie = board?.group === 'G';
 
   const earnings = player.stats?.earnings || 0;
 
@@ -365,10 +354,9 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
   return (
     <div className={`w-full max-w-[440px] md:max-w-2xl lg:max-w-[440px] mx-auto mb-0 z-10 relative drop-shadow-2xl mt-1 lg:mt-2 flex-1 flex flex-col ${compact ? 'bcp-compact' : ''}`}>
       <div
-        className="border border-[rgba(255,255,255,0.08)] border-t-0 rounded-[14px] overflow-hidden relative p-4 sm:p-5 flex-1 flex flex-col"
-        style={{ background: `linear-gradient(180deg, color-mix(in srgb, ${teamBg} 12%, #12161c) 0%, #0a0d0a 38%)` }}
+        className="border border-[rgba(255,255,255,0.08)] rounded-[14px] overflow-hidden relative p-4 sm:p-5 flex-1 flex flex-col"
+        style={{ background: `linear-gradient(180deg, color-mix(in srgb, ${teamBg} 12%, #12161c) 0%, #0a0d12 38%)` }}
       >
-        <div className="absolute top-0 left-0 right-0 h-[3px] opacity-90 z-0" style={{ background: `linear-gradient(90deg, transparent, ${frameColor}, transparent)` }} />
         {(player.ovr >= 90 || player.isGenerational) && <div className="bluechip-foil-overlay" />}
 
         <div className="relative z-10 flex flex-col gap-3.5 h-full w-full flex-1">
@@ -383,7 +371,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
             <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
               <div className="flex flex-col items-center shrink-0">
                 <span className="number-font text-5xl sm:text-6xl text-white leading-none">{player.ovr}</span>
-                <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-slate-500 mt-1 leading-none">OVR</p>
+                <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-[#8c96a8] mt-1 leading-none">OVR</p>
               </div>
 
               <div className="flex flex-col min-w-0 flex-1 justify-center gap-1">
@@ -401,10 +389,10 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                   {/* Position, age, then archetype, and the archetype only once
                       you've picked it at your first camp. A save from before
                       the flag existed has picked it if a season is done. */}
-                  <span className="text-slate-500">Pos </span>{player.pos}
-                  <span className="text-slate-500"> · Age </span>{player.age}
+                  <span className="text-[#8c96a8]">Pos </span>{player.pos}
+                  <span className="text-[#8c96a8]"> · Age </span>{player.age}
                   {player.archetype && (player.archetypeChosen || (player.stats?.seasonsPlayed || 0) > 0)
-                    ? <><span className="text-slate-500"> · </span>{player.archetype}</>
+                    ? <><span className="text-[#8c96a8]"> · </span>{player.archetype}</>
                     : null}
                 </p>
               </div>
@@ -422,7 +410,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                   <TeamLogo teamId={player.team} league={player.league} isAHL={isAHL} />
                 </div>
                 {letter && (
-                  <span className={`absolute -top-1 -right-2 w-[20px] h-[20px] rounded-[5px] text-[11px] font-black leading-none flex items-center justify-center text-white shadow-[0_0_0_2px_#0b0e0b] ${letter === 'C' ? 'bg-[#ef4444]' : 'bg-[#3b82f6]'}`}
+                  <span className={`absolute -top-1 -right-2 w-[20px] h-[20px] rounded-[5px] text-[11px] font-black leading-none flex items-center justify-center text-white shadow-[0_0_0_2px_#0b0e13] ${letter === 'C' ? 'bg-[#ef4444]' : 'bg-[#3b82f6]'}`}
                         title={letter === 'C' ? 'Captain' : 'Alternate captain'}>
                     {letter}
                   </span>
@@ -435,7 +423,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                 )}
                 {leagueLabel(player.league)}
               </p>
-              <span className="text-[9px] font-black uppercase tracking-widest text-slate-500 number-font leading-none whitespace-nowrap">
+              <span className="text-[9px] font-black uppercase tracking-widest text-[#8c96a8] number-font leading-none whitespace-nowrap">
                 {currentYear}/{String(nextYear).slice(2)}
               </span>
             </div>
@@ -505,7 +493,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                 {bits.map(b => (
                   <div key={b.label} className="py-1.5 px-1">
                     <p className={`text-sm font-black number-font leading-none ${b.tone}`}>{b.value}</p>
-                    <p className="text-[8px] font-black uppercase tracking-normal text-slate-500 mt-1">{b.label}</p>
+                    <p className="text-[8px] font-black uppercase tracking-normal text-[#8c96a8] mt-1">{b.label}</p>
                   </div>
                 ))}
               </div>
@@ -563,7 +551,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                 <Cell value={words.length > 2 ? words.slice(0, 2).join(' ') : role.label}
                       label={words.length > 2 ? words.slice(2).join(' ') : 'Role'} />
                 {/* "1 pts" reads as a typo, so one point is singular. */}
-                <Cell value={form ? form.label : '--'} tone={form ? form.tone : 'text-slate-600'}
+                <Cell value={form ? form.label : '--'} tone={form ? form.tone : 'text-[#7f899b]'}
                       label={stretch ? `${stretch.value.replace(/^1 pts$/, '1 pt')} ${stretch.label}` : 'Form'} />
                 {!isGoalie && <Cell value={ls.avgToi > 0 ? toi : '--'} label="TOI" tone="text-sky-400" />}
                 {!isGoalie && <Cell value={oz != null ? `${oz}%` : '--'} label={oz != null ? `OZ · ${deploymentLabel(oz)}` : 'OZ starts'} />}
@@ -577,13 +565,13 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
           {(earnings > 0 || player.contract?.salary || player.stats?.value > 0) && (
           <div>
             <Heading>Contract &amp; earnings</Heading>
-            <div className={`grid ${deal ? 'grid-cols-4' : 'grid-cols-3'} bg-[#101410] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden divide-x divide-[rgba(255,255,255,0.05)] text-center shadow-lg`}>
+            <div className={`grid ${deal ? 'grid-cols-4' : 'grid-cols-3'} bg-[#101319] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden divide-x divide-[rgba(255,255,255,0.05)] text-center shadow-lg`}>
               <Cell value={formatMoney(earnings)} label="In the bank" tone="text-amber-300" />
               <Cell value={formatMoney(player.stats?.value || 0)} label="Market value" tone="text-sky-300" />
               <Cell
                 value={player.contract?.salary ? formatMoney(player.contract.salary) : '--'}
                 label={player.contract?.salary ? 'Salary / yr' : 'No deal'}
-                tone={player.contract?.salary ? 'text-white' : 'text-slate-600'}
+                tone={player.contract?.salary ? 'text-white' : 'text-[#7f899b]'}
               />
               {deal && <Cell value={deal.term} label={deal.status} tone={deal.tone} />}
             </div>
@@ -633,7 +621,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
               names the whole panel and the fans are its first part. */}
           <div>
             <Heading>Where you stand</Heading>
-            <div className="bg-[#101410] border border-[rgba(255,255,255,0.08)] rounded-xl p-3 shadow-lg flex flex-col gap-3">
+            <div className="bg-[#101319] border border-[rgba(255,255,255,0.08)] rounded-xl p-3 shadow-lg flex flex-col gap-3">
               {/* THE LADDER.
                   Two things were wrong with the last version. It was headed
                   "Reputation", which is not what this is called anywhere else
@@ -660,7 +648,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                     <div className="flex items-baseline justify-between gap-2 mb-2.5">
                       <span className="text-2xl font-black number-font text-white leading-none">
                         {Math.round(player.fanStatus || 0)}
-                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-1.5">fans</span>
+                        <span className="text-[10px] font-black uppercase tracking-widest text-[#8c96a8] ml-1.5">fans</span>
                       </span>
                       <span className="text-[11px] font-black uppercase tracking-widest text-[#F59E0B]">
                         {tier.label}
@@ -684,11 +672,11 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                             <p className={`text-[8px] font-black uppercase tracking-normal sm:tracking-wide leading-none ${
                               here ? 'text-[#F59E0B]'
                                 : passed ? 'text-slate-300'
-                                  : 'text-slate-600'}`}>
+                                  : 'text-[#7f899b]'}`}>
                               {t.label}
                             </p>
                             <p className={`text-[7px] font-bold number-font mt-0.5 leading-none ${
-                              here ? 'text-[#F59E0B]/70' : 'text-slate-600'}`}>
+                              here ? 'text-[#F59E0B]/70' : 'text-[#7f899b]'}`}>
                               {i === 0 ? '0' : t.at}
                             </p>
                           </div>
@@ -698,7 +686,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
 
                     <Bar pct={pct} color={fanBarColor(player.fanStatus)} className="mt-2.5" />
 
-                    <p className="text-[10px] font-bold leading-snug mt-1.5 text-slate-500">
+                    <p className="text-[10px] font-bold leading-snug mt-1.5 text-[#8c96a8]">
                       {atTop ? (
                         <span className="text-[#F59E0B]">Nothing left to prove.</span>
                       ) : gated ? (
@@ -720,7 +708,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                   return (
                     <div key={r.key}>
                       <div className="flex items-baseline justify-between gap-1 mb-1">
-                        <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest break-words">{r.label}</span>
+                        <span className="text-[8px] font-black text-[#8c96a8] uppercase tracking-widest break-words">{r.label}</span>
                         <span className="text-[9px] font-black number-font text-slate-300 shrink-0">{v}</span>
                       </div>
                       <Bar pct={v} color={r.color} />
@@ -734,7 +722,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                   facts grid under his name. */}
               {intlShown?.label && (
                 <div className="flex items-center justify-between gap-2 pt-2.5">
-                  <span className="flex items-center gap-1.5 text-[8px] font-black text-slate-500 uppercase tracking-widest">
+                  <span className="flex items-center gap-1.5 text-[8px] font-black text-[#8c96a8] uppercase tracking-widest">
                     {flagImg && <img src={flagImg} alt="" className="h-2.5 w-4 rounded-[1px] object-cover" />}
                     National team
                   </span>
@@ -784,7 +772,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
               stacked under the rest and making the card twice as long. */}
           <div>
             <button type="button" onClick={() => setShowMore(v => !v)} aria-expanded={showMore}
-                    className="w-full flex items-center justify-between py-2 px-1 text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 hover:text-slate-300 cursor-pointer">
+                    className="w-full flex items-center justify-between py-2 px-1 text-[10px] font-black uppercase tracking-[0.18em] text-[#8c96a8] hover:text-slate-300 cursor-pointer">
               <span>{showMore ? 'Show less' : `The room, your career and your ${classWord(player)}`}</span>
               <span aria-hidden="true" className={`transition-transform ${showMore ? 'rotate-180' : ''}`}>▾</span>
             </button>
@@ -801,7 +789,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                   thinks of him. See utils/roster.js. */}
               {!!roomMen.length && (
                 <div className="mb-3 space-y-1.5">
-                  <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-widest text-slate-600">
+                  <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-widest text-[#7f899b]">
                     <span className="min-w-0 flex-1" />
                     <span className="shrink-0 w-7 text-right">Pos</span>
                     <span className="shrink-0 w-6 text-right">Ovr</span>
@@ -815,7 +803,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                           {m.tag}{m.captain && !player.isCaptain && m.pos !== 'G' && m.tag !== 'Captain' ? ' · Captain' : ''}
                         </span>
                       </span>
-                      <span className="shrink-0 text-[9px] font-black uppercase tracking-widest text-slate-600 w-7 text-right">{m.pos}</span>
+                      <span className="shrink-0 text-[9px] font-black uppercase tracking-widest text-[#7f899b] w-7 text-right">{m.pos}</span>
                       <span className="shrink-0 number-font text-[10px] text-slate-400 w-6 text-right">{m.ovr}</span>
                       <span className="shrink-0 w-12"><Bar pct={m.trust ?? 50} color={(m.trust ?? 50) >= 60 ? '#22E748' : (m.trust ?? 50) >= 40 ? '#F59E0B' : '#ef4444'} /></span>
                     </div>
@@ -826,11 +814,14 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                         <span className="block break-words text-[11px] text-slate-300 font-medium leading-tight">{coachHere.name}</span>
                         <span className="block break-words text-[9px] font-bold leading-tight text-sky-400">Head coach</span>
                       </span>
-                      <span className="shrink-0 text-[9px] font-black uppercase tracking-widest text-slate-600 text-right">
+                      <span className="shrink-0 text-[9px] font-black uppercase tracking-widest text-[#7f899b] text-right">
                         {COACH_SYSTEMS[coachHere.system]?.label || ''}
                       </span>
                     </div>
                   )}
+                  {/* Which way this club leans when it hands out the C (see
+                      captainMaterial). */}
+                  <p className="pt-1 text-[10px] text-[#8c96a8] leading-snug">{CAPTAIN_TASTE_LINE[captainTaste(player.team)]}</p>
                 </div>
               )}
 
@@ -840,7 +831,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
           <div>
             <Heading>{bName} career</Heading>
             <div
-              className="grid bg-[#101410] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden divide-x divide-[rgba(255,255,255,0.05)] text-center shadow-lg"
+              className="grid bg-[#101319] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden divide-x divide-[rgba(255,255,255,0.05)] text-center shadow-lg"
               style={{ gridTemplateColumns: `repeat(${isGoalie ? 5 : 5}, minmax(0, 1fr))` }}
             >
               {(isGoalie
@@ -889,11 +880,11 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                 <div className="flex items-baseline justify-between gap-2">
                   <Heading>Your draft year</Heading>
                   <span className="shrink-0 text-[10px] font-bold text-slate-400 tabular-nums">
-                    {ordinal(board.myRank)}<span className="text-slate-600"> of {board.total}</span>
+                    {ordinal(board.myRank)}<span className="text-[#7f899b]"> of {board.total}</span>
                   </span>
                 </div>
-                <p className="text-[10px] text-slate-500 leading-snug mb-2">
-                  Scouts&rsquo; order of the {myGroup} in your class. Numbers are last season.
+                <p className="text-[10px] text-[#8c96a8] leading-snug mb-2">
+                  Central Scouting&rsquo;s list of {board.list}, the one your league puts you on.
                 </p>
 
                 {/* The header names each unit once, so no cell has to carry a
@@ -904,22 +895,21 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                     looked the way they did. tabular-nums is what was wanted
                     here, and it lines the digits up into columns. */}
                 <div className="flex items-center gap-2 pb-1 border-b border-[rgba(255,255,255,0.06)]
-                                text-[8.5px] font-black uppercase tracking-[0.12em] text-slate-600">
+                                text-[8.5px] font-black uppercase tracking-[0.12em] text-[#7f899b]">
                   <span className="w-4 text-right shrink-0">#</span>
                   <span className="min-w-0 flex-1">Player</span>
                   <span className="hidden sm:block w-14 shrink-0">League</span>
-                  <span className="w-9 text-right shrink-0">{boardIsGoalie ? 'Sv%' : 'Pts'}</span>
-                  <span className="w-6 text-right shrink-0">GP</span>
+                  <span className="w-7 text-right shrink-0">Pos</span>
                 </div>
 
                 {board.near.map(r => (
                   <div
                     key={r.id}
                     className={`flex items-center gap-2 py-[3.5px] ${
-                      r.me ? '-mx-1 px-1 rounded bg-[rgba(34,231,72,0.08)]' : ''}`}
+                      r.me ? '-mx-1 px-1 rounded bg-[rgba(63,108,245,0.08)]' : ''}`}
                   >
                     <span className={`w-4 text-right shrink-0 text-[11px] tabular-nums ${
-                      r.me ? 'text-[#22E748] font-black' : 'text-slate-600 font-bold'}`}>
+                      r.me ? 'text-[#9FB4FF] font-black' : 'text-[#7f899b] font-bold'}`}>
                       {r.rank}
                     </span>
                     <span className={`min-w-0 flex-1 break-words text-xs ${
@@ -930,7 +920,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                           SHL is not fifty in the USHL. It rides with the name
                           instead of disappearing. */}
                       {r.league && (
-                        <span className="sm:hidden font-medium text-slate-600">
+                        <span className="sm:hidden font-medium text-[#7f899b]">
                           {' · '}
                           {leagueFlag(r.league) && (
                             <img src={leagueFlag(r.league)} alt=""
@@ -940,21 +930,17 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                         </span>
                       )}
                     </span>
-                    <span className="hidden sm:flex w-14 shrink-0 items-center gap-1 text-[9.5px] font-bold text-slate-500">
+                    <span className="hidden sm:flex w-14 shrink-0 items-center gap-1 text-[9.5px] font-bold text-[#8c96a8]">
                       <LeagueTag league={r.league} flagClass="w-[13px] h-[9px]" />
                     </span>
-                    <span className={`w-9 text-right shrink-0 text-[11px] tabular-nums ${
-                      r.me ? 'text-white font-black' : 'text-slate-400 font-bold'}`}>
-                      {boardStat(r, boardIsGoalie)}
-                    </span>
-                    <span className={`w-6 text-right shrink-0 text-[10px] tabular-nums ${
-                      r.me ? 'text-slate-300 font-bold' : 'text-slate-600 font-medium'}`}>
-                      {r.gp || '—'}
+                    <span className={`w-7 text-right shrink-0 text-[9px] font-black uppercase tracking-widest ${
+                      r.me ? 'text-white' : 'text-[#7f899b]'}`}>
+                      {r.pos}
                     </span>
                   </div>
                 ))}
 
-                <p className="text-[10px] text-slate-500 mt-1.5 leading-snug">
+                <p className="text-[10px] text-[#8c96a8] mt-1.5 leading-snug">
                   {board.myRank === 1
                     ? 'Nobody in your year is ranked above you.'
                     : `${board.ahead?.name || 'The man above you'} is the one to pass.`}
@@ -979,7 +965,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
             {rival && rival.career.seasons > 1 && (
               <div className="mt-3 pt-3">
                 <Heading>{classWord(player) === 'draft class' ? 'Your draft class' : 'Your draft year'}</Heading>
-                <p className="text-[10px] text-slate-500 leading-snug mb-2">
+                <p className="text-[10px] text-[#8c96a8] leading-snug mb-2">
                   Career {compareUnit}, against the best of the {myGroup} in your year.
                 </p>
                 {[
@@ -1001,7 +987,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                           this the card showed him a 592 and no way of telling
                           which half of his game it came from. */}
                       {isDman && (
-                        <p className="text-[10px] text-slate-600 leading-tight mt-0.5 ">{row.line}</p>
+                        <p className="text-[10px] text-[#7f899b] leading-tight mt-0.5 ">{row.line}</p>
                       )}
                       {/* Cups and trophies, for him and for you alike. */}
                       {(() => {
@@ -1034,7 +1020,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                     )}
                   </div>
                 ))}
-                <p className="text-[10px] text-slate-500 mt-1.5 leading-snug">
+                <p className="text-[10px] text-[#8c96a8] mt-1.5 leading-snug">
                   {myCareerValue === rivalValue
                     ? 'Dead level with him.'
                     : isDman

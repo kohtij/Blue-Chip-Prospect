@@ -115,7 +115,7 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0 }) {
       keys={ZONE_KEY_HINT}
       hud={
         <Hud
-          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
             Penalty shot
           </span>}
           right={status === 'live' ? <Clock msLeft={msLeft} msTotal={shotClock} /> : null}

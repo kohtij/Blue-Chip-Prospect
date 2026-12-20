@@ -118,7 +118,7 @@ const TeamLogo = ({ teamId, league, isAHL, size = "normal", className = "" }) =>
       className={`relative ${containerSize} rounded-full flex items-center justify-center font-black text-[8px] sm:text-xs border-2 sports-font shadow-lg shrink-0 text-center leading-none overflow-hidden ${className}`} 
       // The letters take the club's second colour only when it can be read
       // on the first; Montreal's blue on Montreal's red could not.
-      style={{ backgroundColor: team?.bg || '#101410', color: readableOn(team?.bg || '#101410', team?.color || '#FFFFFF'), borderColor: team?.color || '#FFF' }}
+      style={{ backgroundColor: team?.bg || '#101319', color: readableOn(team?.bg || '#101319', team?.color || '#FFFFFF'), borderColor: team?.color || '#FFF' }}
       role="img" aria-label={altName}
     >
       {teamId}

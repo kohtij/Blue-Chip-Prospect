@@ -3,13 +3,14 @@
 // headline for the kind of year it was and a line under it, the year in four
 // tiles, then one row per thing that happened, each with its own coloured
 // rule and label, and the big button at the bottom.
+import AdSlot from '../components/AdSlot';
 import LeagueLogo from '../components/LeagueLogo';
 import { getFullTeamName } from '../utils/appHelpers';
 import { formatMoney, ordinal } from '../utils/format';
 import { leagueLabel } from '../utils/peers';
 import { TITLE_MD } from '../utils/ui';
 import { ATTRS, CAMP_CARDS } from './data';
-import { FEDERATION, TOURNEY, cupRun } from './extras';
+import { cupRun } from './extras';
 
 const byId = (list, id) => list.find(x => x.id === id);
 const sign = (n) => `${n > 0 ? '+' : ''}${n}`;
@@ -55,7 +56,7 @@ function verdictOf(r) {
   return ['Well Short', 'That was not the season we talked about in the summer.'];
 }
 
-export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, onIntl = () => {} }) {
+export default function Review({ coach, yearLabel, outgrown, onNext, onOffers }) {
   const r = coach.review;
   const club = getFullTeamName(r.team, r.league);
   const contractUp = coach.job.years <= 0;
@@ -79,18 +80,19 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, o
   const run = cupRun(coach.history).streak;
   const playoffs = r.champion ? { accent: '#F59E0B', text: `Champions. You won the ${r.finalRound}${run >= 2 ? `, your ${['', '', 'second', 'third', 'fourth', 'fifth'][run] || `${run}th`} in a row` : ''}.`, tint: true }
     : r.madePlayoffs ? { accent: '#ef4444', text: `Out in the ${r.outIn}.` }
-      : r.firedMidSeason ? null : { accent: '#64748b', text: 'No playoffs this year.' };
+      : r.firedMidSeason ? null : { accent: '#8c96a8', text: 'No playoffs this year.' };
 
   return (
+    <>
     <section className="game-panel p-6 sm:p-10">
       <div className="flex items-center pb-4 mb-6">
-        <p className="text-slate-500 font-black uppercase tracking-[0.18em] text-[10px] sm:text-xs">{yearLabel(r.year)} · {club}</p>
+        <p className="text-[#8c96a8] font-black uppercase tracking-[0.18em] text-[10px] sm:text-xs">{yearLabel(r.year)} · {club}</p>
         <span className="ml-auto pl-3 flex items-center"><LeagueLogo league={r.league} className="w-9 h-9 sm:w-10 sm:h-10" fallback={false} /></span>
       </div>
 
       <div className="w-full mb-8">
         <h2 className={`${TITLE_MD} text-left m-0 ${r.champion ? 'text-[#F59E0B]' : ''}`}>{headline}</h2>
-        <p className="text-base sm:text-lg text-slate-400 font-sans italic text-left mt-2">"{line}" <span className="not-italic text-slate-500 text-sm">The owner</span></p>
+        <p className="text-base sm:text-lg text-slate-400 font-sans italic text-left mt-2">"{line}" <span className="not-italic text-[#8c96a8] text-sm">The owner</span></p>
       </div>
 
       {/* Label, value and the small line under it each sit on their own row
@@ -103,8 +105,8 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, o
           const size = 'text-2xl sm:text-3xl';
           const under = 'mt-1 h-3.5 text-[10px] sm:text-xs font-black leading-none number-font';
           return (
-            <div key={label} className="@container min-w-0 rounded-lg bg-[#0a0d0a] border border-[rgba(255,255,255,0.065)] px-2 py-2.5 sm:py-3 text-center flex flex-col items-center">
-              <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 leading-none">{label}</p>
+            <div key={label} className="@container min-w-0 rounded-lg bg-[#0a0d12] border border-[rgba(255,255,255,0.065)] px-2 py-2.5 sm:py-3 text-center flex flex-col items-center">
+              <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] text-[#8c96a8] leading-none">{label}</p>
               {Array.isArray(value)
                 ? (
                   // Sized off the tile's own width (cqw), so three numbers never
@@ -114,14 +116,14 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, o
                     {value.map(([n, what]) => (
                       <div key={what} className="flex flex-col items-center">
                         <p className={`${figure} text-[length:min(1.5rem,17cqw)] sm:text-[length:min(1.875rem,17cqw)]`}>{n}</p>
-                        <p className={`${under} text-slate-500`}>{what}</p>
+                        <p className={`${under} text-[#8c96a8]`}>{what}</p>
                       </div>
                     ))}
                   </div>
                 )
                 : <>
                   <p className={`mt-2 ${figure} ${size}`}>{value}</p>
-                  <p className={`${under} ${String(small).startsWith('+') ? 'text-[#22E748]' : 'text-slate-500'}`}>{small}</p>
+                  <p className={`${under} ${String(small).startsWith('+') ? 'text-[#22E748]' : 'text-[#8c96a8]'}`}>{small}</p>
                 </>}
             </div>
           );
@@ -191,8 +193,15 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, o
           {!!r.repGain && <p className="mt-1.5">{barTag(r.repGain, 'REP', '#22E748')}</p>}
         </RecapRow>
 
+        {r.built?.length > 0 && (
+          // The rink and the academy he paid for, a year on (utils/legacyBuys).
+          <RecapRow accent="#22E748" label="🏗️ What You Built">
+            <div className="flex flex-col gap-1">{r.built.map(n => <p key={n}>{n}</p>)}</div>
+          </RecapRow>
+        )}
+
         {r.news?.length > 0 && (
-          <RecapRow accent="#64748b" label="📰 Around the league">
+          <RecapRow accent="#8c96a8" label="📰 Around the league">
             <div className="flex flex-col gap-1">{r.news.map(n => <p key={n}>{n}</p>)}</div>
           </RecapRow>
         )}
@@ -210,22 +219,6 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, o
           </RecapRow>
         )}
 
-        {r.intl && (
-          // His country's call for the summer, and how it went.
-          <RecapRow accent="#F59E0B" label="🌍 A call from home" tint={r.intlResult?.medal === 'gold'}>
-            <p>{FEDERATION[r.intl.nat]} wants you behind the bench at {TOURNEY[r.intl.kind]} this year.</p>
-            {!r.intlResult && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" data-play onClick={() => onIntl(true)} className="btn-primary px-5 py-2.5 rounded-xl text-xs sm:text-sm cursor-pointer">Take It</button>
-                <button type="button" onClick={() => onIntl(false)} className="btn-secondary px-5 py-2.5 rounded-xl text-xs sm:text-sm cursor-pointer">Pass</button>
-              </div>
-            )}
-            {r.intlResult?.passed && <p className="mt-1.5 text-slate-400">You passed. Someone else took the job.</p>}
-            {r.intlResult?.line && <p className={`mt-1.5 font-bold ${r.intlResult.medal === 'gold' ? 'text-[#F59E0B]' : r.intlResult.medal ? 'text-white' : 'text-slate-300'}`}>{r.intlResult.line}</p>}
-            {!!r.intlResult?.rep && <p className="mt-1.5">{barTag(r.intlResult.rep, 'REP', '#22E748')}</p>}
-          </RecapRow>
-        )}
-
         {r.fired && !r.firedMidSeason && <RecapRow accent="#ef4444" label="🚪 Your job"><p>The owner has let you go.</p></RecapRow>}
         {!r.fired && contractUp && <RecapRow accent="#F59E0B" label="📝 Your contract"><p>Your contract is up.</p></RecapRow>}
         {!r.fired && !contractUp && outgrown && <RecapRow accent="#60a5fa" label="📞 The phone"><p>Bigger clubs have started calling.</p></RecapRow>}
@@ -238,5 +231,8 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, o
         {!r.fired && !contractUp && outgrown && <button type="button" onClick={() => onOffers()} className="btn-secondary sm:w-auto px-6 py-4 rounded-xl text-base cursor-pointer sports-font tracking-widest">HEAR OTHER OFFERS</button>}
       </div>
     </section>
+    {/* The same ask for feedback as under the player's season recap. */}
+    <AdSlot />
+    </>
   );
 }

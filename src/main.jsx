@@ -39,7 +39,7 @@ class ErrorBoundary extends React.Component {
       }}>
         <div style={{
           maxWidth: 900, margin: '0 auto',
-          background: '#101410',
+          background: '#101319',
           border: '1px solid rgba(255,255,255,.1)',
           borderRadius: 12, padding: 32,
           boxShadow: '0 25px 50px -12px rgba(0,0,0,.5)'
@@ -52,7 +52,7 @@ class ErrorBoundary extends React.Component {
             {this.state.error?.name || 'Error'}: {this.state.error?.message}
           </h1>
           <pre style={{
-            background: '#050706', padding: 16, borderRadius: 8,
+            background: '#05070b', padding: 16, borderRadius: 8,
             border: '1px solid rgba(255,255,255,.065)',
             overflow: 'auto', fontSize: 12, lineHeight: 1.5,
             color: '#94a3b8'
@@ -65,7 +65,7 @@ class ErrorBoundary extends React.Component {
             onClick={() => window.location.reload()}
             style={{
               marginTop: 20, padding: '10px 24px',
-              background: '#22E748', color: '#000',
+              background: '#3F6CF5', color: '#fff',
               border: 'none', borderRadius: 8, fontWeight: 900,
               cursor: 'pointer', letterSpacing: '.1em', textTransform: 'uppercase'
             }}

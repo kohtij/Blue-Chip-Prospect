@@ -1,3 +1,4 @@
+import CareerCard from '../components/CareerCard';
 import TeamLogo from '../components/TeamLogo';
 import { getPlayoffRounds, getTeamData, nationalities, teamAccent } from '../data/teams';
 import LeagueLogo from '../components/LeagueLogo';
@@ -10,7 +11,7 @@ import { leagueHue } from '../utils/statColors';
 import { COACH_TIERS, coachingRecords, coachingSummary, coachingTier, signatureClub, trophyCase } from './legacy';
 
 const tint = (hex, pct) => `color-mix(in srgb, ${hex} ${pct}%, transparent)`;
-const Dash = () => <span className="text-slate-600">-</span>;
+const Dash = () => <span className="text-[#7f899b]">-</span>;
 // The round he went out in, by its name where the league has one.
 const outIn = (s) => getPlayoffRounds(s.league)?.[s.roundsWon || 0]?.name || `Round ${(s.roundsWon || 0) + 1}`;
 // A line for each league he coached in, in the order he got there.
@@ -84,6 +85,28 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
   const clubColor = (x) => { const d = getTeamData(x.team, x.league); return /^#[0-9a-f]{6}$/i.test(d?.bg || '') ? d.bg : '#334155'; };
   const games = sum.w + sum.l + sum.otl;
   const span = h.length ? `${h[0].year}-${h.at(-1).year + 1}` : null;
+  // The shareable card (components/CareerCard), as the player's send-off has it.
+  const gp = sum.w + sum.l + sum.otl;
+  // Each season's points % as a bar, the NHL (or the league of his home bench
+  // if he never got there) in the accent, and the benches as runs of seasons.
+  const mainLeague = h.some(x => x.league === 'NHL') ? 'NHL' : homeLeague;
+  const runs = [];
+  for (const x of h) {
+    const last = runs[runs.length - 1];
+    if (last && last.team === x.team && last.league === x.league) last.n += 1;
+    else runs.push({ team: x.team, league: x.league, start: x.year, n: 1 });
+  }
+  const careerCard = {
+    name: player.name,
+    sub: ['Head Coach', natObj?.name, span && span.replace('-', ' to ')].filter(Boolean).join(' · '),
+    big: coach.ovr, bigLabel: 'COACH OVR',
+    score: tier.score, tier: { name: tier.name, hex: tier.hex },
+    bars: h.map(x => ({ v: pct(x) ?? 0, main: x.league === mainLeague })),
+    spans: runs.map(r => ({ start: r.start, name: getFullTeamName(r.team, r.league), n: r.n, main: r.league === mainLeague })),
+    line: homeTeam ? `${homeSeasons} ${homeSeasons === 1 ? 'season' : 'seasons'}${homeTitles ? ` and ${homeTitles} ${homeTitles === 1 ? 'title' : 'titles'}` : ''} with ${withTeamArticle(getFullTeamName(homeTeam, homeLeague), homeLeague)}` : null,
+    tiles: [['Seasons', sum.seasons], ['Wins', sum.w.toLocaleString('en-US')], ['Titles', sum.titles], ['Pts %', gp ? ((sum.w * 2 + sum.otl) / (gp * 2) * 100).toFixed(1) : '0.0']],
+    trophies: trophies.slice(0, 6).map(t => (t.years.length > 1 ? `${t.years.length}× ${t.name}` : t.name))
+  };
   const clubName = (s) => getFullTeamName(s.team, s.league);
   const byClub = {};
   for (const x of h) {
@@ -102,7 +125,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
                  borderColor: `color-mix(in srgb, ${tone} 60%, transparent)`,
                  background: `radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, ${banner} 55%, transparent) 0%, transparent 62%),
                               radial-gradient(90% 80% at 100% 100%, color-mix(in srgb, ${tier.hex} 16%, transparent) 0%, transparent 70%),
-                              linear-gradient(180deg, color-mix(in srgb, ${banner} 32%, #060908) 0%, #060908 100%)`
+                              linear-gradient(180deg, color-mix(in srgb, ${banner} 32%, #06090e) 0%, #06090e 100%)`
                }}>
         <div className="absolute inset-x-0 top-0 h-[6px]" style={{ background: `linear-gradient(90deg, ${tone}, color-mix(in srgb, ${tone} 30%, transparent))` }} />
         <div className="relative isolate flex gap-4 sm:gap-8 px-4 sm:px-8 pb-5 sm:pb-7">
@@ -183,10 +206,10 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
                   <span key={t.name} className="flex-1" style={{ background: i <= tierIdx ? t.hex : `color-mix(in srgb, ${t.hex} 18%, transparent)`, opacity: i < tierIdx ? 0.55 : 1 }} />
                 ))}
               </div>
-              <span className="absolute -top-1.5 w-1.5 h-6 rounded-full bg-white shadow-[0_0_0_3px_#060908]" style={{ left: `calc(${ladderAt}% - 3px)` }} aria-hidden="true" />
+              <span className="absolute -top-1.5 w-1.5 h-6 rounded-full bg-white shadow-[0_0_0_3px_#06090e]" style={{ left: `calc(${ladderAt}% - 3px)` }} aria-hidden="true" />
             </div>
             <div className="mt-2 hidden sm:grid grid-cols-5 gap-1">
-              {COACH_TIERS.map((t, i) => <span key={t.name} className={`text-[10px] font-bold leading-tight ${i === tierIdx ? 'text-white' : 'text-slate-500'}`}>{t.name}</span>)}
+              {COACH_TIERS.map((t, i) => <span key={t.name} className={`text-[10px] font-bold leading-tight ${i === tierIdx ? 'text-white' : 'text-[#8c96a8]'}`}>{t.name}</span>)}
             </div>
           </div>
         </div>
@@ -198,7 +221,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
         <Section title="Behind These Benches" meta={`${benches.length} ${benches.length === 1 ? 'club' : 'clubs'}`}>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
             {benches.map(b => (
-              <div key={b.key} className={`relative overflow-hidden rounded-xl border p-3 min-h-[96px] flex flex-col justify-end ${b.titles ? 'border-[#F59E0B]/60 bg-[#F59E0B]/[0.06]' : 'border-white/10 bg-[#101410]'}`}>
+              <div key={b.key} className={`relative overflow-hidden rounded-xl border p-3 min-h-[96px] flex flex-col justify-end ${b.titles ? 'border-[#F59E0B]/60 bg-[#F59E0B]/[0.06]' : 'border-white/10 bg-[#101319]'}`}>
                 <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center opacity-[0.10] grayscale pointer-events-none">
                   <div className="-rotate-6 scale-[1.6]"><TeamLogo teamId={b.team} league={b.league} isAHL={b.league === 'AHL'} size="large" /></div>
                 </div>
@@ -215,17 +238,21 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
       )}
 
       {/* BOTH CAREERS. */}
+      <Section title="Your Career Card" meta="Save it, or share it">
+        <CareerCard card={careerCard} fileName={`${(player.name || 'coach').replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/\s+/g, '-').toLowerCase()}-coaching-card`} />
+      </Section>
+
       <Section title="Two Careers">
         <div className="grid sm:grid-cols-2 gap-3">
-          <div className="rounded-xl border border-white/10 bg-[#0a0d0a] p-3 sm:p-4">
-            <p className="text-[11px] font-black uppercase tracking-widest text-slate-500">🏒 As a Player</p>
+          <div className="rounded-xl border border-white/10 bg-[#0a0d12] p-3 sm:p-4">
+            <p className="text-[11px] font-black uppercase tracking-widest text-[#8c96a8]">🏒 As a Player</p>
             <p className="mt-1 text-lg font-black text-white">{playing.tier}</p>
             <Row label="Seasons" value={player.stats?.seasonsPlayed || 0} />
             <Row label="NHL games" value={nhl.games || 0} />
             <Row label={player.pos === 'G' ? 'NHL wins' : 'NHL points'} value={player.pos === 'G' ? (nhl.wins || 0) : (nhl.goals || 0) + (nhl.assists || 0)} />
           </div>
-          <div className="rounded-xl border p-3 sm:p-4" style={{ borderColor: `color-mix(in srgb, ${tier.hex} 45%, transparent)`, background: `linear-gradient(180deg, color-mix(in srgb, ${tier.hex} 10%, #0a0d0a), #0a0d0a)` }}>
-            <p className="text-[11px] font-black uppercase tracking-widest text-slate-500">📋 As a Coach</p>
+          <div className="rounded-xl border p-3 sm:p-4" style={{ borderColor: `color-mix(in srgb, ${tier.hex} 45%, transparent)`, background: `linear-gradient(180deg, color-mix(in srgb, ${tier.hex} 10%, #0a0d12), #0a0d12)` }}>
+            <p className="text-[11px] font-black uppercase tracking-widest text-[#8c96a8]">📋 As a Coach</p>
             <p className="mt-1 text-lg font-black" style={{ color: tier.hex }}>{tier.name}</p>
             <Row label="Seasons" value={sum.seasons} />
             <Row label="Record" value={`${sum.w}-${sum.l}-${sum.otl}`} />
@@ -291,11 +318,11 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
                 <div key={`${x.year}-${x.league}-${x.team}`} className="flex-1 min-w-0 flex flex-col items-center gap-1">
                   <span className="w-full h-1.5 rounded-sm" style={{ background: clubColor(x) }} />
                   <span className={`w-1.5 h-1.5 rounded-full ${x.place <= x.target ? 'bg-[#22E748]' : 'bg-[#ef4444]'}`} />
-                  <span className="text-[8px] sm:text-[9px] font-bold text-slate-500 number-font">{String(x.year % 100).padStart(2, '0')}</span>
+                  <span className="text-[8px] sm:text-[9px] font-bold text-[#8c96a8] number-font">{String(x.year % 100).padStart(2, '0')}</span>
                 </div>
               ))}
             </div>
-            <p className="mt-2 text-[10px] text-slate-500">Bar: points %. Under it, the club's colour and a dot: green when you met the owner's target.</p>
+            <p className="mt-2 text-[10px] text-[#8c96a8]">Bar: points %. Under it, the club's colour and a dot: green when you met the owner's target.</p>
           </div>
           {/* The table as the player's send-off draws it (screens/
               RetirementScreen): it scrolls in its own box under sticky
@@ -304,13 +331,13 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
           <div tabIndex={0} role="region" aria-label="Table, scrolls both ways"
                className="-mx-4 sm:-mx-6 overflow-auto max-h-[75svh] overscroll-contain">
             <table className="w-full min-w-[620px] text-left whitespace-nowrap text-[12px] sm:text-[13px]">
-              <thead className="sticky -top-px z-10 bg-[#0a0d0a] shadow-[0_6px_10px_-6px_rgba(0,0,0,0.8)]">
-                <tr className="text-[10px] font-bold text-slate-600 bg-[#0a0d0a]">
-                  <td colSpan={3} className="bg-[#0a0d0a]" />
-                  <th colSpan={6} className="px-2 pt-2 pb-1 text-center border-l border-[rgba(255,255,255,0.06)] bg-[#0a0d0a]">Regular season</th>
-                  <th className="px-2 pt-2 pb-1 text-center border-l border-[rgba(255,255,255,0.06)] bg-[#0a0d0a]">Playoffs</th>
+              <thead className="sticky -top-px z-10 bg-[#0a0d12] shadow-[0_6px_10px_-6px_rgba(0,0,0,0.8)]">
+                <tr className="text-[10px] font-bold text-[#7f899b] bg-[#0a0d12]">
+                  <td colSpan={3} className="bg-[#0a0d12]" />
+                  <th colSpan={6} className="px-2 pt-2 pb-1 text-center border-l border-[rgba(255,255,255,0.06)] bg-[#0a0d12]">Regular season</th>
+                  <th className="px-2 pt-2 pb-1 text-center border-l border-[rgba(255,255,255,0.06)] bg-[#0a0d12]">Playoffs</th>
                 </tr>
-                <tr className="border-y border-[rgba(255,255,255,0.07)] bg-[#0d110d] text-[10px] font-bold text-slate-500 [&>th]:bg-[#0d110d]">
+                <tr className="border-y border-[rgba(255,255,255,0.07)] bg-[#0d1016] text-[10px] font-bold text-[#8c96a8] [&>th]:bg-[#0d1016]">
                   <th className="pl-4 sm:pl-6 pr-2 py-2 font-bold">Season</th>
                   <th className="px-2 py-2 font-bold">Team</th>
                   <th className="px-2 py-2 font-bold text-center">League</th>
@@ -343,7 +370,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
                         )}
                       </td>
                       <td className="px-2 py-2"><span className="flex justify-center"><LeagueLogo league={s.league} className="w-7 h-7" /></span></td>
-                      <td className={`${cell} !text-slate-500 border-l border-[rgba(255,255,255,0.06)]`}>{has ? s.w + s.l + s.otl : <Dash />}</td>
+                      <td className={`${cell} !text-[#8c96a8] border-l border-[rgba(255,255,255,0.06)]`}>{has ? s.w + s.l + s.otl : <Dash />}</td>
                       <td className={cell}>{has ? s.w : <Dash />}</td>
                       <td className={cell}>{has ? s.l : <Dash />}</td>
                       <td className={cell}>{has ? s.otl : <Dash />}</td>
@@ -362,7 +389,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
                 {totalsByLeague(h).map(t => (
                   <tr key={t.league} style={{ background: tint(leagueHue(t.league), 10) }}>
                     <td colSpan={3} className="pl-4 sm:pl-6 pr-2 py-2 text-[11px] font-bold text-slate-300" style={{ boxShadow: `inset 4px 0 0 0 ${leagueHue(t.league)}` }}>
-                      <span style={{ color: leagueHue(t.league) }}>{leagueLabel(t.league)}</span> totals <span className="text-slate-600">· {t.seasons} {t.seasons === 1 ? 'season' : 'seasons'}</span>
+                      <span style={{ color: leagueHue(t.league) }}>{leagueLabel(t.league)}</span> totals <span className="text-[#7f899b]">· {t.seasons} {t.seasons === 1 ? 'season' : 'seasons'}</span>
                     </td>
                     {[t.w + t.l + t.otl, t.w, t.l, t.otl, t.w * 2 + t.otl].map((v, k) => (
                       <td key={k} className={`px-2 py-2 text-right number-font font-black ${k === 4 ? 'text-white' : 'text-slate-200'} ${k === 0 ? 'border-l border-[rgba(255,255,255,0.06)]' : ''}`}>{v}</td>
@@ -382,7 +409,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
       {/* As on the player's send-off: two buttons, side by side, full width. */}
       <div className="pt-2 pb-6 grid gap-3 sm:grid-cols-2">
         <button onClick={onKeepCoaching}
-                className="btn-secondary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase !border-[#22E748]/60 !text-[#22E748] hover:!bg-[#22E748]/10 shadow-[0_0_18px_rgba(34,231,72,0.18)]">
+                className="btn-secondary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase !border-[#3F6CF5]/60 !text-[#9FB4FF] hover:!bg-[#3F6CF5]/10 shadow-[0_0_18px_rgba(63,108,245,0.18)]">
           📋 Keep coaching
         </button>
         <button data-play onClick={onNewCareer} className="btn-primary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase">

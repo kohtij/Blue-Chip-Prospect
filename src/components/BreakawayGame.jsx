@@ -118,7 +118,7 @@ function OneBreakaway({ player, onComplete, difficulty = 0 }) {
   if (phase === 'setup') {
     return (
       <div className="w-full max-w-xl mx-auto fade-up">
-        <Hud left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">He's over the line</span>}
+        <Hud left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">He's over the line</span>}
              right={<Clock msLeft={setupLeft} msTotal={setupMs} />} />
         <p className="mt-3 text-center text-sm sm:text-base text-slate-300 leading-relaxed">
           He's coming in alone. You can take the deke away by committing to a side early, or you
@@ -133,7 +133,7 @@ function OneBreakaway({ player, onComplete, difficulty = 0 }) {
               className={`w-full py-4 px-4 rounded-xl border text-xs sm:text-sm font-black uppercase tracking-[0.16em] transition-all cursor-pointer active:scale-[0.99] ${
                 c.kind === 'gamble'
                   ? 'border-[#F59E0B]/50 bg-[#F59E0B]/[0.07] text-[#F59E0B] hover:border-[#F59E0B]'
-                  : 'border-[rgba(255,255,255,0.14)] bg-[#101410] text-slate-200 hover:border-[#22E748]/70 hover:text-white'
+                  : 'border-[rgba(255,255,255,0.14)] bg-[#101319] text-slate-200 hover:border-[#3F6CF5]/70 hover:text-white'
               }`}
             >
               <span className="block">{c.label}</span>
@@ -143,7 +143,7 @@ function OneBreakaway({ player, onComplete, difficulty = 0 }) {
             </button>
           ))}
         </div>
-        <p className="mt-3 hidden [@media(pointer:fine)]:block text-center text-[10px] sm:text-[11px] text-slate-500">
+        <p className="mt-3 hidden [@media(pointer:fine)]:block text-center text-[10px] sm:text-[11px] text-[#8c96a8]">
           1, 2 or 3 (or left, down, right) to choose
         </p>
       </div>
@@ -155,12 +155,12 @@ function OneBreakaway({ player, onComplete, difficulty = 0 }) {
       keys={plan === 'hold' ? 'Left and right arrows for the pads' : null}
       hud={
         <Hud
-          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
             {plan === 'hold' ? 'Square to the shooter' : 'Cheating a side'}
           </span>}
           right={
             <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] ${
-              phase === 'deking' ? 'text-[#22E748]' : 'text-slate-600'
+              phase === 'deking' ? 'text-[#22E748]' : 'text-[#7f899b]'
             }`}>
               {phase === 'result' ? '--' : phase === 'deking' ? 'He has moved' : 'Closing'}
             </span>

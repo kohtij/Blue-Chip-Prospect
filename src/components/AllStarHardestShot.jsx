@@ -108,7 +108,7 @@ export default function AllStarHardestShot({ onComplete, strategy }) {
           hud={
             <div className="flex items-center justify-between gap-4 px-1">
               <Pips label="Attempts" filled={attempts} total={3} />
-              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
                 Radar gun
               </span>
             </div>
@@ -148,7 +148,7 @@ export default function AllStarHardestShot({ onComplete, strategy }) {
 
           {/* the contact meter */}
           <div className="p-3">
-            <div className="relative h-9 rounded-xl border border-[rgba(255,255,255,0.1)] bg-[#0a0d0a] overflow-hidden">
+            <div className="relative h-9 rounded-xl border border-[rgba(255,255,255,0.1)] bg-[#0a0d12] overflow-hidden">
               <div className="absolute inset-y-0 left-0 w-1/4 bg-[#ef4444]/15" />
               <div className="absolute inset-y-0 left-1/4 w-[15%] bg-[#F59E0B]/15" />
               <div className="absolute inset-y-0 left-[40%] w-[20%] bg-[#22E748]/20 border-x border-[#22E748]/50" />
@@ -179,7 +179,7 @@ export default function AllStarHardestShot({ onComplete, strategy }) {
           className={`mt-4 w-full py-4 rounded-xl border font-black text-base sm:text-lg sports-font uppercase tracking-[0.18em] transition-all ${
             live
               ? 'border-[#ef4444] bg-[#ef4444]/15 text-[#ef4444] cursor-pointer active:scale-[0.99]'
-              : 'border-[rgba(255,255,255,0.08)] bg-[#0a0d0a] text-slate-600 cursor-default'
+              : 'border-[rgba(255,255,255,0.08)] bg-[#0a0d12] text-[#7f899b] cursor-default'
           }`}
         >
           {attempts >= 3 ? 'Done' : isStopping ? 'On the gun' : 'Let it go'}

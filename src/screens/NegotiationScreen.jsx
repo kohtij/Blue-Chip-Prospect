@@ -152,16 +152,16 @@ const oddsOf = (p) => ODDS.find(o => p >= o.at) || ODDS[ODDS.length - 1];
 
 const Group = ({ title, note, children }) => (
   <div>
-    <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 mb-2">{title}</p>
+    <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#8c96a8] mb-2">{title}</p>
     <div className="grid grid-cols-2 gap-2">{children}</div>
-    {note && <p className="mt-1.5 text-[11px] text-slate-500 leading-snug">{note}</p>}
+    {note && <p className="mt-1.5 text-[11px] text-[#8c96a8] leading-snug">{note}</p>}
   </div>
 );
 
 // One labelled line of the deal, the same row the free agency cards use.
 const Line = ({ label, children, tone = 'text-white' }) => (
   <p className="flex items-baseline gap-3 font-bold uppercase tracking-wider">
-    <span className="text-slate-500 shrink-0">{label}</span>
+    <span className="text-[#8c96a8] shrink-0">{label}</span>
     <span className={`ml-auto min-w-0 text-right ${tone}`}>{children}</span>
   </p>
 );
@@ -288,7 +288,6 @@ export default function NegotiationScreen() {
 
       {/* THE DEAL, AND THE MAN ACROSS THE DESK */}
       <div className="game-panel relative overflow-hidden p-4 sm:p-6">
-        <div className="absolute inset-x-0 top-0 h-[3px]" style={{ backgroundColor: accent }} />
         <div className="absolute inset-x-0 top-0 h-24 pointer-events-none opacity-[0.14]"
              style={{ background: `radial-gradient(120% 100% at 50% 0%, ${accent} 0%, transparent 70%)` }} />
 
@@ -307,9 +306,9 @@ export default function NegotiationScreen() {
         <div className="relative mt-5">
           <div className="flex items-baseline gap-1.5">
             <span className="text-4xl sm:text-5xl font-black text-white sports-font tracking-tighter number-font">{money(n.currentSalary)}</span>
-            <span className="text-[10px] sm:text-[11px] font-black text-slate-500 uppercase tracking-widest">/YR</span>
+            <span className="text-[10px] sm:text-[11px] font-black text-[#8c96a8] uppercase tracking-widest">/YR</span>
           </div>
-          <span className="block text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-widest mt-1">
+          <span className="block text-[10px] sm:text-xs font-bold text-[#8c96a8] uppercase tracking-widest mt-1">
             {n.currentYears}-YEAR CONTRACT
           </span>
         </div>
@@ -352,7 +351,7 @@ export default function NegotiationScreen() {
         {/* ACROSS THE DESK */}
         <div className="relative mt-5 pt-4">
           <div className="flex items-baseline justify-between gap-2 mb-1.5">
-            <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">GM patience</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.18em] text-[#8c96a8]">GM patience</span>
             <span className="text-[11px] font-black" style={{ color: mood.tone }}>{n.status === 'busted' ? 'Gone' : mood.word}</span>
           </div>
           <div className="h-2 w-full bg-[rgba(255,255,255,0.06)] rounded-full overflow-hidden">
@@ -367,7 +366,7 @@ export default function NegotiationScreen() {
                   h ? (h.success ? 'bg-[#22E748]/70' : 'bg-[#ef4444]/70') : 'bg-[rgba(255,255,255,0.08)]'}`} />
               );
             })}
-            <span className="shrink-0 text-[10px] font-black uppercase tracking-widest text-slate-500 ml-1">
+            <span className="shrink-0 text-[10px] font-black uppercase tracking-widest text-[#8c96a8] ml-1">
               {Math.min(n.rounds, n.maxRounds)} of {n.maxRounds} asks
             </span>
           </div>
@@ -383,7 +382,7 @@ export default function NegotiationScreen() {
               acc[k] = acc[k] ? { ...acc[k], times: acc[k].times + 1 } : { ...h, times: 1 };
               return acc;
             }, {})).map((h) => (
-              <span key={`${h.success}${h.label}`} className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
+              <span key={`${h.success}${h.label}`} className="text-[11px] font-bold text-[#8c96a8] flex items-center gap-1.5">
                 <span className={h.success ? 'text-[#22E748]' : 'text-[#ef4444]'}>{h.success ? '✓' : '✕'}</span>
                 {h.label}{h.times > 1 ? ` ×${h.times}` : ''}
               </span>
@@ -468,7 +467,7 @@ export default function NegotiationScreen() {
               <button onClick={startHoldout} className="w-full py-3.5 rounded-xl font-black sports-font text-sm uppercase tracking-widest cursor-pointer border border-[#ef4444]/40 text-[#f87171] bg-[#ef4444]/5 hover:bg-[#ef4444]/10 transition-colors">
                 Hold out for a better offer
               </button>
-              <p className="text-[11px] text-slate-500 leading-snug">
+              <p className="text-[11px] text-[#8c96a8] leading-snug">
                 You skip camp and wait for the GM to call back. They hold your rights, so you can't play anywhere else, and if you haven't signed by December 1 you miss the whole season.
               </p>
             </>

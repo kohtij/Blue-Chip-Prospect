@@ -66,7 +66,10 @@ export function juniorPaths({
           ],
           isOffseasonEvent: true
         });
-        enterStage(SUMMER_DONE);
+        // At eighteen his first draft is still to come this summer, so the
+        // summer carries on once he has answered. Ending it here skipped the
+        // draft for every under-18 player, who went at nineteen instead.
+        if (player.age < 18) enterStage(SUMMER_DONE);
         setScreen('event');
         return;
       }
@@ -149,7 +152,10 @@ export function juniorPaths({
         ],
         isOffseasonEvent: true
       });
-      enterStage(SUMMER_DONE);
+      // The same at eighteen and nineteen: he is offered the men's team in a
+      // summer that still has his draft in it. nordicStepUp is already set, so
+      // coming back in doesn't ask again.
+      if (player.age < 18) enterStage(SUMMER_DONE);
       setScreen('event');
       return;
     }

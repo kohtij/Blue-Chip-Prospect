@@ -145,12 +145,12 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
     <Stage
       hud={
         <Hud
-          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
             Net front screen
           </span>}
           right={
             <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] ${
-              phase === 'flying' ? 'text-[#F59E0B]' : phase === 'winding' ? 'text-[#22E748]' : 'text-slate-600'
+              phase === 'flying' ? 'text-[#F59E0B]' : phase === 'winding' ? 'text-[#22E748]' : 'text-[#7f899b]'
             }`}>
               {phase === 'flying'
                 ? (shot.telegraphed ? `${shot.typeLabel} · now` : 'Shot away · now')
@@ -252,7 +252,7 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
               <div key={`t${i}`} className="flex flex-col items-center gap-1">
                 <span className={`block w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border transition-colors duration-75 ${
                   lit ? 'bg-[#22E748] border-[#22E748]' : 'border-slate-600'}`} />
-                <span className="text-[8px] font-black uppercase tracking-widest text-slate-600">Tap</span>
+                <span className="text-[8px] font-black uppercase tracking-widest text-[#7f899b]">Tap</span>
               </div>
             );
           })}
@@ -274,7 +274,7 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
             type="button"
             onPointerDown={start}
             onKeyDown={e => { if (isPress(e)) start(); }}
-            className="w-full py-4 rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#101410] text-slate-200 font-black text-sm sm:text-base sports-font uppercase tracking-[0.18em] hover:border-[#22E748]/70 hover:text-white transition-all active:scale-[0.99] cursor-pointer select-none"
+            className="w-full py-4 rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#101319] text-slate-200 font-black text-sm sm:text-base sports-font uppercase tracking-[0.18em] hover:border-[#3F6CF5]/70 hover:text-white transition-all active:scale-[0.99] cursor-pointer select-none"
           >
             Get set in front
           </button>
@@ -291,14 +291,14 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
             className={`w-full py-4 rounded-xl border font-black text-sm sm:text-base sports-font uppercase tracking-[0.18em] cursor-pointer select-none transition-colors active:scale-[0.99] ${
               phase === 'flying'
                 ? 'border-[#F59E0B] bg-[#F59E0B]/15 text-[#F59E0B]'
-                : 'border-[rgba(255,255,255,0.14)] bg-[#101410] text-slate-300'
+                : 'border-[rgba(255,255,255,0.14)] bg-[#101319] text-slate-300'
             }`}
           >
             Tip
           </button>
         )}
         {revealed && (
-          <div className="w-full py-4 rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#0a0d0a] text-center text-[11px] sm:text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+          <div className="w-full py-4 rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#0a0d12] text-center text-[11px] sm:text-xs font-black uppercase tracking-[0.16em] text-[#8c96a8]">
             {outcome.won
               ? `${shot.typeLabel} · you had it read`
               : `It was a ${shot.typeLabel.toLowerCase()}`}

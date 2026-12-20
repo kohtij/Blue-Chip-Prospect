@@ -2,9 +2,11 @@
 //
 // Buffs wear off, a player on an NHL contract reports to NHL camp, an
 // entry-level deal slides, and age starts to take its share.
-import { ATTR_FLOOR, gamesInLeague, onNhlContract, recomputeOvr } from '../../utils/gameHelpers';
+import { ATTR_FLOOR, applyOvrDelta, fanGain, gamesInLeague, onNhlContract, ovrGainFactor, recomputeOvr } from '../../utils/gameHelpers';
+import { legacySummer, owns } from '../../utils/legacyBuys';
+import { clubPerksHere, lastingGain } from '../../utils/clubPerks';
 import { chlLeagues, nhlFarmLeagues, nhlTeams } from '../../data/teams';
-import { isElc } from '../../utils/season';
+import { isElc, seasonYear } from '../../utils/season';
 
 export function turnTheYear({
   currentLeague, currentTeam, player, setPlayer, setSeasonEvents,
@@ -56,6 +58,9 @@ export function turnTheYear({
           declinePhy += 1;
       }
 
+      // His own training centre: he loses half as much.
+      if (owns(player, 'centre')) { declineSkt = Math.floor(declineSkt / 2); declinePhy = Math.floor(declinePhy / 2); }
+
       if (declineSkt > 0 || declinePhy > 0) {
           // Calculate the actual OVR drop for the UI pills
           const tempPlayer = {
@@ -76,6 +81,13 @@ export function turnTheYear({
       }
   }
 
+  // What he built with his own money, a year on: the rink's following, and
+  // the kids from the rink and the academy he hears about (utils/legacyBuys).
+  const built = player.built ? legacySummer(player, seasonYear(player)) : null;
+  if (built?.lines.length) {
+      setSeasonEvents(prev => [...prev, ...built.lines.map(feedback => ({ feedback, effect: { ovr: 0, fanStatus: 0, money: 0 } }))]);
+  }
+
   // Apply team changes, contract updates, AND physical decline
   setPlayer(p => {
       // A floor of 30 here lifted a stat already under 30 back up to it.
@@ -88,12 +100,24 @@ export function turnTheYear({
           league: currentLeague,
           contract: updatedContract || p.contract,
           skating: nextSkt,
-          physicality: nextPhy
+          physicality: nextPhy,
+          ...(built ? { fanStatus: fanGain(p.fanStatus || 0, built.fans), legacy: built.legacy } : {})
       };
 
       // If the player aged out and lost stats, force an immediate OVR recalculation
       if (declineSkt > 0 || declinePhy > 0) {
           updatedPlayer.ovr = recomputeOvr(updatedPlayer);
+      }
+
+      // What his club promised when he signed keeps paying while he's still
+      // there: a development perk adds its share every summer (see
+      // utils/clubPerks). Read against the club he played for, before camp
+      // moves him to a parent club.
+      const perks = clubPerksHere(p);
+      if (perks?.dev) {
+          const factor = ovrGainFactor(updatedPlayer.ovr);
+          const grown = applyOvrDelta(updatedPlayer, lastingGain(updatedPlayer.ovr, perks.dev) / factor);
+          return { ...grown, ovr: recomputeOvr(grown) };
       }
 
       return updatedPlayer;

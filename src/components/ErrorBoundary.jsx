@@ -61,7 +61,7 @@ export default class ErrorBoundary extends Component {
             The screen you were on hit an error and stopped rendering. Your career progress isn't lost, but the current screen can't recover on its own.
           </p>
 
-          <div className="bg-[#101410] border border-[#ef4444]/30 rounded-xl p-4 sm:p-5 mb-6 text-left overflow-hidden">
+          <div className="bg-[#101319] border border-[#ef4444]/30 rounded-xl p-4 sm:p-5 mb-6 text-left overflow-hidden">
             <div className="text-[10px] sm:text-xs font-black text-[#ef4444] uppercase tracking-widest mb-2 font-sans">
               Error Details (share these with Claude to help debug)
             </div>
@@ -79,13 +79,13 @@ export default class ErrorBoundary extends Component {
             </button>
             <button
               onClick={this.handleReload}
-              className="bg-[#101410] hover:bg-[#151b15] border border-[rgba(255,255,255,0.15)] text-slate-300 hover:text-white py-3 px-6 rounded-xl font-black sports-font tracking-widest text-sm sm:text-base uppercase cursor-pointer transition-colors"
+              className="bg-[#101319] hover:bg-[#151a22] border border-[rgba(255,255,255,0.15)] text-slate-300 hover:text-white py-3 px-6 rounded-xl font-black sports-font tracking-widest text-sm sm:text-base uppercase cursor-pointer transition-colors"
             >
               Reload Page
             </button>
           </div>
 
-          <p className="text-[10px] sm:text-xs text-slate-500 mt-6 font-sans italic">
+          <p className="text-[10px] sm:text-xs text-[#8c96a8] mt-6 font-sans italic">
             Open browser dev tools (F12) → Console tab for a full stack trace.
           </p>
         </div>

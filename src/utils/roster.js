@@ -149,6 +149,46 @@ const CAPTAIN_FLOOR = { NHL: 70, AHL: 62 };
 const captainFloorOf = (league) => CAPTAIN_FLOOR[league] ?? 60;
 const keepsLetter = (m, league) => m.ovr >= (CAPTAIN_FLOOR[league] ?? 0);
 
+/**
+ * Whether his room would give him the C. There is no one rule: every club and
+ * every story is different, so there are several roads to it, and each club
+ * leans its own way. Skill counts most everywhere. Never a goalie, and never
+ * below the floor the room holds its own captain to.
+ *
+ *   The best player in the room, from nineteen.
+ *   A franchise pick (top ten, drafted by this club) who is already one of its
+ *   two best, from nineteen. A club that builds around its stars also takes a
+ *   top-three franchise pick.
+ *   One of the three best, from twenty-two (twenty-four at a club that wants
+ *   its captain to have been around).
+ *   The glue guy: a regular in the top half of the room whom the dressing
+ *   room trusts (80, or 70 at a club that picks its captain by the room),
+ *   from twenty-four.
+ */
+const CAPTAIN_TASTE = ['stars', 'veterans', 'room'];
+/** Which way this club leans when it hands out the C (see captainMaterial). */
+export const captainTaste = (team) => CAPTAIN_TASTE[[...String(team || '')].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % 3];
+export const CAPTAIN_TASTE_LINE = {
+  stars: "The C here goes to the club's best player, however young he is.",
+  veterans: 'The C here goes to someone who has been around a while.',
+  room: 'The C here goes to whoever the dressing room follows.'
+};
+export function captainMaterial(player, room, league) {
+  if (!player || player.pos === 'G') return false;
+  const ovr = player.ovr || 0;
+  if (ovr < captainFloorOf(league)) return false;
+  const skaters = (room?.men || []).filter(m => m.pos !== 'G');
+  const above = skaters.filter(m => (m.ovr || 0) > ovr).length;
+  const age = player.age || 0;
+  const trust = player.relationships?.teammates ?? 50;
+  const taste = captainTaste(player.team);
+  const franchise = !!player.draftPick && player.draftPick <= 10 && player.draftTeam === player.team;
+  if (above === 0 && age >= 19) return true;
+  if (franchise && age >= 19 && above <= (taste === 'stars' ? 2 : 1)) return true;
+  if (above <= 2 && age >= (taste === 'veterans' ? 24 : 22)) return true;
+  return above <= Math.floor(skaters.length / 2) && age >= 24 && trust >= (taste === 'room' ? 70 : 80);
+}
+
 const drawToday = (strength, slot, size, league) => {
   const share = slot / Math.max(1, size);
   const top = 76 + (clamp(strength, 0, 1) - 0.5) * 22;
