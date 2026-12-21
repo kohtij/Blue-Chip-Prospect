@@ -6,9 +6,9 @@
 // numbers the player can see. And there are comparables: named classmates and
 // their numbers, so the player has something to argue with.
 
-import { compGroup, groupName, posGroup } from './peers';
+import { compGroup, groupName, posGroup, shootsOf } from './peers';
 import { capFor, leagueMinimumFor } from './season';
-import { defensiveHalf, paceOf } from './production';
+import { defensiveHalf, isDefence, paceOf } from './production';
 import { careerAwardList } from './awardList';
 import { agencyLift } from './staff';
 
@@ -252,8 +252,16 @@ export function marketTier(anchor, year) {
  * agentMulti is the agent's cut of the argument, rfa says whether he's
  * restricted and can go to arbitration, and minimum is the league minimum.
  */
+// What a right-shot defenceman is worth over the same numbers from a left shot.
+export const RIGHT_SHOT_D = 1.05;
+
 export function nhlMarketValue(player, year, { agentMulti = 1, rfa = null, minimum = 850000 } = {}) {
-  const market = comparables(player, player.peers, year);
+  const base = comparables(player, player.peers, year);
+  // Right-shot defencemen are the scarcest thing on the market, and every
+  // agent prices that in. Folded into the market value itself, so the figure
+  // he is shown and the offers he gets agree.
+  const rightD = isDefence(player.pos) && shootsOf(player) === 'R';
+  const market = rightD ? { ...base, anchor: base.anchor * RIGHT_SHOT_D, rightShot: true } : base;
   const tier = marketTier(market.anchor, year);
   const cap = capFor(year);
   const repMod = (player.stats?.reputation ?? 100) / 100;

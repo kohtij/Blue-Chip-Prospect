@@ -33,6 +33,10 @@ function OneBreakaway({ player, onComplete, difficulty = 0 }) {
   const [status, setStatus] = useState('live');
   const [note, setNote] = useState(null);
   const [closing, setClosing] = useState(0);     // 0 at the blue line, 1 on top of me
+  // The shooter's hand. Most men finish on their forehand, and a left shot's
+  // forehand is your right as he comes at you. A read, not a certainty.
+  const [shoots] = useState(() => (Math.random() < 0.62 ? 'L' : 'R'));
+  const forehand = shoots === 'L' ? 'right' : 'left';
 
   const doneRef = useRef(false);
   const timersRef = useRef([]);
@@ -55,7 +59,7 @@ function OneBreakaway({ player, onComplete, difficulty = 0 }) {
       clearInterval(skate);
       if (doneRef.current) return;
 
-      const side = Math.random() > 0.5 ? 'left' : 'right';
+      const side = Math.random() < 0.62 ? forehand : (forehand === 'left' ? 'right' : 'left');
       setWent(side);
 
       if (plan === 'cheatLeft' || plan === 'cheatRight') {
@@ -80,7 +84,7 @@ function OneBreakaway({ player, onComplete, difficulty = 0 }) {
 
     timersRef.current.push(commit);
     return () => { clearInterval(skate); clearTimeout(commit); };
-  }, [phase, plan, iq, difficulty, finish]);
+  }, [phase, plan, iq, difficulty, finish, forehand]);
 
   const start = (id) => { setPlan(id); setPhase('closing'); };
 
@@ -122,7 +126,8 @@ function OneBreakaway({ player, onComplete, difficulty = 0 }) {
              right={<Clock msLeft={setupLeft} msTotal={setupMs} />} />
         <p className="mt-3 text-center text-sm sm:text-base text-slate-300 leading-relaxed">
           He's coming in alone. You can take the deke away by committing to a side early, or you
-          can stay on your feet and back yourself to get there.
+          can stay on your feet and back yourself to get there. He shoots {shoots === 'L' ? 'left' : 'right'},
+          so his forehand is on your {forehand}, and that's where most guys finish.
         </p>
         <div className="mt-6 flex flex-col gap-2.5">
           {CHOICES.map(c => (

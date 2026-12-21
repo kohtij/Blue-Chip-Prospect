@@ -7,7 +7,8 @@ import { getOpponentPool, inIihfEvents, isAmateurLeague, LEAGUE_CONFIG, chlLeagu
 import { rollInjury, injuryLine, injuryEvent } from '../utils/injuries';
 import { coachFor, coachOpening, ensureClub, playerArchetype, recordSeason, roomFor, roomTrust } from '../utils/roster';
 import { teamStrengthOf } from '../utils/leagueState';
-import { teammatesFrom } from '../utils/peers';
+import { shootsOf, teammatesFrom } from '../utils/peers';
+import { offSideEvent, offSideMove } from '../utils/offSide';
 import { runPostSeasonFlow } from './runPostSeasonFlow';
 import { clubVerdict } from './generateOffers';
 import { capFit } from '../utils/capSheets';
@@ -784,6 +785,21 @@ export function handleTrain(ctx, t) {
       advanceTo(stints, 1);
       setPlayer(p => ({ ...p, season: { ...(p.season || {}), slumpShown: true } }));
       ctx.setActiveEvent(slumpEvent(livePlayer, seg));
+      ctx.setScreen('event');
+      return;
+    }
+
+    // SHORT ON ONE SIDE. Injuries, and the coach asks him to cover the other
+    // wing or the other side of the pairing for a few weeks. Once a season at
+    // most; how it goes depends on his hand (utils/offSide).
+    const year = player.stats?.seasonsPlayed || 0;
+    if (seg && player.pos !== 'G' && player.storylines?.offSideSeason !== year && Math.random() < 0.06) {
+      const hand = shootsOf(player);
+      const { to } = offSideMove(player.pos, hand);
+      const out = (roomFor(player.rooms, player.team, player.league)?.men || []).filter(m => m.pos === to).map(m => m.name);
+      advanceTo(stints, 1);
+      setPlayer(p => ({ ...p, storylines: { ...(p.storylines || {}), offSideSeason: year } }));
+      ctx.setActiveEvent(offSideEvent(player, hand, out));
       ctx.setScreen('event');
       return;
     }

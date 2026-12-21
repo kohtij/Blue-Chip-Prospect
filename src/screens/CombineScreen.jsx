@@ -109,6 +109,13 @@ const TICK_MS = 100;
 const ExerciseBike = ({ strokes = 0, active = false }) => {
   const crank = strokes * 40;
   const wheel = strokes * 95;
+  // A plain angle around a fixed point. Written as the SVG attribute
+  // rotate(a x y), some browsers blended it as a turn plus a slide and the
+  // parts swung about the corner of the picture between presses.
+  const turn = (deg, x, y) => ({
+    transform: `rotate(${deg}deg)`, transformOrigin: `${x}px ${y}px`, transformBox: 'view-box',
+    transition: 'transform 140ms ease-out'
+  });
   const ink = 'rgba(255,255,255,0.78)';
   const dim = 'rgba(255,255,255,0.28)';
   return (
@@ -129,7 +136,7 @@ const ExerciseBike = ({ strokes = 0, active = false }) => {
       {/* console on the bars, lit while the test runs */}
       <rect x="138" y="36" width="20" height="12" rx="2" fill={active ? '#22E748' : '#1f2734'} opacity={active ? 0.85 : 1} />
       {/* flywheel */}
-      <g transform={`rotate(${wheel} 160 104)`} style={{ transition: 'transform 140ms ease-out' }}>
+      <g style={turn(wheel, 160, 104)}>
         <circle cx="160" cy="104" r="26" fill="#101319" stroke={ink} strokeWidth="5" />
         <line x1="160" y1="80" x2="160" y2="128" stroke={dim} strokeWidth="3" />
         <line x1="136" y1="104" x2="184" y2="104" stroke={dim} strokeWidth="3" />
@@ -138,7 +145,7 @@ const ExerciseBike = ({ strokes = 0, active = false }) => {
       {/* chain from crank to flywheel */}
       <path d="M112 96 L158 80 M112 112 L158 128" stroke={dim} strokeWidth="2" />
       {/* crank and pedals */}
-      <g transform={`rotate(${crank} 112 104)`} style={{ transition: 'transform 140ms ease-out' }}>
+      <g style={turn(crank, 112, 104)}>
         <line x1="112" y1="104" x2="112" y2="82" stroke="#22E748" strokeWidth="5" strokeLinecap="round" />
         <line x1="112" y1="104" x2="112" y2="126" stroke="#22E748" strokeWidth="5" strokeLinecap="round" />
         <rect x="103" y="78" width="18" height="6" rx="2" fill="#22E748" />

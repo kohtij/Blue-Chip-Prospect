@@ -22,6 +22,14 @@ import { useZoneKeys, ZONE_KEY_HINT } from '../utils/a11y';
 export default function ShootoutGame({ player, onComplete, difficulty = 0 }) {
   const shooting = getActiveStat(player, 'shooting') + momentEdge(player, 'shootout');
 
+  // Which hand he catches with. Most goalies catch left, which puts the glove
+  // on the shooter's right; the drawing below has it on the left, so a left
+  // catcher is drawn mirrored. The logic is in his terms (glove, blocker) and
+  // doesn't change.
+  const [catches] = useState(() => (Math.random() < 0.85 ? 'L' : 'R'));
+  const mirror = catches === 'L';
+  const zones = MOUTH_ZONES.map(z => (mirror ? { ...z, x: 100 - z.x } : z));
+
   // How long the attempt lasts, and how quickly he works across the mouth.
   const shotClock = Math.round(lerpDifficulty(5600, 3400, difficulty));
   const slide = lerpDifficulty(2400, 1500, difficulty);   // ms for a full crossing
@@ -77,7 +85,10 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0 }) {
     finish(open);
   };
 
-  useZoneKeys(status === 'live', (id) => shoot(MOUTH_ZONES[id]));
+  // The keys follow the net as drawn (7 is top left), so a mirrored goalie
+  // swaps his glove and blocker keys.
+  const SWAP = { 0: 1, 1: 0, 3: 4, 4: 3 };
+  useZoneKeys(status === 'live', (id) => shoot(zones[mirror ? (SWAP[id] ?? id) : id]));
 
   // What happened, said the way a person would say it.
   //
@@ -116,7 +127,7 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0 }) {
       hud={
         <Hud
           left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
-            Penalty shot
+            {`He catches ${catches === 'L' ? 'left' : 'right'}, glove on your ${catches === 'L' ? 'right' : 'left'}`}
           </span>}
           right={status === 'live' ? <Clock msLeft={msLeft} msTotal={shotClock} /> : null}
         />
@@ -137,13 +148,15 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0 }) {
     >
       <Surface view={MOUTH_VIEW}>
         <NetMouth>
-          <Goalie shift={drawShift} down={drawDown} beaten={status === 'scored'} />
+          <g transform={mirror ? 'matrix(-1 0 0 1 100 0)' : undefined}>
+            <Goalie shift={drawShift} down={drawDown} beaten={status === 'scored'} />
+          </g>
         </NetMouth>
 
         {/* The five holes, marked the way a target sheet marks them: always
             visible, never coloured in. Which one is open is the goalie's
             problem to give away, not something the ice announces. */}
-        {MOUTH_ZONES.map(z => {
+        {zones.map(z => {
           const hit = shot?.zone.id === z.id;
           const stroke = hit
             ? (shot.open ? '#22E748' : '#ef4444')
@@ -169,7 +182,7 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0 }) {
         )}
 
         {/* Hit areas, over everything, so a tap lands on the hole and not the mesh. */}
-        {status === 'live' && MOUTH_ZONES.map(z => (
+        {status === 'live' && zones.map(z => (
           <circle
             key={`hit-${z.id}`} cx={z.x} cy={z.y} r="9.5"
             fill="transparent" className="cursor-pointer"

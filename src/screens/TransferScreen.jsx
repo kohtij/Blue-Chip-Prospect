@@ -604,6 +604,11 @@ export default function TransferScreen() {
                       <span className="shrink-0 text-[11px] font-black number-font text-slate-300 w-[62px] text-right">{formatComp(c.salary)}</span>
                     </div>
                   ))}
+                  {market.rightShot && (
+                    <p className="px-4 pt-2 text-[11px] font-bold text-[#8c96a8]">
+                      You&rsquo;re a right-shot defenceman, and there aren&rsquo;t many of those. Your agent has added 5% for it.
+                    </p>
+                  )}
                   {/* Says which offer and which figure it's measuring, so
                       "above it" doesn't have to be worked out. Close to the
                       market isn't bad news, so it isn't red. */}

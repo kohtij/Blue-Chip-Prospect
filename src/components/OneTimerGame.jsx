@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
+import { shootsOf } from '../utils/peers';
 import { ZoneSheet, Marker, Move, Surface } from './rink/Ice';
 import { ZONE_VIEW, MID, DOT_X, TOP_DOT, BOT_DOT, wavePath } from './rink/geometry';
 import { Stage, Hud, Verdict } from './minigame/Shell';
@@ -32,6 +33,10 @@ const RIGHT_SIDE = (pos) => pos === 'RW' || pos === 'RD';
 export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
   const shooting = getActiveStat(player, 'shooting') + momentEdge(player, 'onetimer');
   const onRight = RIGHT_SIDE(player.pos);
+  // His hand against his side. On the off wing (a left shot on the right side)
+  // the pass across the seam lands on his forehand with the net open to it,
+  // which is why the best one-timer shooters live there.
+  const offWing = onRight !== (shootsOf(player) === 'R');
   const myDot = onRight ? BOT_DOT : TOP_DOT;
   const FROM = [DOT_X - 3, onRight ? TOP_DOT : BOT_DOT]; // the far dot, across the seam
   const TO = [DOT_X - 3, myDot];                         // my dot, on my own wing
@@ -45,7 +50,7 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
 
   // My wheelhouse: where the blade is, and how much of the seam it covers. Good
   // hands make the window wider, never easier to find.
-  const half = Math.min(13, 6 + shooting * 0.075);
+  const half = Math.min(13, 6 + shooting * 0.075) + (offWing ? 1.5 : -1);
   const sweet = { min: 76 - half, max: 76 + half };
 
   const finish = useCallback((win, why, delay = 1500) => {
@@ -118,9 +123,7 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
       hud={
         <Hud
           left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
-            {player.pos === 'LW' || player.pos === 'RW'
-              ? `Cross-seam feed, ${onRight ? 'right' : 'left'} wing`
-              : 'Cross-seam feed'}
+            {`Cross-seam feed, ${offWing ? 'your off wing' : 'your strong side'}`}
           </span>}
           right={
             <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] ${

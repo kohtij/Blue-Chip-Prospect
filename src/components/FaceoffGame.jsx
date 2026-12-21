@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
+import { shootsOf } from '../utils/peers';
 import { DotSheet, Surface, Puck } from './rink/Ice';
 import { DOT_VIEW } from './rink/geometry';
 import { Stage, Hud, Verdict, Callout } from './minigame/Shell';
@@ -17,6 +18,11 @@ import { useGameKeys } from '../utils/a11y';
 
 export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
   const iq = getActiveStat(player, 'hockeyIQ') + momentEdge(player, 'faceoff');
+  // A defensive zone draw is on one of the two dots. On the dot on his stick
+  // side (a right shot on the right dot) he pulls it back on his forehand,
+  // and he has a fraction longer to get there.
+  const [dot] = useState(() => (Math.random() < 0.5 ? 'left' : 'right'));
+  const strong = (dot === 'right') === (shootsOf(player) === 'R');
 
   const [phase, setPhase] = useState('set');   // set, live, done
   const [outcome, setOutcome] = useState(null);
@@ -49,7 +55,7 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
       // person can answer.
       const theirs = Math.max(
         MIN_REACTION_MS,
-        (540 + iq * 2) * lerpDifficulty(1.15, 0.80, difficulty)
+        (540 + iq * 2 + (strong ? 30 : -25)) * lerpDifficulty(1.15, 0.80, difficulty)
       );
       loseRef.current = setTimeout(() => {
         finish(false, { kind: 'lost', note: 'his stick got there first' });
@@ -60,7 +66,7 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
       if (dropRef.current) clearTimeout(dropRef.current);
       if (loseRef.current) clearTimeout(loseRef.current);
     };
-  }, [iq, difficulty, finish]);
+  }, [iq, difficulty, finish, strong]);
 
   const strike = () => {
     if (doneRef.current) return;
@@ -92,7 +98,7 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
       hud={
         <Hud
           left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
-            Centre ice draw
+            {`${dot === 'left' ? 'Left' : 'Right'} dot, your ${strong ? 'strong side' : 'backhand side'}`}
           </span>}
           right={
             <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] ${
