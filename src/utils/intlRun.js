@@ -325,6 +325,13 @@ function nationalLetter(player, nation, context) {
 // the bottom of the chart.
 function squadRole(player, me, context, letter) {
   if (letter) return null;
+  // A man who wears a letter for his own club is one of the players his
+  // coach builds around, and national staffs watch that. He dresses.
+  if (player.isCaptain || player.isAlternate) return null;
+  // His first tournament. A whole run in the press box is a poor way to meet
+  // international hockey, and staffs give a new face a look: he sits one
+  // group game at most, and the reasons below decide whether it's even that.
+  const firstTime = !(player.seasonHistory || []).some(s => s.intlData);
   // An established NHL player is not the extra man. A first- or second-line
   // forward, a top-four defenceman or a starting goalie in the NHL plays every
   // game for anybody, at the Olympics included; any NHL regular plays every
@@ -339,9 +346,13 @@ function squadRole(player, me, context, letter) {
     // He plays the second group game, and the fourth in a lower division.
     return ovr < bar ? { role: 'backup', dress: ['G2', 'G4'] } : null;
   }
-  const gap = bar - 4 - ovr;
+  // Six under the room's regular before he's the extra man at all (it was
+  // four), and fewer games in the press box once he is: being scratched for
+  // most of a tournament was most players' first one.
+  const gap = bar - 6 - ovr;
   if (gap <= 0) return null;
-  const sits = rank <= 4 ? (gap > 5 ? 3 : 2) : rank <= 7 ? 2 : rank <= 12 ? (gap > 5 ? 2 : 1) : 1;
+  const sits = firstTime ? 1
+    : rank <= 4 ? (gap > 6 ? 3 : gap > 3 ? 2 : 1) : rank <= 7 ? (gap > 4 ? 2 : 1) : 1;
   return { role: 'extra', bench: [['G1'], ['G1', 'G3'], ['G1', 'G2', 'G3']][sits - 1] };
 }
 

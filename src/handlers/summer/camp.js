@@ -59,7 +59,7 @@ export function campIntroduction({
       const room = roomFor(rooms, team, lg);
       const arrivals = (room?.men || []).filter(m => (m.years || 0) === 0 && (m.gp || 0) === 0 && !metMen.includes(m.id));
       newMen = arrivals.map(m => m.id);
-      const order = ['star', 'problem', 'veteran', 'kid'];
+      const order = ['star', 'problem', 'eager', 'reluctant', 'veteran', 'kid'];
       const notable = arrivals.map(m => ({ m, kind: arrivalKind(m, room, player) })).filter(x => x.kind)
         .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))[0];
       if (notable && Math.random() < 0.4) {

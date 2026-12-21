@@ -36,7 +36,16 @@ const COACH_SHELVES = [
 const ROW = 'w-full text-left p-3.5 rounded-xl border';
 const BTN = 'shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider cursor-pointer transition-colors';
 
-export default function Store({ player, shop, onClose }) {
+export default function Store({ player, shop, onClose: close }) {
+  // Closing slides it back out to the left first (index.css, drawer-out), or
+  // goes at once for anyone who has asked their system for less motion.
+  const [leaving, setLeaving] = useState(false);
+  const onClose = () => {
+    if (leaving) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { close(); return; }
+    setLeaving(true);
+    setTimeout(close, 170);
+  };
   const coach = player.coach;
   const shelves = coach ? COACH_SHELVES : SHELVES;
   const [shelf, setShelf] = useState(shelves[0].id);
@@ -228,10 +237,10 @@ export default function Store({ player, shop, onClose }) {
 
   const shelfMeta = shelves.find(s => s.id === shelf);
   return (
-    <div className="fixed inset-0 z-50 flex justify-start bg-black/50 p-3 sm:p-4 backdrop-blur-[2px]" onClick={onClose}>
+    <div className={`fixed inset-0 z-50 flex justify-start bg-black/50 p-3 sm:p-4 backdrop-blur-[2px] ${leaving ? 'scrim-out' : 'scrim-in'}`} onClick={onClose}>
       <div
         ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="store-title"
-        className="w-full max-w-md game-panel h-full flex flex-col border border-[rgba(255,255,255,0.1)] overflow-hidden"
+        className={`w-full max-w-md game-panel h-full flex flex-col border border-[rgba(255,255,255,0.1)] overflow-hidden ${leaving ? 'drawer-out' : 'drawer-in'}`}
         onClick={e => e.stopPropagation()}
       >
         <div className="px-5 pt-5 pb-4 bg-[#101319] shrink-0">

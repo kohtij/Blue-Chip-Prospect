@@ -410,19 +410,62 @@ export default function IntlTournamentScreen() {
       ? 'The starter has the net for the knockout games. You open the door at the end of the bench and wait for your chance.'
       : 'The coaches went with the starter. You get a group game of your own, and a loss here would be your way in.')
     : "You're the extra man on this roster, and tonight you watch from the press box. If they lose, you're the first one back in.";
+  // THE RESULT (design J2). Everything about the game in one place, with the
+  // button: the score and the points, the night in a sentence, his line as
+  // stat boxes, and the one post that's about him. Nothing sits over the
+  // plays any more, and the feed of posts is gone. The web strip and the
+  // phone card both show this.
+  const line = outcome?.entry?.line || {};
+  const pm = line.pm || 0;
+  const cells = !outcome || outcome.sat ? [] : isG
+    ? [['Saves', line.saves || 0], ['GA', Math.max(0, (line.shots || 0) - (line.saves || 0))],
+       ['SV%', line.shots ? (line.saves / line.shots).toFixed(3).replace(/^0/, '') : '--']]
+    : [['G', line.g || 0], ['A', line.a || 0], ['+/-', pm > 0 ? `+${pm}` : pm], ['Shots', line.sog || 0],
+       ...(isDefence(player.pos) ? [['BLK', line.blk || 0]] : [])];
+  const post = outcome && !outcome.sat ? outcome.tweets?.[0] : null;
+  const chip = (text, tone) => (
+    <span className={`inline-block align-[2px] ml-2 px-2 py-0.5 rounded border text-[9px] font-black tracking-widest ${tone}`}>{text}</span>
+  );
+  const resultBody = outcome && (
+    <div className="min-w-0 text-left">
+      <p className={`text-sm font-black uppercase tracking-widest sports-font ${outcome.survived ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>
+        {outcome.entry.score} {outcome.survived ? 'Win' : 'Loss'}
+        {outcome.entry.pts > 0 && chip(`+${outcome.entry.pts} PTS`, 'border-[#22E748]/40 bg-[#22E748]/10 text-[#22E748]')}
+        {line.soWinner && chip('SHOOTOUT WINNER', 'border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#F59E0B]')}
+      </p>
+      <p className="text-xs text-slate-300 font-sans mt-1 leading-snug">{outcomeLine}</p>
+      {!!cells.length && (
+        <div className="flex flex-wrap gap-1 mt-2">
+          {cells.map(([k, v]) => (
+            <div key={k} className="min-w-[40px] px-1.5 py-1 rounded-md border border-[rgba(255,255,255,0.065)] bg-white/[0.04] text-center">
+              <p className="text-[13px] font-black text-white leading-tight number-font">{v}</p>
+              <p className="text-[8px] font-black uppercase tracking-widest text-[#8c96a8]">{k}</p>
+            </div>
+          ))}
+        </div>
+      )}
+      {post && (
+        <p className="text-xs text-slate-300 font-sans mt-2 leading-snug">
+          <span className="text-[9px] font-black uppercase tracking-widest text-[#8c96a8]">{post.name}</span>{' '}
+          “{post.text}”
+        </p>
+      )}
+    </div>
+  );
   const strip = (
     <div className={`hidden sm:flex items-center justify-between gap-4 min-h-[92px] rounded-xl border px-4 py-3 ${
       outcome ? (outcome.survived ? 'border-[#22E748]/35 bg-[#22E748]/[0.06]' : 'border-[#ef4444]/35 bg-[#ef4444]/[0.06]')
         : 'border-[#3F6CF5]/35 bg-[#3F6CF5]/[0.07]'}`}>
-      <div className="min-w-0">
-        <p className={`text-sm font-black uppercase tracking-widest sports-font ${
-          outcome ? (outcome.survived ? 'text-[#22E748]' : 'text-[#ef4444]') : 'text-white'}`}>
-          {outcome ? `${outcome.entry.score} ${outcome.survived ? 'Win' : 'Loss'}` : sitting ? scratchedTitle : (PICK_PROMPT[player.pos] || 'Pick the play.')}
-        </p>
-        <p className="text-xs text-slate-300 font-sans mt-1 leading-snug">
-          {outcome ? outcomeLine : sitting ? scratchedLine : scoutedLine}
-        </p>
-      </div>
+      {outcome ? resultBody : (
+        <div className="min-w-0">
+          <p className="text-sm font-black uppercase tracking-widest sports-font text-white">
+            {sitting ? scratchedTitle : (PICK_PROMPT[player.pos] || 'Pick the play.')}
+          </p>
+          <p className="text-xs text-slate-300 font-sans mt-1 leading-snug">
+            {sitting ? scratchedLine : scoutedLine}
+          </p>
+        </div>
+      )}
       <div className="w-[210px] shrink-0">{actionButton}</div>
     </div>
   );
@@ -470,27 +513,17 @@ export default function IntlTournamentScreen() {
             <h2 className="text-xl sm:text-3xl font-black text-white sports-font tracking-tighter uppercase leading-none break-words">
               {TITLE[minigameContext] || 'WORLD CHAMPIONSHIP'}
             </h2>
+            {/* His role and the federation's letter go in the line of text,
+                not in pills under it, which pushed the whole screen down. */}
             <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-[#8c96a8] mt-1 break-words">
               {nat?.name || countryName} · {run.division} · {run.year}
+              {depthTag && <span className="text-slate-300"> · {depthTag}</span>}
+              {run.letter && (
+                <span className={run.letter === 'C' ? 'text-[#F59E0B]' : 'text-[#3b82f6]'}>
+                  {' · '}{run.letter === 'C' ? 'Captain of the national team' : 'Alternate captain'}
+                </span>
+              )}
             </p>
-            {/* The federation names its own leaders, and it is not the club's
-                letter: it is who has been here before and can play. */}
-            <div className="flex flex-wrap gap-1.5 mt-1.5">
-            {depthTag && (
-              <span className="inline-flex items-center text-[8px] sm:text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded border text-slate-400 border-[rgba(255,255,255,0.12)]">
-                {depthTag}
-              </span>
-            )}
-            {run.letter && (
-              <span className={`inline-flex items-center gap-1 text-[8px] sm:text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded border ${
-                run.letter === 'C'
-                  ? 'text-[#F59E0B] border-[#F59E0B]/40 bg-[#F59E0B]/10'
-                  : 'text-[#3b82f6] border-[#3b82f6]/40 bg-[#3b82f6]/10'
-              }`}>
-                {run.letter === 'C' ? 'Captain of the national team' : 'Alternate captain'}
-              </span>
-            )}
-            </div>
           </div>
         </div>
         {run.points > 0 && (
@@ -656,69 +689,12 @@ export default function IntlTournamentScreen() {
                       </div>
                       <div className="[grid-area:1/1] self-center sm:self-start sm:px-6 text-center fade-up">
                         {outcome ? (
-                          <div className="rounded-xl bg-[#0a0d12]">
-                            <div className={`rounded-xl border-2 p-5 sm:p-6 ${
+                          <div className="sm:hidden rounded-xl bg-[#0a0d12]">
+                            <div className={`rounded-xl border-2 p-4 ${
                               outcome.survived ? 'border-[#22E748]/50 bg-[#22E748]/[0.06]' : 'border-[#ef4444]/50 bg-[#ef4444]/[0.06]'
                             }`}>
-                              <p className={`sm:hidden text-xl font-black sports-font uppercase tracking-tighter ${
-                                outcome.survived ? 'text-[#22E748]' : 'text-[#ef4444]'
-                              }`}>
-                                {outcome.entry.score} {outcome.survived ? 'WIN' : 'LOSS'}
-                              </p>
-                              <p className="sm:hidden text-xs text-slate-300 font-sans mt-2 leading-relaxed">{outcomeLine}</p>
-                              <div className="flex justify-center gap-2 flex-wrap mt-4 sm:mt-0 text-[10px] font-black sports-font tracking-widest">
-                                {outcome.sat ? (
-                                  <span className="px-2.5 py-1 rounded border border-[rgba(255,255,255,0.1)] text-slate-400">
-                                    Didn't play
-                                  </span>
-                                ) : player.pos === 'G' ? (
-                                  <span className="px-2.5 py-1 rounded border border-[rgba(255,255,255,0.1)] text-slate-300">
-                                    {outcome.entry.line.saves}/{outcome.entry.line.shots} SAVES
-                                    {' · '}{Math.max(0, (outcome.entry.line.shots || 0) - (outcome.entry.line.saves || 0))} GA
-                                  </span>
-                                ) : isDefence(player.pos) ? (
-                                  <span className="px-2.5 py-1 rounded border border-[rgba(255,255,255,0.1)] text-slate-300">
-                                    {outcome.entry.line.g}G {outcome.entry.line.a}A · {outcome.entry.line.blk || 0} BLK
-                                  </span>
-                                ) : (
-                                  <span className="px-2.5 py-1 rounded border border-[rgba(255,255,255,0.1)] text-slate-300">
-                                    {outcome.entry.line.g}G {outcome.entry.line.a}A
-                                  </span>
-                                )}
-                                {outcome.entry.line?.soWinner && (
-                                  <span className="px-2.5 py-1 rounded border border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#F59E0B]">
-                                    SHOOTOUT WINNER
-                                  </span>
-                                )}
-                                {outcome.entry.pts > 0 && (
-                                  <span className="px-2.5 py-1 rounded border border-[#22E748]/30 bg-[#22E748]/10 text-[#22E748]">
-                                    +{outcome.entry.pts} PTS
-                                  </span>
-                                )}
-                              </div>
+                              {resultBody}
                             </div>
-                            {/* WHAT THEY'RE SAYING. The reporters' posts on the game, his
-                                night first. Left-aligned like a feed, because that's what
-                                it is. */}
-                            {!outcome.sat && outcome.tweets?.length > 0 && (
-                              <div className="mt-3 flex flex-col gap-2 text-left">
-                                {outcome.tweets.map((t, i) => (
-                                  <div key={i} className="flex gap-3 rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#101319] p-3">
-                                    <div className="w-8 h-8 shrink-0 rounded-full bg-[rgba(255,255,255,0.08)] flex items-center justify-center text-[11px] font-black text-slate-300 sports-font">
-                                      {t.name.split(' ').map(w => w[0]).join('').slice(0, 2)}
-                                    </div>
-                                    <div className="min-w-0">
-                                      <p className="text-xs leading-tight">
-                                        <span className="font-bold text-white">{t.name}</span>{' '}
-                                        <span className="text-[#8c96a8] break-all">{t.handle}</span>
-                                      </p>
-                                      <p className="text-xs sm:text-sm text-slate-300 font-sans mt-1 leading-snug break-words">{t.text}</p>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-
                           </div>
                         ) : (
                           <div className="sm:hidden rounded-xl bg-[#0a0d12]">

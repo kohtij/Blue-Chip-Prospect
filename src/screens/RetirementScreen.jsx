@@ -847,10 +847,6 @@ export default function RetirementScreen() {
         </Section>
 
         {/* THE TROPHY CASE. */}
-        <Section title="Your Career Card" meta="Save it, or share it">
-          <CareerCard card={careerCard} fileName={`${(player.name || 'career').replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/\s+/g, '-').toLowerCase()}-career-card`} />
-        </Section>
-
         <Section title="Trophy Case"
                  meta={shelves.length ? null : 'Empty'}>
           {shelves.length ? (
@@ -1315,6 +1311,12 @@ export default function RetirementScreen() {
             </Section>
           );
         })()}
+
+        {/* The card last, after everything it sums up (Antonio, 21 Dec), and
+            just above the two ways on. */}
+        <Section title="Your Career Card" meta="Save it, or share it">
+          <CareerCard card={careerCard} fileName={`${(player.name || 'career').replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/\s+/g, '-').toLowerCase()}-career-card`} />
+        </Section>
 
         {/* The two ways on, side by side and the same size: a second career
             is as much a choice as a new one. */}

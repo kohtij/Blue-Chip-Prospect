@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { getTeamData, juniorLeagues, nationalities, nhlAndAhl } from '../data/teams';
 import { accruedSeasons, careerTrophies, formatMoney, getActiveStat, isRestricted, onNhlContract, ordinal, resolveRole, statBucketOf, summariseStints } from '../utils/gameHelpers';
 import { getFullTeamName } from '../utils/appHelpers';
-import { classWord, compGroup, rivalOf, groupName, leagueFlag, leagueLabel, peerStatLine, peerUnit, peerValue, playerCareerValue, playerStatLine, shootsOf } from '../utils/peers';
+import { classWord, compGroup, rivalOf, groupName, leagueFlag, leagueLabel, peerStatLine, peerUnit, peerValue, playerCareerValue, playerStatLine, rivalWhy, shootsOf } from '../utils/peers';
 import { centralScouting } from '../utils/draftNight';
 import { deploymentLabel, isDefence } from '../utils/production';
 import { formOf, stretchLine } from '../utils/form';
@@ -793,6 +793,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                   <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-widest text-[#7f899b]">
                     <span className="min-w-0 flex-1" />
                     <span className="shrink-0 w-7 text-right">Pos</span>
+                    <span className="shrink-0 w-6 text-right">Age</span>
                     <span className="shrink-0 w-6 text-right">Ovr</span>
                     <span className="shrink-0 w-12 text-right">His view</span>
                   </div>
@@ -805,6 +806,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                         </span>
                       </span>
                       <span className="shrink-0 text-[9px] font-black uppercase tracking-widest text-[#7f899b] w-7 text-right">{m.pos}</span>
+                      <span className="shrink-0 number-font text-[10px] text-slate-400 w-6 text-right">{m.age ?? ''}</span>
                       <span className="shrink-0 number-font text-[10px] text-slate-400 w-6 text-right">{m.ovr}</span>
                       <span className="shrink-0 w-12"><Bar pct={m.trust ?? 50} color={(m.trust ?? 50) >= 60 ? '#22E748' : (m.trust ?? 50) >= 40 ? '#F59E0B' : '#ef4444'} /></span>
                     </div>
@@ -973,6 +975,10 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                 <Heading>{classWord(player) === 'draft class' ? 'Your draft class' : 'Your draft year'}</Heading>
                 <p className="text-[10px] text-[#8c96a8] leading-snug mb-2">
                   Career {compareUnit}, against the best of the {myGroup} in your year.
+                </p>
+                {/* Why this name, in a line (peers.rivalWhy). */}
+                <p className="text-[10px] text-slate-300 leading-snug mb-2">
+                  Your rival, {rival.name}. {rivalWhy(player, rival)}
                 </p>
                 {[
                   { who: 'You', val: myCareerValue, line: playerStatLine(player), mine: true },

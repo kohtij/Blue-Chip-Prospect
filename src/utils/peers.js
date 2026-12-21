@@ -1173,6 +1173,32 @@ export function rivalOf(player, peers = player?.peers) {
   return findRival(peers, playerCareerValue(player), player?.pos || 'C');
 }
 
+// WHY HE'S YOUR RIVAL.
+//
+// The rival was a name with a number beside it, and nothing said why that
+// name. Worked out from what the two careers share, the strongest tie first:
+// how close together you went in the draft, the junior league you came up in
+// together, or his being the first of your position taken in your year. Read
+// fresh each time, so nothing new is saved.
+export function rivalWhy(player, rival, peers = player?.peers) {
+  if (!player || !rival) return null;
+  const g = groupName(compGroup(player.pos || 'C'), false);
+  const d = rival.pick && player.draftPick ? rival.pick - player.draftPick : null;
+  if (d && Math.abs(d) <= 8) {
+    const n = Math.abs(d);
+    return `He went ${n === 1 ? 'one pick' : `${n} picks`} ${d < 0 ? 'before' : 'after'} you in the draft, and the two of you have been measured against each other ever since.`;
+  }
+  const mine = new Set((player.seasonHistory || []).map(s => s.league));
+  if (rival.juniorLeague && mine.has(rival.juniorLeague)) {
+    return `You came up against each other in the ${rival.juniorLeague} before the draft, and the scouts put your names side by side all season.`;
+  }
+  if (rival.pick && compGroup(rival.pos) === compGroup(player.pos || 'C')) {
+    const before = (peers || []).filter(p => p.pick && p.pick < rival.pick && compGroup(p.pos) === compGroup(rival.pos)).length;
+    if (before === 0) return `He was the first ${g} taken in your year, the one every scout told you to measure yourself against.`;
+  }
+  return `The best ${g} in your draft year. Every list the scouts made put his name next to yours.`;
+}
+
 // ---------------------------------------------------------------------------
 // WHERE THE CLASS SHOWS UP
 //

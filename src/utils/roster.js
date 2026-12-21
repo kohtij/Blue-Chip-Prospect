@@ -115,6 +115,7 @@ const roomNat = (league) => {
 const nameFor = (nat) => (FIRST[nat] && LAST[nat]
   ? { name: `${pick(FIRST[nat])} ${pick(LAST[nat])}`, nat }
   : staffName(nat));
+export const nameForNat = nameFor;
 
 export const isD = isDefence;
 export const isF = (pos) => pos === 'C' || pos === 'LW' || pos === 'RW';

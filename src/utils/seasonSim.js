@@ -5,7 +5,7 @@
 import { nhlTeams, chlLeagues, whlTeams, qmjhlTeams, juniorLeagues, euroLeagues, LEAGUE_CONFIG, getOpponentPool, ahlTeams, EXTRA_LEAGUES } from '../data/teams';
 import { playedInLeagues, clubOf, withClub } from './clubs';
 import { waiverExempt } from './waivers';
-import { roomFor, depthAhead, lineEffect } from './roster';
+import { roomFor, depthAhead, lineEffect, nameForNat } from './roster';
 import { teamStrengthOf } from './leagueState';
 import { closeSeason } from './leagueYear';
 import { recordTitle } from './titles';
@@ -14,7 +14,7 @@ import { ncaaSelection } from './ncaaTournament';
 import { capFor, seasonYear } from './season';
 import { majorCount, payRate, priceOf } from './contracts';
 import { centralScouting } from './draftNight';
-import { advancePeers, ensureClass, scoringBar, goalieBar, dmanBar, classNews, findRival, playerCareerValue, rivalOf } from './peers';
+import { advancePeers, ensureClass, scoringBar, goalieBar, dmanBar, classNews, findRival, playerCareerValue, rivalOf, rivalWhy } from './peers';
 import { claimRecords, advanceRecords } from './records';
 import { declineMods, softenColdCarry, staffGrowth } from './staff';
 import { salaryParts, earnedBonuses } from './bonuses';
@@ -22,7 +22,7 @@ import { getActiveStat, recomputeOvr, cap } from './rating';
 import { resolveRole } from './role';
 import { clubPerksHere } from './clubPerks';
 import { onNhlContract } from './eligibility';
-import { _computeAwards, nationalAward } from './seasonAwards';
+import { _computeAwards, nationalAward, rookieRace } from './seasonAwards';
 import { statBucketOf, careerMilestones } from './careerStats';
 import { fanGain, fanFade } from './fame';
 import { archetypeTraits } from '../data/archetypes';
@@ -753,6 +753,13 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   });
   if (national) awards.push(national);
 
+  // Who won the rookie award, when it wasn't him (see seasonAwards).
+  const rookie = rookieRace({
+    player: tempPlayer, peers: nextPeers, g: leagueYear.g, a: leagueYear.a, games: leagueYear.games, awards,
+    makeName: () => nameForNat(Math.random() < 0.45 ? 'CAN' : Math.random() < 0.6 ? 'USA' : ['SWE', 'FIN', 'CZE', 'RUS'][Math.floor(Math.random() * 4)]),
+    teams: (getOpponentPool('NHL') || []).map(t => t?.id || t)
+  });
+
   // THE SEASON, EVERYWHERE.
   //
   // Every league finishes its year: a final table with his club where it
@@ -1027,6 +1034,7 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   // Only before his class goes. Once it has been drafted (he was passed over
   // and is going round again) there is no board of his year left to read.
   // His rival, picked once and kept (see rivalOf).
+  const rivalIsNew = !updatedPlayer.rivalId;
   if (!updatedPlayer.rivalId) {
     const first = findRival(nextPeers, playerCareerValue(updatedPlayer), p.pos);
     if (first) updatedPlayer.rivalId = first.id;
@@ -1057,6 +1065,7 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
     wins: seasonTotal.wins, losses: seasonTotal.losses, otl: seasonTotal.otl,
     games: seasonTotal.games, stints, groupPlaces, titleWon: 0, playoffWins: 0, rating, standings, offPercent, waiverEvent, awards, madePlayoffs, ncaa, avgToi, ppToi,
     ozPct: seasonOz,
+    rookieRace: rookie,
     // What the contract's performance bonuses paid, line by line.
     bonusLines: bonusYear.lines,
     bonusTotal: bonusYear.total,
@@ -1068,7 +1077,9 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
     // His rival's season, for the recap to set beside his own.
     rival: rivalNow ? {
       id: rivalNow.id, name: rivalNow.name, retired: !!rivalNow.retired,
-      team: rivalNow.team || null, season: rivalNow.season || null
+      team: rivalNow.team || null, season: rivalNow.season || null,
+      // Why him, said the summer he becomes your rival (see rivalWhy).
+      why: rivalIsNew ? rivalWhy(updatedPlayer, rivalNow, nextPeers) : null
     } : null,
     // And one line, most summers none, about the rest of the draft class.
     // Computed here rather than in the screen because it is a draw, and a

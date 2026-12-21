@@ -68,9 +68,7 @@ export default function PlayoffsScreen() {
 
     return (
       <div className={`flex items-center text-[9px] sm:text-[10px] ${isWinner ? 'text-[#22E748]' : 'text-slate-300'}`}>
-        {/* The rival's flame sits on the corner of the logo rather than in
-            the row, where the seed and the score leave it no room. */}
-        <div className="relative w-3.5 h-3.5 mr-1.5 shrink-0">
+        <div className="w-3.5 h-3.5 mr-1.5 shrink-0">
           <div className="w-3.5 h-3.5 flex items-center justify-center overflow-hidden">
             {!tbd && teamData?.logo ? (
               <img 
@@ -83,7 +81,6 @@ export default function PlayoffsScreen() {
               <span className="text-[7px] font-black text-[#8c96a8]">{label.substring(0, 2)}</span>
             ) : null}
           </div>
-          {isRival && <span className="absolute -top-1.5 -right-1.5 text-[8px] leading-none" title="Arch-Rival">🔥</span>}
         </div>
         {/* Every bracket is seeded, and the seed is how a bracket is read. */}
         {/* Seeds take the width of two digits, so 1 and 16 line their
@@ -93,6 +90,9 @@ export default function PlayoffsScreen() {
         <span className={`font-bold whitespace-nowrap text-left ${tbd ? 'text-[#8c96a8] italic' : ''}`}>
           {label}
         </span>
+        {/* The rival's flame follows his name, clear of the logo, which it
+            used to sit on the corner of and half cover. */}
+        {isRival && <span className="ml-0.5 text-[8px] leading-none shrink-0" title="Arch-Rival" aria-label="Arch-rival">🔥</span>}
         {!hideScore && (
           <span className="font-black sports-font ml-auto pl-1 shrink-0">{wins ?? 0}</span>
         )}

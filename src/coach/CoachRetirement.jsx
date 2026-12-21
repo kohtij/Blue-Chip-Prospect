@@ -238,10 +238,6 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
       )}
 
       {/* BOTH CAREERS. */}
-      <Section title="Your Career Card" meta="Save it, or share it">
-        <CareerCard card={careerCard} fileName={`${(player.name || 'coach').replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/\s+/g, '-').toLowerCase()}-coaching-card`} />
-      </Section>
-
       <Section title="Two Careers">
         <div className="grid sm:grid-cols-2 gap-3">
           <div className="rounded-xl border border-white/10 bg-[#0a0d12] p-3 sm:p-4">
@@ -405,6 +401,11 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
           </div>
         </Section>
       )}
+
+      {/* The card last, after everything it sums up, as on the player's send-off. */}
+      <Section title="Your Career Card" meta="Save it, or share it">
+        <CareerCard card={careerCard} fileName={`${(player.name || 'coach').replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/\s+/g, '-').toLowerCase()}-coaching-card`} />
+      </Section>
 
       {/* As on the player's send-off: two buttons, side by side, full width. */}
       <div className="pt-2 pb-6 grid gap-3 sm:grid-cols-2">

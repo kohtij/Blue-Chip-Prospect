@@ -8,6 +8,46 @@ import { LEAGUE_CONFIG, getOpponentPool, leagueLevel, isAmateurLeague, nhlAndAhl
 import { careerAwardList } from './awardList';
 import { gamesInLeague } from './careerStats';
 
+export function isRookieSeason(player) {
+  const earlier = (player.seasonHistory || []).map(s => gamesInLeague(s, player.league));
+  const myLevel = leagueLevel(player.league);
+  const provenElsewhere = !isAmateurLeague(player.league) && (player.seasonHistory || []).some(s =>
+    (s.stints?.length ? s.stints : [{ league: s.league, games: s.games }]).some(st =>
+      st.league && st.league !== player.league && !isAmateurLeague(st.league)
+        && leagueLevel(st.league) <= myLevel && (st.games || 0) > 25));
+  return !earlier.some(n => n > 25) && earlier.filter(n => n > 6).length < 2
+    && (player.age || 0) < 26 && !provenElsewhere;
+}
+
+// THE ROOKIE RACE, WHEN IT WASN'T HIM.
+//
+// The rookie award was decided on his line alone, so a first NHL season that
+// didn't win it never said who did. The winner is a classmate in the NHL when
+// one had the better rookie year, and otherwise a first-year from outside his
+// class, whose year has to beat both. `makeName` comes from the caller (the
+// room's name lists) so this file stays free of the roster.
+export function rookieRace({ player, peers = [], g = 0, a = 0, games = 0, awards = [], makeName, teams = [] }) {
+  if (player.league !== 'NHL' || !isRookieSeason(player)) return null;
+  const trophy = awardsFor('NHL').rookie;
+  if (awards.some(x => String(x) === trophy)) return null;
+  const mine = g + a;
+  const mate = (peers || [])
+    .filter(p => !p.retired && p.season?.league === 'NHL' && (p.season.gp || 0) >= 40 && p.pos !== 'G')
+    .sort((x, y) => (y.season.pts || 0) - (x.season.pts || 0))[0];
+  let w;
+  if (mate && (mate.season.pts || 0) > mine) {
+    w = { name: mate.name, nat: mate.nat, pos: mate.pos, team: mate.season.team || mate.team, pts: mate.season.pts, gp: mate.season.gp, classmate: true };
+  } else {
+    // Calder winners score about 55 to 75 points, and this one beat him.
+    const pts = Math.round(Math.max(mine + 4 + Math.random() * 9, 52 + Math.random() * 20));
+    const gp = 74 + Math.floor(Math.random() * 9);
+    const pool = teams.filter(t => t !== player.team);
+    const who = makeName ? makeName() : { name: 'A first-year forward', nat: player.nat };
+    w = { name: who.name, nat: who.nat, pos: Math.random() < 0.7 ? 'C' : 'RW', team: pool[Math.floor(Math.random() * pool.length)] || null, pts, gp, classmate: false };
+  }
+  return { trophy, winner: w, mine, games, goalie: player.pos === 'G' };
+}
+
 export function _computeAwards({ player, rating, g, a, saves, shots, games, standings, bar, gBar = null, dBar = null, pm = 0, blk = null, toi = null, fot = 0, fow = 0, pim = 0, ozPct = null }) {
   const awards = [];
   const pts = g + a;
@@ -225,15 +265,7 @@ export function _computeAwards({ player, rating, g, a, saves, shots, games, stan
   // award to a 37-year-old coming home from a career abroad. Under 26
   // everywhere, the NHL's cutoff, and no earlier full season in a pro league
   // at least as strong as this one.
-  const earlier = (player.seasonHistory || []).map(s => gamesInLeague(s, player.league));
-  const myLevel = leagueLevel(player.league);
-  const provenElsewhere = !isAmateurLeague(player.league) && (player.seasonHistory || []).some(s =>
-    (s.stints?.length ? s.stints : [{ league: s.league, games: s.games }]).some(st =>
-      st.league && st.league !== player.league && !isAmateurLeague(st.league)
-        && leagueLevel(st.league) <= myLevel && (st.games || 0) > 25));
-  const isRookie = !earlier.some(n => n > 25) && earlier.filter(n => n > 6).length < 2
-    && (player.age || 0) < 26 && !provenElsewhere;
-  if (isRookie) {
+  if (isRookieSeason(player)) {
     // ONE ROOKIE AWARD, THREE POSITIONS, ONE STANDARD.
     //
     // The bars are set so a first-year of a given standard wins it at the same

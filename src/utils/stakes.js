@@ -114,3 +114,45 @@ export function applyStakesToReward(payout, rewardMulti = 1) {
     ovr: payout.ovr
   };
 }
+// WHAT THIS GAME IS FOR.
+//
+// The regular-season moment comes in the last week, when the table is all but
+// set, so the table says what the game means: first place, a playoff spot,
+// home ice, or a run out of it that can still ruin someone else's. The other
+// side is often the rival, and otherwise a club from the same race. `pool` is
+// the league's clubs and `rival` the club's rival, both from data/teams, passed
+// in so this file stays free of it. Null where a table means something else
+// (the NCAA picks its tournament by index), or with nothing to read.
+export function seasonMoment({ league, team, standings, spots, pool = [], rival = null }) {
+  if (!league || !team || !standings || league === 'NCAA') return null;
+  const others = pool.filter(t => t && t !== team);
+  if (!others.length) return null;
+  const opp = rival && others.includes(rival) && Math.random() < 0.4
+    ? rival
+    : others[Math.floor(Math.random() * others.length)];
+  const top = spots || 16;
+  const inside = standings <= top;
+  const kind = standings === 1 ? 'first'
+    : inside && standings <= 3 ? 'chase'
+      : inside && standings >= top - 1 ? 'spot'
+        : inside ? 'home'
+          : standings <= top + 2 ? 'hopes' : 'spoiler';
+  return { opp, kind, label: MOMENT_LABEL[kind] };
+}
+
+const MOMENT_LABEL = {
+  first: 'FIRST PLACE ON THE LINE', chase: 'CHASING FIRST PLACE', spot: 'A PLAYOFF SPOT ON THE LINE',
+  home: 'HOME ICE ON THE LINE', hopes: 'PLAYOFF HOPES ON THE LINE', spoiler: 'PLAYING SPOILER'
+};
+
+// One sentence, with the other club's name in it.
+export function momentLine(kind, oppName) {
+  return {
+    first: `Last week of the regular season, and the ${oppName} are level with you for first place. This is the game that decides it.`,
+    chase: `Last week of the regular season, two points behind the ${oppName} for first place. A win puts you level.`,
+    spot: `Last week of the regular season, and you're holding one of the last playoff spots. The ${oppName} are a point behind you and want it.`,
+    home: `Last week of the regular season. The ${oppName} are right behind you, and the winner starts the playoffs at home.`,
+    hopes: `Last week of the regular season, two points out of the last playoff spot. The ${oppName} are the team holding it.`,
+    spoiler: `Last week of the regular season, and you're out of it. The ${oppName} aren't. Beat them and their playoff hopes go with yours.`
+  }[kind];
+}

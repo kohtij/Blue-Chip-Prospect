@@ -141,8 +141,19 @@ export function arrivalKind(man, room, player) {
   if ((man.ovr || 0) >= Math.max(80, best) || (man.ovr || 0) >= (player?.ovr || 0) + 6) return 'star';
   if ((man.age || 0) >= 32) return 'veteran';
   if ((man.age || 0) <= 20 && (man.peak || 0) >= 78) return 'kid';
-  return hashOf(man.name) % 10 < 3 ? 'problem' : null;
+  // Anyone else gets a story some of the time: trouble, a man who asked to
+  // come here, or one who didn't want to.
+  const r = hashOf(man.name) % 10;
+  return r < 2 ? 'problem' : r < 4 ? 'eager' : r < 5 ? 'reluctant' : null;
 }
+
+// What the problem player did before he got here. Three, by name, so two of
+// them in one career don't arrive with the same file.
+const TROUBLE = [
+  "he's been suspended twice and fell out with his last coach",
+  "his last club sent him home from a road trip for missing curfew, and nobody there will say any more about it",
+  "his old club moved him a week after he went after a teammate in practice"
+];
 
 export function arrivalIntro(man, kind, { clubName, fromName, samePos, league }) {
   if (!man || !kind) return null;
@@ -196,13 +207,41 @@ export function arrivalIntro(man, kind, { clubName, fromName, samePos, league })
 
   if (kind === 'problem') return {
     title: '⚠️ A NEW FACE, AND A REPUTATION',
-    desc: `${Club} ${move}. He's ${article(man.age)} ${man.age}-year-old ${pos} with real talent, and he's also been suspended twice and fallen out with his last coach.${rivalry} The room's split on whether he's worth the trouble.`,
+    desc: `${Club} ${move}. He's ${article(man.age)} ${man.age}-year-old ${pos} with real talent, and ${TROUBLE[s % TROUBLE.length]}.${rivalry} The room's split on whether he's worth the trouble.`,
     choices: [
       { label: 'Give him a fair chance', subLabel: "Judge him on what he does here.", isRisky: true, successChance: 0.6,
         successFeedback: 'He turned out to be a lot better company than his reputation. He remembers who was decent to him.', successEffect: { fanStatus: 0, ovr: 0, rel: { teammates: 6 } },
         failFeedback: 'He was late twice in the first week, and you were the one who\'d vouched for him.', failEffect: { fanStatus: 0, ovr: 0, rel: { coach: -6 } } },
       { label: 'Keep your distance', subLabel: "His problems aren't yours.", isRisky: false,
         feedback: 'You stayed out of it. Whatever happens with him, it won\'t land on you.',
+        effect: { fanStatus: 0, ovr: 0 } }
+    ],
+    isOffseasonEvent: true
+  };
+
+  if (kind === 'eager') return {
+    title: '🙌 HE WANTED THIS',
+    desc: `${Club} ${move}. He's ${article(man.age)} ${man.age}-year-old ${pos}, and he hasn't hidden how he feels about it: this is where he wanted to play. He grew up watching this club, and he was at the rink the day after the news broke, a week before anyone asked him to be.${rivalry}`,
+    choices: [
+      { label: 'Show him around', subLabel: 'The rink, the city, where the team eats.', isRisky: false,
+        feedback: "You showed him the rink, the city and the best place for breakfast. He hasn't stopped thanking you since.",
+        effect: { fanStatus: 3, ovr: 0, rel: { teammates: 6 } } },
+      { label: 'Ask the coach to put him on your line', subLabel: "He's hungry. See what that's worth.", isRisky: true, successChance: 0.6,
+        successFeedback: 'Two days into camp it looked like you had played together for years. The coach left the line alone.', successEffect: { fanStatus: 8, ovr: 0, rel: { coach: 4, teammates: 4 } },
+        failFeedback: "The coach tried it for a week and split you up. It wasn't his fault, or yours.", failEffect: { fanStatus: 0, ovr: 0, rel: { coach: -2 } } }
+    ],
+    isOffseasonEvent: true
+  };
+
+  if (kind === 'reluctant') return {
+    title: '😶 HE DIDN\'T WANT TO COME',
+    desc: `${Club} ${move}. He's ${article(man.age)} ${man.age}-year-old ${pos}, and he didn't want to come. He found out from a reporter, his family is still in the city he left, and he's barely said a word to anyone since he got here.${rivalry}`,
+    choices: [
+      { label: 'Talk to him', subLabel: 'Sit next to him on the bus and see.', isRisky: true, successChance: 0.55,
+        successFeedback: 'You sat with him on the bus to the first preseason game. By the time it pulled in he was laughing. He just needed somebody to talk to.', successEffect: { fanStatus: 0, ovr: 0, rel: { teammates: 8 } },
+        failFeedback: "He heard you out and said almost nothing. Some guys need time, and he's one of them.", failEffect: { fanStatus: 0, ovr: 0 } },
+      { label: 'Give him space', subLabel: "He'll come round when he's ready.", isRisky: false,
+        feedback: "You left him alone. He'll come round when he's ready, or he'll ask for a trade.",
         effect: { fanStatus: 0, ovr: 0 } }
     ],
     isOffseasonEvent: true

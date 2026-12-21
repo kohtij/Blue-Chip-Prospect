@@ -666,6 +666,27 @@ export default function RecapScreen() {
                   </RecapRow>
                 )}
 
+                {/* THE ROOKIE AWARD, when it went to someone else: who, and
+                    what won it. A first NHL season always says. */}
+                {seasonRecap?.rookieRace?.winner && (() => {
+                  const rr = seasonRecap.rookieRace;
+                  const w = rr.winner;
+                  const club = w.team ? getFullTeamName(w.team, 'NHL') : null;
+                  const more = w.pts - (rr.mine || 0);
+                  const lead = `He led every rookie with ${w.pts} points in ${w.gp} games`;
+                  return (
+                    <RecapRow accent="#8c96a8" label={`🌱 The ${rr.trophy}`}>
+                      {w.classmate
+                        ? `It went to ${w.name}, from your draft class${club ? `, now with the ${club}` : ''}. ${lead}.`
+                        : `It went to ${w.name}${club ? ` of the ${club}` : ''}. ${lead}.`}
+                      {' '}
+                      {rr.goalie
+                        ? 'A goalie has to be close to the best in the league to win it, and a first year almost never is.'
+                        : more > 0 ? `That's ${more} more than you had.` : ''}
+                    </RecapRow>
+                  );
+                })()}
+
                 {/* The scoring race. The year has a leader to measure a season
                     against, and some of the time he is a name you were drafted
                     alongside. */}
@@ -754,8 +775,9 @@ export default function RecapScreen() {
                         : ` You had ${myPts}, ${hisPts - myPts} fewer than him.`;
                   }
                   return (
-                    <RecapRow accent={ahead ? '#22E748' : '#8c96a8'} label="👀 Your rival" tint={ahead && sameLg}>
-                      {`${r.name} had ${his} in ${where}.${mine}`}
+                    <RecapRow accent={ahead ? '#22E748' : '#8c96a8'} label={r.why ? '👀 Your new rival' : '👀 Your rival'} tint={ahead && sameLg}>
+                      {r.why && <span className="block mb-1.5">{`${r.name}. ${r.why}`}</span>}
+                      {`${r.why ? 'This year he' : r.name} had ${his} in ${where}.${mine}`}
                     </RecapRow>
                   );
                 })()}

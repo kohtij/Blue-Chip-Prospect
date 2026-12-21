@@ -1,7 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAppContext } from '../AppContext';
 import { findMinigame } from '../data/minigames';
-import { getStakes } from '../utils/stakes';
+import { getStakes, momentLine, seasonMoment } from '../utils/stakes';
+import { LEAGUE_CONFIG, getOpponentPool, getPrimaryRival } from '../data/teams';
+import { getFullTeamName } from '../utils/appHelpers';
 import { Brief } from '../components/minigame/Shell';
 
 // The frame a live-play moment happens in.
@@ -15,7 +17,7 @@ export default function MinigameScreen() {
     OneTimerGame, ScreenedShotGame, ShootoutGame, ShotBlockGame, ZoneBattleGame,
     OpenIceHitGame, DekeGame, ReboundGame,
     activeMinigame, handleInteractiveResult, minigameContext, minigameStarted,
-    player, setMinigameStarted
+    player, seasonRecap, setMinigameStarted
   } = useAppContext();
 
   const mg = findMinigame(activeMinigame, player.pos);
@@ -25,7 +27,21 @@ export default function MinigameScreen() {
   // is what makes a final bite for all of them at once.
   // A game that only belongs to one moment (the camp battles) is graded as
   // that moment, whatever context the event that sent you here was in.
-  const stakes = getStakes(mg?.contexts?.length === 1 ? mg.contexts[0] : minigameContext, player.intlRound, player.intlOppTier);
+  const where = mg?.contexts?.length === 1 ? mg.contexts[0] : minigameContext;
+  const baseStakes = getStakes(where, player.intlRound, player.intlOppTier);
+  // A regular-season moment is a game in the last week, and the final table
+  // says what it's for and who it's against (utils/stakes). Drawn once.
+  const [moment] = useState(() => (where === 'season' ? seasonMoment({
+    league: player.league, team: player.team, standings: seasonRecap?.standings,
+    spots: LEAGUE_CONFIG?.[player.league]?.playoffSpots,
+    pool: (getOpponentPool(player.league) || []).map(t => t?.id || t),
+    rival: getPrimaryRival(player.team, player.league)?.id || null
+  }) : null));
+  const stakes = moment ? { ...baseStakes, label: moment.label } : baseStakes;
+  const matchup = moment ? {
+    mine: player.team, opp: moment.opp, league: player.league,
+    line: momentLine(moment.kind, getFullTeamName(moment.opp, player.league))
+  } : null;
 
   // The moment travels with the result, so the season recap says what was won,
   // where, and what it was worth, not just the outcome line.
@@ -50,6 +66,7 @@ export default function MinigameScreen() {
       {!minigameStarted ? (
         <Brief
           stakes={stakes}
+          matchup={matchup}
           title={mg?.title}
           blurb={mg?.desc}
           read={mg?.read}

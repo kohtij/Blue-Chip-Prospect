@@ -410,6 +410,17 @@ input:focus-visible { outline-offset: 4px; }
   100% { opacity: 1; transform: translateY(0); }
 }
 .fade-up { animation: bcp-fade-up var(--motion-fast) ease-out both; }
+/* The store, as a drawer: it slides in from the left and back out the way it
+   came, quick enough not to be in the way. .game-panel carries its own entry
+   animation, so these are written against it to win. */
+@keyframes bcp-drawer-in { from { transform: translateX(-104%); } to { transform: translateX(0); } }
+@keyframes bcp-drawer-out { from { transform: translateX(0); } to { transform: translateX(-104%); } }
+@keyframes bcp-scrim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bcp-scrim-out { from { opacity: 1; } to { opacity: 0; } }
+.game-panel.drawer-in { animation: bcp-drawer-in .24s cubic-bezier(.22,.9,.3,1) both; }
+.game-panel.drawer-out { animation: bcp-drawer-out .18s cubic-bezier(.4,0,1,1) both; }
+.scrim-in { animation: bcp-scrim-in .2s ease-out both; }
+.scrim-out { animation: bcp-scrim-out .18s ease-in both; }
 
 /* The retired banner settles on its strings once when the career screen opens,
    the one moment of movement on that page. */
@@ -561,6 +572,9 @@ input:focus-visible { outline-offset: 4px; }
   .fade-up, .pop-in, .heartbeat, .level-up, .ceremony-drop,
   .stat-up, .stat-down, .breaking-news, .bar-fill,
   .card-golden, .card-icon, .dice-roll {
+    animation: none;
+  }
+  .game-panel.drawer-in, .game-panel.drawer-out, .scrim-in, .scrim-out {
     animation: none;
   }
   .bluechip-foil:after,

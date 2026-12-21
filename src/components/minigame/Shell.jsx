@@ -1,3 +1,4 @@
+import TeamLogo from '../TeamLogo';
 // The furniture every minigame sits in.
 //
 // The headline, the instructions, the score and the result for all thirteen
@@ -43,10 +44,22 @@ export function StakesChip({ label, difficulty = 0 }) {
 // --- the brief -------------------------------------------------------------
 // What the moment is, what it is worth, and what you have to do, before the ice
 // goes live. One button, and the button says what happens next.
-export function Brief({ stakes, title, blurb, read, stat, onStart }) {
+export function Brief({ stakes, title, blurb, read, stat, onStart, matchup = null }) {
   return (
     <div className="flex flex-col items-center text-center py-6 sm:py-10 fade-up">
       <StakesChip label={stakes.label} difficulty={stakes.difficulty} />
+
+      {/* Who it's against and what it's for, when the moment is a real game. */}
+      {matchup && (
+        <div className="mt-5 flex flex-col items-center gap-2 max-w-xl">
+          <div className="flex items-center gap-3">
+            <TeamLogo teamId={matchup.mine} league={matchup.league} size="small" />
+            <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#8c96a8]">vs</span>
+            <TeamLogo teamId={matchup.opp} league={matchup.league} size="small" />
+          </div>
+          <p className="text-sm sm:text-base font-bold text-white leading-snug">{matchup.line}</p>
+        </div>
+      )}
 
       <h2 className="mt-5 text-3xl sm:text-5xl font-black text-white sports-font tracking-tighter uppercase leading-[0.95] text-balance max-w-3xl">
         {title}

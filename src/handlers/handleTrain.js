@@ -813,6 +813,19 @@ export function handleTrain(ctx, t) {
     // nothing after it is skipped.
     if (thisYearInjury && !season?.injuryShown) {
       const ev = injuryEvent(thisYearInjury, livePlayer);
+      // Out for the season means out: no deadline, no more games, and the
+      // playoffs from the press box. Parked over, like the devastating injury.
+      if (ev && thisYearInjury.careerEnding) {
+        endSeasonNow(stints);
+        // Every game left is a game missed, so the recap's count is the real one.
+        const seasonGames = thisYearInjury.seasonGames || LEAGUE_CONFIG?.[player.league]?.games || 82;
+        const playedSoFar = stints.reduce((n, st) => n + (st.games || 0), 0);
+        setPlayer(prev => ({ ...prev, season: { ...prev.season, injuryShown: true,
+          injury: { ...prev.season.injury, games: Math.max(prev.season.injury?.games || 0, seasonGames - playedSoFar) } } }));
+        ctx.setActiveEvent(ev);
+        ctx.setScreen('event');
+        return;
+      }
       if (ev) {
         setPlayer(prev => ({
           ...prev, trial: null, debut: null,

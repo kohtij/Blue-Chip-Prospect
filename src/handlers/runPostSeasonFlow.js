@@ -197,6 +197,38 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         return;
     }
 
+    // STAGE 1.5, THE GOOD KIND: the nickname sells. Once, like the wedding.
+    if (friend && !player.storylines?.duoAd && Math.random() < 0.25) {
+        setPlayer(p => ({ ...p, storylines: { ...p.storylines, duoAd: true } }));
+        setActiveEvent({
+            title: '📺 THE NICKNAME SELLS',
+            desc: `The nickname the fans gave you and ${friend.name} is on T-shirts all over the city, and a local car dealer wants the two of you in a TV ad. It's two days of filming in August, and the money is good.`,
+            choices: [
+                { label: 'Do it together', subLabel: 'Two days on set with your best friend.', isRisky: false, feedback: `You did eleven takes of the same line because ${friend.name} couldn't stop laughing. The ad runs during every home game, and people shout the line at you in the street.`, effect: { fanStatus: 25, ovr: 0, money: 60000, rel: { teammates: 8 } } },
+                { label: 'Let him do it alone', subLabel: 'Summers are for training.', isRisky: false, feedback: `${friend.name} did it on his own and made it look easy. He sent you the cheque for dinner anyway.`, effect: { fanStatus: 0, ovr: 0, money: 0 } }
+            ],
+            madePlayoffs
+        });
+        setScreen('event');
+        return;
+    }
+
+    // STAGE 2, THE GOOD ENDING: sometimes the GM finds the room for both.
+    if (duoStage === 1 && friend && player.age > 24 && Math.random() < 0.12) {
+        setPlayer(p => ({ ...p, storylines: { ...p.storylines, franchiseDuo: 2 } }));
+        setActiveEvent({
+            title: '🖊️ SIGNED TOGETHER',
+            desc: `${friend.name} was going into a contract year, and the whole city was waiting to hear whether the club could keep both of you. This morning the GM called you into his office, and ${friend.name} was already sitting there with a pen in his hand. He's signed long term. The two of you are staying together.`,
+            choices: [
+                { label: 'Take him out to celebrate', subLabel: 'Dinner, then wherever the night goes.', isRisky: false, feedback: `You took ${friend.name} out to celebrate, and half the room turned up uninvited. Somebody posted a photo, and the fans loved it.`, effect: { fanStatus: 40, ovr: 0, money: 0, rel: { teammates: 20 } } },
+                { label: 'Plan next summer together', subLabel: 'Same trainer, same rink, every morning.', isRisky: false, feedback: `You booked the same trainer for both of you, at six every morning. ${friend.name} has complained about it every day since, and he hasn't missed a session.`, effect: { fanStatus: 10, ovr: 1, money: 0, rel: { teammates: 10 } } }
+            ],
+            madePlayoffs
+        });
+        setScreen('event');
+        return;
+    }
+
     // STAGE 2: THE CAP CASUALTY 
     if (duoStage === 1 && friendName !== undefined && player.age > 24 && Math.random() < 0.25) {
         setPlayer(p => ({ ...p, storylines: { ...p.storylines, franchiseDuo: 2 } }));
