@@ -2,7 +2,8 @@
 //
 // The introduction to someone new around him, and the camp itself, which is
 // what hands him to the season.
-import { arrivalIntro, arrivalKind, coachIntro } from '../../utils/lore';
+import { arrivalIntro, arrivalKind, coachIntro, reunionIntro } from '../../utils/lore';
+import { howYouKnow } from '../../utils/family';
 import { clubKey } from '../../utils/clubs';
 import {
   coachFor, coachOpening, ensureClub, inTopOfLineup, playerArchetype, roomFor
@@ -12,6 +13,8 @@ import { getOpponentPool, nhlTeams } from '../../data/teams';
 import { isDefence } from '../../utils/production';
 import { teamStrengthOf } from '../../utils/leagueState';
 import { teammatesFrom } from '../../utils/peers';
+import { brotherHere } from './relatives';
+import { BROTHER_ID, signer } from '../../utils/world';
 
 // THE PEOPLE AROUND HIM.
 //
@@ -33,7 +36,7 @@ export function campIntroduction({
     let coaches = player.coaches || {};
     let openingCoach = null;
     if (team && (!roomFor(rooms, team, lg) || !coachFor(coaches, team, lg))) {
-      const club = ensureClub(player, { teamId: team, league: lg, strength: teamStrengthOf(player.leagueState, team, lg), classmates: teammatesFrom(player.peers, team) });
+      const club = ensureClub(player, { teamId: team, league: lg, strength: teamStrengthOf(player.leagueState, team, lg), classmates: teammatesFrom(player.peers, team), find: signer(player) });
       if (club?.fresh) {
         rooms = club.rooms; coaches = club.coaches;
         openingCoach = coachOpening(coachFor(coaches, team, lg), playerArchetype(player));
@@ -53,11 +56,22 @@ export function campIntroduction({
     let lore = null;
     const newMet = coachKey && !met.includes(coachKey) ? [coachKey] : [];
     let newMen = [];
-    if (newMet.length && !stayed && Math.random() < 0.55) {
+    // Somebody he knows, new to this room or in the one he's just joined.
+    const reunited = player.storylines?.reunited || [];
+    const familiar = (roomFor(rooms, team, lg)?.men || [])
+      .filter(m => m.worldId && m.worldId !== BROTHER_ID && !reunited.includes(m.worldId) && (!stayed || !m.years))
+      .map(m => ({ m, how: howYouKnow(player, m) })).filter(x => x.how?.old || x.how?.near <= 20)
+      .sort((a, b) => (b.m.gp || 0) - (a.m.gp || 0) || (a.how.near || 0) - (b.how.near || 0))[0];
+    const brother = brotherHere({ ...player, team }, roomFor(rooms, team, lg));
+    if (brother) lore = brother;
+    else if (familiar && Math.random() < 0.75) {
+      lore = reunionIntro(familiar.m, familiar.how, { clubName, samePos: familiar.m.pos === player.pos, league: lg });
+      newMen = [familiar.m.id];
+    } else if (newMet.length && !stayed && Math.random() < 0.55) {
       lore = coachIntro(coach, { clubName, archetype, league: lg });
     } else if (stayed) {
       const room = roomFor(rooms, team, lg);
-      const arrivals = (room?.men || []).filter(m => (m.years || 0) === 0 && (m.gp || 0) === 0 && !metMen.includes(m.id));
+      const arrivals = (room?.men || []).filter(m => (m.years || 0) === 0 && !metMen.includes(m.id));
       newMen = arrivals.map(m => m.id);
       const order = ['star', 'problem', 'eager', 'reluctant', 'veteran', 'kid'];
       const notable = arrivals.map(m => ({ m, kind: arrivalKind(m, room, player) })).filter(x => x.kind)
@@ -76,7 +90,7 @@ export function campIntroduction({
     setPlayer(p => ({
       ...p, rooms, coaches,
       ...(openingCoach != null ? { relationships: { ...(p.relationships || {}), coach: openingCoach } } : {}),
-      storylines: { ...(p.storylines || {}), metCoaches: [...met, ...newMet], metMen: [...metMen, ...newMen].slice(-60) }
+      storylines: { ...(p.storylines || {}), metCoaches: [...met, ...newMet], metMen: [...metMen, ...newMen].slice(-60), reunited: familiar && !brother ? [...reunited, familiar.m.worldId] : reunited }
     }));
     if (lore) {
       setActiveEvent(lore);

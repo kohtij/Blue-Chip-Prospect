@@ -13,6 +13,7 @@ import { freeAgency } from './summer/freeAgency';
 import { letters } from './summer/letters';
 import { campIntroduction, trainingCamp } from './summer/camp';
 import { ownersReport, summerBill } from './summer/staffing';
+import { relatives } from './summer/relatives';
 
 export function advanceToOffseason(ctx) {
   const { player, seasonRecap, setActiveEvent, setPlayer, setScreen, safeEuroLeagues, safeJuniorLeagues, setSeasonEvents } = ctx;
@@ -170,6 +171,8 @@ export function advanceToOffseason(ctx) {
       barrenYears, boughtOut, isTheGuy, mark, marks, player, setActiveEvent,
       setPlayer, setScreen, setSeasonEvents
     })) return;
+
+    if (!relatives({ mark, marks, player, setActiveEvent, setPlayer, setScreen })) return;
 
     if (!veteranCrossroads({
       boughtOut, enterStage, player, setActiveEvent, setScreen, SUMMER_DONE

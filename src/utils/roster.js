@@ -214,16 +214,21 @@ const planFor = (pos) => {
   return [wings[0], wings[1], pos, pos, 'LD', 'RD', 'G'];
 };
 
-export const makeMan = (seed, { pos, strength, slot, size, league, age, avoid }) => {
-  const { name, nat } = nameForRoom(league, avoid);
-  const peakAge = 25 + Math.round(gaussianNoise() * 2);
-  const peak = peakFrom(drawToday(strength, slot, size, league), age, peakAge);
+export const makeMan = (seed, { pos, strength, slot, size, league, age, avoid, teamId, find }) => {
+  const today = drawToday(strength, slot, size, league);
+  // Somebody the world has who fits: as good, about as old, from the right
+  // country (utils/world, signer). Nobody does in the smaller leagues, and
+  // then he's made up.
+  const real = find?.({ pos, ovr: today, age, league, teamId, nat: roomNat(league), avoid, oldest: ageBand(league).hi, worst: floorOf(league) });
+  const { name, nat } = real || nameForRoom(league, avoid);
+  const peakAge = real?.peakAge ?? 25 + Math.round(gaussianNoise() * 2);
+  const peak = real?.peak ?? peakFrom(today, age, peakAge);
   const m = {
     id: `rm${seed}`,
     name,
     nat,
     pos,
-    age,
+    age: real?.age ?? age,
     peak,
     peakAge,
     archetype: pos === 'G' ? null : isD(pos) ? pick(D_ARCHETYPES) : pick(F_ARCHETYPES),
@@ -236,7 +241,9 @@ export const makeMan = (seed, { pos, strength, slot, size, league, age, avoid })
     captain: false,
     // A man who came up in the player's own draft class, carried by id so the
     // two systems cannot tell different stories about the same person.
-    peerId: null
+    peerId: null,
+    // Who he is in the world, and what the two of them have been through.
+    ...real?.past
   };
   m.ovr = ovrAt(m);
   return m;
@@ -249,7 +256,7 @@ export const makeMan = (seed, { pos, strength, slot, size, league, age, avoid })
  * Churn is deliberate and low. A room that turned over every year would be a
  * list of strangers again, which is the thing this replaces.
  */
-export function advanceRoom(room, { strength = 0.5, league = 'NHL' } = {}) {
+export function advanceRoom(room, { strength = 0.5, league = 'NHL', find = null } = {}) {
   if (!room || !Array.isArray(room.men)) return room;
   const size = room.men.length;
   let seed = room.seed || size;
@@ -272,7 +279,7 @@ export function advanceRoom(room, { strength = 0.5, league = 'NHL' } = {}) {
       seed += 1;
       const slot = men.length;
       men.push(makeMan(seed, {
-        pos: m.pos, strength, slot, size, league, avoid: taken,
+        pos: m.pos, strength, slot, size, league, avoid: taken, teamId: room.teamId, find,
         // A replacement is usually young, because that is who clubs replace
         // people with, and a young one is the arriving kid this room needs.
         // In junior and college that means the youngest the league takes.
@@ -320,7 +327,7 @@ export function advanceRoom(room, { strength = 0.5, league = 'NHL' } = {}) {
  * Finnish centre he has watched since he was sixteen can turn up beside him at
  * twenty-six and still be the same man.
  */
-export function makeRoom({ teamId, league = 'NHL', playerPos = 'C', playerAge = 20, strength = 0.5, classmates = [] }) {
+export function makeRoom({ teamId, league = 'NHL', playerPos = 'C', playerAge = 20, strength = 0.5, classmates = [], find = null }) {
   const plan = planFor(playerPos);
   const size = plan.length;
   const men = [];
@@ -354,7 +361,7 @@ export function makeRoom({ teamId, league = 'NHL', playerPos = 'C', playerAge = 
     // Ages spread around the player's own, so a room is not a year group.
     const band = ageBand(league);
     const age = clamp(Math.round(playerAge + gaussianNoise() * band.spread + (slot < 2 ? (band.hi <= 24 ? 1 : 2) : 0)), band.lo, band.hi);
-    men.push(makeMan(slot, { pos, strength, slot, size, league, age, avoid: names }));
+    men.push(makeMan(slot, { pos, strength, slot, size, league, age, avoid: names, teamId, find }));
     names.add(surnameOf(men.at(-1).name));
   });
 
@@ -583,7 +590,7 @@ export function coachSurvives(coach, { barrenYears = 0, roomTrust: trust = 50, f
  * spot; one he has played for before is exactly as he left it, minus whoever
  * has retired since. Returns only what changed, so a caller can spread it.
  */
-export function ensureClub(player, { teamId, league = 'NHL', strength = 0.5, classmates = [] } = {}) {
+export function ensureClub(player, { teamId, league = 'NHL', strength = 0.5, classmates = [], find = null } = {}) {
   if (!teamId) return null;
   const rooms = { ...(player?.rooms || {}) };
   const coaches = { ...(player?.coaches || {}) };
@@ -596,7 +603,7 @@ export function ensureClub(player, { teamId, league = 'NHL', strength = 0.5, cla
   if (!rooms[key] || stale) {
     rooms[key] = makeRoom({
       teamId, league, playerPos: player?.pos || 'C',
-      playerAge: player?.age || 20, strength, classmates
+      playerAge: player?.age || 20, strength, classmates, find
     });
     fresh = true;
   }
@@ -677,7 +684,7 @@ export function recordSeason(room, { pos = 'C', games = 0, scheduleGames = 82, w
  * spend two years being the wrong sort of player for the man behind the bench
  * and then have that man replaced by someone who likes him.
  */
-export function summerAtClubs(player, { strengthOf = () => 0.5, barrenYears = 0, fanPressure = false, recentTitles = 0 } = {}) {
+export function summerAtClubs(player, { strengthOf = () => 0.5, barrenYears = 0, fanPressure = false, recentTitles = 0, find = null } = {}) {
   const rooms = { ...(player?.rooms || {}) };
   const coaches = { ...(player?.coaches || {}) };
   const here = player?.team || null;
@@ -688,7 +695,7 @@ export function summerAtClubs(player, { strengthOf = () => 0.5, barrenYears = 0,
   const myKey = here && lg ? clubKey(here, lg) : null;
   const before = here ? roomFor(rooms, here, lg) : null;
   for (const key of Object.keys(rooms)) {
-    rooms[key] = advanceRoom(rooms[key], { strength: strengthOf(clubOf(key).team, clubOf(key).league), league: rooms[key].league });
+    rooms[key] = advanceRoom(rooms[key], { strength: strengthOf(clubOf(key).team, clubOf(key).league), league: rooms[key].league, find });
   }
   const news = roomNews(before, here && before ? roomFor(rooms, here, lg) : null, player);
 
@@ -783,6 +790,7 @@ export function roomNews(before, after, player) {
         feedback: prev.has(kid.id)
           ? `${kid.name} is ${kid.age} and came back from the summer better than you. The coaches have noticed, and he goes into camp ahead of you ${AHEAD_AT[pos] || 'at your position'}.`
           : `The club brought in ${kid.name}, ${kid.age}, over the summer. He plays ${PLAYS[pos] || 'your position'}, and on the first depth chart of camp his name is above yours.`,
+        man: kid,
         effect: { fanStatus: 0, ovr: 0, money: 0 }
       });
     }

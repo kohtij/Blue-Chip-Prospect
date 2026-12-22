@@ -2,7 +2,7 @@ import { drawName, surnameOf } from '../data/names';
 import {
   ahlTeams, nhlTeams, shlTeams, ohlTeams, whlTeams, qmjhlTeams,
   ushlTeams, ncaaTeams, j20Teams, u20Teams, czechTeams, slovakTeams,
-  swissTeams, delTeams, khlTeams, nationalities, EXTRA_LEAGUES, mhlTeams
+  swissTeams, delTeams, khlTeams, nationalities, EXTRA_LEAGUES, mhlTeams, juniorLeagues
 } from '../data/teams';
 import { draftOrder } from './leagueState';
 import { ageFactor, BLOCK_WORTH, curvesFor, D_TOI_REF, D_WEIGHT, defensiveHalf, drawLeagueBest, drawLeagueBestDman, drawLeagueBestSv, faceoffs, gaussianNoise, goalieAgeAdjust, isDefence, NHLE_STAR, nhlePerGame, paceOf, POS_PACE, rateSeason, seasonForm, shotsOnGoal, soften } from './production';
@@ -291,7 +291,7 @@ export const ovrAt = (peer) => {
 
 // Where a player of this ability is employed. No transfer logic, no contracts,
 // just the level he belongs at, which is all the scoring race needs.
-const leagueFor = (ovr, age) => {
+export const leagueFor = (ovr, age) => {
   if (age <= 19 && ovr < 72) return 'JR';
   if (ovr >= 71) return 'NHL';
   if (ovr >= 63) return 'AHL';
@@ -535,7 +535,10 @@ function addNhl(nhl, season) {
 
 export function playPeerSeason(peer) {
   const ovr = Math.max(0, ovrAt(peer));
-  const tier = leagueFor(ovr, peer.age);
+  // The world (utils/world) says where its people play: place is a league and
+  // a club. Without one he goes where his ability puts him.
+  const { place = null } = peer;
+  const tier = place?.league || leagueFor(ovr, peer.age);
   if (tier === 'RETIRE' || peer.age > 41) {
     return { ...peer, retired: true, justRetired: true, wonCupThisYear: false, league: 'RET', ovr, season: null, lastTeam: peer.team, team: null };
   }
@@ -554,18 +557,18 @@ export function playPeerSeason(peer) {
   // And he has to be old enough for the room his route points at. See
   // juniorPlacement: until he is, he is in his own country's under-20
   // programme rather than in a men's league or an American college.
-  const placed = ((preDraft || tier === 'JR') && peer.juniorLeague)
-    ? juniorPlacement(peer)
-    : null;
+  const placed = place
+    ? (juniorLeagues.includes(place.league) || place.league === 'NCAA' ? place : null)
+    : ((preDraft || tier === 'JR') && peer.juniorLeague) ? juniorPlacement(peer) : null;
   const junior = !!placed;
   const league = junior ? placed.league : tier;
-  const team = junior ? (placed.team || placeAt(peer, 'JR')) : placeAt(peer, tier);
+  const team = junior ? (placed.team || placeAt(peer, 'JR')) : place ? place.team : placeAt(peer, tier);
 
   const isGoalie = peer.pos === 'G';
   const isD = isDefence(peer.pos);
-  const scheduled = junior ? (JUNIOR_GAMES[league] || 62) : (tier === 'JR' ? 62 : 74);
+  const scheduled = junior ? (JUNIOR_GAMES[league] || 62) : (tier === 'JR' ? 62 : (place && JUNIOR_GAMES[league]) || 74);
   const games = Math.max(20, scheduled - 4 + Math.floor(Math.random() * 9));
-  const ageCapped = tier === 'JR' || preDraft;
+  const ageCapped = tier === 'JR' || (place ? junior : preDraft);
   const form = seasonForm(games);
   const curves = curvesFor(junior ? league : (tier === 'JR' ? 'OHL' : tier), scheduled);
 
@@ -579,7 +582,9 @@ export function playPeerSeason(peer) {
     : league === 'AHL' ? 0.80
       : (!junior && league === 'SHL') ? 0.74
         : junior ? (paceOf(league).par / 0.78) * 1.30
-          : 1.30;
+          // Any other men's league, on the SHL's scale.
+          : place ? (paceOf(league).par / 0.42) * 0.74
+            : 1.30;
   // Ratings have to be read against the league a player is in. All of these
   // numbers are calibrated on the NHL, where 52 is replacement level, and a
   // seventeen-year-old at 64 is nowhere near it: run through as-is he put up

@@ -14,7 +14,7 @@ import { ncaaSelection } from './ncaaTournament';
 import { capFor, seasonYear } from './season';
 import { majorCount, payRate, priceOf } from './contracts';
 import { centralScouting } from './draftNight';
-import { advanceWorld, beforeDraft } from './world';
+import { advanceWorld } from './world';
 import { advancePeers, ensureClass, scoringBar, goalieBar, dmanBar, classNews, findRival, playerCareerValue, rivalOf, rivalWhy } from './peers';
 import { claimRecords, advanceRecords } from './records';
 import { declineMods, softenColdCarry, staffGrowth } from './staff';
@@ -974,8 +974,8 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
     // after the year: see careerMilestones.
     seasonMilestones: careerMilestones(p.stats?.nhl || {}, mergedBuckets.nhl || p.stats?.nhl || {}, p.pos),
     peers: nextPeers,
-    // The rest of his draft year plays its season too (see utils/world).
-    ...(beforeDraft(p) ? { world: advanceWorld(p, nextPeers) } : {}),
+    // Everybody else plays their season too (see utils/world).
+    world: advanceWorld(p, nextPeers),
     leagueState: nextLeagueState,
     leagueHistory: nextLeagueHistory,
     frontOffice: nextFrontOffice,

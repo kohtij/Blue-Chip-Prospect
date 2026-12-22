@@ -8,6 +8,7 @@ import { centralScouting } from '../utils/draftNight';
 import { deploymentLabel, isDefence } from '../utils/production';
 import { formOf, stretchLine } from '../utils/form';
 import { bonusCeiling, bonusLabels, salaryParts } from '../utils/bonuses';
+import { howYouKnow, relativeRow } from '../utils/family';
 import { CAPTAIN_TASTE_LINE, COACH_SYSTEMS, captainTaste, coachFor, depthAhead, goaliePartner, lineFor, roomFor } from '../utils/roster';
 import { STAT_TEXT, leagueHue, statCode } from '../utils/statColors';
 import TeamLogo from './TeamLogo';
@@ -270,6 +271,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
   // goaltender, because that is the relationship his season turns on.
   const myRoom = roomFor(player.rooms, player.team, player.league);
   const coachHere = coachFor(player.coaches, player.team, player.league);
+  const relative = relativeRow(player);
   const roomMen = (() => {
     if (!myRoom) return [];
     const out = [];
@@ -277,7 +279,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
     const add = (m, tag, tagTone) => {
       if (!m || seen.has(m.id)) return;
       seen.add(m.id);
-      out.push({ ...m, tag, tagTone });
+      out.push({ ...m, tag, tagTone, known: howYouKnow(player, m)?.short });
     };
     // Said in words. The tags were NET, LINE, AHEAD and CAPT, which read as
     // codes: NET could have been anything, and nobody knew why one name had a
@@ -805,6 +807,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                         <span className={`block break-words text-[9px] font-bold leading-tight ${m.tagTone}`}>
                           {m.tag}{m.captain && !player.isCaptain && m.pos !== 'G' && m.tag !== 'Captain' ? ' · Captain' : ''}
                         </span>
+                        {m.known && <span className="block break-words text-[9px] leading-tight text-[#8c96a8]">{m.known}</span>}
                       </span>
                       <span className="shrink-0 text-[9px] font-black uppercase tracking-widest text-[#7f899b] w-7 text-right">{m.pos}</span>
                       <span className="shrink-0 number-font text-[10px] text-slate-400 w-6 text-right">{m.age ?? ''}</span>
@@ -831,6 +834,14 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
 
                   </div>
                 )}
+          {relative && (
+            <div>
+              <Heading>Family</Heading>
+              <p className="text-[11px] text-slate-300 font-medium leading-tight">{relative.name}</p>
+              <p className="text-[9px] font-bold leading-tight text-[#F59E0B]">{relative.tag}</p>
+              <p className="mt-0.5 text-[10px] leading-snug text-[#8c96a8]">{relative.line}</p>
+            </div>
+          )}
           {/* WHAT THE CAREER ADDS UP TO */}
           <div>
             <Heading>{bName} career</Heading>

@@ -7,10 +7,12 @@ import { clubKey } from '../../utils/clubs';
 import { coachBackground } from '../../utils/lore';
 import { coachFor, coachOpening, playerArchetype, summerAtClubs } from '../../utils/roster';
 import { getFullTeamName } from '../../utils/appHelpers';
+import { howYouKnow } from '../../utils/family';
 import { leagueWithArticle, withTeamArticle } from '../../utils/gameHelpers';
 import { runProRel } from '../../utils/proRel';
 import { seasonYear } from '../../utils/season';
 import { teamStrengthOf } from '../../utils/leagueState';
+import { signer } from '../../utils/world';
 
 // THE FRONT OFFICES.
 //
@@ -197,12 +199,18 @@ export function clubsAndCoaches({
     barrenYears,
     fanPressure: isTheGuy && barrenYears >= 3,
     // Titles at this club in the last three seasons.
-    recentTitles: (player.seasonHistory || []).slice(-3).filter(s => s.titleWon && s.team === player.team).length
+    recentTitles: (player.seasonHistory || []).slice(-3).filter(s => s.titleWon && s.team === player.team).length,
+    find: signer(player)
   });
   const myFiring = summer.fired.find(f => f.mine) || null;
   mark('clubs');
   // Who left his room and who passed him in it, for the recap.
-  if (summer.news?.length) setSeasonEvents(prev => [...prev, ...summer.news]);
+  // The one who passed him may be somebody he knows.
+  const news = (summer.news || []).map(({ man, ...n }) => {
+    const how = howYouKnow(player, man);
+    return how ? { ...n, feedback: `${n.feedback} ${how.line}` } : n;
+  });
+  if (news.length) setSeasonEvents(prev => [...prev, ...news]);
   setPlayer(p => {
     const next = { ...p, rooms: summer.rooms, coaches: summer.coaches };
     if (myFiring) {

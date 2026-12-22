@@ -155,6 +155,35 @@ const TROUBLE = [
   "his old club moved him a week after he went after a teammate in practice"
 ];
 
+/**
+ * Somebody he already knows, at camp: an old teammate, or a man who went a
+ * few picks from him. how is howYouKnow (utils/family).
+ */
+export function reunionIntro(man, how, { clubName, samePos, league }) {
+  const pos = POS_WORD[man.pos] || 'player';
+  const where = theClub(clubName, league);
+  const he = `He's ${man.age} now, ${article(pos)} ${pos}${samePos ? ' like you, and there are only so many spots' : ''}.`;
+  return {
+    title: '👋 A FAMILIAR FACE',
+    desc: how.old
+      ? `The first person to say your name at camp with ${where} is ${man.name}. ${how.line} ${he}`
+      : `${man.name} has the stall next to yours at camp with ${where}. ${how.line} ${he} He remembers exactly which clubs passed on both of you.`,
+    choices: [
+      { label: 'Catch up over dinner', subLabel: 'You have plenty to go through.', isRisky: false,
+        feedback: how.old ? `You and ${man.name} closed the restaurant. By the second week you were finishing each other's stories.` : `You and ${man.name} went through that whole draft, pick by pick. You've been friends since.`,
+        effect: { fanStatus: 0, ovr: 0, rel: { teammates: 8 } } },
+      samePos
+        ? { label: 'Go after his spot', subLabel: 'Friends or not, you both want the same minutes.', isRisky: true, successChance: 0.5,
+          successFeedback: 'You were the better of the two all camp, and he was the first to say so.', successEffect: { fanStatus: 5, ovr: 0, rel: { coach: 8 } },
+          failFeedback: 'He had the better camp, and it was a quiet drive home.', failEffect: { fanStatus: 0, ovr: 0, rel: { coach: -4, teammates: -4 } } }
+        : { label: 'Ask the coach to play you together', subLabel: 'You already know how he plays.', isRisky: true, successChance: 0.6,
+          successFeedback: 'It worked from the first drill, and the coach kept it.', successEffect: { fanStatus: 5, ovr: 0, rel: { coach: 6, teammates: 4 } },
+          failFeedback: 'The coach gave it two days. You had both changed more than you thought.', failEffect: { fanStatus: 0, ovr: 0, rel: { coach: -2 } } }
+    ],
+    isOffseasonEvent: true
+  };
+}
+
 export function arrivalIntro(man, kind, { clubName, fromName, samePos, league }) {
   if (!man || !kind) return null;
   const s = hashOf(man.name);

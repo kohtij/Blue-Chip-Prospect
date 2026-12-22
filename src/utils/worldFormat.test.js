@@ -23,6 +23,7 @@ test('a player is a few dozen bytes', () => {
   assert.ok(pack({ id: 'x', season: 0, men }).byteLength / 1000 < 60);
 });
 
-test('a name outside the lists is an error, not another man', () => {
-  assert.throws(() => pack({ id: 'x', season: 0, men: [{ ...man, name: 'Wayne Nobody' }] }));
+test('a name outside the lists comes back as it was', () => {
+  const men = [man, { ...man, id: 99, name: 'Wayne van der Nobody' }];
+  assert.deepEqual(unpack(pack({ id: 'x', season: 0, men })).men, men);
 });

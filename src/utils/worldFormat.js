@@ -49,7 +49,8 @@ const placeOf = (m) => {
     const l = mapOf(pool, 'last').get(last);
     if (f != null && l != null) return { pool, first: f, last: l };
   }
-  throw new Error(`${m.name} is not in the ${m.nat} name lists`);
+  // His own brother has whatever surname he typed. Written out in the header.
+  return { pool: 'CAN', first: 0, last: 0, odd: true };
 };
 
 /** The world as one ArrayBuffer: a header in text, then the columns. */
@@ -63,7 +64,8 @@ export function pack({ men, ...head }) {
     for (let i = 0; i < men.length; i++) c[i] = read(men[i]);
     return c;
   });
-  const text = new TextEncoder().encode(JSON.stringify({ ...head, format: FORMAT, n: men.length, words }));
+  const odd = Object.fromEntries(men.filter(m => places.get(m).odd).map(m => [m.id, m.name]));
+  const text = new TextEncoder().encode(JSON.stringify({ ...head, format: FORMAT, n: men.length, words, odd }));
   // The columns start on a multiple of four after the header.
   let at = Math.ceil((4 + text.length) / 4) * 4;
   const buf = new ArrayBuffer(at + cols.reduce((a, c) => a + c.byteLength, 0));
@@ -79,7 +81,7 @@ export function pack({ men, ...head }) {
 /** The world back out of its ArrayBuffer, or null if this version can't read it. */
 export function unpack(buf) {
   const len = new Uint32Array(buf, 0, 1)[0];
-  const { format, n, words, ...head } = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, len)));
+  const { format, n, words, odd = {}, ...head } = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, len)));
   if (format !== FORMAT) return null;
   // Copied out from the first column on, since a header of odd length can
   // leave the wider columns on an address they can't be read from.
@@ -97,7 +99,7 @@ export function unpack(buf) {
     const pos = POS[c.pos[i]];
     const at = words[c.at[i]] ? split(c.at[i]) : null;
     return {
-      id: c.id[i], bro: c.bro[i] || null, name: `${pool.first[c.first[i]]} ${pool.last[c.last[i]]}`, nat: words[c.nat[i]],
+      id: c.id[i], bro: c.bro[i] || null, name: odd[c.id[i]] || `${pool.first[c.first[i]]} ${pool.last[c.last[i]]}`, nat: words[c.nat[i]],
       pos, age: c.age[i], ovr: c.ovr[i], peak: c.peak[i], peakAge: c.peakAge[i], scoutBias: c.bias[i] / 8,
       juniorLeague: from.league, juniorTeam: from.team,
       pick: c.pick[i] || null, draftedBy: words[c.draftedBy[i]] || null, draftYear: c.draftYear[i] || null,

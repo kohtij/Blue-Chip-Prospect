@@ -20,6 +20,7 @@ import { ncaaSelection } from '../utils/ncaaTournament';
 import { isDefence } from '../utils/production';
 import { clubKey, withClub } from '../utils/clubs';
 import { slumpOdds } from '../utils/staff';
+import { signer } from '../utils/world';
 
 // --- CUT LOOSE IN FEBRUARY -------------------------------------------------
 //
@@ -359,7 +360,7 @@ export function handleTrain(ctx, t) {
     teamId: player.team,
     league: player.league,
     strength: teamStrengthOf(player.leagueState, player.team, player.league),
-    classmates: teammatesFrom(player.peers, player.team)
+    classmates: teammatesFrom(player.peers, player.team), find: signer(player)
   });
   if (club?.fresh) {
     // A club he has just joined comes with a coach who has an opinion of him

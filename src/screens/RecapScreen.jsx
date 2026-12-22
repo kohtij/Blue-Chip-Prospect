@@ -445,11 +445,11 @@ export default function RecapScreen() {
                           )}
                           <div className={`grid ${main.length === 4 ? 'grid-cols-4' : 'grid-cols-5'} gap-1.5 sm:gap-2`}>
                             {main.map(([label, value]) => (
-                              <div key={label} className="rounded-lg bg-[#0a0d12] border border-[rgba(255,255,255,0.065)] px-1.5 py-2.5 sm:py-3 text-center">
+                              <div key={label} className="rounded-lg bg-[#0a0d12] border border-[rgba(255,255,255,0.065)] px-1 sm:px-1.5 py-2.5 sm:py-3 text-center">
                                 {/* A long value (a goalie's 38-20-6) is set smaller rather
                                     than broken across two lines. */}
                                 <p className={`number-font font-black text-white leading-none tabular-nums whitespace-nowrap ${
-                                  String(value).length > 5 ? 'text-[15px] sm:text-2xl' : 'text-xl sm:text-3xl'}`}>{value}</p>
+                                  String(value).length > 5 ? 'text-[15px] sm:text-2xl' : String(value).length === 5 ? 'text-[15px] sm:text-3xl' : 'text-xl sm:text-3xl'}`}>{value}</p>
                                 <p className="mt-1.5 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] text-[#8c96a8]">{label}</p>
                               </div>
                             ))}

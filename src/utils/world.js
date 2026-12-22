@@ -1,4 +1,4 @@
-// THE WORLD, STAGE ONE: EVERY DRAFT PROSPECT.
+// THE WORLD: EVERY DRAFT PROSPECT, AND THE CAREERS THEY GO ON TO HAVE.
 //
 // The game followed a draft class of twenty-eight and made up everyone else on
 // draft night. Now each year group is a year group: fifteen hundred kids who
@@ -6,20 +6,23 @@
 // eighteen, and are in it again at nineteen and twenty if nobody called. His
 // class is still kept on the player (peers), and stands among them.
 //
-// It runs while he can still be drafted. Careers after the draft are stage
-// two; until then a drafted man keeps his last junior season and his pick.
+// After the draft they turn pro: the NHL, its farm clubs, the league at home,
+// until they aren't good enough for any of them. The rooms he plays in are
+// filled from here (signer), so a man picked behind him can turn up beside him
+// ten years on. A room has the last word on the men in it: while a man is in
+// one, that's where the world has him playing.
 //
 // It lives here, in memory, and in the big store (utils/store). The player
 // carries a pointer, { id, season }, and a world that doesn't match it isn't
 // his: the store keeps last summer's too, for a tab closed between the two
 // saves, and with neither a new one is built for his age.
-import { brotherName, drawName } from '../data/names';
-import { nhlTeams } from '../data/teams';
+import { brotherName, drawName, surnameOf } from '../data/names';
+import { getOpponentPool, juniorLeagues, LEAGUE_COUNTRY, nhlTeams } from '../data/teams';
 import { draftOrder } from './leagueState';
 import { gaussianNoise } from './production';
 import { FIRST_SEASON } from './season';
 import {
-  drawDraftPos, draftRoute, drawPeak, GOALIE_DRAFT_DISCOUNT, LAST_PICK, ovrAt, peerBoardScore, playPeerSeason, prospectNation
+  drawDraftPos, draftRoute, drawPeak, GOALIE_DRAFT_DISCOUNT, LAST_PICK, leagueFor, ovrAt, peerBoardScore, playPeerSeason, prospectNation
 } from './peers';
 import { get, put } from './store';
 import { pack, unpack } from './worldFormat';
@@ -40,6 +43,8 @@ const TWIN = 0.004;
 const GOALIE_LEAN = 6.5;
 // Ids up to here belong to the class (pr0 to pr27 are 1 to 28).
 const FIRST_ID = 100;
+/** His own brother's id, in the few careers that have one. */
+export const BROTHER_ID = 99;
 export const peerWorldId = (peer) => Number(String(peer.id).slice(2)) + 1;
 
 const NO_CAREER = { gp: 0, g: 0, a: 0 };
@@ -49,8 +54,39 @@ const eighth = (v) => Math.round(v * 8) / 8;
 let world = null;
 let previous = null;
 
-const play = (m) => {
-  const next = playPeerSeason({ ...m, prospect: true, career: NO_CAREER, team: null });
+const other = (league, not) => {
+  const pool = (getOpponentPool(league) || []).filter(t => t.id !== not);
+  return pool.length ? pool[Math.floor(Math.random() * pool.length)].id : null;
+};
+// The league a pro goes home to. A North American who isn't good enough for
+// the AHL plays in the ECHL.
+const HOME = { SWE: 'SHL', DEN: 'SHL', FIN: 'LIIGA', RUS: 'KHL', CZE: 'CZECH', SVK: 'SLOVAK', SUI: 'SWISS', GER: 'DEL' };
+const orgOf = (at) => at && nhlTeams.find(t => (at.league === 'NHL' ? t.id : at.league === 'AHL' ? t.ahlId : null) === at.team);
+
+/**
+ * Where a man plays this season, or null for the junior club he comes from.
+ * left is a club he's just gone from, so he doesn't turn up there again.
+ */
+function placeOf(m, left = null) {
+  const at = m.season;
+  const tier = leagueFor(ovrAt(m), m.age);
+  if (tier === 'JR' || (!m.pick && m.age <= 20) || (m.juniorLeague === 'NCAA' && m.age <= 21 && tier !== 'NHL')) return null;
+  const home = HOME[m.nat] || 'ECHL';
+  // Good enough for the AHL is good enough for a top league at home, and most
+  // Europeans no NHL club drafted stay there. A few of the drafted go back.
+  const league = tier === 'NHL' ? 'NHL'
+    : tier === 'AHL' ? (HOME[m.nat] && m.id % 10 < (m.pick ? 3 : 8) ? home : 'AHL')
+      : home;
+  if (at?.league === league && !left && Math.random() > 0.1) return { league, team: at.team };
+  // Up and down between a club and its farm team, and first of all to the
+  // club that drafted him.
+  const org = left ? null : orgOf(at) || (nhlTeams.find(t => t.id === m.draftedBy) ?? null);
+  if (org && at?.league !== league && (league === 'NHL' || league === 'AHL')) return { league, team: league === 'NHL' ? org.id : org.ahlId };
+  return { league, team: other(league, at?.league === league ? at.team : null) };
+}
+
+const play = (m, place = null) => {
+  const next = playPeerSeason({ ...m, place, prospect: true, career: NO_CAREER, team: null });
   if (next.retired) return null;
   const s = next.season;
   return {
@@ -115,6 +151,48 @@ function newGroup(w, { slots = LAST_PICK, weights = null, classmates = [] } = {}
   w.men = [...w.men, ...out];
 }
 
+// The men already in the pros when it starts: what's left of the last nineteen
+// drafts, each man at the age he's reached.
+function addVeterans(w, youngest = 19) {
+  const taken = new Set(w.men.map(m => m.name));
+  for (let age = youngest; age <= 37; age++) {
+    for (let k = 1; k <= LAST_PICK; k++) {
+      const nat = prospectNation();
+      const route = draftRoute(nat);
+      const m = {
+        id: w.nextId++, bro: null, name: null, nat, pos: drawDraftPos(Math.random(), k), age, peak: drawPeak(k - 1, LAST_PICK),
+        peakAge: 24 + Math.round(gaussianNoise() * 2), scoutBias: 0, ...route,
+        pick: k, draftedBy: other('NHL', null), draftYear: yearOf(w) - (age - 18), season: null, ovr: 0
+      };
+      m.ovr = ovrAt(m);
+      if (leagueFor(m.ovr, age) === 'RETIRE') continue;
+      m.name = drawName(nat, { league: route.juniorLeague, avoid: taken });
+      taken.add(m.name);
+      w.men.push(m);
+    }
+  }
+}
+
+// His brother, if he has one: a man of the world like any other, with his
+// surname. How good he can get is kept on the career (family.peak), because
+// what he does for his brother changes it.
+function addBrother(w, player) {
+  const f = player.family;
+  if (f?.kind !== 'brother' || w.men.some(m => m.id === BROTHER_ID)) return;
+  const age = (player.age || 16) + f.gap;
+  const m = {
+    id: BROTHER_ID, bro: null, name: f.name, nat: f.nat, pos: f.pos, age, peak: f.peak, peakAge: 25, scoutBias: 0,
+    juniorLeague: f.league, juniorTeam: f.team, pick: null, draftedBy: null, draftYear: null, season: null, ovr: 0
+  };
+  m.ovr = ovrAt(m);
+  // Old enough to have been through a draft: about where his ability goes.
+  if (age > 18) {
+    const pick = Math.max(1, Math.round((90 - f.peak) * 7 + gaussianNoise() * 10));
+    if (pick <= LAST_PICK) Object.assign(m, { pick, draftedBy: other('NHL', null), draftYear: yearOf(w) - (age - 18) });
+  }
+  w.men = [...w.men, age >= 16 ? play(m) || m : m];
+}
+
 /** What a prospect of the world is worth to a scout, passed-over years counted. */
 export const worldScore = (m) => peerBoardScore(m) - Math.max(0, m.age - 18) * OVERAGE;
 
@@ -142,31 +220,49 @@ const classAge = (peers, player) => (peers || []).find(p => !p.retired)?.age ?? 
 // plays a season a year older, and the next sixteen-year-olds come in. Then
 // the draft again, straight away, in the years his own class is too young
 // for it. The one his class is in is his night (utils/draftNight).
-function pass(w, { leagueState, peers, age, group = {} }) {
+function pass(w, { player, peers = player.peers, age, group = {} }) {
+  const { leagueState, rooms, family } = player;
   if (!w.drafted) quietDraft(w, leagueState);
-  w.men = w.men.flatMap(m => {
-    if (m.pick) return [{ ...m, age: m.age + 1 }];
-    const next = m.age < 20 ? play({ ...m, age: m.age + 1 }) : null;
+  // Who's in a room he knows, and who left one last summer. Matched by name
+  // as well, in case this isn't the world the room was filled from.
+  const inRoom = new Map(); const gone = new Map();
+  for (const r of Object.values(rooms || {})) {
+    for (const m of r?.men || []) if (m.worldId) inRoom.set(m.worldId, { name: m.name, place: { league: r.league, team: r.teamId } });
+    for (const m of r?.leftLastSummer || []) if (m.worldId) gone.set(m.worldId, m);
+  }
+  w.men = w.men.flatMap(was => {
+    const m = { ...was, age: was.age + 1 };
+    if (m.id === BROTHER_ID && family) m.peak = family.peak;
+    if (m.age < 16) return [m];
+    const room = inRoom.get(m.id);
+    const left = gone.get(m.id)?.name === m.name ? gone.get(m.id) : null;
+    if (room?.name !== m.name && left?.retired) return [];
+    const place = room?.name === m.name ? room.place : placeOf(m, left);
+    // The ECHL doesn't pay enough to stay in it for long.
+    if (place?.league === 'ECHL' && !room && Math.random() < 0.2) return [];
+    const next = play(m, place);
     return next ? [next] : [];
   });
   newGroup(w, { ...group, classmates: peers });
   w.season += 1;
   w.drafted = false;
-  if (age < 18) quietDraft(w, leagueState);
+  if (age < 18 || !beforeDraft(player)) quietDraft(w, leagueState);
 }
 
 // A world for a player who has none, built backwards from the age of his
 // class: two older groups, his own, and the ones behind it.
 function build(player, id, season) {
-  const { peers = [], leagueState } = player;
+  const { peers = [] } = player;
   const age = Math.max(16, classAge(peers, player));
   const w = { id, season: season - (age - 14), drafted: true, nextId: FIRST_ID, men: [] };
+  addVeterans(w);
   newGroup(w, { classmates: peers });
   for (let g = age + 1; g >= 16; g--) {
-    pass(w, { leagueState, peers, age: g, group: g === age ? { slots: DRAFTED, weights: classWeights(peers) } : {} });
+    pass(w, { player, age: g, group: g === age ? { slots: DRAFTED, weights: classWeights(peers) } : {} });
   }
   // The last draft was held with the season's own group still too young.
-  if (age >= 18) { w.men = w.men.map(m => (m.draftYear === yearOf(w) ? { ...m, pick: null, draftedBy: null, draftYear: null } : m)); w.drafted = false; }
+  if (age >= 18 && beforeDraft(player)) { w.men = w.men.map(m => (m.draftYear === yearOf(w) ? { ...m, pick: null, draftedBy: null, draftYear: null } : m)); w.drafted = false; }
+  addBrother(w, player);
   return w;
 }
 
@@ -205,26 +301,40 @@ const file = (w) => { setTimeout(() => put(slot(w.season), pack(w)), 50); };
 /** The pointer a career carries to its world. */
 export const newWorld = (seasonsPlayed = 0) => ({ id: Date.now().toString(36), season: seasonsPlayed });
 
-/** Whether a career still has a draft ahead of it, which is when the world runs. */
+/** Whether a career still has a draft ahead of it. */
 export const beforeDraft = (player) => !player?.draftTeam && !player?.rights && (player?.age || 0) <= 21 && !player?.coach;
 
-/** Reads a saved career's world back in, before the career opens. */
+// In 3.7 the world stopped at his draft and had nobody older in it. It gets
+// its pros, and plays the seasons it missed.
+function catchUp(w, player) {
+  const now = player.stats?.seasonsPlayed || 0;
+  const oldest = Math.max(...w.men.map(m => m.age));
+  if (oldest < 30) addVeterans(w, Math.max(19, oldest + 1));
+  while (w.season < now) pass(w, { player, age: 18 + now - w.season });
+}
+
+/** Reads a saved career's world back in, before the career opens. Returns its pointer. */
 export async function openWorld(player) {
-  if (!player?.world || isHis(world, player)) return;
+  if (!player?.world || player.coach || isHis(world, player)) return player?.world;
   const t = performance.now();
   const buf = await get(slot(player.world.season));
-  if (!buf) return;
+  const missed = () => ({ ...player.world, season: player.stats?.seasonsPlayed || 0 });
+  if (!buf) return missed();
   try {
     const w = unpack(buf);
-    if (!isHis(w, player)) return;
+    if (!isHis(w, player)) return missed();
     // The night was filed and the career wasn't: it hasn't happened to him.
-    if (w.drafted && classAge(player.peers, player) >= 18 && !(player.passedOver || []).includes(yearOf(w))) {
+    if (w.drafted && beforeDraft(player) && classAge(player.peers, player) >= 18 && !(player.passedOver || []).includes(yearOf(w))) {
       w.men = w.men.map(m => (m.draftYear === yearOf(w) ? { ...m, pick: null, draftedBy: null, draftYear: null } : m));
       w.drafted = false;
     }
+    const saved = w.season;
+    catchUp(w, player);
     world = w; previous = null;
     since('opened', t);
-  } catch { /* a world this version can't read: a new one is built */ }
+    if (w.season !== saved) file(w);
+    return { id: w.id, season: w.season };
+  } catch { return missed(); /* a world this version can't read: a new one is built */ }
 }
 
 /** A season has ended: the world plays its own. Returns the new pointer. */
@@ -232,7 +342,7 @@ export function advanceWorld(player, peers) {
   const now = worldFor(player);
   const t = performance.now();
   const next = { ...now };
-  pass(next, { leagueState: player.leagueState, peers, age: classAge(peers, player) });
+  pass(next, { player, peers, age: classAge(peers, player) });
   previous = now; world = next;
   since('season', t);
   file(next);
@@ -281,5 +391,53 @@ export function brotherOf(player, worldId, name) {
   return {
     name: b.name, twin: !peer && b.age === m.age, classmate: !!peer, pick: b.pick, draftedBy: b.draftedBy, draftYear: b.draftYear,
     team: b.season?.team ?? b.juniorTeam, league: b.season?.league ?? b.juniorLeague
+  };
+}
+
+/** The man in the world with this id, or null if it isn't him any more. */
+export const worldMan = (player, id, name) => {
+  const m = [world, previous].find(x => isHis(x, player))?.men.find(x => x.id === id);
+  return m && (!name || m.name === name) ? m : null;
+};
+
+// How close a man has to be to the one a room is looking for.
+const NEAR = { ovr: 2, age: 4 };
+/**
+ * Who a club can put in its room (makeMan in utils/roster asks). Somebody
+ * already there first, then somebody he's crossed paths with: an old teammate,
+ * or a man from his own draft picked near him.
+ */
+export function signer(player) {
+  const w = worldFor(player);
+  const rooms = Object.values(player.rooms || {});
+  const taken = new Set([BROTHER_ID, ...rooms.flatMap(r => (r?.men || []).map(m => m.worldId))]);
+  const old = new Map();
+  for (const r of rooms) for (const m of [...(r?.alumni || []), ...(r?.leftLastSummer || [])]) {
+    if (m.worldId && (m.gp || 0) > (old.get(m.worldId)?.gp || 0)) old.set(m.worldId, { gp: m.gp, trust: m.trust, name: m.name, with: { team: r.teamId, league: r.league } });
+  }
+  const nearHim = (m) => player.draftPick && m.draftYear === player.draftYear && Math.abs(m.pick - player.draftPick) <= 20;
+  return ({ pos, ovr, age, league, teamId, nat, avoid, oldest, worst }) => {
+    const junior = juniorLeagues.includes(league) || league === 'NCAA';
+    const local = !!LEAGUE_COUNTRY[league];
+    let best = null; let least = Infinity;
+    for (const m of w.men) {
+      if (m.pos !== pos || taken.has(m.id) || Math.abs(m.ovr - ovr) > NEAR.ovr || m.ovr < worst || m.age > oldest || Math.abs(m.age - age) > NEAR.age) continue;
+      // Juniors stay in their league, and a European club wants its own country.
+      if (junior ? m.season?.league !== league : m.age < 19 || (local && m.nat !== nat)) continue;
+      if (avoid?.has(surnameOf(m.name))) continue;
+      const here = m.season?.team === teamId && m.season?.league === league;
+      const cost = Math.abs(m.ovr - ovr) + Math.abs(m.age - age) / 2 + (here ? 0 : 3) - (old.get(m.id)?.name === m.name ? 4 : nearHim(m) ? 3 : 0) + Math.random() * 2;
+      if (cost < least) { least = cost; best = m; }
+    }
+    if (!best) return null;
+    taken.add(best.id);
+    const us = old.get(best.id)?.name === best.name ? old.get(best.id) : null;
+    return {
+      name: best.name, nat: best.nat, age: best.age, peak: best.peak, peakAge: best.peakAge,
+      past: {
+        worldId: best.id, pick: best.pick, draftedBy: best.draftedBy, draftYear: best.draftYear,
+        ...(us ? { gp: us.gp, trust: Math.max(55, us.trust || 0), with: us.with } : {})
+      }
+    };
   };
 }

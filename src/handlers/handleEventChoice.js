@@ -7,6 +7,7 @@ import { elcSalaryFor, leagueMinimumFor, seasonYear } from '../utils/season';
 import { clubKey, withClub } from '../utils/clubs';
 import { hire, joinSummerGroup } from '../utils/staff';
 import { ownerPush, PLANS, sellClub } from '../utils/juniorClub';
+import { brotherJoins, helpBrother } from './summer/relatives';
 
 
 // WHO TRADED HIM. Kept so the club can be told apart from any other on the
@@ -91,7 +92,9 @@ export function handleEventChoice(ctx, choice) {
   // captaincy vote makes him captain when he wins it, not whatever happens.
   const actionStr = (rolledSuccess && choice.successAction) || choice.action || ''; 
   
-  if (actionStr === 'SIGN_EXTENSION') {
+  if (actionStr === 'HELP_BROTHER') updated = helpBrother(updated);
+  else if (actionStr === 'BROTHER_JOINS') updated = brotherJoins(updated);
+  else if (actionStr === 'SIGN_EXTENSION') {
     if (choice.actionData) {
       updated.contract = {
         salary: choice.actionData.salary,
