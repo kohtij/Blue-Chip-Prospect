@@ -7,7 +7,7 @@ import {
   elcYears, getFanTier, recomputeOvr, statBucketOf
 } from './utils/gameHelpers';
 import { createDraftClass } from './utils/peers';
-import { newWorld, openWorld, worldTimes } from './utils/world';
+import { newWorld, openWorld, seasonsOf, worldTimes } from './utils/world';
 import { drawRelative } from './handlers/summer/relatives';
 import { warmImages } from './utils/images';
 import { elcBonuses } from './utils/bonuses';
@@ -396,7 +396,7 @@ function App() {
     // The world he left is read in first. A career from before there was one
     // gets one now.
     const world = await openWorld(s.player);
-    setPlayer(s.player.coach ? s.player : { ...s.player, world: world || newWorld(s.player.stats?.seasonsPlayed) });
+    setPlayer({ ...s.player, world: world || newWorld(seasonsOf(s.player)) });
     setNegotiation(s.negotiation ?? null);
     setActiveTrainings(s.activeTrainings || []);
     setActiveEvent(s.activeEvent ?? null);

@@ -9,6 +9,7 @@ import { clubRecord, placeIn, projectedTable } from '../utils/leagueState';
 import { closeSeason } from '../utils/leagueYear';
 import { advancePeers, leagueLabel } from '../utils/peers';
 import { runProRel } from '../utils/proRel';
+import { calledThisJune, nextSummer } from '../utils/world';
 import { clubSummer, ownerPush, PLANS, sellClub } from '../utils/juniorClub';
 import { formatMoney, formatMoney3 as money, ordinal, withTeamArticle } from '../utils/format';
 import { bracketFormat } from '../utils/playoffBracket';
@@ -20,11 +21,11 @@ import {
   momentOdds, namesOf, ownerTarget, playDecider, playSegment, playSeries, playoffStart, resolveOption, reviewSeason, rosterStrength, scaleOf,
   salaryFor, standings, startingBars, storiesAfter, summerOwner, callUpChance, firingAfter, newSeason, parentOfferChance
 } from './engine';
-import { callUpKid, deadlineDeal, makeRoster, summerRoster } from './roster';
+import { academyKid, callUpKid, deadlineDeal, endCoachedYear, roomForSeason } from './roster';
 import { legacyLine, legacySummer } from '../utils/legacyBuys';
 import { parentOf } from '../utils/rosterMoves';
 import { FEDERATION, PRESS, TOURNEY, afterSeries, benchOf, celebration, cupRun, fireBench, intlOffer, playIntl, pressAfter, specialTeamsSeason, staffBill, staffEffects } from './extras';
-import { importsOn, intakeOf, involvementOf, lotteryPick, prospectsFor } from './draft';
+import { importsOn, intakeOf, involvementOf, lotteryPick, prospectsFor, realKids } from './draft';
 import { fileCoachingCareer } from './legacy';
 import { fileWhole } from '../utils/store';
 import CoachRetirement from './CoachRetirement';
@@ -87,27 +88,6 @@ function offersFor(coach, state, { resign = false } = {}) {
 
 const chance = (p) => Math.random() < p;
 
-// The roster: drawn at the club's strength the first summer, a year on after
-// that, with the men who asked out gone and any kid he drafted arriving.
-function rosterForSeason(coach, team, league, strength, year) {
-  const key = `${league}:${team}`;
-  if (coach.menClub !== key || !coach.men?.length) {
-    const r = makeRoster({ league, strength });
-    // A kid taken this summer, before his first season here, is part of it:
-    // he takes the place of the weakest man at his position.
-    const mine = (coach.prospects || []).filter(p => p.club === key);
-    let men = r.men;
-    for (const p of mine.filter(p => p.arrives <= year)) {
-      const same = men.filter(m => m.pos === p.man.pos).sort((a, b) => a.ovr - b.ovr)[0];
-      men = [...men.filter(m => m !== same), { ...p.man, trust: p.backed ? 62 : 50 }];
-    }
-    return { men, menSeed: r.seed, menClub: key, prospects: mine.filter(p => p.arrives > year), left: [], leftUnhappy: [] };
-  }
-  const r = summerRoster({ men: coach.men, seed: coach.menSeed, league, strength, prospects: coach.prospects || [], year, dev: attrsOf(coach).dev + staffEffects(coach.staff).dev + (coach.built?.centre != null ? 30 : 0) });
-  const draftee = r.arrivals.find(a => (coach.prospects || []).some(p => p.backed && p.man.id === a.id));
-  return { men: r.men, menSeed: r.seed, menClub: key, prospects: r.prospects, left: r.left, leftUnhappy: r.leftUnhappy, draftee };
-}
-
 // A second call for a stretch: the unhappiest player if one has a gripe to
 // air, a story if one is due, otherwise a fresh event half the time.
 function extraCall(men, called, seen, year, ctx, exclude) {
@@ -131,7 +111,7 @@ function pickShareOf(coach, state) {
 // The summer's one decision he's in on (draft.js, involvementOf): which draft,
 // which round, where that pick falls after any lottery, and the scouts' three
 // kids for it. A later round means a deeper pick and weaker kids.
-function intakeRows(coach, state, year) {
+function intakeRows(player, coach, state, year) {
   const { team, league } = coach.job;
   const club = `${league}:${team}`;
   const roster = coach.menClub === club ? coach.men || [] : [];
@@ -145,6 +125,7 @@ function intakeRows(coach, state, year) {
   const missedPlayoffs = last?.team === team && last?.league === league ? last.place > (LEAGUE_CONFIG[league]?.playoffSpots || 8) : share < 0.5;
   const scouting = attrsOf(coach).sco;
   const { key, round } = inv;
+  const at = { league, team, scouting };
   // Where in each round the club picks: a lottery reshapes only the first.
   const lot = round === 1 ? lotteryPick(key, { pick: base, missedPlayoffs, clubs }) : { pick: base, note: null };
   let row;
@@ -154,10 +135,11 @@ function intakeRows(coach, state, year) {
     const pick = (round - 1) * clubs * 3 + inRound;
     // Sixteen-year-olds go in round one only, and one to a club.
     const noSixteen = round > 1 || imps.some(m => m.age <= 16);
-    row = { key, round, pick, free: 3 - imps.length, noSixteen, prospects: prospectsFor('IMPORT', { league, pickShare: (pick - 1) / (clubs * 12), year, scouting, noSixteen, taken }) };
+    row = { key, round, pick, free: 3 - imps.length, noSixteen, prospects: prospectsFor('IMPORT', { league, pickShare: (pick - 1) / (clubs * 12), year, scouting, noSixteen, taken, real: realKids(player, key, { ...at, noSixteen }) }) };
   } else {
-    const pick = round ? (round - 1) * clubs + lot.pick : lot.pick;
-    row = { key, round, pick, lottery: lot.note, prospects: prospectsFor(key, { league, pickShare: round ? Math.min(1.3, (pick - 1) / (clubs * 4)) : share, year, scouting, taken }) };
+    // The NHL draft has been held by now, so his club's pick is where it was.
+    const pick = (key === 'NHL' && calledThisJune(player).filter(m => m.draftedBy === team)[round - 1]?.pick) || (round ? (round - 1) * clubs + lot.pick : lot.pick);
+    row = { key, round, pick, lottery: lot.note, prospects: prospectsFor(key, { league, pickShare: round ? Math.min(1.3, (pick - 1) / (clubs * 4)) : share, year, scouting, taken, real: realKids(player, key, { ...at, pick }) }) };
     // A tender takes the place of the club's first pick, so it's on the
     // table only when he's asked about the first round.
     if ((key === 'USHL1' || key === 'USHL2') && round === 1) row.tender = true;
@@ -168,14 +150,14 @@ function intakeRows(coach, state, year) {
 }
 
 // A club that takes on kids sends him to look at them before his season starts.
-function toNextSeason(coach, state) {
+function toNextSeason(player, coach, state) {
   const year = coach.since + coach.seasons;
-  if (!intakeOf(coach.job.league, coach.job.team).length || coach.combineYear === year) return startSeason(coach, state);
-  const { rows, extra } = intakeRows(coach, state, year);
+  if (!intakeOf(coach.job.league, coach.job.team).length || coach.combineYear === year) return startSeason(player, coach, state);
+  const { rows, extra } = intakeRows(player, coach, state, year);
   return { ...coach, phase: 'combine', combineYear: year, prospects: [...(coach.prospects || []), ...extra], combine: { year, rows } };
 }
 
-function startSeason(coach, state) {
+function startSeason(player, coach, state) {
   const year = coach.since + coach.seasons;
   const { team, league } = coach.job;
   const clubs = clubsOf(state, league);
@@ -186,14 +168,17 @@ function startSeason(coach, state) {
   const last = coach.history?.at(-1);
   const lastDelta = coach.job.seasons > 0 && last?.team === team && last?.league === league ? last.target - last.place : 0;
   const me = clubRecord(state, team, league);
-  const { left, leftUnhappy, draftee, ...room } = rosterForSeason(coach, team, league, me.p, year);
+  const { left, leftUnhappy, draftee, before, ...room } = roomForSeason(player, coach, { team, league, year });
+  // The world says how good his club is and the men say how that changes: a
+  // kid he brought in, a trade, a room that's had enough of him.
+  room.level = me.p - before;
   // Now and then one of his academy's graduates is ready, and he takes the
   // place of the weakest skater (utils/legacyBuys).
   const grad = coach.built?.academy != null && coach.job.seasons > 0 && chance(0.35)
-    ? callUpKid(room.men, { league, strength: me.p, seed: room.menSeed }) : null;
-  if (grad) { room.men = grad.men; room.menSeed = grad.seed; }
+    ? academyKid(player, room.men, { league, team, strength: before }) : null;
+  if (grad) room.men = grad.men;
   // His club is as strong as its players, and the owner's projection knows it.
-  const rs = rosterStrength(room.men, league);
+  const rs = rosterStrength(room.men, league, room.level);
   const key = league === 'NHL' ? team : clubKey(team, league);
   const known = { ...state, [key]: { ...me, p: rs.p } };
   const projected = ownerTarget({ projected: placeIn(projectedTable(known, clubs, league), team) || Math.ceil(clubs.length / 2), lastDelta, shift, ovr: coach.ovr, size: clubs.length });
@@ -347,7 +332,7 @@ export default function CoachApp() {
   const playStretch = (c) => {
     const cs = c.season;
     const men = driftTrust(c.men, { system: cs.system, archetype: c.archetype, mot: attrsOf(c).mot });
-    const ratings = rosterStrength(men, cs.league);
+    const ratings = rosterStrength(men, cs.league, c.level);
     const live = men.filter(m => !m.gone);
     const trust = live.reduce((a, m) => a + (m.trust ?? 50), 0) / (live.length || 1);
     const room = Math.round(Math.min(100, Math.max(0, c.room + (trust - 50) * 0.1)));
@@ -379,7 +364,7 @@ export default function CoachApp() {
     const me = standings(cs.sim).find(r => r.id === cs.team);
     const entry = { year: cs.year, team: cs.team, league: cs.league, place: me.place, size: cs.size, target: cs.target, roundsWon: 0, champion: false, ovr: coach.ovr, w: me.w, l: me.l, otl: me.otl, calledUp: true, playoffs: false };
     const job = { team: cs.callUp, league: 'NHL', years: 2, salary: salaryFor('NHL', coach.ovr), trait: 'patient', seasons: 0 };
-    const next = startSeason({ ...coach, ...startingBars(job.trait, coach.archetype, 'NHL'), job, history: [...(coach.history || []), entry] }, state);
+    const next = startSeason(player, { ...coach, ...startingBars(job.trait, coach.archetype, 'NHL'), job, history: [...(coach.history || []), entry] }, state);
     const ns = next.season;
     const clubs = getOpponentPool('NHL').map(x => ({ id: x.id, ...clubRecord(state, x.id, 'NHL') }));
     let sim = newSeason({ clubs, team: job.team, league: 'NHL', games: LEAGUE_CONFIG.NHL?.games || 82 });
@@ -397,7 +382,7 @@ export default function CoachApp() {
     const kept = offer.resign && coach.job;
     const job = { team: offer.team, league: offer.league, years: offer.years, salary: offer.salary, trait: offer.trait, seasons: kept ? coach.job.seasons : 0 };
     const fresh = kept ? {} : startingBars(offer.trait, coach.archetype, offer.league);
-    save(toNextSeason({ ...coach, ...fresh, job }, state), { team: offer.team, league: offer.league });
+    save(toNextSeason(player, { ...coach, ...fresh, job }, state), { team: offer.team, league: offer.league });
   };
 
   const finishSeason = (base, { roundsWon = 0, champion = false, firedMidSeason = false, memCup = null } = {}) => {
@@ -458,6 +443,11 @@ export default function CoachApp() {
         special, staffCost, intl: firedMidSeason ? null : intlOffer({ reputation: r.reputation, nat: player.nat })
       }
     };
+    const year = endCoachedYear(player, base, {
+      league: ss.league, team: ss.team, dev: attrsOf(base).dev + staffEffects(base.staff).dev + (base.built?.centre != null ? 30 : 0),
+      peers: advancePeers(player.peers)
+    });
+    next.men = year.men;
     // The whole world plays its season, as it does in the player career:
     // every league's table and playoffs, the NHL draft, the front offices,
     // promotion and relegation, and his old draft class a year on.
@@ -465,9 +455,11 @@ export default function CoachApp() {
     let leagueHistory = world.history;
     const rec = leagueHistory.seasons?.[ss.year]?.[ss.league];
     if (champion && rec) leagueHistory = { ...leagueHistory, seasons: { ...leagueHistory.seasons, [ss.year]: { ...leagueHistory.seasons[ss.year], [ss.league]: { ...rec, champion: ss.team } } } };
-    const fo = advanceFrontOffices(ensureFrontOffices(world.office, world.state, ss.year + 1), world.state, ss.year + 1);
-    const pr = runProRel({ summer: ss.year + 1, leagueState: world.state, moves: player.clubMoves, me: { team: ss.team, league: ss.league, standing: place, title: champion } });
-    const peers = Array.isArray(player.peers) ? advancePeers(player.peers) : player.peers;
+    // Then every club fills its roster for next season (utils/world).
+    const { world: pointer, leagueState } = nextSummer(year.played, player, year.peers, { state: world.state, order: leagueHistory.seasons[ss.year]?.NHL?.draft?.order });
+    const { peers } = year;
+    const fo = advanceFrontOffices(ensureFrontOffices(world.office, leagueState, ss.year + 1), leagueState, ss.year + 1);
+    const pr = runProRel({ summer: ss.year + 1, leagueState, moves: player.clubMoves, me: { team: ss.team, league: ss.league, standing: place, title: champion } });
     const club = getFullTeamName(ss.team, ss.league);
     const news = [
       ...(ss.deal ? [ss.deal] : []),
@@ -475,7 +467,7 @@ export default function CoachApp() {
         .map(ch => `${ch.fired ? 'The owner fired the general manager' : 'The general manager stepped down'}, ${ch.out}. ${ch.in} takes over.`),
       ...(pr.mine ? [`${withTeamArticle(club, ss.league, true)} ${pr.mine.dir === 'up' ? 'won promotion to' : 'were relegated to'} ${leagueName(pr.mine.to)}.`] : []),
       ...pr.news.slice(0, 2),
-      ...(peers || []).filter(x => x.justRetired).slice(0, 2).map(x => `${x.name}, from your draft year, has retired.`),
+      ...peers.filter(x => x.justRetired).slice(0, 2).map(x => `${x.name}, from your draft year, has retired.`),
       ...changed
     ];
     // What he built with his own money, a year on (utils/legacyBuys).
@@ -487,7 +479,7 @@ export default function CoachApp() {
     if (pr.mine) next.job = { ...next.job, league: pr.mine.to };
     // He's paid for the year, and a year older at the end of it.
     let after = {
-      ...player, leagueState: world.state, leagueHistory, frontOffice: fo.office, capSheets: world.capSheets, clubMoves: pr.moves, peers,
+      ...player, world: pointer, leagueState, leagueHistory, frontOffice: fo.office, capSheets: world.capSheets, clubMoves: pr.moves, peers,
       ...(pr.mine ? { league: pr.mine.to } : {}),
       age: (player.age || 30) + 1,
       stats: { ...player.stats, earnings: Math.max(0, (player.stats?.earnings || 0) + job.salary - staffCost), careerEarnings: (player.stats?.careerEarnings || player.stats?.earnings || 0) + job.salary }
@@ -537,7 +529,7 @@ export default function CoachApp() {
                        term={`${coach.job.years} ${coach.job.years === 1 ? 'year' : 'years'} left`}
                        rows={[{ label: 'Role', value: 'Head coach' }, { label: 'Owner', value: coach.owner >= 60 ? 'Happy with you' : coach.owner >= 40 ? 'Watching closely' : 'Losing patience', tone: coach.owner >= 40 ? 'text-white' : 'text-[#ef4444]' }]}
                        perks={byId(OFFER_TRAITS, coach.job.trait)?.perks} flaws={byId(OFFER_TRAITS, coach.job.trait)?.flaws}
-                       cta="STAY" onTake={() => save(toNextSeason(coach, state))} />
+                       cta="STAY" onTake={() => save(toNextSeason(player, coach, state))} />
           )}
           {coach.offers.map(o => {
             const clubs = clubsOf(state, o.league);
@@ -640,6 +632,8 @@ export default function CoachApp() {
       const table = standings(s.sim);
       const me = table.find(r => r.id === s.team);
       const done = s.sim.segment >= 3;
+      // What his men add up to, for the kind of player the GM can get.
+      const playersWorth = (s.ratings?.p ?? 0.5) - (coach.level || 0);
       const played = me.w + me.l + me.otl;
       // Who's in under the league's own format, as the table stands (the
       // NHL's division places and wild cards), and whether he is.
@@ -669,9 +663,9 @@ export default function CoachApp() {
         const buyer = me.place <= spots + 1;
         const seller = me.place > spots + 3;
         if (card === 2 && market && (buyer || seller) && !cards.some(c => c.id === 'deadline-rental') && chance(0.45)) {
-          const d = deadlineDeal(coach.men, { league: s.league, strength: s.ratings?.p ?? 0.5, seed: coach.menSeed || 40, buyer, keep: Object.values(s.cast || {}) });
+          const d = deadlineDeal(player, coach.men, { league: s.league, team: s.team, strength: playersWorth, buyer, keep: Object.values(s.cast || {}) });
           if (d) {
-            roster = { men: d.men, menSeed: d.seed };
+            roster = { men: d.men };
             const how = market === 'fees' ? `sold ${d.out.name} and signed ${d.in.name}` : `traded ${d.out.name} for ${d.in.name}`;
             deal = `At the deadline the GM ${how}, a ${d.in.age}-year-old ${d.pos} ${buyer ? 'for the playoff run' : 'for next year'}.`;
           }
@@ -733,13 +727,13 @@ export default function CoachApp() {
             const ask = (kind, run) => { const out = run(); save({ ...out.coach, season: { ...out.coach.season, gm: { ...gm, [kind]: true }, gmNote: out.note } }); };
             const trade = () => ask('trade', () => {
               if (!chance(Math.min(0.8, 0.3 + coach.owner / 200))) return { coach: applyEffects(coach, { owner: -5 }), note: "The GM said there's nothing out there, and he didn't like being asked." };
-              const d = deadlineDeal(coach.men, { league: s.league, strength: s.ratings?.p ?? 0.5, seed: coach.menSeed || 40, buyer: true, keep: Object.values(s.cast || {}) });
+              const d = deadlineDeal(player, coach.men, { league: s.league, team: s.team, strength: playersWorth, buyer: true, keep: Object.values(s.cast || {}) });
               if (!d) return { coach, note: 'The GM looked, but nobody would trade with you.' };
-              return { coach: applyEffects({ ...coach, men: d.men, menSeed: d.seed }, { owner: -3 }), note: `The GM traded ${d.out.name} for ${d.in.name}, a ${d.in.age}-year-old ${d.pos}.` };
+              return { coach: applyEffects({ ...coach, men: d.men }, { owner: -3 }), note: `The GM traded ${d.out.name} for ${d.in.name}, a ${d.in.age}-year-old ${d.pos}.` };
             });
             const callUp = () => ask('callup', () => {
-              const k = callUpKid(coach.men, { league: s.league, strength: s.ratings?.p ?? 0.5, seed: coach.menSeed || 40 });
-              return k ? { coach: applyEffects({ ...coach, men: k.men, menSeed: k.seed }, { room: 2 }), note: `${k.in.name}, ${k.in.age}, is up from the farm. ${k.out.name} goes the other way.` } : { coach, note: 'There was nobody ready on the farm.' };
+              const k = callUpKid(player, coach.men, { league: s.league, team: s.team });
+              return k ? { coach: applyEffects({ ...coach, men: k.men }, { room: 2 }), note: `${k.in.name}, ${k.in.age}, is up from the farm. ${k.out.name} goes the other way.` } : { coach, note: 'There was nobody ready on the farm.' };
             });
             const talk = () => ask('contract', () => {
               if (coach.owner < 65) return { coach, note: boss('The owner wants to see how the year ends before he talks money.') };
@@ -1063,7 +1057,7 @@ export default function CoachApp() {
       );
     }
   } else if (coach.phase === 'combine') {
-    body = <Combine coach={coach} save={save} yearLabel={yearLabel} onStart={() => save(startSeason({ ...coach, combine: null }, state))} />;
+    body = <Combine player={player} coach={coach} save={save} yearLabel={yearLabel} onStart={() => save(startSeason(player, { ...coach, combine: null }, state))} />;
   } else if (coach.phase === 'review') {
     // The junior club he owns gets its own screen once he leaves the review,
     // as the owner's report is its own screen in a player's summer. Its plan
@@ -1072,7 +1066,7 @@ export default function CoachApp() {
     const rv = coach.review;
     const clubDue = !!(player.club && rv.club && !rv.clubPlan);
     const intlDue = (r) => !!(r.intl && !r.intlResult?.seen && !r.intlResult?.passed);
-    const go = (c, st, then) => (then.offers ? { ...c, phase: 'offers', offers: offersFor(c, st, then.opts) } : toNextSeason(c, st));
+    const go = (c, st, then) => (then.offers ? { ...c, phase: 'offers', offers: offersFor(c, st, then.opts) } : toNextSeason(player, c, st));
     // On to the next screen still owed, or on with the summer.
     const onward = (c, st, then, patch) => save(intlDue(c.review) ? { ...c, review: { ...c.review, clubThen: then } } : go(c, st, then), patch);
     const leave = (then) => save(clubDue || intlDue(rv) ? { ...coach, review: { ...rv, clubThen: then } } : go(coach, state, then));

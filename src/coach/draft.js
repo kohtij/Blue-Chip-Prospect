@@ -25,13 +25,20 @@
 // listens. A kid can still say no: an import who'd rather stay in Europe, or
 // an American whose rights another league holds too.
 //
+// A kid from a league the game plays is a real one (utils/world): an NHL pick
+// is somebody called that June, an import is playing in Europe, an academy's
+// kid is in the club's own junior team. One out of minor hockey, prep school
+// or the NAHL, or from a country whose juniors the game has no teams for, is
+// new, and joins the world when he joins the club.
+//
 // The drafts run in this order each spring (2026 dates): USHL Phase I and II
 // (May 4-5), WHL (May 6-7), QMJHL (June 5-6), OHL (June 12-13), the NHL (late
 // June) and the CHL Import Draft just after it. So an American taken by an OHL
 // club in June already has a USHL club holding his rights from May.
-import { LEAGUE_COUNTRY, getOpponentPool } from '../data/teams';
+import { LEAGUE_CONFIG, LEAGUE_COUNTRY, getOpponentPool, isAmateurLeague } from '../data/teams';
 import { makeMan, nameForNat, nameForRoom } from '../utils/roster';
 import { surnameOf } from '../data/names';
+import { calledThisJune, lookFor } from '../utils/world';
 import { gmFollows } from './engine';
 
 export const DRAFT_LEAGUES = ['NHL', 'OHL', 'WHL', 'QMJHL', 'USHL'];
@@ -193,6 +200,12 @@ const clampN = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
 // Leagues where a kid plays against men, and scores like it.
 const SENIOR = ['SHL', 'Liiga', 'Czech Extraliga', 'National League', 'KHL', 'NCAA'];
+// A league by the name the scouts use for it. The rest go by their own.
+const FEEDER_NAME = {
+  J20: 'U20 Nationell', U20: 'U20 SM-sarja', LIIGA: 'Liiga', CZECH: 'Czech Extraliga', SWISS: 'National League',
+  CZE20: 'Czech U20', SVK20: 'Slovak U20', SUI20: 'Swiss U20-Elit', DNL: 'U20 DNL', SLOVAK: 'Slovak Extraliga'
+};
+const isSenior = (p) => SENIOR.includes(p?.from) || !!(p?.clubLeague && !isAmateurLeague(p.clubLeague));
 
 /** His size, his hand, last season's numbers and the scouts' grades, for the combine card. from: where he played. */
 export function profileOf(man, from, rand = Math.random) {
@@ -243,11 +256,16 @@ const FEEDER_POOL = {
   OHL: 'OHL', WHL: 'WHL', QMJHL: 'QMJHL', NCAA: 'NCAA', USHL: 'USHL', 'U20 Nationell': 'J20', SHL: 'SHL',
   'U20 SM-sarja': 'U20', Liiga: 'LIIGA', MHL: 'MHL', KHL: 'KHL', 'Czech Extraliga': 'CZECH', 'National League': 'SWISS', DEL: 'DEL'
 };
+const clubWords = (t, league) => t && { club: t.city && t.name && !t.name.includes(t.city) ? `${t.city} ${t.name}` : t.name, clubId: t.id, clubLeague: league };
 function feederClub(from, rand) {
   const pool = FEEDER_POOL[from] ? getOpponentPool(FEEDER_POOL[from]) || [] : [];
-  const t = pool[Math.floor(rand() * pool.length)];
-  if (!t) return null;
-  return { club: t.city && t.name && !t.name.includes(t.city) ? `${t.city} ${t.name}` : t.name, clubId: t.id, clubLeague: FEEDER_POOL[from] };
+  return clubWords(pool[Math.floor(rand() * pool.length)], FEEDER_POOL[from]);
+}
+// What a real one did last season, for his card. A kid of sixteen hasn't
+// played one yet, so his is made up like the rest of them.
+function seasonOf(man, s) {
+  if (man.pos !== 'G') return { gp: s.gp, g: s.g, a: s.a, pts: s.pts };
+  return { gp: s.gp, sv: (s.saves / s.shots).toFixed(3).replace(/^0/, ''), gaa: ((s.shots - s.saves) / s.gp).toFixed(2) };
 }
 function feederFor(key, nat, rand) {
   if (key === 'NHL') return pick(NHL_FROM[nat] || ['MHL', 'Czech U20'], rand);
@@ -261,8 +279,9 @@ function feederFor(key, nat, rand) {
 // so a draft there names its kids for the region it drafts from.
 const REGION = { OHL: 'CAN', WHL: 'CAN', QMJHL: 'CAN', USHL: 'USA' };
 
-function kidOf(id, { pos, strength, age, natLeague, avoid }) {
-  const man = makeMan(id, { pos, strength, slot: 0, size: 4, league: 'OHL', age });
+function kidOf(id, { pos, strength, age, natLeague, avoid, find }) {
+  const man = makeMan(id, { pos, strength, slot: 0, size: 4, league: 'OHL', age, avoid, find });
+  if (man.worldId) return man;
   const want = REGION[natLeague];
   if (want) return { ...man, ...nameForNat(want, { league: natLeague, avoid }) };
   // A European league's own kids, mostly from its country. An import is never
@@ -278,12 +297,13 @@ function kidOf(id, { pos, strength, age, natLeague, avoid }) {
  * the pick, the better the kids. scouting is the coach's Scouting attribute.
  * league is the club's (an academy's kids are from its country). noSixteen
  * keeps sixteen-year-olds off an Import Draft board. taken is the men already
- * at the club, so a kid doesn't share a surname with one.
+ * at the club, so a kid doesn't share a surname with one. real is where the
+ * kids come from in the world (realKids), if they do.
  */
-export function prospectsFor(key, { league, pickShare = 0.5, year, scouting = 50, noSixteen = false, taken = [], rand = Math.random }) {
+export function prospectsFor(key, { league, pickShare = 0.5, year, scouting = 50, noSixteen = false, taken = [], real = null, rand = Math.random }) {
   const d = DRAFTS[key];
   const academy = key === 'ACADEMY' ? academyOf(league) : null;
-  const positions = ['C', 'LW', 'RW', 'LD', 'RD', 'G'].sort(() => rand() - 0.5).slice(0, 3);
+  const positions = real?.positions || ['C', 'LW', 'RW', 'LD', 'RD', 'G'].sort(() => rand() - 0.5).slice(0, 3);
   // A better scout finds better kids at the same pick. Most kids taken at a
   // junior draft never make it, so its top end sits below the NHL's.
   const base = (key === 'NHL' ? 0.85 : key === 'ACADEMY' || key === 'IMPORT' ? 0.7 : 0.75) - 0.6 * pickShare + (scouting - 50) / 200;
@@ -303,12 +323,15 @@ export function prospectsFor(key, { league, pickShare = 0.5, year, scouting = 50
     }
     // A younger kid is further from what he'll be.
     const strength = base + (rand() - 0.5) * 0.15 - (16 - Math.min(age, 16)) * 0.06 + (Math.max(age, 17) - 17) * 0.04;
-    const man = kidOf(`d${year}${key}${k}`, { pos, strength, age, natLeague, avoid });
+    const { season, from: at, ...man } = kidOf(`d${year}${key}${k}`, { pos, strength, age, natLeague, avoid, find: real?.find });
     avoid.add(surnameOf(man.name));
+    const played = season || at;
+    const club = played && clubWords(getOpponentPool(played.league)?.find(t => t.id === played.team), played.league);
+    if (played) from = FEEDER_NAME[played.league] || LEAGUE_CONFIG[played.league]?.label || played.league;
     from ||= feederFor(key, man.nat, rand);
     const kind = pos === 'G' ? 'goalie' : man.archetype;
     const notes = NOTES[kind] || NOTES['Two-Way'];
-    const kid = { man: { ...man, trust: 50 }, perks: [pick(notes, rand), pick(COMBINE, rand)], flaws: [pick(WORRIES[kind] || WORRIES['Two-Way'], rand)], ceiling: ceilingOf(man.peak), profile: { ...profileOf(man, from, rand), ...(key === 'NHL' && feederClub(from, rand)) } };
+    const kid = { man: { ...man, trust: 50 }, perks: [pick(notes, rand), pick(COMBINE, rand)], flaws: [pick(WORRIES[kind] || WORRIES['Two-Way'], rand)], ceiling: ceilingOf(man.peak), profile: { ...profileOf(man, from, rand), ...(played ? club : key === 'NHL' && feederClub(from, rand)), ...(season && { line: seasonOf(man, season) }) } };
     return { ...kid, ...standingOf(key, kid, rand) };
   });
   // The one furthest short of his ceiling is the project, if he's far enough.
@@ -316,6 +339,32 @@ export function prospectsFor(key, { league, pickShare = 0.5, year, scouting = 50
   const rawest = kids.reduce((a, b) => (gap(b) > gap(a) ? b : a));
   if (gap(rawest) >= 22) rawest.flaws.push(RAW);
   return kids;
+}
+
+/**
+ * Who's really there to be taken, for a decision about kids the world has:
+ * { find, positions } for prospectsFor, or null for the ones it doesn't. pick
+ * is where his club picks. At the NHL draft it's three of the men called from
+ * there on, and a good scout knows which of them will be the better players.
+ */
+export function realKids(player, key, { league, team, pick: at, scouting = 50, noSixteen = false, rand = Math.random }) {
+  if (key === 'NHL') {
+    const eye = Math.max(0, scouting - 50) / 45;
+    const called = calledThisJune(player);
+    const three = called.slice(Math.min(at - 1, called.length - 3), at + 11)
+      .map(m => [m.peak * eye + rand() * 12, m]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(([, m]) => m);
+    // One after another, in the order prospectsFor asks for their positions.
+    const left = [...three];
+    const next = ({ pos }) => { const him = left.shift(); return lookFor(player, m => m === him)({ pos, ovr: 0 }); };
+    return three.length < 3 ? null : { positions: three.map(m => m.pos), find: next };
+  }
+  if (key === 'IMPORT') {
+    return { find: lookFor(player, m => m.age >= (noSixteen ? 17 : 16) && m.age <= 20 && !['CAN', 'USA'].includes(m.nat) && (!m.now || !!LEAGUE_COUNTRY[m.now.league])) };
+  }
+  if (key !== 'ACADEMY') return null;
+  const own = new Map(Object.keys(LEAGUE_CONFIG).filter(lg => LEAGUE_COUNTRY[lg] === LEAGUE_COUNTRY[league] && isAmateurLeague(lg))
+    .flatMap(lg => getOpponentPool(lg).filter(t => t.seniorId === team).map(t => [t.id, lg])));
+  return { find: lookFor(player, m => m.age >= 17 && m.age <= 19 && own.has(m.now?.team) && own.get(m.now.team) === m.now.league) };
 }
 
 // How willing he is to report, and how likely he is to say no if he's taken.
@@ -337,7 +386,7 @@ function standingOf(key, kid, rand) {
   const from = kid.profile?.from;
   const american = kid.man.nat === 'USA';
   if (key === 'IMPORT') {
-    const senior = SENIOR.includes(from);
+    const senior = isSenior(kid.profile);
     const line = 1 + Math.floor(rand() * 4);
     let level; let reason;
     if (kid.man.age <= 16) {
@@ -423,8 +472,9 @@ export function lotteryPick(key, { pick: at, missedPlayoffs, clubs, rand = Math.
  * When a pick plays for the club. A CHL pick plays a bridge season below
  * major junior unless he's ready at sixteen (in the OHL, only while the club
  * has fewer than four sixteen-year-olds); a WHL pick always does, since he's
- * fifteen. A Phase I pick waits a year or two, an NHL pick two. Phase II
- * picks, imports, the NTDP's kids and academy call-ups play now.
+ * fifteen. A Phase I pick waits a year or two, and an NHL pick comes when he's
+ * good enough, if he ever is (utils/market). Phase II picks, imports, the
+ * NTDP's kids and academy call-ups play now.
  * Returns { arrives, bridge } with bridge the words for where he plays first.
  */
 export function arrivalOf(key, { kid, year, men = [], rand = Math.random }) {
@@ -434,7 +484,7 @@ export function arrivalOf(key, { kid, year, men = [], rand = Math.random }) {
   if (key === 'QMJHL') return ready ? { arrives: year, bridge: null } : { arrives: year + 1, bridge: 'Quebec M18 AAA' };
   if (key === 'WHL') return { arrives: year + 1, bridge: rand() < 0.5 ? 'U18 prep' : 'Junior A in the BCHL' };
   if (key === 'USHL1') return { arrives: year + (kid.man.ovr >= 60 || rand() < 0.5 ? 1 : 2), bridge: kid.profile?.from || 'his midget team' };
-  if (key === 'NHL') return { arrives: year + 2, bridge: null };
+  if (key === 'NHL') return { arrives: null, bridge: null };
   return { arrives: year, bridge: null };
 }
 
@@ -470,4 +520,4 @@ export function offerTender({ key = 'USHL1', prospects, i, reputation = 0, year,
 }
 
 /** The import's club in Europe can refuse the IIHF transfer if he's under a pro contract. */
-export const transferBlocked = (kid, rand = Math.random) => SENIOR.includes(kid.profile?.from) && rand() < 0.2;
+export const transferBlocked = (kid, rand = Math.random) => isSenior(kid.profile) && rand() < 0.2;

@@ -4,6 +4,7 @@ import { Bar, Cell, Heading, Strip } from '../components/Dashboard';
 import TeamLogo from '../components/TeamLogo';
 import { getTeamData, nationalities } from '../data/teams';
 import { getFullTeamName } from '../utils/appHelpers';
+import { howYouKnow } from '../utils/family';
 import { formatMoney, ordinal } from '../utils/format';
 import { clubRecord } from '../utils/leagueState';
 import { leagueFlag, leagueLabel } from '../utils/peers';
@@ -292,7 +293,7 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
   const teamObj = job ? getTeamData(job.team, job.league) : null;
   const teamBg = teamObj?.bg || '#101319';
   const flagImg = (nationalities || []).find(n => n.id === player.nat)?.img;
-  const ratings = s?.ratings || (job && (coach.men?.length ? rosterStrength(coach.men, job.league) : teamRatings(clubRecord(player.leagueState, job.team, job.league).p, job.team)));
+  const ratings = s?.ratings || (job && (coach.men?.length ? rosterStrength(coach.men, job.league, coach.level) : teamRatings(clubRecord(player.leagueState, job.team, job.league).p, job.team)));
   const arch = byId(ARCHETYPES, coach.archetype);
   const attrs = attrsOf(coach);
   // What this season has added to each attribute so far: the camp and the
@@ -546,6 +547,7 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
                           {list.map(m => {
                             // The C letter says captain; the tag would only repeat it.
                             const tag = roleOf[m.id] === 'captain' ? null : ROLE_TAGS[roleOf[m.id]];
+                            const known = howYouKnow(player, m)?.short;
                             const t = m.trust ?? 50;
                             return (
                               <div key={m.id} className="flex items-center gap-2">
@@ -555,6 +557,7 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
                                     {(m.captain || m.alt) && <span className="ml-1.5 text-[9px] font-black text-[#F59E0B]">{m.captain ? 'C' : 'A'}</span>}
                                   </span>
                                   {tag && <span className={`block break-words text-[9px] font-bold leading-tight ${tag[1]}`}>{tag[0]}</span>}
+                                  {known && <span className="block break-words text-[9px] font-bold leading-tight text-[#60a5fa]">{known}</span>}
                                   {m.gripe && <span className="block break-words text-[9px] font-bold leading-tight text-[#ef4444]">{GRIPE_TAGS[m.gripe]}</span>}
                                 </span>
                                 <span className="shrink-0 text-[9px] font-black uppercase tracking-widest text-[#7f899b] w-7 text-right">{m.pos}</span>

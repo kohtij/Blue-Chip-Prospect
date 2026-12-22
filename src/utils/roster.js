@@ -96,6 +96,8 @@ const otherSide = (pos) => (pos === 'LD' ? 'RD' : 'LD');
 // of the engine are talking about the same thing.
 const F_ARCHETYPES = ['Sniper', 'Playmaker', 'Power Forward', 'Two-Way'];
 const D_ARCHETYPES = ['Puck-Mover', 'Shutdown', 'Two-Way'];
+/** What kind of player he is. A man of the world (id) is the same kind wherever he turns up. */
+export const archetypeOf = (pos, id = Math.floor(Math.random() * 12)) => (pos === 'G' ? null : isDefence(pos) ? D_ARCHETYPES[id % 3] : F_ARCHETYPES[id % 4]);
 
 /**
  * How good the men around him are.
@@ -218,8 +220,7 @@ const planFor = (pos) => {
 
 export const makeMan = (seed, { pos, strength, slot, size, league, age, avoid, teamId, find }) => {
   const today = drawToday(strength, slot, size, league);
-  // One of the club's own men (utils/world, signer). A coach's career has no
-  // world yet, and there he's made up.
+  // One of the world's own men (utils/world, signer and lookFor).
   const real = find?.({ pos, ovr: today, league, teamId, avoid });
   const { name, nat } = real || nameForRoom(league, avoid);
   const peakAge = real?.peakAge ?? 25 + Math.round(gaussianNoise() * 2);
@@ -232,7 +233,7 @@ export const makeMan = (seed, { pos, strength, slot, size, league, age, avoid, t
     age: real?.age ?? age,
     peak,
     peakAge,
-    archetype: pos === 'G' ? null : isD(pos) ? pick(D_ARCHETYPES) : pick(F_ARCHETYPES),
+    archetype: archetypeOf(pos, real?.past.worldId),
     // What he thinks of the player. Starts neutral and is earned or lost.
     trust: 50,
     // Seasons alongside him, which is the whole basis of the retirement line
@@ -350,7 +351,7 @@ export function makeRoom({ teamId, league = 'NHL', playerPos = 'C', playerAge = 
         age: mate.age,
         peak: mate.peak,
         peakAge: mate.peakAge || 25,
-        archetype: pos === 'G' ? null : isD(pos) ? pick(D_ARCHETYPES) : pick(F_ARCHETYPES),
+        archetype: archetypeOf(pos),
         // A man he came up with starts ahead of a stranger, because he is.
         trust: 62,
         years: 0,

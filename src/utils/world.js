@@ -17,13 +17,13 @@
 // his: the store keeps last summer's too, for a tab closed between the two
 // saves, and with neither a new one is built for his age.
 import { brotherName, drawName, surnameOf } from '../data/names';
-import { countryProLeagues, getOpponentPool, LEAGUE_COUNTRY, nhlTeams } from '../data/teams';
+import { countryProLeagues, getOpponentPool, isAmateurLeague, LEAGUE_COUNTRY, nhlAndAhl, nhlTeams } from '../data/teams';
 import { draftOrder } from './leagueState';
 import { BROTHER_ID, clubNow, summerMarket } from './market';
 import { gaussianNoise, isDefence, rateSeason } from './production';
 import { FIRST_SEASON } from './season';
 import {
-  drawDraftPos, draftRoute, drawPeak, GOALIE_DRAFT_DISCOUNT, LAST_PICK, leagueFor, ovrAt, peerBoardScore, playPeerSeason, prospectNation
+  drawDraftPos, draftRoute, drawPeak, GOALIE_DRAFT_DISCOUNT, juniorPlacement, LAST_PICK, leagueFor, ovrAt, peerBoardScore, playPeerSeason, prospectNation
 } from './peers';
 import { get, put } from './store';
 import { pack, unpack } from './worldFormat';
@@ -279,7 +279,8 @@ function build(player, id, season) {
     playYear(w, { player });
     const group = g === age ? { slots: DRAFTED, weights: classWeights(peers) } : {};
     if (g > 16) { newGroup(w, { ...group, classmates: peers }); quietDraft(w, player.leagueState); continue; }
-    addVeterans(w);
+    // The year groups just played through are up to two years older than his.
+    addVeterans(w, Math.max(19, age + 3));
     addBrother(w, player);
     summer(w, { player, age, group, first: true });
   }
@@ -292,9 +293,12 @@ const MIX = { C: 0.255, LW: 0.15, RW: 0.15, LD: 0.166, RD: 0.166, G: 0.113 };
 const classWeights = (peers) => Object.fromEntries(Object.entries(MIX).map(([pos, share]) =>
   [pos, Math.max(0.25, (LAST_PICK * share - peers.filter(p => p.pos === pos).length) / (DRAFTED * share))]));
 
+/** How many seasons a career has been through, the ones he's coached included. */
+export const seasonsOf = (player) => (player.stats?.seasonsPlayed || 0) + (player.coach?.seasons || 0);
+
 // A career from before the world has no pointer until it's opened or its next
 // season ends, and gets by on this.
-const pointer = (player) => player.world || { id: 'old', season: player.stats?.seasonsPlayed || 0 };
+const pointer = (player) => player.world || { id: 'old', season: seasonsOf(player) };
 const isHis = (w, player) => !!w && w.id === pointer(player).id && w.season === pointer(player).season;
 
 /** The world this player lives in, built on the spot if he has none. */
@@ -316,7 +320,13 @@ const since = (what, t) => { worldTimes[what] = Math.round(performance.now() - t
 
 const slot = (season) => `world:${((season % 2) + 2) % 2}`;
 // Once the screen he's waiting for is up, since packing takes a moment too.
-const file = (w) => { setTimeout(() => put(slot(w.season), pack(w)), 50); };
+// A summer can change a dozen men one by one: it's written once.
+const due = new Set();
+const file = (w) => {
+  if (due.has(w)) return;
+  due.add(w);
+  setTimeout(() => { due.delete(w); put(slot(w.season), pack(w)); }, 50);
+};
 
 /** The pointer a career carries to its world. */
 export const newWorld = (seasonsPlayed = 0) => ({ id: Date.now().toString(36), season: seasonsPlayed });
@@ -327,7 +337,7 @@ export const beforeDraft = (player) => !player?.draftTeam && !player?.rights && 
 // Before 3.9 only the men in his rooms had clubs that meant anything. Every
 // club fills up around them, and the world plays the seasons it missed.
 function catchUp(w, player) {
-  const now = player.stats?.seasonsPlayed || 0;
+  const now = seasonsOf(player);
   if (!w.dads) {
     Object.assign(w, { dads: {}, sons: [], nextDad: 1 });
     const oldest = Math.max(...w.men.map(m => m.age));
@@ -343,10 +353,10 @@ function catchUp(w, player) {
 
 /** Reads a saved career's world back in, before the career opens. Returns its pointer. */
 export async function openWorld(player) {
-  if (!player?.world || player.coach || isHis(world, player)) return player?.world;
+  if (!player?.world || isHis(world, player)) return player?.world;
   const t = performance.now();
   const buf = await get(slot(player.world.season));
-  const missed = () => ({ ...player.world, season: player.stats?.seasonsPlayed || 0 });
+  const missed = () => ({ ...player.world, season: seasonsOf(player) });
   if (!buf) return missed();
   try {
     const w = unpack(buf);
@@ -473,12 +483,93 @@ export const worldMan = (player, id, name) => {
   return m && (!name || m.name === name) ? m : null;
 };
 
-/** A trade outside the summer: he's with this club from now on, or with none of them. */
+/** A trade outside the summer: he's with this club from now on, or with another one in his league. */
 export function moveMan(player, id, to = null) {
   const w = worldFor(player);
-  w.men = w.men.map(m => (m.id === id ? { ...m, now: to || { league: m.now.league, team: other(m.now.league, m.now.team) } } : m));
+  w.men = w.men.map(m => {
+    if (m.id !== id) return m;
+    const now = to || { league: m.now.league, team: other(m.now.league, m.now.team) };
+    // A junior who changes clubs stays with the new one next summer too.
+    return { ...m, now, ...(isAmateurLeague(now.league) ? { juniorLeague: now.league, juniorTeam: now.team } : {}) };
+  });
   file(w);
 }
+
+const farmOf = (nhlTeam) => nhlTeams.find(t => t.id === nhlTeam)?.ahlId;
+
+// ── For the man behind the bench (coach/roster) ─────────────────────────────
+
+/** Everyone at a club, his own draft class included. */
+export function menAt(player, league, team) {
+  const w = worldFor(player);
+  const mates = (player.peers || []).filter(p => !p.retired && p.season && clubNow(p.season).league === league && p.season.team === team);
+  return [...mates.map(p => ({ ...p, id: peerWorldId(p), peerId: p.id })), ...rosterOf(w, league, team)];
+}
+
+/** People the world hasn't met yet, now with a club. Returns them with their ids in it. */
+export function joinWorld(player, men, { league, team }) {
+  const w = worldFor(player);
+  const youth = isAmateurLeague(league);
+  const made = men.map(m => ({ ...m, worldId: w.nextId++ }));
+  w.men = [...w.men, ...made.map(m => ({
+    id: m.worldId, bro: null, dad: null, name: m.name, nat: m.nat, pos: m.pos, age: m.age, ovr: m.ovr, peak: m.peak, peakAge: m.peakAge,
+    scoutBias: youth && m.pos === 'G' ? GOALIE_LEAN : 0, juniorLeague: youth ? league : null, juniorTeam: youth ? team : null,
+    pick: null, draftedBy: null, draftYear: null, season: null, nhl: 0, now: { league, team }
+  }))];
+  file(w);
+  return made;
+}
+
+/** Everyone the NHL draft called this June, in order. */
+export function calledThisJune(player) {
+  const w = worldFor(player);
+  return w.men.filter(m => m.pick && m.draftYear === yearOf(w)).sort((a, b) => a.pick - b.pick);
+}
+
+/** His club takes this man with its pick, and the man it had goes where he would have. */
+export function swapPicks(player, id, pick) {
+  const w = worldFor(player);
+  const called = calledThisJune(player);
+  const him = called.find(m => m.id === id); const had = called.find(m => m.pick === pick);
+  if (!him || !had || him === had) return;
+  // One who's turned pro already does it with the other club, or its farm team.
+  const takes = (m, spot) => ({
+    ...m, pick: spot.pick, draftedBy: spot.draftedBy,
+    ...(nhlAndAhl.includes(m.now?.league) ? { now: { league: m.now.league, team: m.now.league === 'NHL' ? spot.draftedBy : farmOf(spot.draftedBy) } } : {})
+  });
+  w.men = w.men.map(m => (m === him ? takes(m, had) : m === had ? takes(m, him) : m));
+  file(w);
+}
+
+/**
+ * What a year with this coach did, between the season and the summer: his men
+ * of 23 and under have a little more in them (lift), and the ones who've had
+ * enough of him (out) are somebody else's.
+ */
+export function coachedYear({ next }, { league, team, lift, out }) {
+  next.men = next.men.map(m => {
+    if (out.has(m.id)) return { ...m, now: { league, team: other(league, team) } };
+    if (!lift || m.age > 23 || m.now?.team !== team || m.now.league !== league) return m;
+    const grown = { ...m, peak: Math.min(99, m.peak + lift) };
+    return { ...grown, ovr: ovrAt(grown) };
+  });
+}
+
+/** Whoever ok says can be had, nearest to what a club is looking for: a find for makeMan (utils/roster). */
+export function lookFor(player, ok) {
+  const { men } = worldFor(player);
+  return ({ pos, ovr, avoid }) => {
+    const cost = (m) => Math.max(m.ovr - ovr, (ovr - m.ovr) * 2) + (avoid?.has(surnameOf(m.name)) ? 50 : 0);
+    const best = topOf(men.filter(m => m.pos === pos && ok(m)), m => -cost(m));
+    return best && { ...asFound(best), past: { ...asFound(best).past, from: best.now || juniorPlacement(best), season: best.season } };
+  };
+}
+
+// A man of the world the way a room carries him.
+const asFound = (m) => ({
+  name: m.name, nat: m.nat, age: m.age, peak: m.peak, peakAge: m.peakAge,
+  past: { worldId: m.id, pick: m.pick, draftedBy: m.draftedBy, draftYear: m.draftYear }
+});
 
 const rosters = new WeakMap();
 const rosterOf = (w, league, team) => {
@@ -495,6 +586,18 @@ const rosterOf = (w, league, team) => {
   return under ? rosters.get(w.men).get(`${under}:${team}`) : [];
 };
 /**
+ * The men he's shared a room with and doesn't any more, by their id in the
+ * world. A coach's playing days are over, so for him that's everyone.
+ */
+export function oldTeammates(player) {
+  const old = new Map();
+  for (const r of Object.values(player.rooms || {})) for (const m of [...(r?.alumni || []), ...(r?.leftLastSummer || []), ...(player.coach ? r?.men || [] : [])]) {
+    if (m.worldId && (m.gp || 0) > (old.get(m.worldId)?.gp || 0)) old.set(m.worldId, { gp: m.gp, trust: m.trust, name: m.name, with: { team: r.teamId, league: r.league } });
+  }
+  return old;
+}
+
+/**
  * Who's in a club's room (makeMan and advanceRoom in utils/roster ask): the
  * man at that position nearest to what the room is looking for, and first of
  * all somebody he's crossed paths with, an old teammate or a man from his own
@@ -504,10 +607,7 @@ export function signer(player) {
   const w = worldFor(player);
   const rooms = Object.values(player.rooms || {});
   const taken = new Set([BROTHER_ID, ...rooms.flatMap(r => (r?.men || []).map(m => m.worldId))]);
-  const old = new Map();
-  for (const r of rooms) for (const m of [...(r?.alumni || []), ...(r?.leftLastSummer || [])]) {
-    if (m.worldId && (m.gp || 0) > (old.get(m.worldId)?.gp || 0)) old.set(m.worldId, { gp: m.gp, trust: m.trust, name: m.name, with: { team: r.teamId, league: r.league } });
-  }
+  const old = oldTeammates(player);
   const nearHim = (m) => player.draftPick && m.draftYear === player.draftYear && Math.abs(m.pick - player.draftPick) <= 20;
   const find = ({ pos, ovr, league, teamId, avoid }) => {
     // Better than it asked for comes easier than worse.
@@ -516,13 +616,8 @@ export function signer(player) {
     if (!best) return null;
     taken.add(best.id);
     const us = old.get(best.id)?.name === best.name ? old.get(best.id) : null;
-    return {
-      name: best.name, nat: best.nat, age: best.age, peak: best.peak, peakAge: best.peakAge,
-      past: {
-        worldId: best.id, pick: best.pick, draftedBy: best.draftedBy, draftYear: best.draftYear,
-        ...(us ? { gp: us.gp, trust: Math.max(55, us.trust || 0), with: us.with } : {})
-      }
-    };
+    const found = asFound(best);
+    return us ? { ...found, past: { ...found.past, gp: us.gp, trust: Math.max(55, us.trust || 0), with: us.with } } : found;
   };
   // What became of a man in a room: whether he's still there, or finished, and
   // how good he'll get, which can change. Null for one the world doesn't know.

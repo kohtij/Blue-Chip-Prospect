@@ -10,8 +10,10 @@
 import TeamLogo from '../components/TeamLogo';
 import { chlLeagues, getOpponentPool, getTeamData, nationalities, readableAccent, teamAccent } from '../data/teams';
 import { getFullTeamName } from '../utils/appHelpers';
+import { familyLine } from '../utils/family';
 import { ordinal, withTeamArticle } from '../utils/format';
 import { kickerClass } from '../utils/ui';
+import { swapPicks, worldMan } from '../utils/world';
 import { DRAFTS, WILL, academyOf, draftPick, offerTender, transferBlocked } from './draft';
 import { PerksAndFlaws, Row, ScreenHead } from './Cards';
 
@@ -35,12 +37,12 @@ const gradeTone = (v) => (v >= 80 ? '#22E748' : v >= 70 ? '#60a5fa' : v >= 60 ? 
 
 /**
  * The other two kids go a few picks later, to other clubs: in the Import Draft,
- * to clubs in any of the three leagues.
+ * to clubs in any of the three leagues, and in the NHL's, where they really went.
  */
 // Where he played last season: the club and its league where there is a club.
 const whereFrom = (profile) => [profile?.club, profile?.from].filter(Boolean).join(', ');
 
-function picksAround(row, chosen, team, league) {
+function picksAround(player, row, chosen, team, league) {
   const clubOf = () => {
     const lg = row.key === 'IMPORT' ? chlLeagues[Math.floor(Math.random() * chlLeagues.length)] : league;
     const pool = getOpponentPool(lg).map(t => t.id).filter(id => id !== team);
@@ -49,8 +51,9 @@ function picksAround(row, chosen, team, league) {
   let at = row.pick;
   const later = row.prospects.filter(p => p.man.id !== chosen?.man.id).map(p => {
     at += 1 + Math.floor(Math.random() * (row.key === 'IMPORT' ? 5 : 3));
-    return { pick: at, ...clubOf(), name: p.man.name, pos: p.man.pos, nat: p.man.nat, from: whereFrom(p.profile) };
-  });
+    const called = row.key === 'NHL' && worldMan(player, p.man.worldId, p.man.name);
+    return { pick: called ? called.pick : at, ...(called ? { team: called.draftedBy, league } : clubOf()), name: p.man.name, pos: p.man.pos, nat: p.man.nat, from: whereFrom(p.profile) };
+  }).sort((a, b) => a.pick - b.pick);
   return [...(chosen ? [{ pick: row.pick, team, league, name: chosen.man.name, pos: chosen.man.pos, nat: chosen.man.nat, from: whereFrom(chosen.profile), mine: true }] : []), ...later];
 }
 
@@ -173,7 +176,7 @@ function headOf(row, { league }) {
 // What happened, in words: whose call it was, and when he plays for the club.
 function resultLine(row, r, club) {
   const first = r.arrives === r.year;
-  const when = row.key === 'NHL' ? 'He has a couple of years to grow before he joins the club.'
+  const when = row.key === 'NHL' ? "He'll join the club once he's good enough, and that can take a few years."
     : row.key === 'USHL1' ? `He stays with his ${r.bridge} team for ${r.arrives - r.year === 1 ? 'one more season' : 'two more seasons'} first.`
       : r.bridge ? `He plays this season in ${r.bridge}, with up to ten games for you as an affiliate, and joins full time next year.`
         : row.key === 'IMPORT' ? 'He flies over for camp.' : row.key === 'ACADEMY' ? 'He trains with the first team from the first day of camp.'
@@ -232,7 +235,7 @@ function Result({ row, r, team, league, club }) {
   );
 }
 
-export default function Combine({ coach, save, onStart, yearLabel }) {
+export default function Combine({ player, coach, save, onStart, yearLabel }) {
   const { team, league } = coach.job;
   const clubKey = `${league}:${team}`;
   const c = coach.combine;
@@ -249,11 +252,12 @@ export default function Combine({ coach, save, onStart, yearLabel }) {
   const back = (k, i) => {
     const row = rows[k];
     const d = draftPick({ key: row.key, prospects: row.prospects, backed: i, owner: coach.owner, year: c.year, men: coach.menClub === clubKey ? coach.men : [], club: clubKey });
+    if (row.key === 'NHL' && d.chosen.man.worldId) swapPicks(player, d.chosen.man.worldId, row.pick);
     const blocked = !d.refused && row.key === 'IMPORT' && transferBlocked(d.chosen);
     setRow(k, {
       result: {
         backed: i, follows: d.follows, id: d.chosen.man.id, name: d.chosen.man.name, year: c.year, arrives: d.entry?.arrives, bridge: d.bridge, blocked, refused: d.refused,
-        around: ['ACADEMY', 'NTDP'].includes(row.key) ? [] : picksAround(row, d.chosen, team, league)
+        around: ['ACADEMY', 'NTDP'].includes(row.key) ? [] : picksAround(player, row, d.chosen, team, league)
       }
     }, blocked || d.refused ? null : d.entry);
   };
@@ -278,6 +282,7 @@ export default function Combine({ coach, save, onStart, yearLabel }) {
                     : null} />
       {rows.map((row, k) => {
         const head = headOf(row, { league });
+        const family = familyLine(player, row.prospects.map(p => p.man), { thisYear: c.year });
         return (
           <section key={row.key} aria-label={head.title} className="flex flex-col gap-4">
             <div className="empty:hidden">
@@ -298,6 +303,7 @@ export default function Combine({ coach, save, onStart, yearLabel }) {
                 ))}
               </div>
             )}
+            {family && <p className="text-sm text-[#8c96a8]">{family}</p>}
             {row.result && <Result row={row} r={row.result} team={team} league={league} club={club} />}
           </section>
         );

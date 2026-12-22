@@ -581,9 +581,10 @@ const LINE_SHARE = { F: 4, D: 3, G: 2 };
  * How strong the club is, from its players: each man's rating, as he's
  * playing, turned back into the club strength it was drawn from, weighted
  * toward the top of the lineup. Forwards, Defence and Goaltending on the
- * card's scale, and p for the season.
+ * card's scale, and p for the season. level is what puts the club where the
+ * league has it when he starts his season (CoachApp, startSeason).
  */
-export function rosterStrength(men = [], league = 'NHL') {
+export function rosterStrength(men = [], league = 'NHL', level = 0) {
   const lineup = lineupOf(men);
   const units = { F: [0, 0], D: [0, 0], G: [0, 0] };
   for (const m of men.filter(x => !x.gone && lineup[x.id])) {
@@ -594,10 +595,11 @@ export function rosterStrength(men = [], league = 'NHL') {
     units[unit][0] += s * w;
     units[unit][1] += w;
   }
-  const s = (u) => (units[u][1] ? units[u][0] / units[u][1] : 0.5);
-  const p = clamp(0.45 * s('F') + 0.3 * s('D') + 0.25 * s('G'), 0.02, 0.98);
+  const s = (u) => (units[u][1] ? units[u][0] / units[u][1] + level : 0.5);
+  const raw = 0.45 * s('F') + 0.3 * s('D') + 0.25 * s('G');
+  const p = clamp(raw, 0.02, 0.98);
   const rate = (v) => clamp(Math.round(45 + v * 50), 30, 99);
-  return { p, team: rate(p), forwards: rate(s('F')), defence: rate(s('D')), goaltending: rate(s('G')) };
+  return { p, raw, team: rate(p), forwards: rate(s('F')), defence: rate(s('D')), goaltending: rate(s('G')) };
 }
 
 const OFFENSIVE = ['Sniper', 'Playmaker', 'Puck-Mover'];
