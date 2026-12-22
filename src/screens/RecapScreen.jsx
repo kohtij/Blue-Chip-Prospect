@@ -1,3 +1,4 @@
+import ChampionBanner from '../components/ChampionBanner';
 import { useState } from 'react';
 import { classWord } from '../utils/peers';
 import { lineFor, roomFor } from '../utils/roster';
@@ -14,7 +15,6 @@ import LeagueLogo from '../components/LeagueLogo';
 import TeamLogo from '../components/TeamLogo';
 import { awardsFor } from '../data/leagueAwards';
 import { TITLE_MD } from '../utils/ui';
-import TrophyImage from '../components/TrophyImage';
 import AdSlot from '../components/AdSlot';
 import { FIRST_SEASON, seasonYear } from '../utils/season';
 
@@ -264,8 +264,8 @@ export default function RecapScreen() {
                      narrativeTitle = 'MEMORIAL CUP CHAMPIONS';
                      narrative = `You won ${leagueWithArticle(player.league)} and then the Memorial Cup. Nobody in junior hockey was better this year.`;
             } else if (seasonRecap?.memCupStatus === 'lost') {
-                         narrativeTitle = 'REGIONAL CHAMPIONS';
-                         narrative = `You won the ${titles?.cupName || 'Championship'} and came up just short at the Memorial Cup. A great season that ended one game too early.`;
+                         narrativeTitle = `${formatLeagueName(player.league)} CHAMPIONS`;
+                         narrative = `You won the ${titles?.cupName || 'Championship'} and took your team to the Memorial Cup. You came up just short there, and nobody can take the league title off you.`;
                      } else {
                          narrativeTitle = `${formatLeagueName(player.league)} CHAMPIONS`;
                          narrative = `You won the ${titles?.cupName || 'championship'}, and the whole town turned out to see it.`;
@@ -347,9 +347,7 @@ export default function RecapScreen() {
                 </span>
               </div>
 
-              {/* A CHAMPIONSHIP. Winning it is the best thing that can happen
-                  in a season, so it gets the trophy, in gold, rising into the
-                  panel, and the playoff line that won it. */}
+              {/* A championship gets its own banner, with the playoff line that won it. */}
               {seasonRecap?.titleWon === 1 ? (() => {
                 const yr = player.seasonHistory?.[player.seasonHistory.length - 1] || {};
                 const isG = player.pos === 'G';
@@ -361,41 +359,10 @@ export default function RecapScreen() {
                   : [['Playoff games', yr.playoffGames || 0], ['Goals', yr.playoffGoals || 0],
                      ['Assists', yr.playoffAssists || 0], ['Points', (yr.playoffGoals || 0) + (yr.playoffAssists || 0)]];
                 return (
-                  <div className="relative overflow-hidden rounded-2xl border border-[#F59E0B]/50 mb-8"
-                       style={{ background: 'radial-gradient(120% 110% at 15% 0%, rgba(245,158,11,0.34), rgba(245,158,11,0.07) 55%, transparent 85%), linear-gradient(180deg, #1c1405, #0b0906)' }}>
-                    <span aria-hidden="true" className="champ-sheen absolute inset-y-0 left-0 w-1/3 pointer-events-none"
-                          style={{ background: 'linear-gradient(90deg, transparent, rgba(255,236,179,0.22), transparent)' }} />
-                    <div className="relative flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-7 p-5 sm:p-7">
-                      <div className="trophy-rise shrink-0 w-14 h-16 sm:w-24 sm:h-32 flex items-end justify-center">
-                        <TrophyImage league={player.league} className="max-w-full max-h-full object-contain drop-shadow-[0_0_26px_rgba(245,158,11,0.6)]" />
-                      </div>
-                      <div className="min-w-0">
-                        {yr.year && (
-                          <p className="text-[11px] sm:text-xs font-black text-[#fcd34d]/80">
-                            {yr.year}-{String((yr.year + 1) % 100).padStart(2, '0')} {formatLeagueName(player.league)}
-                          </p>
-                        )}
-                        <h2 className="mt-1 text-[1.75rem] sm:text-5xl font-black sports-font uppercase leading-[0.95] tracking-tight text-[#F59E0B]"
-                            style={{ textShadow: '0 0 30px rgba(245,158,11,0.35)' }}>
-                          {narrativeTitle}
-                        </h2>
-                        <p className="mt-3 text-sm sm:text-lg font-bold text-[#fef3c7] leading-snug max-w-xl">{narrative}</p>
-                        {smythe && (
-                          <p className="mt-2 text-[12px] sm:text-sm font-black text-[#fcd34d]">You were named playoff MVP as well.</p>
-                        )}
-                      </div>
-                    </div>
-                    {(yr.playoffGames || 0) > 0 && (
-                      <div className={`relative grid ${isG ? 'grid-cols-3' : 'grid-cols-4'} border-t border-[#F59E0B]/25 bg-black/25`}>
-                        {poTiles.map(([label, value], i) => (
-                          <div key={label} className={`px-3 sm:px-6 py-3 sm:py-4 ${i ? 'border-l border-[#F59E0B]/15' : ''}`}>
-                            <p className="text-xl sm:text-3xl font-black sports-font leading-none text-white number-font">{value}</p>
-                            <p className="mt-1 text-[10px] sm:text-[11px] font-bold text-[#fcd34d]/70">{label}</p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <ChampionBanner league={seasonRecap?.memCupStatus === 'won' && isJunior ? 'MEM' : player.league} title={narrativeTitle} text={narrative}
+                                  kicker={yr.year ? `${yr.year}-${String((yr.year + 1) % 100).padStart(2, '0')} ${formatLeagueName(player.league)}` : null}
+                                  note={smythe ? 'You were named playoff MVP as well.' : null}
+                                  tiles={(yr.playoffGames || 0) > 0 ? poTiles : []} />
                 );
               })() : (
               <div className="w-full mb-8">
@@ -815,7 +782,11 @@ export default function RecapScreen() {
                           <span className="min-w-0 flex-1">Player</span>
                           <span className="shrink-0 w-6 sm:w-8 text-right">Pos</span>
                           <span className="shrink-0 w-7 sm:w-8 text-center">{b.goalie ? 'Catch' : 'Shot'}</span>
-                          <span className="shrink-0 w-[58px] sm:w-16">League</span>
+                          <span className="hidden sm:block shrink-0 w-7 text-right">GP</span>
+                          {b.goalie
+                            ? <span className="hidden sm:block shrink-0 w-10 text-right">SV%</span>
+                            : ['G', 'A', 'Pts'].map(k => <span key={k} className="hidden sm:block shrink-0 w-7 text-right">{k}</span>)}
+                          <span className="shrink-0 w-[58px] sm:w-16 sm:ml-1">League</span>
                         </div>
                         {b.rows.map((r, i) => (
                           <div key={r.id}
@@ -831,13 +802,28 @@ export default function RecapScreen() {
                             {/* You, not your own name, the same as every
                                 other board in the game. */}
                             <span className={`min-w-0 flex-1 break-words text-[12.5px] sm:text-[13px] ${
-                              r.me ? 'text-white font-black' : 'text-slate-300 font-medium'}`}>{r.me ? 'You' : r.name}</span>
+                              r.me ? 'text-white font-black' : 'text-slate-300 font-medium'}`}>
+                              {r.me ? 'You' : r.name}
+                              {/* A phone has no room for four more columns, so
+                                  his season goes under his name. */}
+                              {r.line && (
+                                <span className="sm:hidden block text-[10px] font-bold text-[#8c96a8] leading-snug tabular-nums">
+                                  {r.line.gp} GP, {b.goalie ? `${r.line.sv} SV%` : `${r.line.pts} PTS`}
+                                </span>
+                              )}
+                            </span>
                             {/* The position is the first thing to go on a
                                 phone. A name truncated to "Con..." is not a
                                 name, and the whole point of this list is that
                                 he comes to know who these people are. */}
                             <span className="shrink-0 text-[10px] font-black uppercase tracking-widest text-[#8c96a8] w-6 sm:w-8 text-right">{r.pos}</span>
                             <span className="shrink-0 text-[10px] font-black uppercase tracking-widest text-[#7f899b] w-7 sm:w-8 text-center">{r.shoots}</span>
+                            <span className="hidden sm:block shrink-0 w-7 text-right text-[11px] tabular-nums text-[#8c96a8]">{r.line?.gp ?? ''}</span>
+                            {b.goalie
+                              ? <span className="hidden sm:block shrink-0 w-10 text-right text-[11px] font-bold tabular-nums text-white">{r.line?.sv ?? ''}</span>
+                              : ['g', 'a', 'pts'].map(k => (
+                                <span key={k} className={`hidden sm:block shrink-0 w-7 text-right text-[11px] tabular-nums ${k === 'pts' ? 'font-bold text-white' : 'text-[#8c96a8]'}`}>{r.line?.[k] ?? ''}</span>
+                              ))}
                             {/* Left-aligned, so the flags make a column.
                                 Aligning this cell to its right edge lined up
                                 the end of the text instead, and because the
@@ -854,12 +840,13 @@ export default function RecapScreen() {
                                 six come off the name, which truncates anyway
                                 and has the whole middle of the row to do it
                                 in. */}
-                            <span className="flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#7f899b] w-[58px] sm:w-16">
+                            <span className="flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#7f899b] w-[58px] sm:w-16 sm:ml-1">
                               <LeagueLogo league={r.league} className="w-[22px] h-[22px]" />
                             </span>
                           </div>
                         ))}
                       </div>
+                      {b.family && <p className="mt-2 text-xs text-[#8c96a8] leading-relaxed">{b.family}</p>}
                     </RecapRow>
                   );
                 })()}

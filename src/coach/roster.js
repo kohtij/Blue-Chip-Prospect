@@ -5,7 +5,8 @@
 // have names, ages and ratings that grow and fade the same way. The seven
 // the stories are about are among them. Nobody picks a line: the engine's
 // lineupOf follows the ratings.
-import { advanceRoom, ageBand, makeMan, ovrAt } from '../utils/roster';
+import { advanceRoom, ageBand, makeMan, nameForRoom, ovrAt } from '../utils/roster';
+import { surnameOf } from '../data/names';
 import { gaussianNoise } from '../utils/production';
 import { leaversOf, lineupOf, rosterStrength } from './engine';
 
@@ -69,19 +70,15 @@ export function setLeaders(men, { c, a = [] }) {
   return { men: out, room };
 }
 
-// Two men with the same name in one room would be confusing, and rare in real
-// life, so a newcomer who shares a name gets a new one from the same draw.
-function uniqueNames(men, league, known = []) {
-  // The men he already knows keep their names.
-  const taken = new Set(men.filter(m => known.includes(m.id)).map(m => m.name));
-  return men.map((m, i) => {
+// Two men with the same surname in one room are hard to tell apart when he's
+// handing out letters, so a newcomer who shares one gets a new name.
+function uniqueNames(men, league, known = [], reserved = []) {
+  // The men he already knows keep their names, and nobody takes a drafted kid's (reserved).
+  const taken = new Set(men.filter(m => known.includes(m.id)).concat(reserved).map(m => surnameOf(m.name)));
+  return men.map((m) => {
     if (known.includes(m.id)) return m;
-    let out = m;
-    for (let k = 0; k < 10 && taken.has(out.name); k++) {
-      const fresh = makeMan(`n${i}${k}`, { pos: m.pos, strength: 0.5, slot: 0, size: 4, league });
-      out = { ...m, name: fresh.name, nat: fresh.nat };
-    }
-    taken.add(out.name);
+    const out = taken.has(surnameOf(m.name)) ? { ...m, ...nameForRoom(league, taken) } : m;
+    taken.add(surnameOf(out.name));
     return out;
   });
 }
@@ -168,7 +165,7 @@ export function summerRoster({ men, seed, league, strength, prospects = [], year
   });
   const filled = refillRoster([...r.men, ...arrivals], { league, strength, seed: r.seed });
   const signed = signings(filled.men, { league, strength, seed: filled.seed });
-  const fresh = uniqueNames(signed.men.map(m => (m.gripe ? { ...m, gripe: null } : m)), league, men.map(m => m.id));
+  const fresh = uniqueNames(signed.men.map(m => (m.gripe ? { ...m, gripe: null } : m)), league, [...men, ...arrivals].map(m => m.id), prospects.map(p => p.man));
   return {
     // The C stays where advanceRoom left it, and goes to the best senior man if nobody has it.
     // The C stays with him; an A who left is replaced by the room's next pick.

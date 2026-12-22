@@ -8,7 +8,7 @@ import { formatMoney, ordinal } from '../utils/format';
 import { clubRecord } from '../utils/leagueState';
 import { leagueFlag, leagueLabel } from '../utils/peers';
 import { leagueHue } from '../utils/statColors';
-import { ARCHETYPES, ATTRS, CAMP_CARDS, OFFER_TRAITS, PERKS, SYSTEMS } from './data';
+import { ARCHETYPES, ATTRS, CAMP_CARDS, OFFER_TRAITS, PERKS, SYSTEMS, boss } from './data';
 import { OVR_CAP, REP_TIERS, attrsOf, castOf, coachBonus, lineupOf, repTier, rosterStrength, standings, teamRatings } from './engine';
 import { coachingSummary } from './legacy';
 import { naturalLeaders, setLeaders } from './roster';
@@ -155,7 +155,7 @@ function OvrGrowth() {
       <ul className="px-1 space-y-1">
         {GROWTH.map(([why, what]) => (
           <li key={why} className="flex items-baseline justify-between gap-3 text-[10px] font-bold">
-            <span className="min-w-0 break-words text-slate-300">{why}</span>
+            <span className="min-w-0 break-words text-slate-300">{boss(why)}</span>
             <span className="shrink-0 text-right number-font text-[#22E748]">{what}</span>
           </li>
         ))}
@@ -423,7 +423,7 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
               <div className="grid grid-cols-2 divide-x divide-[rgba(255,255,255,0.05)] text-center">
                 <div className="py-1.5 px-1">
                   <p className="text-sm font-black number-font leading-none text-[#F59E0B]">{ordinal(line.target)}</p>
-                  <p className="text-[8px] font-black uppercase tracking-normal text-[#8c96a8] mt-1">Owner's target</p>
+                  <p className="text-[8px] font-black uppercase tracking-normal text-[#8c96a8] mt-1">{boss("Owner's target", job?.league)}</p>
                 </div>
                 <div className="py-1.5 px-1">
                   <p className="text-sm font-black number-font leading-none text-white">{line.gp ? ((line.pts / (2 * line.gp)) * 100).toFixed(1) : '--'}</p>
@@ -468,7 +468,7 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
               <Cell value={job ? Math.max(0, job.years) : '--'} label={job?.years === 1 ? 'Year left' : 'Years left'} tone={job?.years <= 1 ? 'text-[#F59E0B]' : 'text-white'} />
             </div>
             {byId(OFFER_TRAITS, job?.trait) && (
-              <p className="mt-2 px-1 text-[10px] font-bold leading-snug text-slate-300">{byId(OFFER_TRAITS, job.trait).name}: {byId(OFFER_TRAITS, job.trait).line}</p>
+              <p className="mt-2 px-1 text-[10px] font-bold leading-snug text-slate-300">{boss(`${byId(OFFER_TRAITS, job.trait).name}: ${byId(OFFER_TRAITS, job.trait).line}`, job.league)}</p>
             )}
           </div>
 
@@ -504,7 +504,7 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
                   {BARS.map(b => (
                     <div key={b.key}>
                       <div className="flex items-baseline justify-between gap-1 mb-1">
-                        <span className="text-[8px] font-black text-[#8c96a8] uppercase tracking-widest break-words">{b.label}</span>
+                        <span className="text-[8px] font-black text-[#8c96a8] uppercase tracking-widest break-words">{job?.league === 'NCAA' && b.key === 'owner' ? 'AD' : b.label}</span>
                         <span className={`text-[9px] font-black number-font shrink-0 ${coach[b.key] < 30 ? 'text-[#ef4444]' : 'text-slate-300'}`}>{coach[b.key]}</span>
                       </div>
                       <Bar pct={coach[b.key]} color={coach[b.key] < 30 ? '#ef4444' : b.color} />

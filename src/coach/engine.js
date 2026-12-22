@@ -629,6 +629,13 @@ export function driftTrust(men = [], { system, archetype, mot = 50 }, rand = Mat
   });
 }
 
+/**
+ * Whether a call still makes sense. A complaint is lined up when a stretch
+ * begins, and a trade at the deadline or an earlier call can send the man
+ * away before he's had his say.
+ */
+export const callStands = (card, men = []) => !!card && (card.kind !== 'gripe' || men.some(m => m.id === card.id && !m.gone));
+
 /** The unhappiest man with a gripe who hasn't had his say this season. */
 export function gripeFor(men = [], called = []) {
   const list = men.filter(m => m.gripe && !m.gone && !called.includes(m.id)).sort((a, b) => (a.trust ?? 50) - (b.trust ?? 50));

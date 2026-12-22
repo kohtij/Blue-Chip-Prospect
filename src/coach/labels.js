@@ -65,11 +65,13 @@ export function systemChips(sys, ratings, archetype) {
 }
 
 /** What each answer to the owner's target does. gap is how many places promise and patience move it. */
-export function targetChips(kind, gap, nhl = false) {
+export function targetChips(kind, gap, league = null) {
+  const nhl = league === 'NHL';
   // Names stay short: the three target cards are narrow.
   const places = (n) => `${n} ${n === 1 ? 'PLACE' : 'PLACES'}`;
   if (kind === 'promise') return {
-    perks: [{ name: 'The GM adds a veteran', effect: '+0.8 TEAM' }, { name: 'Owner, right away', effect: '+8 OWNER' }],
+    // College adds players through the transfer portal.
+    perks: [{ name: league === 'NCAA' ? 'A transfer comes in' : 'The GM adds a veteran', effect: '+0.8 TEAM' }, { name: 'Owner, right away', effect: '+8 OWNER' }],
     // A missed promise costs twice the usual per place, and more in the NHL.
     flaws: [...(gap ? [{ name: 'Harder target', effect: `-${places(gap)}` }] : []), { name: 'Owner, each place short', effect: `-${nhl ? 18 : 12} OWNER` }]
   };

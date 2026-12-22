@@ -4,13 +4,15 @@
 // tiles, then one row per thing that happened, each with its own coloured
 // rule and label, and the big button at the bottom.
 import AdSlot from '../components/AdSlot';
+import ChampionBanner from '../components/ChampionBanner';
 import LeagueLogo from '../components/LeagueLogo';
-import { getFullTeamName } from '../utils/appHelpers';
+import { championsOf, getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
 import { formatMoney, ordinal } from '../utils/format';
 import { leagueLabel } from '../utils/peers';
 import { TITLE_MD } from '../utils/ui';
-import { ATTRS, CAMP_CARDS } from './data';
+import { ATTRS, CAMP_CARDS, boss } from './data';
 import { cupRun } from './extras';
+import { FIRST_PLACE } from './legacy';
 
 const byId = (list, id) => list.find(x => x.id === id);
 const sign = (n) => `${n > 0 ? '+' : ''}${n}`;
@@ -44,6 +46,24 @@ function Gains({ gains }) {
   );
 }
 
+/**
+ * A title, told the way the player's recap tells one: the trophy by its own
+ * name, or the run it belongs to. A run is the same club winning the same
+ * trophy again.
+ */
+function titleOf(r, history) {
+  const cup = getPlayoffTitles(r.league).cupName;
+  let run = 0;
+  for (let i = history.length - 1; i >= 0 && history[i].champion && history[i].team === r.team && history[i].league === r.league; i--) run++;
+  if (r.memCup === 'won') return ['Memorial Cup Champions', `You won the ${cup} and then the Memorial Cup. No team in junior hockey was better than yours.`];
+  if (run === 2) return ['Back-to-Back Champions', `You won the ${cup} a year ago, and every team in the league came after you for it. You won it again.`];
+  if (run === 3) return ['Three in a Row', `Three years, and the ${cup} has stayed here for all of them. The club is running out of room for the banners.`];
+  if (run > 3) return [`${run} Straight`, `The ${cup} again, for the ${ordinal(run)} year running. Clubs are hiring coaches just to beat you, and it hasn't worked yet.`];
+  if (r.memCup) return [`${leagueLabel(r.league)} Champions`, `You won the ${cup} and took your team to the Memorial Cup. ${r.memCup === 'final' ? 'You lost the final there' : 'You went out in the semi-final there'}, but the league title is yours.`];
+  if (r.league === 'NHL') return ['Stanley Cup Champions', "Your name goes on the Stanley Cup. The players passed it down the line, and then somebody put it in your hands."];
+  return [championsOf(cup), `You won the ${cup}, and the players pulled you onto the ice for the team photo.`];
+}
+
 /** The headline and the owner's line under it, for the kind of year it was. */
 function verdictOf(r) {
   if (r.firedMidSeason) return ['Fired', 'Clear out your office by the morning.'];
@@ -61,9 +81,13 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
   const club = getFullTeamName(r.team, r.league);
   const contractUp = coach.job.years <= 0;
   const [headline, line] = verdictOf(r);
-  const asked = `the ${ordinal(r.target)} the owner asked for`;
+  const title = r.champion ? titleOf(r, coach.history || []) : null;
+  // Best record in the league, which has a trophy of its own in most of them.
+  const first = r.place === 1 && !r.firedMidSeason ? FIRST_PLACE[r.league] || `${leagueLabel(r.league)} Regular-Season Title` : null;
+  const b = (t) => boss(t, r.league);
+  const asked = b(`the ${ordinal(r.target)} the owner asked for`);
   const finish = r.delta >= 3 ? `well ahead of ${asked}` : r.delta > 0 ? `ahead of ${asked}`
-    : r.delta === 0 ? "right on the owner's target" : r.delta >= -2 ? `just short of ${asked}` : `well short of ${asked}`;
+    : r.delta === 0 ? b("right on the owner's target") : r.delta >= -2 ? `just short of ${asked}` : `well short of ${asked}`;
   const ovrGain = r.ovrSeason ?? r.ovrGain;
   const tiles = [
     ['Finish', `${ordinal(r.place)}`, `of ${r.size}`],
@@ -78,7 +102,11 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
     ...(r.attrGains || [])
   ];
   const run = cupRun(coach.history).streak;
-  const playoffs = r.champion ? { accent: '#F59E0B', text: `Champions. You won the ${r.finalRound}${run >= 2 ? `, your ${['', '', 'second', 'third', 'fourth', 'fifth'][run] || `${run}th`} in a row` : ''}.`, tint: true }
+  // After a CHL title, how the Memorial Cup went.
+  const mem = r.memCup === 'won' ? ' Then you won the Memorial Cup.'
+    : r.memCup === 'final' ? ' Then you lost the Memorial Cup final.'
+      : r.memCup === 'semi' ? ' Then you went out in the Memorial Cup semi-final.' : '';
+  const playoffs = r.champion ? { accent: '#F59E0B', text: `Champions. You won the ${r.finalRound}${run >= 2 ? `, your ${['', '', 'second', 'third', 'fourth', 'fifth'][run] || `${run}th`} in a row` : ''}.${mem}`, tint: true }
     : r.madePlayoffs ? { accent: '#ef4444', text: `Out in the ${r.outIn}.` }
       : r.firedMidSeason ? null : { accent: '#8c96a8', text: 'No playoffs this year.' };
 
@@ -90,9 +118,10 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
         <span className="ml-auto pl-3 flex items-center"><LeagueLogo league={r.league} className="w-9 h-9 sm:w-10 sm:h-10" fallback={false} /></span>
       </div>
 
+      {title && <ChampionBanner league={r.memCup === 'won' ? 'MEM' : r.league} kicker={`${yearLabel(r.year)} ${leagueLabel(r.league)}`} title={title[0]} text={title[1]} />}
       <div className="w-full mb-8">
-        <h2 className={`${TITLE_MD} text-left m-0 ${r.champion ? 'text-[#F59E0B]' : ''}`}>{headline}</h2>
-        <p className="text-base sm:text-lg text-slate-400 font-sans italic text-left mt-2">"{line}" <span className="not-italic text-[#8c96a8] text-sm">The owner</span></p>
+        {!title && <h2 className={`${TITLE_MD} text-left m-0`}>{headline}</h2>}
+        <p className="text-base sm:text-lg text-slate-400 font-sans italic text-left mt-2">"{line}" <span className="not-italic text-[#8c96a8] text-sm">{b('The owner')}</span></p>
       </div>
 
       {/* Label, value and the small line under it each sit on their own row
@@ -131,18 +160,25 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
       </div>
 
       <ul className="space-y-3 sm:space-y-4 text-slate-300 text-sm sm:text-base font-sans text-left leading-relaxed">
-        <RecapRow accent="#3b82f6" label="🎯 The owner's target">
+        <RecapRow accent="#3b82f6" label={b("🎯 The owner's target")}>
           {r.firedMidSeason
-            ? <p>You were let go in {ordinal(r.place)} place, with {r.gamesLeft} games left and the owner asking for {ordinal(r.target)}.</p>
+            ? <p>You were let go in {ordinal(r.place)} place, with {r.gamesLeft} games left and {b('the owner')} asking for {ordinal(r.target)}.</p>
             : <p>You finished {ordinal(r.place)} of {r.size}, {finish}.</p>}
           {r.ownerGain != null && r.ownerGain !== 0 && (
-            <p className="mt-1.5">{barTag(r.ownerGain, 'OWNER', '#60a5fa')}</p>
+            <p className="mt-1.5">{barTag(r.ownerGain, b('OWNER'), '#60a5fa')}</p>
           )}
         </RecapRow>
 
         {playoffs && (
           <RecapRow accent={playoffs.accent} tint={playoffs.tint} label={`${r.champion ? '🏆' : '🏒'} The Playoffs`}>
             <p className={playoffs.tint ? 'text-[#F59E0B] font-bold' : ''}>{playoffs.text}</p>
+          </RecapRow>
+        )}
+
+        {first && (
+          <RecapRow accent="#F59E0B" label="🥇 First Overall" tint>
+            <p className="text-white font-bold">{first}</p>
+            <p className="text-sm text-slate-400">The best record in the {leagueLabel(r.league)} this season.</p>
           </RecapRow>
         )}
 
@@ -179,13 +215,13 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
               <div className="flex flex-col gap-2">
                 {gainRows.map(x => (
                   <p key={x.why} className="flex items-center gap-x-2.5 gap-y-1 flex-wrap">
-                    <span className="break-words text-slate-300">{x.why}</span>
+                    <span className="break-words text-slate-300">{b(x.why)}</span>
                     <Gains gains={x.gains} />
                   </p>
                 ))}
               </div>
             )
-            : <p className="text-slate-400">Nothing this year. Hit the owner's target, or win minigames, to grow.</p>}
+            : <p className="text-slate-400">{b("Nothing this year. Hit the owner's target, or win minigames, to grow.")}</p>}
         </RecapRow>
 
         <RecapRow accent="#22E748" label="💰 Pay and standing">
@@ -219,7 +255,7 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
           </RecapRow>
         )}
 
-        {r.fired && !r.firedMidSeason && <RecapRow accent="#ef4444" label="🚪 Your job"><p>The owner has let you go.</p></RecapRow>}
+        {r.fired && !r.firedMidSeason && <RecapRow accent="#ef4444" label="🚪 Your job"><p>{b('The owner')} has let you go.</p></RecapRow>}
         {!r.fired && contractUp && <RecapRow accent="#F59E0B" label="📝 Your contract"><p>Your contract is up.</p></RecapRow>}
         {!r.fired && !contractUp && outgrown && <RecapRow accent="#60a5fa" label="📞 The phone"><p>Bigger clubs have started calling.</p></RecapRow>}
       </ul>

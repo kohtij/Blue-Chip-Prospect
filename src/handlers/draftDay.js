@@ -9,6 +9,7 @@ import { fanGain } from '../utils/gameHelpers';
 import { nhlTeams } from '../data/teams';
 import { centralScouting, runDraftNight } from '../utils/draftNight';
 import { seasonYear } from '../utils/season';
+import { recordNight } from '../utils/world';
 
 // LOSS OF VALUE. A draft-year policy pays when an injury that season cost him
 // draft position against where the scouts had him when he took it out:
@@ -48,6 +49,7 @@ export const handleDraftDay = ({
   const draftYear = seasonYear(who);
   const result = runDraftNight(scouted, { combine: rawCombine, year: draftYear, classDone });
   const overallPick = result.night.myPick;
+  recordNight(who, result.night.picks);
 
   // PASSED OVER. Seven rounds and no club called his name. He hears it here,
   // on the draft screen, and he is eligible again next summer while his age

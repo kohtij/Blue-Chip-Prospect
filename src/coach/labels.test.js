@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ARCHETYPES, OFFER_TRAITS, PERKS, SYSTEMS } from './data.js';
+import { ARCHETYPES, OFFER_TRAITS, PERKS, SYSTEMS, boss } from './data.js';
 import { METRIC, perkChips, systemChips, targetChips } from './labels.js';
 
 // Every number on a perk or flaw says what it's a number of.
@@ -21,4 +21,12 @@ test('every perk and flaw is a signed number with its unit', () => {
     const c = targetChips(kind, 2);
     check(c.perks, kind); check(c.flaws, kind);
   }
+});
+
+test('an NCAA job answers to the athletic director, every other job to the owner', () => {
+  assert.equal(boss("The owner's target", 'NCAA'), "The athletic director's target");
+  assert.equal(boss('Owner, from day one', 'NCAA'), 'Athletic Director, from day one');
+  assert.equal(boss('+12 OWNER', 'NCAA'), '+12 AD');
+  assert.equal(boss('The GM wants him playing.', 'NCAA'), 'The athletic director wants him playing.');
+  assert.equal(boss("The owner's target", 'QMJHL'), "The owner's target");
 });

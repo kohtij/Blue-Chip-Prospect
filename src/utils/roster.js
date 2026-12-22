@@ -1,4 +1,5 @@
-import { staffFor, staffName } from './staffNames';
+import { staffFor } from './staffNames';
+import { drawName, surnameOf } from '../data/names';
 import { gaussianNoise, isDefence } from './production';
 import { juniorLeagues, EXTRA_LEAGUES, LEAGUE_COUNTRY } from '../data/teams';
 import { clubKey, clubOf } from './clubs';
@@ -41,35 +42,6 @@ export function ageBand(league) {
 // He never picks a line, never signs anybody, never manages a roster. The room
 // is weather. He finds out who his linemate is.
 
-const FIRST = {
-  CAN: ['Tyler', 'Brayden', 'Mitch', 'Connor', 'Logan', 'Dylan', 'Carter', 'Hunter', 'Nolan', 'Owen', 'Reid', 'Cale', 'Jayden', 'Mason', 'Riley', 'Keegan'],
-  USA: ['Jack', 'Matthew', 'Cole', 'Trevor', 'Brady', 'Quinn', 'Chase', 'Blake', 'Shane', 'Tanner', 'Griffin', 'Colton', 'Parker', 'Easton'],
-  SWE: ['Erik', 'Viktor', 'Oskar', 'Elias', 'Rasmus', 'Lucas', 'Jonas', 'Anton', 'Filip', 'Hampus', 'Axel', 'Pontus'],
-  FIN: ['Mikko', 'Juuso', 'Aleksi', 'Eetu', 'Kaapo', 'Joonas', 'Lauri', 'Niko', 'Topi', 'Urho', 'Teemu'],
-  RUS: ['Artemi', 'Nikita', 'Pavel', 'Ilya', 'Vadim', 'Kirill', 'Yegor', 'Matvei', 'Semyon', 'Andrei'],
-  CZE: ['Jakub', 'Tomas', 'David', 'Dominik', 'Lukas', 'Martin', 'Filip', 'Radek'],
-  SVK: ['Juraj', 'Martin', 'Peter', 'Simon', 'Adam', 'Marek', 'Dalibor'],
-  SUI: ['Nico', 'Timo', 'Jonas', 'Sven', 'Luca', 'Gaetan', 'Andres'],
-  GER: ['Leon', 'Tim', 'Moritz', 'Lukas', 'Jonas', 'Nico', 'Marcel'],
-  DEN: ['Oliver', 'Nikolaj', 'Frederik', 'Lars', 'Mathias', 'Jesper']
-};
-
-// Made-up surnames. Real NHL ones (Marchessault, Keller, Lindholm, Sorokin,
-// Eichel, Ehlers and more) had crept in, which put a famous name on a fourth-
-// liner in your room. The coach pools already avoided them.
-const LAST = {
-  CAN: ['Prescott', 'Vandermeer', 'Boucher', 'Lalonde', 'Whitfield', 'Larochelle', 'Ironside', 'Bellefeuille', 'Hargreaves', 'Dufresne', 'Kinsella', 'Rousseau', 'Tremblay', 'Hollingsworth', 'Gauthier'],
-  USA: ['Whitaker', 'Brennan', 'Sheffield', 'Caldwell', 'Mahoney', 'Donnelly', 'Haskell', 'Brightwell', 'Pemberton', 'Hollis', 'Vaughn', 'Kozlow'],
-  SWE: ['Lindroos', 'Bergqvist', 'Sandstrom', 'Ahlberg', 'Nystrom', 'Hedlund', 'Wallin', 'Fogelberg', 'Ostlund'],
-  FIN: ['Hakkarainen', 'Rautio', 'Vuorela', 'Lehtonen', 'Kaartinen', 'Niemela', 'Salminen', 'Jarvinen'],
-  RUS: ['Vorobyov', 'Seleznyov', 'Gubarev', 'Ryabinin', 'Bragin', 'Zhuravlev', 'Panov', 'Yermolaev'],
-  CZE: ['Jelinek', 'Novotny', 'Riha', 'Svoboda', 'Kubat', 'Hruby', 'Marek'],
-  SVK: ['Hudak', 'Slovak', 'Bucko', 'Kristof', 'Zeleznik', 'Mracko'],
-  SUI: ['Burkhalter', 'Gisler', 'Imhof', 'Zuber', 'Fassler', 'Baumgartner'],
-  GER: ['Seidel', 'Brandt', 'Eckert', 'Hoffmann', 'Reimann', 'Kuhnert'],
-  DEN: ['Jensen', 'Poulsen', 'Lindegaard', 'Bach', 'Ebbesen']
-};
-
 const NATS = ['CAN', 'CAN', 'CAN', 'USA', 'USA', 'SWE', 'FIN', 'RUS', 'CZE', 'SVK', 'SUI', 'GER', 'DEN'];
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -110,12 +82,9 @@ const roomNat = (league) => {
   if (Math.random() < (junior ? 0.95 : 0.7)) return home;
   return junior ? pick(NEIGHBOURS[home] || [home]) : pick(IMPORTS.filter(n => n !== home));
 };
-// A name from that country: the room's own lists where it has one, and the
-// staff lists (which cover Norway, Britain, France and the rest) where not.
-const nameFor = (nat) => (FIRST[nat] && LAST[nat]
-  ? { name: `${pick(FIRST[nat])} ${pick(LAST[nat])}`, nat }
-  : staffName(nat));
-export const nameForNat = nameFor;
+export const nameForNat = (nat, opts) => ({ name: drawName(nat, opts), nat });
+/** Someone new for a room in this league: where he's from, and a name not in avoid. */
+export const nameForRoom = (league, avoid) => nameForNat(roomNat(league), { league, avoid });
 
 export const isD = isDefence;
 export const isF = (pos) => pos === 'C' || pos === 'LW' || pos === 'RW';
@@ -245,8 +214,8 @@ const planFor = (pos) => {
   return [wings[0], wings[1], pos, pos, 'LD', 'RD', 'G'];
 };
 
-export const makeMan = (seed, { pos, strength, slot, size, league, age }) => {
-  const { name, nat } = nameFor(roomNat(league));
+export const makeMan = (seed, { pos, strength, slot, size, league, age, avoid }) => {
+  const { name, nat } = nameForRoom(league, avoid);
   const peakAge = 25 + Math.round(gaussianNoise() * 2);
   const peak = peakFrom(drawToday(strength, slot, size, league), age, peakAge);
   const m = {
@@ -288,6 +257,7 @@ export function advanceRoom(room, { strength = 0.5, league = 'NHL' } = {}) {
 
   const men = [];
   const left = [];
+  const taken = new Set(room.men.map(m => surnameOf(m.name)));
   for (const raw of room.men) {
     const m = { ...raw, age: raw.age + 1 };
     m.ovr = ovrAt(m);
@@ -302,12 +272,13 @@ export function advanceRoom(room, { strength = 0.5, league = 'NHL' } = {}) {
       seed += 1;
       const slot = men.length;
       men.push(makeMan(seed, {
-        pos: m.pos, strength, slot, size, league,
+        pos: m.pos, strength, slot, size, league, avoid: taken,
         // A replacement is usually young, because that is who clubs replace
         // people with, and a young one is the arriving kid this room needs.
         // In junior and college that means the youngest the league takes.
         age: band.fresh()
       }));
+      taken.add(surnameOf(men.at(-1).name));
     } else {
       men.push(m);
     }
@@ -354,6 +325,7 @@ export function makeRoom({ teamId, league = 'NHL', playerPos = 'C', playerAge = 
   const size = plan.length;
   const men = [];
   const taken = new Set();
+  const names = new Set(classmates.map(c => surnameOf(c.name)));
 
   plan.forEach((pos, slot) => {
     // A classmate on this club who plays this position fills the slot himself.
@@ -382,7 +354,8 @@ export function makeRoom({ teamId, league = 'NHL', playerPos = 'C', playerAge = 
     // Ages spread around the player's own, so a room is not a year group.
     const band = ageBand(league);
     const age = clamp(Math.round(playerAge + gaussianNoise() * band.spread + (slot < 2 ? (band.hi <= 24 ? 1 : 2) : 0)), band.lo, band.hi);
-    men.push(makeMan(slot, { pos, strength, slot, size, league, age }));
+    men.push(makeMan(slot, { pos, strength, slot, size, league, age, avoid: names }));
+    names.add(surnameOf(men.at(-1).name));
   });
 
   // The best man old enough to wear it, and failing that simply the best man.

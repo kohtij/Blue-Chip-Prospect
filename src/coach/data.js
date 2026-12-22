@@ -29,6 +29,14 @@ export const MARKET = {
  * how a player is moved on, what a rental costs, where a kid was picked and a
  * night out with the fans.
  */
+// College programmes belong to their schools, so at an NCAA job the athletic
+// director does what an owner and a GM do. Coach chips have no league of their own:
+// shortcut: CoachApp sets it each render, pass the league in if chips render elsewhere.
+let bossLeague = null;
+export const setBossLeague = (league) => { bossLeague = league; };
+export const boss = (t, league = bossLeague) => league !== 'NCAA' || typeof t !== 'string' ? t
+  : t.replace(/\bowner\b/g, 'athletic director').replace(/\bOwner\b/g, 'Athletic Director').replace(/\bOWNER\b/g, 'AD').replace(/\bGM\b/g, 'athletic director');
+
 export function leagueWords(league) {
   const market = MARKET[league] ?? null;
   const europe = EUROPE.includes(league);

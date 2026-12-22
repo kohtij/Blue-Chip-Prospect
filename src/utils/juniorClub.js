@@ -53,10 +53,15 @@ export const stakePrice = (p, team, league) => Math.round(clubValue(p, team, lea
  * The clubs whose owners will sell this summer: every junior club he played
  * for, then two more, the same two all summer.
  */
+// Clubs nobody can buy a piece of: the US National Team Development Program
+// plays in the USHL, but USA Hockey runs it.
+const NOT_FOR_SALE = ['NTDP'];
+
 export function clubsForSale(p) {
   if (p?.club) return [];
-  const own = (p?.teamsPlayedFor || []).map(clubOf).filter(c => CLUB_LEAGUES.includes(c.league));
-  const all = CLUB_LEAGUES.flatMap(league => (getOpponentPool(league) || []).map(t => ({ team: t.id, league })));
+  const own = (p?.teamsPlayedFor || []).map(clubOf).filter(c => CLUB_LEAGUES.includes(c.league) && !NOT_FOR_SALE.includes(c.team));
+  const all = CLUB_LEAGUES.flatMap(league => (getOpponentPool(league) || []).map(t => ({ team: t.id, league })))
+    .filter(c => !NOT_FOR_SALE.includes(c.team));
   const year = seasonYear(p);
   const pick = (n) => all[(year * 7919 + n * 104729) % all.length];
   const list = [...own];

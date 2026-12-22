@@ -2,9 +2,12 @@ import { LEAGUE_COUNTRY, nhlTeams } from '../data/teams';
 import { draftOrder, teamStrengthOf } from './leagueState';
 import { gaussianNoise } from './production';
 import {
-  boardOrderPicks, classSalt, DRAFT_DAY_NOISE, DRAFT_POS_MIX, flagFor, shootsOf,
-  peerBoardScore, playerBoardScore, projectedPeak, roomProspect, GOALIE_DRAFT_DISCOUNT
+  boardOrderPicks, DRAFT_DAY_NOISE, flagFor, shootsOf,
+  peerBoardScore, playerBoardScore, projectedPeak, GOALIE_DRAFT_DISCOUNT
 } from './peers';
+import { prospectsFor } from './world';
+import { familyLine } from './family';
+import { seasonYear } from './season';
 import { addToPool, ensureFrontOffices, poolGroup, routeOf } from './frontOffice';
 
 // DRAFT NIGHT.
@@ -172,7 +175,7 @@ function taste(office, c, avgGap) {
 // them as they are.
 /**
  * The whole field on draft night: the class in board order, the player, and
- * the prospects outside the class that fill the rest of the room, each with
+ * the prospects of the world around them (utils/world), each with
  * the board score clubs start from. Draft night drafts off it with every
  * club's own taste on top; the scouting board and the projection read it
  * as it is, so all three are looking at the same players.
@@ -184,9 +187,10 @@ export function draftField(player, { combine = 0, classDone = false, noise = fal
   const peers = boardOrderPicks(player.peers || []);
   const live = peers.filter(p => p.pick && !p.retired);
   const cands = (classDone ? [] : live).map(p => ({
-    key: p.id, peerId: p.id, name: p.name, nat: p.nat, pos: p.pos,
-    juniorTeam: p.juniorTeam, juniorLeague: p.juniorLeague,
-    route: routeOf(p.juniorLeague), score: peerBoardScore(p),
+    key: p.id, peerId: p.id, name: p.name, nat: p.nat, pos: p.pos, season: p.season,
+    // Where he played, which until he's old enough isn't where he's headed.
+    juniorTeam: p.season?.team ?? p.juniorTeam, juniorLeague: p.season?.league ?? p.juniorLeague,
+    route: routeOf(p.season?.league ?? p.juniorLeague), score: peerBoardScore(p),
     gap: Math.max(0, (p.peak || 0) - (p.ovr || 0))
   }));
 
@@ -199,70 +203,19 @@ export function draftField(player, { combine = 0, classDone = false, noise = fal
   };
   cands.push(me);
 
-  // The rest of the room. The class sits on about half the picks in the first
-  // two rounds, and the prospects outside it fill the others. Each is scored
-  // where his slot sits on the board, read off the classmates either side of
-  // it, so the room is as deep as the class says it is.
-  const skaters = live.filter(p => p.pos !== 'G').map(p => [p.pick, peerBoardScore(p)]).sort((a, b) => a[0] - b[0]);
-  const held = new Set(classDone ? [] : live.map(p => p.pick));
-  const scoreAt = (n) => {
-    if (!skaters.length) return 60;
-    if (n <= skaters[0][0]) return skaters[0][1] + (skaters[0][0] - n) * 1.0;
-    const last = skaters[skaters.length - 1];
-    if (n >= last[0]) return last[1] - (n - last[0]) * 0.37;
-    for (let i = 1; i < skaters.length; i++) {
-      const [p1, s1] = skaters[i - 1];
-      const [p2, s2] = skaters[i];
-      if (n <= p2) return s1 + (s2 - s1) * ((n - p1) / Math.max(1, p2 - p1));
-    }
-    return last[1];
-  };
-  const salt = classSalt(peers);
-  const taken = new Set(cands.map(c => c.name));
-  const classGaps = cands.filter(c => !c.me).map(c => c.gap);
-  const avgGap = classGaps.length ? classGaps.reduce((a, v) => a + v, 0) / classGaps.length : 8;
-
-  // WHO THE REST OF THE ROOM PLAYS.
-  //
-  // The room is drawn pick by pick at the rate real drafts take each position
-  // there (DRAFT_POS_MIX). The class he came up with is built with extra
-  // players at his own position, so he has a board to read, and those men are
-  // on the night too. Left alone that made a draft with a third more of his
-  // position in it than a real one, all of them around him. So the room is
-  // drawn short of whatever the class has too many of, and the whole night
-  // comes out at a real draft's mix.
-  const slots = SIM_ROUNDS * ROUND + 24 - held.size;
-  const picks224 = SIM_ROUNDS * ROUND;
-  const overall = {};
-  for (const k of ['C', 'LW', 'RW', 'D', 'G']) {
-    overall[k] = DRAFT_POS_MIX.reduce((a, r) => a + r[k], 0) / DRAFT_POS_MIX.length / 100;
-  }
-  overall.LD = overall.RD = overall.D / 2;
-  delete overall.D;
-  const inClass = { C: 0, LW: 0, RW: 0, LD: 0, RD: 0, G: 0 };
-  for (const c of cands) if (c.pos in inClass) inClass[c.pos] += 1;
-  const weights = {};
-  for (const k of Object.keys(overall)) {
-    const want = picks224 * overall[k];
-    weights[k] = Math.max(0.25, (want - inClass[k]) / Math.max(1, slots * overall[k]));
-  }
-
-  for (let n = 1; n <= SIM_ROUNDS * ROUND + 24; n++) {
-    if (held.has(n)) continue;
-    const r = roomProspect(salt, n, taken, weights);
+  // Everyone else in the draft: the prospects of the world (utils/world), who
+  // have played their own junior seasons and are scored the way the class is.
+  const gaps = cands.filter(c => !c.me).map(c => c.gap);
+  for (const m of prospectsFor(player)) {
+    const gap = Math.max(0, m.peak - m.ovr);
+    gaps.push(gap);
     cands.push({
-      key: `room${n}`, name: r.name, nat: r.nat, pos: r.pos,
-      juniorTeam: r.juniorTeam, juniorLeague: r.juniorLeague, route: routeOf(r.juniorLeague),
-      // A goalie in the room already sits where real drafts take goalies, so
-      // he starts with the usual goalie discount handed back. Clubs that rate
-      // goalies higher or lower than most still move him (see taste). In the
-      // first round only half of it comes back: a club that likes goalies
-      // early was pulling one into the top thirty-two most years, and real
-      // drafts take one there about every other year.
-      score: scoreAt(n) + (r.pos === 'G' ? GOALIE_PENALTY.normal * (n <= ROUND ? 0.5 : 1) : 0),
-      gap: avgGap + (r.gap - 0.5) * 8
+      key: `w${m.id}`, worldId: m.id, name: m.name, nat: m.nat, pos: m.pos, season: m.season,
+      juniorTeam: m.season?.team ?? m.juniorTeam, juniorLeague: m.season?.league ?? m.juniorLeague,
+      route: routeOf(m.season?.league ?? m.juniorLeague), score: m.score, gap
     });
   }
+  const avgGap = gaps.reduce((a, v) => a + v, 0) / Math.max(1, gaps.length);
 
   return { cands, avgGap };
 }
@@ -281,9 +234,8 @@ export function boardOrder(player, opts = {}) {
 /**
  * NHL Central Scouting's list, the way Central Scouting publishes it: four
  * lists, North American and International, skaters and goalies, every
- * position on the skaters' one. Rank, name, position, club and league, and no
- * season numbers, because the prospects outside the class the game follows
- * don't play one. His list is the one his league puts him on. It shows the
+ * position on the skaters' one. Rank, name, position, club, league and last
+ * season's numbers. His list is the one his league puts him on. It shows the
  * best `limit`, him added below them when he isn't among them, and the five
  * around him. Read off the same field the room drafts from (boardOrder), so
  * the list, the projection and the night agree. His projected pick is his
@@ -297,21 +249,32 @@ export function centralScouting(player, { limit = 10, ...opts } = {}) {
   const goalie = player.pos === 'G';
   const na = northAmerican(player.league);
   const mine = order.filter(c => (c.pos === 'G') === goalie && (c.me || northAmerican(c.juniorLeague) === na));
+  const last = opts.ownSeason || (player.seasonHistory || []).at(-1);
+  const own = last && {
+    gp: last.gp ?? last.games ?? 0, g: last.g ?? last.goals ?? 0, a: last.a ?? last.assists ?? 0, saves: last.saves, shots: last.shots
+  };
+  // His line for the year: games, goals, assists and points, or a goalie's
+  // games and save percentage. Null before anyone has played a season.
+  const lineOf = (s) => (s?.gp ? { gp: s.gp, g: s.g || 0, a: s.a || 0, pts: (s.g || 0) + (s.a || 0), sv: s.shots ? (s.saves / s.shots).toFixed(3).replace(/^0/, '') : null } : null);
   const row = (c, i) => ({
-    id: c.key, rank: i + 1, me: !!c.me, name: c.name, nat: c.nat, pos: c.pos, shoots: shootsOf(c), flag: flagFor(c.nat),
+    id: c.key, worldId: c.worldId || null, line: lineOf(c.me ? own : c.season), rank: i + 1, me: !!c.me, name: c.name, nat: c.nat, pos: c.pos, shoots: shootsOf(c), flag: flagFor(c.nat),
     team: c.me ? player.team : c.juniorTeam, league: c.me ? player.league : c.juniorLeague
   });
   const myRank = mine.findIndex(c => c.me) + 1;
   const rows = mine.slice(0, limit).map(row);
   if (myRank > limit) rows.push(row(mine[myRank - 1], myRank - 1));
   const from = Math.max(0, Math.min(myRank - 3, mine.length - 5));
+  // The stretch he is standing in: two above him, him, two below, clamped so
+  // the top and the bottom of the list still show five.
+  const near = mine.slice(from, from + 5).map((c, i) => row(c, from + i));
+  // Read at the end of a season, before that June's picks are made.
+  const thisYear = opts.ownSeason ? seasonYear(player) : null;
   return {
+    family: familyLine(player, rows, { thisYear }), nearFamily: familyLine(player, near, { thisYear }),
     rows, myRank, total: mine.length, goalie,
     list: `${na ? 'North American' : 'International'} ${goalie ? 'goalies' : 'skaters'}`,
     ahead: myRank > 1 ? row(mine[myRank - 2], myRank - 2) : null,
-    // The stretch he is standing in: two above him, him, two below, clamped
-    // so the top and the bottom of the list still show five.
-    near: mine.slice(from, from + 5).map((c, i) => row(c, from + i)),
+    near,
     projectedPick: at + 1 <= SIM_ROUNDS * ROUND ? at + 1 : null
   };
 }
@@ -353,7 +316,7 @@ export function runDraftNight(player, { combine = 0, year = 2026, classDone = fa
       pick: slot.pick, round: slot.round, team: slot.team, from: slot.from,
       name: best.c.name, nat: best.c.nat, pos: best.c.pos,
       juniorTeam: best.c.juniorTeam, juniorLeague: best.c.juniorLeague,
-      peerId: best.c.peerId || null, me: !!best.c.me
+      peerId: best.c.peerId || null, worldId: best.c.worldId || null, me: !!best.c.me
     };
     picks.push(row);
     if (best.c.me) mine = { ...row, parts: best.t.parts };

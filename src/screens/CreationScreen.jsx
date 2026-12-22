@@ -1,3 +1,4 @@
+import { keys as storeKeys } from '../utils/store';
 import LeagueLogo from '../components/LeagueLogo';
 import { useState, useEffect } from 'react';
 import { useAppContext } from '../AppContext';
@@ -20,7 +21,7 @@ function capitalizeName(raw) {
 }
 
 export default function CreationScreen() {
-  const { continueCareer, handleStart, player, safeNationalities, savedCareer, setPlayer, setShowAchievementsMenu, showAchievementsMenu, unlockedAchievements } = useAppContext();
+  const { continueCareer, openPastCareer, handleStart, player, safeNationalities, savedCareer, setPlayer, setShowAchievementsMenu, showAchievementsMenu, unlockedAchievements } = useAppContext();
   // A career saved in this browser, if there is one to pick back up.
   const saved = savedCareer?.state?.player;
   const savedYear = saved ? seasonYear(saved) : null;
@@ -45,6 +46,11 @@ export default function CreationScreen() {
     try { return JSON.parse(localStorage.getItem('hockey_career_history') || '[]'); } 
     catch { return []; }
   });
+
+  // The careers kept whole, which can be opened. Ones from before 3.7 only
+  // left their line in the list.
+  const [whole, setWhole] = useState(() => new Set());
+  useEffect(() => { storeKeys().then(k => setWhole(new Set(k))); }, []);
 
   useEffect(() => {
     if (isQuickStarting && player.startLeague && player.nat) handleStart();
@@ -581,8 +587,12 @@ export default function CreationScreen() {
                        <p className="text-[#8c96a8] text-sm italic font-sans text-center py-4">No past careers yet. Finish one and it shows up here.</p>
                     ) : (
                        <div className="flex flex-col gap-3">
-                         {savedCareers.map(c => (
-                           <div key={c.id} className="bg-[#101319] border border-[rgba(255,255,255,0.08)] p-4 rounded-xl flex items-center gap-4 group hover:border-[#3b82f6]/50 transition-colors">
+                         {savedCareers.map(c => {
+                           const opens = whole.has(`career:${c.id}`);
+                           const Row = opens ? 'button' : 'div';
+                           return (
+                           <Row key={c.id} {...(opens ? { type: 'button', onClick: () => openPastCareer(c.id) } : {})}
+                                className={`w-full text-left bg-[#101319] border border-[rgba(255,255,255,0.08)] p-4 rounded-xl flex items-center gap-4 ${opens ? 'cursor-pointer hover:border-[#3F6CF5]/60 transition-colors' : ''}`}>
                              
                              <div className="w-12 h-12 shrink-0 flex items-center justify-center">
                                {c.logo ? <TeamLogo teamId={c.logo} league={c.league || 'NHL'} isAHL={c.league === 'AHL'} size="small" /> : <span className="text-2xl">🏒</span>}
@@ -628,9 +638,11 @@ export default function CreationScreen() {
                                    Coach · {c.coaching.seasons} {c.coaching.seasons === 1 ? 'season' : 'seasons'} · {c.coaching.w}-{c.coaching.l}-{c.coaching.otl}{c.coaching.titles ? ` · ${c.coaching.titles} ${c.coaching.titles === 1 ? 'title' : 'titles'}` : ''}{c.coaching.awards ? ` · ${c.coaching.awards} ${c.coaching.awards === 1 ? 'award' : 'awards'}` : ''}{c.coaching.tier ? ` · ${c.coaching.tier}` : ''}
                                  </p>
                                )}
+                               {opens && <p className="mt-2 text-[10px] font-black uppercase tracking-widest text-[#9FB4FF]">See the career</p>}
                              </div>
-                           </div>
-                         ))}
+                           </Row>
+                           );
+                         })}
                        </div>
                     )}
                   </div>

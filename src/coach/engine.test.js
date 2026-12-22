@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
+import { callStands,
   OFFER_TRAITS, momentOdds, ATTRS, CAMP_CARDS, attrsOf, coachOvr, drawCamps, raiseAttrs, startingAttrs, systemFit, OVR_CAP, drawExtraEvent, driftTrust, gmFollows, gripeFor, leaversOf, lineupOf, rosterStrength, summerOwner, drawLateEvent, eventFits, ownerTarget, storiesAfter, applyEffects, castOf, salaryFor, startingBars, coachBonus, coachOfYear, drawCards, fillText, jobOffers, leaguesFor, namesOf,
   drawMoment, newSeason, playDecider, playSegment, playSeries, playoffStart, repTier, resolveOption, reviewSeason, standings, targetFor, teamRatings, firingAfter, callUpChance, parentOfferChance
 } from './engine.js';
@@ -697,4 +697,13 @@ test('only a coach doing the job gets called up or offered the parent bench', ()
   assert.ok(callUpChance({ reputation: 500, place: 3, target: 8, parentP: 0.4 }) > callUpChance({ reputation: 500, place: 3, target: 8, parentP: 0.6 }));
   assert.equal(parentOfferChance({ reputation: 500, place: 12, target: 8 }), 0);
   assert.ok(parentOfferChance({ reputation: 500, place: 1, target: 8, champion: true }) > parentOfferChance({ reputation: 500, place: 4, target: 8 }));
+});
+
+test("a complaint doesn't outlive the man who had it", () => {
+  const men = [{ id: 'a' }, { id: 'b', gone: true }];
+  assert.equal(callStands({ kind: 'gripe', id: 'a' }, men), true);
+  assert.equal(callStands({ kind: 'gripe', id: 'b' }, men), false);
+  assert.equal(callStands({ kind: 'gripe', id: 'traded' }, men), false);
+  assert.equal(callStands({ kind: 'event', id: 'traded' }, men), true);
+  assert.equal(callStands(null, men), false);
 });

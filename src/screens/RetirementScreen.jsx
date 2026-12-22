@@ -1,7 +1,8 @@
 import CareerCard from '../components/CareerCard';
 import { legacyLine } from '../utils/legacyBuys';
 import { ownershipLine } from '../utils/juniorClub';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { fileWhole, keepStorage } from '../utils/store';
 import { useAppContext } from '../AppContext';
 import { getFullTeamName, getPlayoffTitles, isLeagueCup } from '../utils/appHelpers';
 import { article, careerTrophies, formatMoney, withTeamArticle } from '../utils/gameHelpers';
@@ -239,8 +240,9 @@ const honourRank = (name) => {
   return 4;
 };
 
-// The Hall of Records on the start screen reads this list.
-function saveCareer(entry) {
+// The Hall of Records on the start screen reads this list. The whole career is
+// filed beside it, so it can be opened again (see PastCareer).
+function saveCareer(entry, player) {
   const read = () => {
     try { return JSON.parse(localStorage.getItem('hockey_career_history') || '[]'); } catch { return []; }
   };
@@ -248,10 +250,13 @@ function saveCareer(entry) {
   try {
     localStorage.setItem('hockey_career_history', JSON.stringify([{ id, ...entry }, ...read()]));
   } catch { /* storage unavailable: the career still ends, it just is not filed */ }
+  fileWhole('career', id, player);
+  keepStorage();
   return id;
 }
 
-export default function RetirementScreen() {
+// past is set when this is an old career opened from the Hall of Records.
+export default function RetirementScreen({ past = null }) {
   const { handleNewGame, player, safeNationalities, setPlayer, setScreen } = useAppContext();
   const score = useMemo(() => computeCareerScore(player), [player]);
 
@@ -600,20 +605,25 @@ export default function RetirementScreen() {
       isLegend, careerScore: score.total,
       // What he built with his own money (utils/legacyBuys).
       built: legacyLine(player)
-    });
+    }, player);
   };
 
-  const finish = () => {
-    fileCareer();
-    handleNewGame();
-  };
+  // Filed the moment he gets here, not when he leaves: the save is already
+  // gone, and closing the page would have lost the career.
+  const filed = useRef(false);
+  useEffect(() => {
+    if (past || filed.current || player.hallId) return;
+    filed.current = true;
+    const hallId = fileCareer();
+    setPlayer(p => ({ ...p, hallId }));
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  // The playing career is filed as he leaves it, so the coach can't file it again.
   // Its Hall of Records entry is remembered, so the coaching career can be
   // added to it when that ends too.
   const takeTheBench = () => {
-    const hallId = fileCareer();
-    setPlayer(p => ({ ...p, coach: { ...makeCoachRecord({ fanStatus: p.fanStatus, year: seasonYear(p) }), hallId } }));
+    setPlayer(p => ({ ...p, coach: { ...makeCoachRecord({ fanStatus: p.fanStatus, year: seasonYear(p) }), hallId: p.hallId } }));
     setScreen('coach');
   };
 
@@ -1320,6 +1330,18 @@ export default function RetirementScreen() {
 
         {/* The two ways on, side by side and the same size: a second career
             is as much a choice as a new one. */}
+        {past ? (
+        <div className={`pt-2 pb-6 grid gap-3 ${past.onOther ? 'sm:grid-cols-2' : ''}`}>
+          {past.onOther && (
+            <button onClick={past.onOther} className="btn-secondary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase">
+              See your coaching career
+            </button>
+          )}
+          <button onClick={past.onBack} className="btn-primary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase">
+            Back to the start
+          </button>
+        </div>
+        ) : (
         <div className={`pt-2 pb-6 grid gap-3 ${canCoach(player) ? 'sm:grid-cols-2' : ''}`}>
           {canCoach(player) && (
             <button onClick={takeTheBench}
@@ -1327,11 +1349,12 @@ export default function RetirementScreen() {
               📋 Get behind the bench
             </button>
           )}
-          <button onClick={finish}
+          <button onClick={handleNewGame}
                   className="btn-primary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase">
             Start a new career
           </button>
         </div>
+        )}
       </div>
     </div>
   );

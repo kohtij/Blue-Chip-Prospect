@@ -14,6 +14,7 @@ import { getConferences, getDivisions, getPrimaryRival, getTeamData, readableAcc
 import { getFullTeamName } from '../utils/appHelpers';
 import { formatLeagueName } from '../utils/gameHelpers';
 import { kickerClass, TITLE_LG, TITLE_MD } from '../utils/ui';
+import { boss } from './data';
 
 // One perk or flaw as one line: the number first, in green or red, and the
 // label after it. A line without a number (a scout's note) is just the text.
@@ -35,8 +36,10 @@ function Line({ name, effect, flaw }) {
  * exactly as free agency draws it (PerkChip); lines draws the archetype
  * screen's one-line style instead.
  */
-export function PerksAndFlaws({ perks = [], flaws = [], lines = false }) {
-  if (!perks.length && !flaws.length) return null;
+export function PerksAndFlaws({ perks: rawPerks = [], flaws: rawFlaws = [], lines = false, league }) {
+  if (!rawPerks.length && !rawFlaws.length) return null;
+  const perks = rawPerks.map(c => ({ ...c, name: boss(c.name, league), effect: boss(c.effect, league) }));
+  const flaws = rawFlaws.map(c => ({ ...c, name: boss(c.name, league), effect: boss(c.effect, league) }));
   return (
     <div className="flex flex-col gap-1.5 w-full">
       {perks.length > 0 && (
@@ -176,7 +179,7 @@ export function OfferCard({ team, league, name, sub, crest, tag, tagTone = 'text
             {rows.map(r => <Row key={r.label} {...r} />)}
           </div>
         )}
-        <div className="mb-5"><PerksAndFlaws perks={perks} flaws={flaws} /></div>
+        <div className="mb-5"><PerksAndFlaws perks={perks} flaws={flaws} league={league} /></div>
         <button type="button" data-play onClick={onTake} {...attrs}
                 className={`mt-auto w-full py-3 rounded-xl cursor-pointer sports-font tracking-widest text-sm sm:text-base active:scale-[0.98] ${ctaDanger ? 'btn-danger' : 'btn-primary'}`}>
           {cta}
@@ -278,7 +281,7 @@ export function StandingsTable({ rows, team, league, spots, target, field = null
         </span>
         {target != null && !view.key && (
           <span className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-[#8c96a8]">
-            <span className="w-3 border-t-2 border-dashed border-[#F59E0B]" />Owner's target
+            <span className="w-3 border-t-2 border-dashed border-[#F59E0B]" />{boss("Owner's target")}
           </span>
         )}
       </div>

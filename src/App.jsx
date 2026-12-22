@@ -7,6 +7,7 @@ import {
   elcYears, getFanTier, recomputeOvr, statBucketOf
 } from './utils/gameHelpers';
 import { createDraftClass } from './utils/peers';
+import { beforeDraft, newWorld, openWorld, worldTimes } from './utils/world';
 import { warmImages } from './utils/images';
 import { elcBonuses } from './utils/bonuses';
 import { careerAwardList } from './utils/awardList';
@@ -52,6 +53,7 @@ import {
 import { proceedToNextScreen as _proceedToNextScreen } from './handlers/proceedToNextScreen';
 import { elcSalaryFor, seasonYear } from './utils/season';
 import { clearSave, readSave, writeSave } from './utils/save';
+import { openWhole } from './utils/store';
 import { withClub } from './utils/clubs';
 import { VERSION } from './version';
 import { makeCoachRecord } from './coach/record';
@@ -94,6 +96,7 @@ const TradeDeadlineScreen = lazyScreen(() => import('./screens/TradeDeadlineScre
 const IntlTournamentScreen = lazyScreen(() => import('./screens/IntlTournamentScreen'));
 const RecapScreen = lazyScreen(() => import('./screens/RecapScreen'));
 const PlayoffsScreen = lazyScreen(() => import('./screens/PlayoffsScreen'));
+const PastCareer = lazyScreen(() => import('./screens/PastCareer'));
 const TransferScreen = lazyScreen(() => import('./screens/TransferScreen'));
 const CoachApp = lazyScreen(() => import('./coach/CoachApp'));
 const CoachDashboard = lazyScreen(() => import('./coach/CoachDashboard'));
@@ -355,7 +358,8 @@ function App() {
   const latestSave = useRef(null);
   useEffect(() => {
     if (screen === 'retirement') { latestSave.current = null; clearSave(); return undefined; }
-    if (screen === 'creation') { latestSave.current = null; return undefined; }
+    // An old career being looked at isn't the one being played.
+    if (screen === 'creation' || screen === 'past-career') { latestSave.current = null; return undefined; }
     latestSave.current = {
       screen, player, negotiation, activeTrainings, activeEvent, activeMinigame, activePress,
       minigameContext, seasonEvents, eventFeedback, statChanges, seasonRecap, freeAgencyOffers,
@@ -374,12 +378,24 @@ function App() {
     return () => document.removeEventListener('visibilitychange', flush);
   }, []);
 
+  // A finished career, opened from the Hall of Records.
+  const [pastCareer, setPastCareer] = useState(null);
+  const openPastCareer = async (id) => {
+    const past = await openWhole(id);
+    if (!past) return;
+    setPastCareer(past);
+    setScreen('past-career');
+  };
+
   // Picks the saved career back up, on the screen it was saved on. A live play
   // that was under way goes back to its brief.
-  const continueCareer = () => {
+  const continueCareer = async () => {
     const s = savedCareer?.state;
     if (!s?.player) return;
-    setPlayer(s.player);
+    // The world he left is read in first. A career from before there was one
+    // gets one now, if he has a draft ahead of him.
+    await openWorld(s.player);
+    setPlayer(s.player.world || !beforeDraft(s.player) ? s.player : { ...s.player, world: newWorld(s.player.stats?.seasonsPlayed) });
     setNegotiation(s.negotiation ?? null);
     setActiveTrainings(s.activeTrainings || []);
     setActiveEvent(s.activeEvent ?? null);
@@ -542,6 +558,7 @@ function App() {
         // you for the next twenty seasons. They are the other names on the
         // trophies and what a career is measured against.
         peers: createDraftClass(p.age || 16, 28, p.pos, p.leagueState),
+        world: newWorld(),
         leagueState: {}
       };
       const ovr = recomputeOvr(updated);
@@ -796,7 +813,7 @@ function App() {
     handleDraftChoice, handleDraftDay, handleEndMemCup,
     handleEndPress, handleEventChoice, handleGridClick, handleInteractiveResult,
     handleMinigameChoice, handleNewGame, handlePressAnswer,
-    handleStart, handleTrain, hasDemandedTrade, savedCareer, continueCareer,
+    handleStart, handleTrain, hasDemandedTrade, savedCareer, continueCareer, openPastCareer,
     isJunior, memCup, minigameContext, minigameStarted,
     negotiation, pendingSeasonResult, player, playoffs,
     pressAnswerKeys, proceedFromPlayoffs, proceedToNextScreen, runPostSeasonFlow,
@@ -852,7 +869,7 @@ function App() {
   // The card sits beside every screen of a career: the player's, or the coach's.
   // A coach who has just retired gets the whole page, as a player does.
   const coaching = screen === 'coach' && player?.coach?.phase !== 'retired';
-  const showPlayerCard = !['creation', 'retirement', 'coach'].includes(screen) || coaching;
+  const showPlayerCard = !['creation', 'retirement', 'coach', 'past-career'].includes(screen) || coaching;
 
   return (
       <AppContext.Provider value={contextValue}>
@@ -937,11 +954,16 @@ function App() {
           {/* Every screen titles itself with a second-level heading, so the
               page needs one first-level heading above them all. */}
           {showPlayerCard && <h1 className="sr-only">Blue Chip Prospect</h1>}
-          <ErrorBoundary key={screen} onRecover={() => setScreen(screen === 'coach' ? 'coach' : 'preseason')}
+          <ErrorBoundary key={screen} onRecover={() => setScreen(screen === 'coach' ? 'coach' : screen === 'past-career' ? 'creation' : 'preseason')}
                          recoverLabel={screen === 'coach' ? 'Back to the Bench' : undefined}>
             <Suspense fallback={null}>
             {screen === 'creation' && <CreationScreen />}
             {screen === 'retirement' && <RetirementScreen />}
+            {screen === 'past-career' && pastCareer && (
+              <AppContext.Provider value={{ ...contextValue, player: pastCareer.player }}>
+                <PastCareer past={pastCareer} onBack={() => setScreen('creation')} />
+              </AppContext.Provider>
+            )}
             {screen === 'press' && <PressScreen />}
             {screen === 'press-result' && <PressResultScreen />}
             {screen === 'combine' && <CombineScreen />}
@@ -976,6 +998,11 @@ function App() {
           `relative` keeps it above the creation screen's backdrop, which is
           its own layer and would otherwise paint over it. */}
       <footer className="relative mt-auto w-full px-4 pt-5 pb-7">
+        {window.location.search.includes('timing') && (
+          <p className="mb-3 text-center text-[11px] text-[#8c96a8]">
+            World: {Object.entries(worldTimes).map(([k, ms]) => `${k} in ${ms} ms`).join(', ') || 'nothing timed yet'}
+          </p>
+        )}
         <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-0 sm:gap-y-2 text-[10px] font-black uppercase tracking-[0.18em] text-[#7f899b]">
           <span>Blue Chip Prospect <span className="normal-case tabular-nums">v{VERSION}</span></span>
           {/* On a phone the name and version get a line of their own. */}

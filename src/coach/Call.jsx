@@ -7,6 +7,9 @@
 import { Fragment } from 'react';
 import PerkChip from '../components/PerkChip';
 import { TAG_RED, TITLE_SM, kickerClass } from '../utils/ui';
+import { boss } from './data';
+
+const bossChip = (c) => ({ ...c, name: boss(c.name), effect: boss(c.effect) });
 
 function Cells({ perks = [], flaws = [] }) {
   if (!perks.length && !flaws.length) return null;
@@ -29,8 +32,8 @@ function Gamble({ works = {}, fails = {} }) {
         <Fragment key={lead}>
           <span className="h-7 flex items-center whitespace-nowrap text-[10px] font-black uppercase tracking-[0.14em] text-[#8c96a8]">{lead}</span>
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-            {(x.perks || []).map((p, i) => <PerkChip key={`p${i}`} perk={p} cell />)}
-            {(x.flaws || []).map((f, i) => <PerkChip key={`f${i}`} perk={f} isFlaw cell />)}
+            {(x.perks || []).map((p, i) => <PerkChip key={`p${i}`} perk={bossChip(p)} cell />)}
+            {(x.flaws || []).map((f, i) => <PerkChip key={`f${i}`} perk={bossChip(f)} isFlaw cell />)}
           </div>
         </Fragment>
       ))}

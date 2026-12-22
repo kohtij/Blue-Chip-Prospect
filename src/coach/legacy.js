@@ -59,7 +59,7 @@ export function fileCoachingCareer(coach, name, built = null) {
 // league gives for it, and his coach-of-the-year awards. The kinds are the
 // player retirement screen's shelves: the NHL's own, other pro leagues, and
 // junior, college and the minors.
-const FIRST_PLACE = {
+export const FIRST_PLACE = {
   NHL: "Presidents' Trophy", AHL: 'Macgregor Kilpatrick Trophy', ECHL: 'Brabham Cup',
   OHL: 'Hamilton Spectator Trophy', WHL: 'Scotty Munro Memorial Trophy', QMJHL: 'Jean Rougeau Trophy', USHL: 'Anderson Cup'
 };
@@ -76,6 +76,7 @@ export function trophyCase(coach) {
     else items.push({ name, kind, league, years: [year], order: items.length });
   };
   for (const h of coach.history || []) if (h.champion) add(h.cup || `${h.league} Championship`, 'cup', h.league, h.year);
+  for (const h of coach.history || []) if (h.memCup === 'won') add('Memorial Cup', 'cup', h.league, h.year);
   for (const a of coach.awards || []) add(a.name === 'Coach of the Year' ? `${a.league} Coach of the Year` : a.name, kindOf(a.league), a.league, a.year);
   for (const h of coach.history || []) if (h.place === 1 && !h.firedMidSeason) add(FIRST_PLACE[h.league] || `${h.league} Regular-Season Title`, kindOf(h.league), h.league, h.year);
   return items

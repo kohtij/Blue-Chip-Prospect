@@ -1,3 +1,4 @@
+import { drawName, surnameOf } from '../data/names';
 import {
   ahlTeams, nhlTeams, shlTeams, ohlTeams, whlTeams, qmjhlTeams,
   ushlTeams, ncaaTeams, j20Teams, u20Teams, czechTeams, slovakTeams,
@@ -14,41 +15,17 @@ import { ageFactor, BLOCK_WORTH, curvesFor, D_TOI_REF, D_WEIGHT, defensiveHalf, 
 // but it's enough to make a scoring race real, put other names on trophies and
 // give a career something to be measured against.
 
-// Names.
-//
-// The first pass at this pooled the surnames of current NHL players, and the
-// generator promptly produced several of them outright, complete with
-// invented career statistics. Real people do not belong in a fictional draft
-// class, and a hockey fan would spot it immediately. These are ordinary
-// surnames from each country instead, chosen not to land on anyone in
-// particular.
-const FIRST = {
-  CAN: ['Connor', 'Dylan', 'Nathan', 'Brayden', 'Tyler', 'Owen', 'Carter', 'Hudson', 'Logan', 'Reid', 'Mason', 'Beckett', 'Cole', 'Riley', 'Keegan', 'Tanner', 'Emile', 'Felix'],
-  USA: ['Jack', 'Matthew', 'Trevor', 'Quinn', 'Brock', 'Hunter', 'Grant', 'Spencer', 'Chase', 'Wyatt', 'Blake', 'Drew', 'Colton', 'Gavin'],
-  SWE: ['Lucas', 'Elias', 'Viktor', 'Rasmus', 'Filip', 'Axel', 'Jonatan', 'Emil', 'Oskar', 'Hugo', 'Isak', 'Albin'],
-  FIN: ['Mikko', 'Aleksi', 'Eetu', 'Joel', 'Niko', 'Patrik', 'Juuso', 'Topi', 'Veeti', 'Onni', 'Lauri'],
-  RUS: ['Kirill', 'Andrei', 'Matvei', 'Ivan', 'Yegor', 'Dmitri', 'Nikita', 'Vasili', 'Pavel', 'Maxim'],
-  CZE: ['Jakub', 'Martin', 'Tomas', 'Ondrej', 'David', 'Lukas', 'Radek', 'Vojtech'],
-  SVK: ['Juraj', 'Simon', 'Marek', 'Adam', 'Dalibor', 'Samuel'],
-  SUI: ['Nico', 'Jonas', 'Lian', 'Sven', 'Timo'],
-  GER: ['Leon', 'Tim', 'Moritz', 'Julian', 'Jannik'],
-  DEN: ['Oliver', 'Nikolaj', 'Mads', 'Rasmus']
+// Where drafted players come from, out of a hundred. The 2024 and 2026 NHL
+// drafts, rounded: 68 Canadians and 58 Americans of 224 in 2026, about 25
+// each from Sweden and Russia, 18 Finns, 13 Czechs, and a few from the rest.
+const NATION_SHARE = [['CAN', 33], ['USA', 27], ['SWE', 11], ['RUS', 11.5], ['FIN', 7.5], ['CZE', 5.5], ['SVK', 2], ['SUI', 1.3], ['GER', 0.8], ['DEN', 0.4]];
+const drawNation = (u) => {
+  let x = u * NATION_SHARE.reduce((a, [, n]) => a + n, 0);
+  for (const [nat, n] of NATION_SHARE) { if (x < n) return nat; x -= n; }
+  return 'CAN';
 };
-
-const LAST = {
-  CAN: ['Bellamy', 'Doucette', 'Lachance', 'Whitfield', 'Prentice', 'Caldwell', 'Harrow', 'Gaudet', 'Theriault', 'Mathieson', 'Brightwell', 'Castonguay', 'Ouimet', 'Maheux', 'Shanley', 'Vautour', 'Delorme', 'Pigeon'],
-  USA: ['Ashcroft', 'Brenneman', 'Caldecott', 'Dunmore', 'Falkner', 'Hollins', 'Kearney', 'Lindquist', 'Mapes', 'Northrup', 'Prescott', 'Rydell', 'Sheffield', 'Vanderhoof'],
-  SWE: ['Agren', 'Bergqvist', 'Dahlstrom', 'Ekroth', 'Falk', 'Grahn', 'Jernberg', 'Kallstrom', 'Moberg', 'Norling', 'Sandell', 'Wahlgren'],
-  FIN: ['Ahonen', 'Hakkarainen', 'Kivela', 'Lahti', 'Manninen', 'Peltola', 'Rautio', 'Toivonen', 'Vartiainen', 'Ylonen'],
-  RUS: ['Belov', 'Chernyshev', 'Dorokhin', 'Fedotov', 'Golubev', 'Lebedev', 'Morozov', 'Panfilov', 'Ryabov', 'Volkov', 'Zuev'],
-  CZE: ['Bartos', 'Cermak', 'Dolezal', 'Havlicek', 'Kratochvil', 'Nemecek', 'Riha', 'Vesely'],
-  SVK: ['Bohac', 'Hudak', 'Kollar', 'Masaryk', 'Sedlacek', 'Zilka'],
-  SUI: ['Aebi', 'Brunner', 'Furrer', 'Keller', 'Moser', 'Steiner', 'Zehnder', 'Wyss'],
-  GER: ['Bachmann', 'Fischbach', 'Hoffmann', 'Kettler', 'Lindner', 'Vogel', 'Weidner'],
-  DEN: ['Clausen', 'Eskildsen', 'Holm', 'Lund', 'Mortensen', 'Riis']
-};
-
-const NATS = ['CAN', 'CAN', 'CAN', 'USA', 'USA', 'SWE', 'FIN', 'RUS', 'CZE', 'SVK', 'SUI', 'GER', 'DEN'];
+/** A nationality for a prospect, at the rate the NHL drafts them. */
+export const prospectNation = () => drawNation(Math.random());
 
 // WHO A REAL DRAFT TAKES, ROUND BY ROUND.
 //
@@ -121,8 +98,6 @@ const OWN_WEIGHT = 2.7;
 const OWN_FLOOR = 6;
 const GOALIE_FLOOR = 4;
 
-const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-
 const drawSkaterPos = (own) => {
   // In units of one wing, so OWN_WEIGHT means what it always has.
   const w = {};
@@ -139,7 +114,7 @@ const drawSkaterPos = (own) => {
 
 // Peak ability across the class, as a draft class actually looks: one or two
 // who become stars, a handful of regulars, and a long tail who never stick.
-const drawPeak = (slot, size) => {
+export const drawPeak = (slot, size) => {
   const share = slot / size;
   const base = share < 0.05 ? 90 : share < 0.15 ? 84 : share < 0.35 ? 78 : share < 0.6 ? 72 : share < 0.82 ? 66 : 60;
   return Math.max(52, Math.min(95, Math.round(base + gaussianNoise() * 4)));
@@ -161,14 +136,9 @@ export function createDraftClass(playerAge = 16, size = 28, playerPos = 'C', lea
   const goalieShare = playerPos === 'G' ? 0.20 : 0.09;
 
   for (let i = 0; i < size; i++) {
-    const nat = pick(NATS);
-    let name = '';
-    for (let tries = 0; tries < 12; tries++) {
-      name = `${pick(FIRST[nat])} ${pick(LAST[nat])}`;
-      if (!used.has(name)) break;
-    }
-    if (used.has(name)) continue;
-    used.add(name);
+    const nat = prospectNation();
+    const name = drawName(nat, { avoid: used });
+    used.add(surnameOf(name));
 
     const isGoalie = Math.random() < goalieShare;
     peers.push({
@@ -310,7 +280,7 @@ export function createDraftClass(playerAge = 16, size = 28, playerPos = 'C', lea
 }
 
 // How good he is this year: a curve rising to his peak age and falling after.
-const ovrAt = (peer) => {
+export const ovrAt = (peer) => {
   const gap = peer.peak - 52;
   const up = Math.min(1, Math.max(0, (peer.age - 17) / Math.max(3, peer.peakAge - 17)));
   const rising = 52 + gap * (0.35 + 0.65 * up);
@@ -441,7 +411,7 @@ const routeFrom = (nat, rnd) => {
 // Named juniorTeam / juniorLeague rather than team / league: those two names
 // already belong to where he plays now, and spreading this into the peer
 // would have quietly overwritten both.
-const draftRoute = (nat) => {
+export const draftRoute = (nat) => {
   const routes = (ROUTES[nat] || ROUTES.CAN).filter(([pool]) => (pool || []).length);
   if (!routes.length) return { juniorTeam: null, juniorLeague: null };
   const total = routes.reduce((sum, r) => sum + r[2], 0);
@@ -563,7 +533,7 @@ function addNhl(nhl, season) {
   };
 }
 
-function playPeerSeason(peer) {
+export function playPeerSeason(peer) {
   const ovr = Math.max(0, ovrAt(peer));
   const tier = leagueFor(ovr, peer.age);
   if (tier === 'RETIRE' || peer.age > 41) {
@@ -578,7 +548,9 @@ function playPeerSeason(peer) {
   // rather than on the night.
   // Nobody in the year group has been drafted yet, so nobody in it can be in
   // the NHL yet. leagueFor only looks at ability, so it's capped here.
-  const preDraft = peer.age <= 18;
+  // An undrafted prospect of the world (see utils/world) is in junior at
+  // nineteen and twenty too.
+  const preDraft = peer.age <= 18 || !!peer.prospect;
   // And he has to be old enough for the room his route points at. See
   // juniorPlacement: until he is, he is in his own country's under-20
   // programme rather than in a men's league or an American college.
@@ -1568,12 +1540,8 @@ export function draftBoard(peers, playerPick, playerName, count = 2, leagueState
 
   const filler = (pickNo) => {
     const rnd = rngFrom(salt ^ Math.imul(pickNo, 2654435761));
-    let nat = NATS[Math.floor(rnd() * NATS.length)];
-    let name = '';
-    for (let tries = 0; tries < 6; tries++) {
-      name = `${FIRST[nat][Math.floor(rnd() * FIRST[nat].length)]} ${LAST[nat][Math.floor(rnd() * LAST[nat].length)]}`;
-      if (!taken.has(name)) break;
-    }
+    const nat = drawNation(rnd());
+    const name = drawName(nat, { avoid: taken, rnd });
     taken.add(name);
     const route = routeFrom(nat, rnd);
     return {
@@ -1616,12 +1584,8 @@ export function classSalt(peers) {
 
 export function roomProspect(salt, n, taken = new Set(), weights = null) {
   const rnd = rngFrom(salt ^ Math.imul(n, 2654435761));
-  const nat = NATS[Math.floor(rnd() * NATS.length)];
-  let name = '';
-  for (let tries = 0; tries < 6; tries++) {
-    name = `${FIRST[nat][Math.floor(rnd() * FIRST[nat].length)]} ${LAST[nat][Math.floor(rnd() * LAST[nat].length)]}`;
-    if (!taken.has(name)) break;
-  }
+  const nat = drawNation(rnd());
+  const name = drawName(nat, { avoid: taken, rnd });
   taken.add(name);
   const route = routeFrom(nat, rnd);
   return {

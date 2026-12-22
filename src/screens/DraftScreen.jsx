@@ -7,6 +7,7 @@ import LeagueTag from '../components/LeagueTag';
 import { euroLeagues, getTeamData, juniorLeagues, readableAccent, teamAccent } from '../data/teams';
 import { leagueLabel } from '../utils/peers';
 import { kickerClass, TITLE_LG, TITLE_SM } from '../utils/ui';
+import { familyLine } from '../utils/family';
 
 export default function DraftScreen() {
   const { TeamLogo, handleDraftChoice, player, seasonRecap } = useAppContext();
@@ -30,16 +31,14 @@ export default function DraftScreen() {
     const at = (n) => {
       if (n < 1 || n > 224) return null;
       const r = byPick.get(n);
-      if (r) return { name: r.name, pick: n, pos: r.pos, flag: flagFor(r.nat), team: r.team, via: r.from, from: r.juniorTeam, fromLeague: r.juniorLeague };
+      if (r) return { name: r.name, worldId: r.worldId, pick: n, pos: r.pos, flag: flagFor(r.nat), team: r.team, via: r.from, from: r.juniorTeam, fromLeague: r.juniorLeague };
       const x = roomProspect(salt, n, taken);
       return { name: x.name, pick: n, pos: x.pos, flag: flagFor(x.nat), team: night.standard?.[(n - 1) % (night.standard?.length || 32)] || null, from: x.juniorTeam, fromLeague: x.juniorLeague };
     };
     const me = night.myPick;
-    return {
-      before: [me - 3, me - 2, me - 1].map(at).filter(Boolean),
-      after: [me + 1, me + 2, me + 3].map(at).filter(Boolean),
-      via: night.myFrom
-    };
+    const before = [me - 3, me - 2, me - 1].map(at).filter(Boolean);
+    const after = [me + 1, me + 2, me + 3].map(at).filter(Boolean);
+    return { before, after, via: night.myFrom, family: familyLine(player, [...before, ...after]) };
   });
 
   // PASSED OVER. The whole night went by without his name.
@@ -309,6 +308,7 @@ export default function DraftScreen() {
               </div>
             ))}
           </div>
+          {board.family && <p className="mt-2 px-1 text-xs text-[#8c96a8] leading-relaxed">{board.family}</p>}
         </div>
       )}
 

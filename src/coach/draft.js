@@ -30,7 +30,8 @@
 // June) and the CHL Import Draft just after it. So an American taken by an OHL
 // club in June already has a USHL club holding his rights from May.
 import { LEAGUE_COUNTRY, getOpponentPool } from '../data/teams';
-import { makeMan } from '../utils/roster';
+import { makeMan, nameForNat, nameForRoom } from '../utils/roster';
+import { surnameOf } from '../data/names';
 import { gmFollows } from './engine';
 
 export const DRAFT_LEAGUES = ['NHL', 'OHL', 'WHL', 'QMJHL', 'USHL'];
@@ -260,22 +261,15 @@ function feederFor(key, nat, rand) {
 // so a draft there names its kids for the region it drafts from.
 const REGION = { OHL: 'CAN', WHL: 'CAN', QMJHL: 'CAN', USHL: 'USA' };
 
-function kidOf(id, { pos, strength, age, natLeague }) {
+function kidOf(id, { pos, strength, age, natLeague, avoid }) {
   const man = makeMan(id, { pos, strength, slot: 0, size: 4, league: 'OHL', age });
   const want = REGION[natLeague];
-  if (want) {
-    // Names come with their country; draw until one is from his.
-    for (let k = 0; k < 60; k++) {
-      const n = makeMan(`${id}n${k}`, { pos, strength, slot: 0, size: 4, league: 'OHL', age });
-      if (n.nat === want) return { ...man, name: n.name, nat: n.nat };
-    }
-    return { ...man, nat: want };
-  }
+  if (want) return { ...man, ...nameForNat(want, { league: natLeague, avoid }) };
   // A European league's own kids, mostly from its country. An import is never
   // a North American, by rule.
-  let n = makeMan(`${id}n`, { pos, strength, slot: 0, size: 4, league: natLeague, age });
-  for (let k = 0; k < 20 && ['CAN', 'USA'].includes(n.nat); k++) n = makeMan(`${id}n${k}`, { pos, strength, slot: 0, size: 4, league: natLeague, age });
-  return { ...man, name: n.name, nat: n.nat };
+  let n = nameForRoom(natLeague, avoid);
+  for (let k = 0; k < 20 && ['CAN', 'USA'].includes(n.nat); k++) n = nameForRoom(natLeague, avoid);
+  return { ...man, ...n };
 }
 
 /**
@@ -283,15 +277,17 @@ function kidOf(id, { pos, strength, age, natLeague }) {
  * where the pick falls, 0 for the first overall and 1 for the last: the higher
  * the pick, the better the kids. scouting is the coach's Scouting attribute.
  * league is the club's (an academy's kids are from its country). noSixteen
- * keeps sixteen-year-olds off an Import Draft board.
+ * keeps sixteen-year-olds off an Import Draft board. taken is the men already
+ * at the club, so a kid doesn't share a surname with one.
  */
-export function prospectsFor(key, { league, pickShare = 0.5, year, scouting = 50, noSixteen = false, rand = Math.random }) {
+export function prospectsFor(key, { league, pickShare = 0.5, year, scouting = 50, noSixteen = false, taken = [], rand = Math.random }) {
   const d = DRAFTS[key];
   const academy = key === 'ACADEMY' ? academyOf(league) : null;
   const positions = ['C', 'LW', 'RW', 'LD', 'RD', 'G'].sort(() => rand() - 0.5).slice(0, 3);
   // A better scout finds better kids at the same pick. Most kids taken at a
   // junior draft never make it, so its top end sits below the NHL's.
   const base = (key === 'NHL' ? 0.85 : key === 'ACADEMY' || key === 'IMPORT' ? 0.7 : 0.75) - 0.6 * pickShare + (scouting - 50) / 200;
+  const avoid = new Set(taken.map(m => surnameOf(m.name)));
   const kids = positions.map((pos, k) => {
     let age; let natLeague; let from;
     if (academy) {
@@ -307,7 +303,8 @@ export function prospectsFor(key, { league, pickShare = 0.5, year, scouting = 50
     }
     // A younger kid is further from what he'll be.
     const strength = base + (rand() - 0.5) * 0.15 - (16 - Math.min(age, 16)) * 0.06 + (Math.max(age, 17) - 17) * 0.04;
-    const man = kidOf(`d${year}${key}${k}`, { pos, strength, age, natLeague });
+    const man = kidOf(`d${year}${key}${k}`, { pos, strength, age, natLeague, avoid });
+    avoid.add(surnameOf(man.name));
     from ||= feederFor(key, man.nat, rand);
     const kind = pos === 'G' ? 'goalie' : man.archetype;
     const notes = NOTES[kind] || NOTES['Two-Way'];

@@ -55,7 +55,7 @@ function Row({ label, value }) {
   );
 }
 
-export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoaching }) {
+export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoaching, past = null }) {
   const h = coach.history || [];
   const sum = coachingSummary(coach);
   const tier = coachingTier(coach);
@@ -408,6 +408,16 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
       </Section>
 
       {/* As on the player's send-off: two buttons, side by side, full width. */}
+      {past ? (
+      <div className="pt-2 pb-6 grid gap-3 sm:grid-cols-2">
+        <button onClick={past.onOther} className="btn-secondary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase">
+          See your playing career
+        </button>
+        <button onClick={past.onBack} className="btn-primary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase">
+          Back to the start
+        </button>
+      </div>
+      ) : (
       <div className="pt-2 pb-6 grid gap-3 sm:grid-cols-2">
         <button onClick={onKeepCoaching}
                 className="btn-secondary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase !border-[#3F6CF5]/60 !text-[#9FB4FF] hover:!bg-[#3F6CF5]/10 shadow-[0_0_18px_rgba(63,108,245,0.18)]">
@@ -417,6 +427,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
           Start a new career
         </button>
       </div>
+      )}
     </div>
   );
 }

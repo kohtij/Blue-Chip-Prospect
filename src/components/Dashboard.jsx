@@ -1,5 +1,5 @@
 import { clubPerksHere } from '../utils/clubPerks';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { getTeamData, juniorLeagues, nationalities, nhlAndAhl } from '../data/teams';
 import { accruedSeasons, careerTrophies, formatMoney, getActiveStat, isRestricted, onNhlContract, ordinal, resolveRole, statBucketOf, summariseStints } from '../utils/gameHelpers';
 import { getFullTeamName } from '../utils/appHelpers';
@@ -211,7 +211,8 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
   // scouting board, the same comparison in the only currency a seventeen-year-
   // old has: where he is ranked and who is next to him.
   const undrafted = !player.draftTeam && !player.rights;
-  const board = undrafted ? centralScouting(player, { classDone: !!player.classDraftYear }) : null;
+  const board = useMemo(() => (undrafted ? centralScouting(player, { classDone: !!player.classDraftYear }) : null), [undrafted, player]);
+  const boardLines = !!board?.near?.some(r => r.line);
   // Which way he has moved since the last board, which the recap screen has
   // always shown him and the card never did.
   const boardMove = board?.myRank && player.prevScoutRank
@@ -904,6 +905,8 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                   <span className="hidden sm:block w-14 shrink-0">League</span>
                   <span className="w-7 text-right shrink-0">Pos</span>
                   <span className="w-8 text-right shrink-0">{board.goalie ? 'Catch' : 'Shot'}</span>
+                  {boardLines && <span className="w-5 text-right shrink-0">GP</span>}
+                  {boardLines && <span className="w-7 text-right shrink-0">{board.goalie ? 'SV%' : 'Pts'}</span>}
                 </div>
 
                 {board.near.map(r => (
@@ -945,9 +948,16 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                       r.me ? 'text-white' : 'text-[#7f899b]'}`}>
                       {r.shoots}
                     </span>
+                    {boardLines && <span className="w-5 text-right shrink-0 text-[11px] tabular-nums text-[#8c96a8]">{r.line?.gp ?? ''}</span>}
+                    {boardLines && (
+                      <span className={`w-7 text-right shrink-0 text-[11px] font-bold tabular-nums ${r.me ? 'text-white' : 'text-slate-300'}`}>
+                        {(board.goalie ? r.line?.sv : r.line?.pts) ?? ''}
+                      </span>
+                    )}
                   </div>
                 ))}
 
+                {board.nearFamily && <p className="text-[10px] text-slate-300 mt-1.5 leading-snug">{board.nearFamily}</p>}
                 <p className="text-[10px] text-[#8c96a8] mt-1.5 leading-snug">
                   {board.myRank === 1
                     ? 'Nobody in your year is ranked above you.'
