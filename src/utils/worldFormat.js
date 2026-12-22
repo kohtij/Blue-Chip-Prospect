@@ -6,7 +6,8 @@
 // added to the game later can't shift anyone.
 import { NAMES, surnameOf } from '../data/names.js';
 
-export const FORMAT = 1;
+// 1, until 3.9, had no next club, father or NHL seasons on a man.
+export const FORMAT = 2;
 const POS = ['C', 'LW', 'RW', 'LD', 'RD', 'G'];
 // Season numbers kept, all of them small. Ice time is kept in eighths of a minute.
 const SEASON = ['gp', 'g', 'a', 'sho', 'wins', 'losses', 'otl'];
@@ -35,8 +36,13 @@ const columns = (word, place) => [
   ['peakAge', Uint8Array, m => m.peakAge],
   ['pick', Uint8Array, m => m.pick || 0],
   ['toi', Uint8Array, m => (m.pos === 'G' ? 0 : (m.season?.avgToi || 0) * 8)],
-  ...SEASON.map(k => [k, Uint8Array, m => m.season?.[k] || 0])
+  ...SEASON.map(k => [k, Uint8Array, m => m.season?.[k] || 0]),
+  // Added in format 2. Last, so format 1 reads the same up to here.
+  ['nhl', Uint8Array, m => m.nhl || 0],
+  ['now', Uint16Array, m => word(m.now?.team ? `${m.now.league}:${m.now.team}` : '')],
+  ['dad', Uint16Array, m => m.dad || 0]
 ];
+const NEW = ['nhl', 'now', 'dad'];
 
 // Where a name sits in the lists. French Canada has its own.
 const maps = {};
@@ -82,12 +88,13 @@ export function pack({ men, ...head }) {
 export function unpack(buf) {
   const len = new Uint32Array(buf, 0, 1)[0];
   const { format, n, words, odd = {}, ...head } = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, len)));
-  if (format !== FORMAT) return null;
+  if (format > FORMAT) return null;
   // Copied out from the first column on, since a header of odd length can
   // leave the wider columns on an address they can't be read from.
   let at = Math.ceil((4 + len) / 4) * 4;
   const c = {};
   for (const [key, Type] of columns()) {
+    if (format < 2 && NEW.includes(key)) continue;
     const size = Type.BYTES_PER_ELEMENT * n;
     c[key] = new Type(buf.slice(at, at + size));
     at += size;
@@ -103,6 +110,9 @@ export function unpack(buf) {
       pos, age: c.age[i], ovr: c.ovr[i], peak: c.peak[i], peakAge: c.peakAge[i], scoutBias: c.bias[i] / 8,
       juniorLeague: from.league, juniorTeam: from.team,
       pick: c.pick[i] || null, draftedBy: words[c.draftedBy[i]] || null, draftYear: c.draftYear[i] || null,
+      nhl: c.nhl?.[i] || 0, dad: c.dad?.[i] || null,
+      // Before that, where he'd just played is where he was.
+      now: c.now ? (words[c.now[i]] ? split(c.now[i]) : null) : at,
       season: at && {
         ...at, ...Object.fromEntries(SEASON.map(k => [k, c[k][i]])), pts: c.g[i] + c.a[i],
         saves: c.saves[i], shots: c.shots[i], pm: c.pm[i], avgToi: pos === 'G' ? 60 : c.toi[i] / 8

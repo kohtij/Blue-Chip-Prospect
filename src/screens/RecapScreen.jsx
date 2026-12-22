@@ -12,11 +12,15 @@ import { formatLeagueName, leagueWithArticle, withTeamArticle } from '../utils/g
 import { isDefence } from '../utils/production';
 import { recordLine } from '../utils/records';
 import LeagueLogo from '../components/LeagueLogo';
+import TrophyImage from '../components/TrophyImage';
 import TeamLogo from '../components/TeamLogo';
 import { awardsFor } from '../data/leagueAwards';
 import { TITLE_MD } from '../utils/ui';
 import AdSlot from '../components/AdSlot';
 import { FIRST_SEASON, seasonYear } from '../utils/season';
+
+// Which club a league's best man plays for, or that he's from the same draft class.
+const whose = (m, league) => (m.classmate ? ', from your draft class,' : m.team ? ` of ${withTeamArticle(getFullTeamName(m.team, league), league)}` : '');
 
 // Leagues that don't count toward a player's pro season number.
 const AMATEUR_LEAGUES = amateurLeagues;
@@ -359,8 +363,8 @@ export default function RecapScreen() {
                   : [['Playoff games', yr.playoffGames || 0], ['Goals', yr.playoffGoals || 0],
                      ['Assists', yr.playoffAssists || 0], ['Points', (yr.playoffGoals || 0) + (yr.playoffAssists || 0)]];
                 return (
-                  <ChampionBanner league={seasonRecap?.memCupStatus === 'won' && isJunior ? 'MEM' : player.league} title={narrativeTitle} text={narrative}
-                                  kicker={yr.year ? `${yr.year}-${String((yr.year + 1) % 100).padStart(2, '0')} ${formatLeagueName(player.league)}` : null}
+                  <ChampionBanner league={seasonRecap?.memCupStatus === 'won' && isJunior ? 'MEM' : titleLg} title={narrativeTitle} text={narrative}
+                                  kicker={yr.year ? `${yr.year}-${String((yr.year + 1) % 100).padStart(2, '0')} ${formatLeagueName(titleLg)}` : null}
                                   note={smythe ? 'You were named playoff MVP as well.' : null}
                                   tiles={(yr.playoffGames || 0) > 0 ? poTiles : []} />
                 );
@@ -551,7 +555,7 @@ export default function RecapScreen() {
                     )}
                     <li className={`border-l-4 pl-4 pr-3 py-2.5 rounded-r-lg ${seasonRecap?.titleWon === 1 ? 'border-[#F59E0B] text-[#F59E0B] font-bold bg-[#F59E0B]/[0.06]' : 'border-[#ef4444]'}`}>
                       {seasonRecap?.titleWon === 1 
-                        ? `🏆 Won the ${titles?.cupName || 'Championship'}!` 
+                        ? <><TrophyImage league={titleLg} className="inline-block w-5 h-5 mr-1.5 align-[-0.3em] object-contain" />Won the {titles?.cupName || 'Championship'}!</>
                         : seasonRecap?.confTitleWon
                           ? <>🏆 Crowned {seasonRecap?.confName || 'Conference'} Champions before falling in the <strong className="text-white">{titles?.final || 'Finals'}</strong>.</>
                           /* Losing to the arch-rival is the one playoff exit a
@@ -586,7 +590,7 @@ export default function RecapScreen() {
                     )}
                     {seasonRecap?.memCupStatus === 'won' && (
                        <li className="border-l-4 border-[#F59E0B] pl-4 pr-3 py-2.5 rounded-r-lg bg-[#F59E0B]/[0.06] text-[#F59E0B] font-bold">
-                         🏆 WON THE MEMORIAL CUP!
+                         <TrophyImage league="MEM" className="inline-block w-5 h-5 mr-1.5 align-[-0.3em] object-contain" />Won the Memorial Cup!
                        </li>
                     )}
                   </>
@@ -676,8 +680,28 @@ export default function RecapScreen() {
                       {won
                         ? `Nobody in ${where} scored more than your ${mine} points.`
                         : bar.name
-                          ? `${bar.name} led ${where} in scoring with ${bar.total} points. You finished the year with ${mine}, ${short} behind him.`
+                          ? `${bar.name}${whose(bar, lg)} led ${where} in scoring with ${bar.total} points. You finished the year with ${mine}, ${short} behind him.`
                           : `It took ${bar.total} points to lead ${where} in scoring this season. You finished with ${mine}, ${short} behind the man who did.`}
+                    </RecapRow>
+                  );
+                })()}
+
+                {/* A goalie's race, and a defenceman's, in a year somebody
+                    else won it. */}
+                {seasonRecap?.topOfHis?.name && (() => {
+                  const top = seasonRecap.topOfHis;
+                  const isG = player.pos === 'G';
+                  const trophy = awardsFor(top.league)[isG ? 'goalie' : 'dman'];
+                  if ((seasonRecap.awards || []).includes(trophy)) return null;
+                  const pct = (v) => v.toFixed(3).replace(/^0/, '');
+                  const mine = isG && seasonRecap.shots > 0 ? seasonRecap.saves / seasonRecap.shots : null;
+                  // His was better, over too few games to count.
+                  if (isG && (mine == null || pct(mine) >= pct(top.sv))) return null;
+                  return (
+                    <RecapRow accent="#8c96a8" label={isG ? `📊 The best goalie in ${leagueWithArticle(top.league)}` : `📊 The best defenceman in ${leagueWithArticle(top.league)}`}>
+                      {isG
+                        ? `${top.name}${whose(top, top.league)} led ${leagueWithArticle(top.league)} with a ${pct(top.sv)} save percentage. You finished at ${pct(mine)}.`
+                        : `${top.name}${whose(top, top.league)} ${/Trophy|Award|Cup/.test(trophy) ? 'won the' : 'was named'} ${trophy.split(' (')[0]}.`}
                     </RecapRow>
                   );
                 })()}

@@ -30,7 +30,7 @@ const MEAN = 0.5;
 // An NHL club is remembered by its bare id, as it always was. Every other
 // club by its league as well, since forty-odd ids are shared: VAN is the
 // Canucks and the Vancouver Giants.
-const keyOf = (teamId, league) => (!league || league === 'NHL' ? teamId : clubKey(teamId, league));
+export const stateKey = (teamId, league) => (!league || league === 'NHL' ? teamId : clubKey(teamId, league));
 
 // A club with no entry yet gets one derived from its own id rather than from
 // chance, so the same league looks the same until a season is actually
@@ -73,7 +73,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 /** A club's three numbers, seeded from its id the first time it's asked for. */
 export function clubRecord(state, teamId, league) {
-  const key = keyOf(teamId, league);
+  const key = stateKey(teamId, league);
   let v = state?.[key];
   // Older saves kept every club under its bare id.
   if (v === undefined && key !== teamId) v = state?.[teamId];
@@ -113,7 +113,7 @@ export function advanceLeagueState(state, clubs = [], season = null, futures = {
   const placed = new Map();
   for (const [league, rec] of Object.entries(season || {})) {
     const table = rec?.table || [];
-    table.forEach((id, i) => placed.set(keyOf(id, league), table.length > 1 ? i / (table.length - 1) : 0.5));
+    table.forEach((id, i) => placed.set(stateKey(id, league), table.length > 1 ? i / (table.length - 1) : 0.5));
   }
   // What the NHL draft gave each club: 1 for the first pick, 0 for the last.
   const drafted = new Map();
@@ -127,7 +127,7 @@ export function advanceLeagueState(state, clubs = [], season = null, futures = {
     dealt.set(t.to, (dealt.get(t.to) || 0) - 0.01);
   }
 
-  const keys = new Map(clubs.map(c => [keyOf(c.id, c.league), c]));
+  const keys = new Map(clubs.map(c => [stateKey(c.id, c.league), c]));
   for (const k of Object.keys(next)) if (!keys.has(k)) keys.set(k, { id: k, league: null });
 
   for (const [key, c] of keys) {

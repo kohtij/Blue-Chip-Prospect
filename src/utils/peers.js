@@ -361,7 +361,7 @@ const HOME_JUNIOR = {
  * his id rather than at random, because this runs every season and a peer who
  * changed clubs on every render would not be a person.
  */
-function juniorPlacement(peer) {
+export function juniorPlacement(peer) {
   const drawn = { league: peer.juniorLeague, team: peer.juniorTeam };
   const minAge = LEAGUE_MIN_AGE[peer.juniorLeague] || 16;
   if ((peer.age ?? 17) >= minAge) return drawn;
@@ -870,7 +870,14 @@ export function classBestAt(peers, league, pos) {
   };
 }
 
-export function scoringBar(peers, league) {
+// Who it was: a classmate who beat the figure, or the best man the league had.
+const whoLed = (mate, man) => {
+  const m = mate || man;
+  return { name: m?.name ?? null, team: m?.season?.team ?? null, classmate: !!mate };
+};
+
+// leaders are the best the world had in the league (leadersOf in utils/world).
+export function scoringBar(peers, league, leaders = null) {
   const drawn = drawLeagueBest(league);
   const field = (peers || []).filter(p => !p.retired && p.season && p.season.league === league && p.pos !== 'G');
 
@@ -890,7 +897,8 @@ export function scoringBar(peers, league) {
     // means.
     league,
     total: ledPoints ? best.season.pts : drawn,
-    name: ledPoints ? best.name : null,
+    drawn,
+    ...whoLed(ledPoints ? best : null, leaders?.scorer),
     goals: ledGoals ? bestG.season.g : drawnGoals,
     goalName: ledGoals ? bestG.name : null,
     // The best of the year group in this league, whether or not he led it.
@@ -914,20 +922,21 @@ export function scoringBar(peers, league) {
  * thresholds. The goalies never got one, so every goalie award in the game was
  * still a fixed number with no field behind it.
  */
-export function goalieBar(peers, league) {
+export function goalieBar(peers, league, leaders = null) {
   const drawn = drawLeagueBestSv(league);
   const field = (peers || []).filter(p =>
     !p.retired && p.season && p.season.league === league && p.pos === 'G' && p.season.shots > 0);
 
   const best = field.reduce((top, p) => {
     const sv = p.season.saves / p.season.shots;
-    return sv > (top ? top.sv : -1) ? { name: p.name, sv } : top;
+    return sv > (top ? top.sv : -1) ? { name: p.name, season: p.season, sv } : top;
   }, null);
 
   const led = best && best.sv > drawn;
   return {
     sv: led ? best.sv : drawn,
-    name: led ? best.name : null,
+    drawn,
+    ...whoLed(led ? best : null, leaders?.goalie),
     // The best of his own year group between the pipes, league leader or not.
     // That is the comparison he cares about.
     classBest: best && !led ? { name: best.name, sv: best.sv } : null
@@ -942,7 +951,7 @@ export function goalieBar(peers, league) {
  * the ice time now, so his year can be put through the same two-halved grade
  * the player's goes through and the comparison is honest.
  */
-export function dmanBar(peers, league) {
+export function dmanBar(peers, league, leaders = null) {
   const drawn = drawLeagueBestDman();
   const field = (peers || []).filter(p =>
     !p.retired && p.season && p.season.league === league
@@ -953,13 +962,13 @@ export function dmanBar(peers, league) {
       league, pos: p.pos, games: p.season.gp,
       g: p.season.g, a: p.season.a, pm: p.season.pm, blk: p.season.blk, toi: p.season.avgToi
     });
-    return grade > (top ? top.grade : -1) ? { name: p.name, grade } : top;
+    return grade > (top ? top.grade : -1) ? { name: p.name, season: p.season, grade } : top;
   }, null);
 
   const led = best && best.grade > drawn;
   return {
     grade: led ? best.grade : drawn,
-    name: led ? best.name : null,
+    ...whoLed(led ? best : null, leaders?.dman),
     classBest: best && !led ? { name: best.name, grade: best.grade } : null
   };
 }

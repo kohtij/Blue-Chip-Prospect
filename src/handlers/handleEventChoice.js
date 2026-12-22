@@ -8,6 +8,7 @@ import { clubKey, withClub } from '../utils/clubs';
 import { hire, joinSummerGroup } from '../utils/staff';
 import { ownerPush, PLANS, sellClub } from '../utils/juniorClub';
 import { brotherJoins, helpBrother } from './summer/relatives';
+import { moveMan, worldMan } from '../utils/world';
 
 
 // WHO TRADED HIM. Kept so the club can be told apart from any other on the
@@ -57,6 +58,8 @@ export function handleEventChoice(ctx, choice) {
   // isn't on the player's line next season.
   if (choice.action === 'TRADE_FRIEND') {
     const key = clubKey(choice.actionData?.team, choice.actionData?.lg);
+    const friend = (player.rooms?.[key]?.men || []).find(m => m.id === player.duoId);
+    if (friend && worldMan(player, friend.worldId, friend.name)?.now) moveMan(player, friend.worldId);
     setPlayer(p => {
       const room = p.rooms?.[key];
       if (!room) return { ...p, duoId: null };

@@ -5,7 +5,7 @@
 import { nhlTeams, chlLeagues, whlTeams, qmjhlTeams, juniorLeagues, euroLeagues, LEAGUE_CONFIG, getOpponentPool, ahlTeams, EXTRA_LEAGUES } from '../data/teams';
 import { playedInLeagues, clubOf, withClub } from './clubs';
 import { waiverExempt } from './waivers';
-import { roomFor, depthAhead, lineEffect, nameForNat } from './roster';
+import { roomFor, depthAhead, lineEffect } from './roster';
 import { teamStrengthOf } from './leagueState';
 import { closeSeason } from './leagueYear';
 import { recordTitle } from './titles';
@@ -14,7 +14,7 @@ import { ncaaSelection } from './ncaaTournament';
 import { capFor, seasonYear } from './season';
 import { majorCount, payRate, priceOf } from './contracts';
 import { centralScouting } from './draftNight';
-import { advanceWorld } from './world';
+import { leadersOf, nextSummer, playSeason, settleSeason } from './world';
 import { advancePeers, ensureClass, scoringBar, goalieBar, dmanBar, classNews, findRival, playerCareerValue, rivalOf, rivalWhy } from './peers';
 import { claimRecords, advanceRecords } from './records';
 import { declineMods, softenColdCarry, staffGrowth } from './staff';
@@ -725,12 +725,16 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   const nextPeers = advancePeers(ensureClass(p.peers, p.age, p.stats?.seasonsPlayed || 0, p.pos, p.leagueState));
   // What it actually took to lead this league this year, which is either the
   // best of the known field or a number drawn from the league's history.
-  const bar = scoringBar(nextPeers, playedLg);
+  // The world has played its season too, so whoever led it is somebody.
+  const worldYear = playSeason(p);
+  const leaders = leadersOf(worldYear, playedLg);
+  const bar = scoringBar(nextPeers, playedLg, leaders);
   // And what it took to lead it in net, which the skaters have had since the
   // trophies stopped being flat thresholds and the goalies never did.
-  const gBar = goalieBar(nextPeers, playedLg);
+  const gBar = goalieBar(nextPeers, playedLg, leaders);
   // And on the blue line.
-  const dBar = dmanBar(nextPeers, playedLg);
+  const dBar = dmanBar(nextPeers, playedLg, leaders);
+  settleSeason(worldYear, playedLg, { total: bar.drawn, sv: gBar.drawn });
 
   const awards = _computeAwards({
     player: tempPlayer, rating,
@@ -756,9 +760,7 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
 
   // Who won the rookie award, when it wasn't him (see seasonAwards).
   const rookie = rookieRace({
-    player: tempPlayer, peers: nextPeers, g: leagueYear.g, a: leagueYear.a, games: leagueYear.games, awards,
-    makeName: () => nameForNat(Math.random() < 0.45 ? 'CAN' : Math.random() < 0.6 ? 'USA' : ['SWE', 'FIN', 'CZE', 'RUS'][Math.floor(Math.random() * 4)]),
-    teams: (getOpponentPool('NHL') || []).map(t => t?.id || t)
+    player: tempPlayer, peers: nextPeers, g: leagueYear.g, a: leagueYear.a, games: leagueYear.games, awards, best: leaders.rookie
   });
 
   // THE SEASON, EVERYWHERE.
@@ -770,11 +772,16 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   // bottom are the ones the draft rebuilds.
   const closedYear = seasonYear(p);
   const {
-    history: nextLeagueHistory, state: nextLeagueState, office: nextFrontOffice, capSheets: nextCapSheets
+    history: nextLeagueHistory, state: aimedState, office: nextFrontOffice, capSheets: nextCapSheets
   } = closeSeason({
     state: p.leagueState, history: p.leagueHistory, office: p.frontOffice, capSheets: p.capSheets,
     year: closedYear, mine: { league: currentLg, team: currentTeam, standing: standings },
     player: { ...p, team: currentTeam, league: currentLg }
+  });
+  // Then every club in the game fills its roster for next season, and is as
+  // good as the players it ended up with (see utils/world).
+  const { world: nextWorld, leagueState: nextLeagueState } = nextSummer(worldYear, { ...p, team: currentTeam, league: currentLg }, nextPeers, {
+    state: aimedState, order: nextLeagueHistory.seasons[closedYear]?.NHL?.draft?.order
   });
   // The Stanley Cup goes in the save's own record of who last won it. When
   // he's in the NHL playoffs his bracket decides it instead (proceedFromPlayoffs).
@@ -974,8 +981,7 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
     // after the year: see careerMilestones.
     seasonMilestones: careerMilestones(p.stats?.nhl || {}, mergedBuckets.nhl || p.stats?.nhl || {}, p.pos),
     peers: nextPeers,
-    // Everybody else plays their season too (see utils/world).
-    world: advanceWorld(p, nextPeers),
+    world: nextWorld,
     leagueState: nextLeagueState,
     leagueHistory: nextLeagueHistory,
     frontOffice: nextFrontOffice,
@@ -1077,6 +1083,7 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
     scoringBar: bar,
     // A defenceman's and a goalie's version of the same thing, since the
     // scoring title is neither of their jobs.
+    topOfHis: p.pos === 'G' ? { ...gBar, league: playedLg } : isDefence(p.pos) ? { ...dBar, league: playedLg } : null,
     // His rival's season, for the recap to set beside his own.
     rival: rivalNow ? {
       id: rivalNow.id, name: rivalNow.name, retired: !!rivalNow.retired,

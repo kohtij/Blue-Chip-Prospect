@@ -3,6 +3,7 @@ import { useAppContext } from '../AppContext';
 import { getFullTeamName } from '../utils/appHelpers';
 import { ohlTeams, qmjhlTeams, whlTeams } from '../data/teams';
 import TeamLogo from '../components/TeamLogo';
+import TrophyImage from '../components/TrophyImage';
 import { kickerClass, TITLE_LG, TITLE_SM } from '../utils/ui';
 
 // Auto-extracted from App.jsx. Receives state/handlers/App-scope components as props.
@@ -46,7 +47,8 @@ export default function MemorialCupScreen() {
             <div className="game-panel p-4 sm:p-10 mt-2 flex flex-col items-center">
               
               {/* HEADER BANNER */}
-              <div className="text-center mb-4">
+              <div className="flex flex-col items-center text-center mb-4">
+                 <TrophyImage league="MEM" className="w-20 h-20 sm:w-28 sm:h-28 mb-3 object-contain" />
                  <h2 className={TITLE_LG}>
                    The Memorial Cup
                  </h2>
@@ -78,7 +80,7 @@ export default function MemorialCupScreen() {
                  }`}>
                     <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider">STAGE 2: FINAL</p>
                     <p className="text-[10px] sm:text-xs font-bold break-words">VS {finalOpponent}</p>
-                    {memCup.status === 'won' && <span className="text-[9px] font-black">🏆 CHAMPION</span>}
+                    {memCup.status === 'won' && <span className="text-[9px] font-black">CHAMPION</span>}
                  </div>
               </div>
 
@@ -158,7 +160,7 @@ export default function MemorialCupScreen() {
                 <div className="w-full max-w-2xl">
                   <div className="text-center mb-6">
                     <p className="text-[10px] font-bold text-[#F59E0B] uppercase tracking-widest mb-1 font-sans">
-                      {isFinal ? '🏆 MEMORIAL CUP FINAL MATCHUP' : '🏒 SEMI-FINAL MATCHUP'}
+                      {isFinal ? 'MEMORIAL CUP FINAL MATCHUP' : '🏒 SEMI-FINAL MATCHUP'}
                     </p>
                     <h3 className="text-xl sm:text-2xl font-black text-white sports-font uppercase">
                       VS. {currentOpponent.toUpperCase()}

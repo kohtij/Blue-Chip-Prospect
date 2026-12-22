@@ -1,12 +1,14 @@
 // WHO'S WHOSE BROTHER, and how he knows the men around him, in a sentence.
 import { getFullTeamName } from './appHelpers';
 import { ordinal, withTeamArticle } from './format';
-import { BROTHER_ID, brotherOf, worldMan } from './world';
+import { BROTHER_ID, brotherOf, fatherOf, worldMan } from './world';
 
+const playedInNhl = (dad) => `played ${dad.nhl} seasons in the NHL${dad.team ? `, the last of them with ${club(dad.team, 'NHL')}` : ''}`;
 const club = (id, league) => withTeamArticle(getFullTeamName(id, league), league);
 
 /**
- * One line for the first two families on a board, or null. Each row needs
+ * One line for the first two families on a board, or null: brothers, and the
+ * sons of men who played in the NHL. Each row needs
  * worldId and name. thisYear leaves out a pick made this June, for a board
  * that's read before the draft.
  */
@@ -15,6 +17,9 @@ export function familyLine(player, rows, { thisYear = null } = {}) {
   const told = new Set();
   for (const r of rows) {
     const b = r.worldId ? brotherOf(player, r.worldId, r.name) : null;
+    const dad = !b && r.worldId ? fatherOf(player, r.worldId, r.name) : null;
+    if (dad) lines.push(`${r.name}'s father ${dad.name} ${playedInNhl(dad)}.`);
+    if (lines.length === 2) break;
     if (!b || told.has(r.name) || told.has(b.name)) continue;
     told.add(r.name); told.add(b.name);
     if (b.twin) lines.push(`${r.name} and ${b.name} are twins.`);
@@ -46,6 +51,8 @@ export function howYouKnow(player, man) {
       : { near: n, short: `Your draft year, ${ordinal(pick)} overall`, line: `He went ${ordinal(pick)} overall in your draft.` };
   }
   const b = man.worldId ? brotherOf(player, man.worldId, man.name) : null;
+  const dad = man.worldId ? fatherOf(player, man.worldId, man.name) : null;
+  if (dad) return { short: `Son of ${dad.name}`, line: `His father ${dad.name} ${playedInNhl(dad)}.` };
   if (b?.team) return { short: `${b.twin ? 'Twin' : 'Brother'} ${b.name} plays for ${club(b.team, b.league)}`, line: `His ${b.twin ? 'twin' : 'brother'} ${b.name} plays for ${club(b.team, b.league)}.` };
   return null;
 }
@@ -59,7 +66,8 @@ export function relativeRow(player) {
   const b = worldMan(player, BROTHER_ID);
   if (!b) return { name: f.name, tag, line: 'Out of the game now' };
   const s = b.season;
+  const at = b.now?.team ? b.now : s;
   const line = !s ? `${b.age} years old, still in minor hockey`
-    : `${club(s.team, s.league)}, ${b.pos === 'G' ? `${s.wins} wins` : `${s.pts} points`} last season`;
+    : `${club(at.team, at.league)}, ${b.pos === 'G' ? `${s.wins} wins` : `${s.pts} points`} last season`;
   return { name: f.name, tag, line: `${line.charAt(0).toUpperCase()}${line.slice(1)}${b.pick ? `. Drafted ${ordinal(b.pick)} overall` : ''}` };
 }

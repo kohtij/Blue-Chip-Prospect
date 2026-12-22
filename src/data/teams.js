@@ -29,7 +29,8 @@ export const leagueLogos = {
   BCHL: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_leagues/british_columbia_hockey_league.png',
   SPHL: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_leagues/southern_professional_hockey_league.png',
   CZECH: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_leagues/tipsport_extraliga.png',
-  SLOVAK: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_leagues/tipos_extraliga.png',
+  // The Tipsport liga since 2025. The logo pack still has the Tipos one.
+  SLOVAK: '/img/wiki/wikipedia/commons/9/9c/Tipsport_liga_logo_2025.png',
   // The leagues in data/euroLeagues.js bring their own.
   ...Object.fromEntries(Object.entries(EXTRA_LEAGUES).map(([id, l]) => [id, l.logo]))
 };

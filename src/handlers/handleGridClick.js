@@ -5,6 +5,7 @@ import { getGamesPerMatchup, getWinsNeeded } from '../utils/appHelpers';
 import { seedNextRound } from './checkPlayoffs';
 import { getMinigamePool } from '../data/minigames';
 import { LEAGUE_CONFIG } from '../data/teams';
+import { playGame } from '../utils/bracketTree';
 
 // THE FINAL SHIFT.
 //
@@ -136,8 +137,15 @@ export function playCard(ctx, rIndex, mIndex, cIndex, shiftWon = null) {
       delete newMatch.pendingShift;
     }
 
-    const newRound = [...currentRound];
-    newRound[mIndex] = newMatch;
+    // Every other series in the round plays a game with each card he turns, and
+    // any still going when his is over is played to its end.
+    const newRound = currentRound.map((m, i) => {
+      if (i === mIndex) return newMatch;
+      if (m.isPlayerSeries || m.status !== 'playing') return m;
+      let next = playGame(m, winsNeeded);
+      while (matchStatus !== 'playing' && next.status === 'playing') next = playGame(next, winsNeeded);
+      return next;
+    });
     let newBracket = [...playoffs.bracket];
     newBracket[rIndex] = newRound;
 
@@ -152,16 +160,6 @@ export function playCard(ctx, rIndex, mIndex, cIndex, shiftWon = null) {
     }
 
     if (matchStatus !== 'playing') {
-      // Auto-simulate remaining unplayed series in the current round.
-      newRound.forEach((m, i) => {
-        if (!m.isPlayerSeries && m.status === 'playing') {
-          const t1W = Math.random() > 0.5;
-          const lw = isFrozenFour ? 0 : Math.floor(Math.random() * winsNeeded);
-          newRound[i] = { ...m, status: 'simulated', wins1: t1W ? winsNeeded : lw, wins2: t1W ? lw : winsNeeded };
-        }
-      });
-      newBracket[rIndex] = newRound;
-
       if (overallStatus === 'eliminated') {
         // Simulate the rest of the bracket after elimination so the recap has a champion.
         for (let r = rIndex; r < totalRounds - 1; r++) {

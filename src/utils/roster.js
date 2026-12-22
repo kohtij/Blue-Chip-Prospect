@@ -69,7 +69,7 @@ const NA_ROOMS = {
   USHL: [8, 85], NCAA: [25, 62], AHL: [40, 40], ECHL: [35, 55], SPHL: [22, 75], NHL: [42, 28]
 };
 const EUROPEANS = ['SWE', 'SWE', 'FIN', 'FIN', 'RUS', 'RUS', 'CZE', 'CZE', 'SVK', 'SUI', 'GER', 'DEN'];
-const roomNat = (league) => {
+export const roomNat = (league) => {
   const na = NA_ROOMS[league];
   if (na) {
     // [Canadian, American] out of a hundred; the rest are Europeans.
@@ -110,7 +110,7 @@ const D_ARCHETYPES = ['Puck-Mover', 'Shutdown', 'Two-Way'];
 // room drew men as low as forty-eight, so the worst clubs' depth players, and
 // sometimes their captains, were rated like junior players.
 const LEAGUE_FLOOR = { NHL: 60, AHL: 52 };
-const floorOf = (league) => LEAGUE_FLOOR[league] ?? 48;
+export const floorOf = (league) => LEAGUE_FLOOR[league] ?? 48;
 
 // The C goes to one of the club's real players: in the pro leagues a
 // captain who drops below this gives it up. Everywhere else it takes 60 to be
@@ -159,12 +159,14 @@ export function captainMaterial(player, room, league) {
   return above <= Math.floor(skaters.length / 2) && age >= 24 && trust >= (taste === 'room' ? 70 : 80);
 }
 
+/** How far a league sits below the NHL, in rating points. */
+export const leagueShift = (league) => (league === 'NHL' ? 0 : league === 'AHL' ? -8 : -14);
+
 const drawToday = (strength, slot, size, league) => {
   const share = slot / Math.max(1, size);
   const top = 76 + (clamp(strength, 0, 1) - 0.5) * 22;
   const base = top - share * 16;
-  const lgShift = league === 'NHL' ? 0 : league === 'AHL' ? -8 : -14;
-  return clamp(Math.round(base + lgShift + gaussianNoise() * 3.5), floorOf(league), 95);
+  return clamp(Math.round(base + leagueShift(league) + gaussianNoise() * 3.5), floorOf(league), 95);
 };
 
 /**
@@ -178,7 +180,7 @@ const drawToday = (strength, slot, size, league) => {
  * backwards from what he is now and his age, so he is the player the slot says
  * and he still ages from there like everyone else.
  */
-const peakFrom = (today, age, peakAge) => {
+export const peakFrom = (today, age, peakAge) => {
   if (age <= peakAge) {
     const up = Math.min(1, Math.max(0, (age - 17) / Math.max(3, peakAge - 17)));
     return clamp(Math.round(52 + (today - 52) / (0.35 + 0.65 * up)), today, 99);
@@ -216,10 +218,9 @@ const planFor = (pos) => {
 
 export const makeMan = (seed, { pos, strength, slot, size, league, age, avoid, teamId, find }) => {
   const today = drawToday(strength, slot, size, league);
-  // Somebody the world has who fits: as good, about as old, from the right
-  // country (utils/world, signer). Nobody does in the smaller leagues, and
-  // then he's made up.
-  const real = find?.({ pos, ovr: today, age, league, teamId, nat: roomNat(league), avoid, oldest: ageBand(league).hi, worst: floorOf(league) });
+  // One of the club's own men (utils/world, signer). A coach's career has no
+  // world yet, and there he's made up.
+  const real = find?.({ pos, ovr: today, league, teamId, avoid });
   const { name, nat } = real || nameForRoom(league, avoid);
   const peakAge = real?.peakAge ?? 25 + Math.round(gaussianNoise() * 2);
   const peak = real?.peak ?? peakFrom(today, age, peakAge);
@@ -266,7 +267,9 @@ export function advanceRoom(room, { strength = 0.5, league = 'NHL', find = null 
   const left = [];
   const taken = new Set(room.men.map(m => surnameOf(m.name)));
   for (const raw of room.men) {
-    const m = { ...raw, age: raw.age + 1 };
+    // The world has the last word on a man it knows (utils/world, signer).
+    const fate = find?.fate(raw, league, room.teamId);
+    const m = { ...raw, age: raw.age + 1, peak: fate?.peak ?? raw.peak };
     m.ovr = ovrAt(m);
     // Old and finished, or simply moved on. One in nine leaves in a summer,
     // which turns a room over across about a decade.
@@ -274,8 +277,8 @@ export function advanceRoom(room, { strength = 0.5, league = 'NHL', find = null 
     const agedOut = m.age > band.hi;
     // Slipped below the league. He's sent down or let go, not kept on.
     const cut = m.ovr < floorOf(league);
-    if (done || agedOut || cut || Math.random() < 0.11) {
-      left.push({ ...raw, retired: done });
+    if (fate ? !fate.here : done || agedOut || cut || Math.random() < 0.11) {
+      left.push({ ...raw, retired: done || (!!fate?.done && m.age >= 33) });
       seed += 1;
       const slot = men.length;
       men.push(makeMan(seed, {

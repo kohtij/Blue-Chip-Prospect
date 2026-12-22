@@ -204,7 +204,33 @@ export const PLAYOFF_TROPHY_IMAGES = {
   // Both were in the repository and never used: the Kelly Cup and the
   // Gagarin Cup were drawn by the stand-in trophy.
   ECHL:  `${PO}/echl_po_trophy.png`,
-  KHL:   `${PO}/kontinental_hockey_league_po_trophy.png`
+  KHL:   `${PO}/kontinental_hockey_league_po_trophy.png`,
+  // Cut out from photos on Wikimedia Commons. Their licences ask for a credit,
+  // which is in public/terms.html: a new one here needs a line there.
+  LIIGA:  '/img/trophies/liiga.webp',
+  SWISS:  '/img/trophies/swiss.webp',
+  CZECH:  '/img/trophies/czech.webp',
+  DEL:    '/img/trophies/del.webp',
+  DEL2:   '/img/trophies/del2.webp',
+  MAGNUS: '/img/trophies/magnus.webp',
+  AIHL:   '/img/trophies/aihl.webp',
+  NCAA:   '/img/trophies/ncaa.webp',
+  // From the leagues' own sites, which ask for a link back. Also in terms.html.
+  VHL:    '/img/trophies/vhl.webp',
+  MHL:    '/img/trophies/mhl.webp',
+  // Used with the leagues' permission (December 2026), credited in terms.html.
+  SHL:    '/img/trophies/shl.webp',
+  ALLSV:  '/img/trophies/allsv.webp',
+  ICEHL:  '/img/trophies/icehl.webp',
+  ALPS:   '/img/trophies/alps.webp',
+  SLOVAK: '/img/trophies/slovak.webp',
+  MESTIS: '/img/trophies/mestis.webp',
+  EHL:    '/img/trophies/ehl.webp',
+  METAL:  '/img/trophies/metal.webp',
+  EIHL:   '/img/trophies/eihl.webp',
+  BCHL:   '/img/trophies/bchl.webp',
+  // Not a league: the Memorial Cup, where a season review opens with it.
+  MEM:    '/img/trophies/memorial-cup.webp'
 };
 
 // Cup name → playoff trophy. Same map keyed by championship cup names, which
@@ -217,7 +243,8 @@ export const CUP_IMAGES = {
   'Gilles-Courteau Trophy': PLAYOFF_TROPHY_IMAGES.QMJHL,
   'Clark Cup':              PLAYOFF_TROPHY_IMAGES.USHL,
   'Kelly Cup':              PLAYOFF_TROPHY_IMAGES.ECHL,
-  'Gagarin Cup':            PLAYOFF_TROPHY_IMAGES.KHL
+  'Gagarin Cup':            PLAYOFF_TROPHY_IMAGES.KHL,
+  'Memorial Cup':           PLAYOFF_TROPHY_IMAGES.MEM
 };
 
 // Substring lookup, first matching key wins. Returns URL or null.

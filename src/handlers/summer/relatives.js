@@ -13,7 +13,7 @@ import { draftRoute, drawDraftPos } from '../../utils/peers';
 import { roomFor } from '../../utils/roster';
 import { seasonYear } from '../../utils/season';
 import { clubKey } from '../../utils/clubs';
-import { BROTHER_ID, worldMan } from '../../utils/world';
+import { BROTHER_ID, moveMan, worldMan } from '../../utils/world';
 
 const ODDS = [['brother', 0.02], ['father', 0.01], ['uncle', 0.01]];
 const from = (list) => list[Math.floor(Math.random() * list.length)];
@@ -69,12 +69,15 @@ function brotherStory(player, f, told) {
       ]
     }];
   }
-  const same = s.league === player.league;
-  const inRoom = same && s.team === player.team;
+  // From here on it's about the club he's with for next season.
+  const at = b.now?.team ? b.now : s;
+  const hisClub = club(at.team, at.league);
+  const same = at.league === player.league;
+  const inRoom = same && at.team === player.team;
   const room = roomFor(player.rooms, player.team, player.league);
-  if (same && !inRoom && s.league === 'NHL' && !told('against')) return ['against', {
+  if (same && !inRoom && at.league === 'NHL' && !told('against')) return ['against', {
     title: '🆚 BROTHER AGAINST BROTHER',
-    desc: `${f.name} is in the NHL with ${where}, and so are you, on the other side. The first meeting is in November. Your parents have asked both clubs which end to sit in.`,
+    desc: `${f.name} is in the NHL with ${hisClub}, and so are you, on the other side. The first meeting is in November. Your parents have asked both clubs which end to sit in.`,
     choices: [
       { label: 'Play him like anyone else', subLabel: 'No favours. He would do the same.', isRisky: true, successChance: 0.55,
         successFeedback: 'You got the better of him all night, and he bought dinner.', successEffect: { fanStatus: 25, ovr: 1 },
@@ -84,7 +87,7 @@ function brotherStory(player, f, told) {
   }];
   if (same && !inRoom && room && told('against') && !told('ask') && (player.stats?.nhl?.games || 0) >= 200) return ['ask', {
     title: '📝 A WORD WITH THE GM',
-    desc: `${f.name} told you over the summer that he'd like to play with you once before one of you is done. He's with ${where}. The GM owes you a favour.`,
+    desc: `${f.name} told you over the summer that he'd like to play with you once before one of you is done. He's with ${hisClub}. The GM owes you a favour.`,
     choices: [
       { label: 'Ask the GM to go and get him', subLabel: "It's a favour you only get to ask for once.", isRisky: true, successChance: 0.5,
         successFeedback: `The trade went through in July. ${f.name} is your teammate.`, successEffect: { fanStatus: 40, ovr: 0, rel: { teammates: 6 } }, successAction: 'BROTHER_JOINS',
@@ -98,7 +101,8 @@ function brotherStory(player, f, told) {
 /** At camp: he and his brother are at the same club, and nobody has said so yet. */
 export function brotherHere(player, room) {
   const b = player.family?.kind === 'brother' && worldMan(player, BROTHER_ID);
-  if (!b || b.season?.team !== player.team || b.season.league !== player.league || !room || room.men.some(m => m.worldId === BROTHER_ID)) return null;
+  const at = b && (b.now?.team ? b.now : b.season);
+  if (!at || at.team !== player.team || at.league !== player.league || !room || room.men.some(m => m.worldId === BROTHER_ID)) return null;
   return {
     title: '👬 THE SAME SWEATER',
     desc: `You and ${b.name} are both with ${club(player.team, player.league)} now. You haven't been on the same team since the driveway, and your parents only have to follow one club.`,
@@ -174,6 +178,7 @@ export function brotherJoins(player) {
   const b = worldMan(player, BROTHER_ID);
   const out = b && [...(room?.men || [])].filter(m => m.pos === b.pos).sort((x, y) => !!x.captain - !!y.captain || (x.years || 0) - (y.years || 0))[0];
   if (!out) return player;
+  moveMan(player, b.id, { league: player.league, team: player.team });
   const man = {
     ...out, id: `rm${room.seed + 1}`, name: b.name, nat: b.nat, age: b.age, ovr: b.ovr, peak: b.peak, peakAge: b.peakAge,
     trust: 90, years: 0, gp: 0, lineYears: 0, captain: false, peerId: null, with: null,

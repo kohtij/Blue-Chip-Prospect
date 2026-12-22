@@ -23,10 +23,9 @@ export function isRookieSeason(player) {
 //
 // The rookie award was decided on his line alone, so a first NHL season that
 // didn't win it never said who did. The winner is a classmate in the NHL when
-// one had the better rookie year, and otherwise a first-year from outside his
-// class, whose year has to beat both. `makeName` comes from the caller (the
-// room's name lists) so this file stays free of the roster.
-export function rookieRace({ player, peers = [], g = 0, a = 0, games = 0, awards = [], makeName, teams = [] }) {
+// one had the better rookie year, and otherwise the best first-year in the
+// world (leadersOf in utils/world), whose year has to beat both.
+export function rookieRace({ player, peers = [], g = 0, a = 0, games = 0, awards = [], best = null }) {
   if (player.league !== 'NHL' || !isRookieSeason(player)) return null;
   const trophy = awardsFor('NHL').rookie;
   if (awards.some(x => String(x) === trophy)) return null;
@@ -39,11 +38,9 @@ export function rookieRace({ player, peers = [], g = 0, a = 0, games = 0, awards
     w = { name: mate.name, nat: mate.nat, pos: mate.pos, team: mate.season.team || mate.team, pts: mate.season.pts, gp: mate.season.gp, classmate: true };
   } else {
     // Calder winners score about 55 to 75 points, and this one beat him.
+    if (!best) return null;
     const pts = Math.round(Math.max(mine + 4 + Math.random() * 9, 52 + Math.random() * 20));
-    const gp = 74 + Math.floor(Math.random() * 9);
-    const pool = teams.filter(t => t !== player.team);
-    const who = makeName ? makeName() : { name: 'A first-year forward', nat: player.nat };
-    w = { name: who.name, nat: who.nat, pos: Math.random() < 0.7 ? 'C' : 'RW', team: pool[Math.floor(Math.random() * pool.length)] || null, pts, gp, classmate: false };
+    w = { name: best.name, nat: best.nat, pos: best.pos, team: best.season.team, pts, gp: best.season.gp, classmate: false };
   }
   return { trophy, winner: w, mine, games, goalie: player.pos === 'G' };
 }

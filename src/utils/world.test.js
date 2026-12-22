@@ -6,6 +6,7 @@ import { createServer } from 'vite';
 const vite = await createServer({ logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true } });
 const load = (f) => vite.ssrLoadModule(`/src/utils/${f}.js`);
 const [W, R, P] = await Promise.all(['world', 'roster', 'peers'].map(load));
+const T = await vite.ssrLoadModule('/src/data/teams.js');
 test.after(() => vite.close());
 
 test('rooms and the world tell the same story about a man, year after year', () => {
@@ -20,7 +21,11 @@ test('rooms and the world tell the same story about a man, year after year', () 
     p = { ...p, team, league };
     p = { ...p, rooms: R.ensureClub(p, { teamId: team, league, find: W.signer(p) }).rooms };
     const peers = P.advancePeers(p.peers);
-    p = { ...p, peers, world: W.advanceWorld(p, peers), age: p.age + 1, stats: { seasonsPlayed: year + 1 } };
+    const season = W.playSeason(p);
+    const led = W.leadersOf(season, league).scorer;
+    W.settleSeason(season, league, { total: 100, sv: 0.93 });
+    p = { ...p, peers, ...W.nextSummer(season, p, peers, { state: p.leagueState }), age: p.age + 1, stats: { seasonsPlayed: year + 1 } };
+    if (W.worldMan(p, led.id)) assert.equal(W.worldMan(p, led.id).season.pts, 100);
     p = { ...p, rooms: R.summerAtClubs(p, { find: W.signer(p) }).rooms };
     for (const m of Object.values(p.rooms).flatMap(r => r.men)) {
       men++;
@@ -29,9 +34,14 @@ test('rooms and the world tell the same story about a man, year after year', () 
       const w = W.worldMan(p, m.worldId, m.name);
       assert.ok(w, `${m.name} is in a room and not in the world`);
       assert.deepEqual([w.age, w.ovr], [m.age, m.ovr]);
+      const room = Object.values(p.rooms).find(r => r.men.includes(m));
+      assert.deepEqual(w.now, { league: room.league, team: room.teamId });
     }
   }
-  assert.ok(real / men > 0.85, `${real} of ${men} men in the rooms are real`);
+  // Every place is filled, by his classmates or by the world.
+  const nhl = W.signer({ ...p, rooms: {} });
+  for (const { id } of T.nhlTeams) for (const pos of ['C', 'LW', 'RW', 'LD', 'RD', 'G']) assert.ok(nhl({ pos, ovr: 70, league: 'NHL', teamId: id }), `${id} has a ${pos}`);
+  assert.ok(real / men > 0.95, `${real} of ${men} men in the rooms are real`);
   const brother = W.worldMan(p, W.BROTHER_ID);
   assert.equal(brother.name, 'Nils van der Testing');
   assert.equal(brother.age, 27);

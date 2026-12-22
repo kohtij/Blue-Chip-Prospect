@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useAppContext } from '../AppContext';
 import TeamLogo from '../components/TeamLogo';
 import { LEAGUE_CONFIG, getOpponentPool, getPlayoffRounds, getPrimaryRival, getTeamData } from '../data/teams';
-import { getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
+import { championsOf, getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
 import { clubKey } from '../utils/clubs';
 import { advanceFrontOffices, ensureFrontOffices } from '../utils/frontOffice';
 import { clubRecord, placeIn, projectedTable } from '../utils/leagueState';
@@ -35,6 +35,7 @@ import Review from './Review';
 import { CoachMinigame } from './Minigames';
 import { GAME_TITLES } from './minigameLogic';
 import { addGains, diffChips, effectChips, teamMetric } from './labels';
+import TrophyImage from '../components/TrophyImage';
 import { CupFrame, CupMatchup, CupVerdict, OfferCard, OfferGrid, PickCard, PickGrid, ScreenHead, StandingsTable } from './Cards';
 
 // THE COACHING CAREER, ONE SCREEN.
@@ -936,6 +937,7 @@ export default function CoachApp() {
       const stages = ['Semi-final', 'Final'];
       const head = (
         <div className="text-center mb-5">
+          {mc.results[1] !== 'W' && <TrophyImage league="MEM" className="w-20 h-20 sm:w-28 sm:h-28 mx-auto mb-3" />}
           <p className={kickerClass('amber')}>{yearLabel(s.year)} · The three league champions</p>
           <h2 className={`${TITLE_MD} m-0`}>The Memorial Cup</h2>
           <div className="flex items-center justify-center gap-2 mt-4 max-w-md mx-auto">
@@ -982,7 +984,7 @@ export default function CoachApp() {
         body = (
           <div className="game-panel p-4 sm:p-8 mt-2">
             {head}
-            <CupVerdict tone={lifted ? 'gold' : won ? 'green' : 'red'}
+            <CupVerdict tone={lifted ? 'gold' : won ? 'green' : 'red'} trophy={lifted ? 'MEM' : null}
                         title={lifted ? 'MEMORIAL CUP CHAMPIONS!' : won ? `YOU BEAT ${withTeamArticle(oppName, oppLg).toUpperCase()}` : `${withTeamArticle(oppName, oppLg).toUpperCase()} END IT`}
                         quote={`${mc.text} ${lifted ? `The best junior team in the country, and the ${cupName || 'league title'} on the shelf beside it.` : won ? 'One game left, and it is for the Memorial Cup.' : `You lost ${gameName}. The ${cupName || 'league title'} is still yours.`}`}
                         tiles={[]}>
@@ -1033,8 +1035,8 @@ export default function CoachApp() {
         { label: round.bestOf > 1 ? 'The other games' : 'The game', value: round.bestOf > 1 ? `Won ${restW} of ${rest.length}` : won ? 'Won it' : 'Lost it', sub: round.bestOf > 1 ? 'The games you made no call in.' : null, tone: won ? 'text-[#22E748]' : 'text-slate-300' }
       ];
       body = frame(
-        <CupVerdict tone={champion ? 'gold' : won ? 'green' : 'red'}
-                    title={champion ? `${(cupName || round.name).toUpperCase()} CHAMPIONS!` : won ? `YOU BEAT ${withTeamArticle(opp, s.league).toUpperCase()} ${wins}-${losses}` : 'SEASON ENDS IN HEARTBREAK'}
+        <CupVerdict tone={champion ? 'gold' : won ? 'green' : 'red'} trophy={champion ? s.league : null}
+                    title={champion ? `${championsOf(cupName || round.name).toUpperCase()}!` : won ? `YOU BEAT ${withTeamArticle(opp, s.league).toUpperCase()} ${wins}-${losses}` : 'SEASON ENDS IN HEARTBREAK'}
                     quote={won ? callLine : `${withTeamArticle(opp, s.league, true)} beat you ${losses}-${wins}. ${callLine}`}
                     tiles={tiles}>
           {won && !last && <button data-play className={`${PRIMARY} w-full sm:w-auto px-10 sports-font tracking-widest`} onClick={next}>NEXT ROUND</button>}

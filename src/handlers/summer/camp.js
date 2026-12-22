@@ -14,7 +14,7 @@ import { isDefence } from '../../utils/production';
 import { teamStrengthOf } from '../../utils/leagueState';
 import { teammatesFrom } from '../../utils/peers';
 import { brotherHere } from './relatives';
-import { BROTHER_ID, signer } from '../../utils/world';
+import { BROTHER_ID, signer, worldMan } from '../../utils/world';
 
 // THE PEOPLE AROUND HIM.
 //
@@ -75,13 +75,19 @@ export function campIntroduction({
       newMen = arrivals.map(m => m.id);
       const order = ['star', 'problem', 'eager', 'reluctant', 'veteran', 'kid'];
       const notable = arrivals.map(m => ({ m, kind: arrivalKind(m, room, player) })).filter(x => x.kind)
+        // The kid's story is that the club drafted him.
+        .filter(x => x.kind !== 'kid' || lg !== 'NHL' || !x.m.worldId || x.m.draftedBy === team)
         .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))[0];
       if (notable && Math.random() < 0.4) {
         const pool = (getOpponentPool(lg) || []).filter(t => t.id !== team);
         // Picked from a hash of his whole name. Name length times 31 landed on
         // the same club every time when the pool held 31 others (the Bruins).
         const h = [...notable.m.name].reduce((acc, c) => (acc * 31 + c.charCodeAt(0)) >>> 0, 7);
-        const from = pool.length ? pool[h % pool.length] : null;
+        // A man of the world came from the club he played for last season, if
+        // that was in this league.
+        const him = notable.m.worldId ? worldMan(player, notable.m.worldId, notable.m.name) : null;
+        const last = him?.season?.league === lg && him.season.team !== team ? { id: him.season.team } : null;
+        const from = him ? last : pool.length ? pool[h % pool.length] : null;
         lore = arrivalIntro(notable.m, notable.kind, {
           clubName, fromName: from ? getFullTeamName(from.id, lg) : null, samePos: notable.m.pos === player.pos, league: lg
         });

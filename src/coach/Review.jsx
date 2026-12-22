@@ -6,6 +6,7 @@
 import AdSlot from '../components/AdSlot';
 import ChampionBanner from '../components/ChampionBanner';
 import LeagueLogo from '../components/LeagueLogo';
+import TrophyImage from '../components/TrophyImage';
 import { championsOf, getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
 import { formatMoney, ordinal } from '../utils/format';
 import { leagueLabel } from '../utils/peers';
@@ -170,7 +171,7 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
         </RecapRow>
 
         {playoffs && (
-          <RecapRow accent={playoffs.accent} tint={playoffs.tint} label={`${r.champion ? '🏆' : '🏒'} The Playoffs`}>
+          <RecapRow accent={playoffs.accent} tint={playoffs.tint} label={r.champion ? <><TrophyImage league={r.league} className="inline-block w-4 h-4 mr-1 align-[-0.4em] object-contain" />The Playoffs</> : '🏒 The Playoffs'}>
             <p className={playoffs.tint ? 'text-[#F59E0B] font-bold' : ''}>{playoffs.text}</p>
           </RecapRow>
         )}

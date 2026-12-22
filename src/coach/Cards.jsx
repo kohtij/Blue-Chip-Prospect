@@ -8,10 +8,12 @@
 // same green and red blocks free agency uses.
 import PerkChip from '../components/PerkChip';
 import TeamLogo from '../components/TeamLogo';
+import TrophyImage from '../components/TrophyImage';
 import { pairsFor } from './bracket';
 import { useState } from 'react';
 import { getConferences, getDivisions, getPrimaryRival, getTeamData, readableAccent, teamAccent } from '../data/teams';
 import { getFullTeamName } from '../utils/appHelpers';
+import { seedMark } from '../utils/bracketTree';
 import { formatLeagueName } from '../utils/gameHelpers';
 import { kickerClass, TITLE_LG, TITLE_MD } from '../utils/ui';
 import { boss } from './data';
@@ -301,7 +303,7 @@ export function StandingsTable({ rows, team, league, spots, target, field = null
  */
 // A seed's short form for a bracket cell: Pacific 2 is P2, a wild card WC1,
 // a plain seed its number.
-const shortSeed = (x) => (x?.label ? (x.label.startsWith('WC') ? x.label : `${x.label[0]}${x.label.split(' ').pop()}`) : x?.seed ? String(x.seed) : '');
+const shortSeed = (x) => seedMark(x?.label, x?.seed);
 
 // THE CUP SCREEN: the bracket across the top, his half of it as the draw
 // stands (utils/playoffBracket via coach/bracket), with his path lit and the
@@ -340,9 +342,12 @@ export function CupFrame({ league, cupName, rounds, path, current, opponent, tea
   return (
     <div className="game-panel p-4 sm:p-8 flex flex-col gap-5 sm:gap-6">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          {kicker && <p className={kickerClass('amber')}>{kicker}</p>}
-          <h2 className={`${TITLE_MD} mt-1`}>{cupName ? `The ${cupName}` : 'The Playoffs'}</h2>
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+          <TrophyImage league={league} className="w-12 h-14 sm:w-16 sm:h-20 shrink-0" />
+          <div className="min-w-0">
+            {kicker && <p className={kickerClass('amber')}>{kicker}</p>}
+            <h2 className={`${TITLE_MD} mt-1`}>{cupName ? `The ${cupName}` : 'The Playoffs'}</h2>
+          </div>
         </div>
         <p className="text-xs sm:text-sm text-slate-400 sm:text-right">
           {rounds[current]?.name || ''}{R > 1 ? `, round ${current + 1} of ${R}` : ''}
@@ -391,20 +396,21 @@ export function CupFrame({ league, cupName, rounds, path, current, opponent, tea
       )}
 
       {/* HIS SERIES: both clubs, the series score, and a box per game, the
-          boxes there from the start so nothing moves as games come in. */}
+          boxes there from the start so nothing moves as games come in. On a
+          phone the crest goes over the name, so a long one isn't split. */}
       <div className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#0a0d12] p-4 sm:p-6 flex flex-col gap-4">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start sm:items-center gap-2 sm:gap-4">
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 text-center sm:text-left min-w-0">
             <TeamLogo teamId={team} league={league} isAHL={league === 'AHL'} size="small" />
             <div className="min-w-0">
               <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] text-[#F59E0B] break-words">You{mySeed ? ` · ${mySeed}` : ''}</p>
               <p className="text-xs sm:text-base font-black text-white sports-font uppercase leading-tight break-words">{name(team)}</p>
             </div>
           </div>
-          <p className="sports-font font-black text-3xl sm:text-5xl leading-none tabular-nums text-white whitespace-nowrap">
+          <p className="self-center sports-font font-black text-3xl sm:text-5xl leading-none tabular-nums text-white whitespace-nowrap">
             {bestOf > 1 ? `${series?.wins || 0}-${series?.losses || 0}` : 'VS'}
           </p>
-          <div className="flex items-center gap-2 sm:gap-3 justify-end text-right min-w-0">
+          <div className="flex flex-col-reverse sm:flex-row items-center gap-2 sm:gap-3 sm:justify-end text-center sm:text-right min-w-0">
             <div className="min-w-0">
               <p className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] break-words ${rival ? 'text-[#ef4444]' : 'text-slate-400'}`}>{rival ? `Arch-rivals${oppSeed ? ` · ${oppSeed}` : ''}` : oppSeed || 'Opponent'}</p>
               <p className="text-xs sm:text-base font-black text-white sports-font uppercase leading-tight break-words">{name(opponent)}</p>
@@ -449,14 +455,16 @@ export function CupMatchup({ kicker, children }) {
 
 /**
  * A series decided: the Memorial Cup's verdict card, gold for the cup, green
- * for a round, red when it's over, with a quote and three tiles.
+ * for a round, red when it's over, with a quote and three tiles. trophy is the
+ * league whose cup was won.
  */
-export function CupVerdict({ tone, title, quote, tiles, children }) {
+export function CupVerdict({ tone, title, quote, tiles, trophy = null, children }) {
   const frame = tone === 'gold' ? 'bg-gradient-to-b from-[#1a1405] to-[#0a0802] border-[#F59E0B]'
     : tone === 'green' ? 'bg-gradient-to-b from-[#071225] to-[#040911] border-[#22E748]'
       : 'bg-gradient-to-b from-[#180a0a] to-[#0a0404] border-[#ef4444]';
   return (
-    <div className={`w-full max-w-2xl p-6 sm:p-8 rounded-2xl border text-center relative overflow-hidden ${frame}`}>
+    <div className={`w-full max-w-2xl mx-auto p-6 sm:p-8 rounded-2xl border text-center relative overflow-hidden ${frame}`}>
+      {trophy && <TrophyImage league={trophy} className="trophy-rise w-24 h-28 sm:w-28 sm:h-36 mx-auto mb-4" />}
       <h2 className={`${TITLE_LG} mb-3`}>{title}</h2>
       {quote && <p className="text-xs sm:text-sm text-slate-300 font-sans italic max-w-lg mx-auto mb-6">"{quote}"</p>}
       <div className={`grid grid-cols-1 ${tiles.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-3 mb-6 text-left`}>

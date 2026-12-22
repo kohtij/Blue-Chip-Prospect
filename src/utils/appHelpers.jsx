@@ -135,6 +135,8 @@ const CUP_LEAGUES = ['NHL', 'AHL', 'ECHL', 'SPHL', 'OHL', 'WHL', 'QMJHL', 'USHL'
 export const isLeagueCup = (award) => {
   const a = String(award || '');
   if (/memorial cup/i.test(a)) return false;
+  // The VHL's cup, as careers from before 3.12 have it.
+  if (/bratina cup/i.test(a)) return true;
   if (/championship$/i.test(a) && !/world|olympic/i.test(a)) return true;
   return CUP_LEAGUES.some(lg => a.includes(getPlayoffTitles(lg).cupName));
 };
@@ -143,9 +145,10 @@ export const isLeagueCup = (award) => {
 //
 // "Masaryk Cup Champions" reads fine. A title that's only called a
 // championship doesn't: the Swiss champions were "Swiss Championship
-// Champions". The word is dropped before it's said twice.
+// Champions". The word is dropped before it's said twice. HockeyAllsvenskan is
+// too long a word for the banner on a phone.
 export const championsOf = (cupName) =>
-  `${String(cupName || '').replace(/\s*championship$/i, '').trim() || 'League'} Champions`;
+  `${String(cupName || '').replace('HockeyAllsvenskan', 'Allsvenskan').replace(/\s*championship$/i, '').trim() || 'League'} Champions`;
 
 // Dynamic Playoff Title Generator
 export const getPlayoffTitles = (league) => {
