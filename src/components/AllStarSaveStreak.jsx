@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Goalie, Marker, MovingPuck, OPP_STICK, Puck, Stick, Surface } from './rink/Ice';
+import { Goalie, Marker, MovingPuck, Puck, Stick, Surface } from './rink/Ice';
 import { AllStarIce, GOLD, Star } from './rink/AllStarIce';
 import { MOUTH, MOUTH_FAR_VIEW, MOUTH_ZONES } from './rink/geometry';
 import { EventHeader, Stage, Verdict } from './minigame/Shell';
 import { along, calm, easeBoth, easeOut, mix, netGive, span, useNow } from '../utils/play';
 import { useZoneKeys, ZONE_KEY_HINT } from '../utils/a11y';
+import { ALL_STARS } from '../utils/kits';
 
 // Save streak.
 //
@@ -23,8 +24,6 @@ const WHO = ['C', 'LW', 'RW', 'C', 'RD', 'LW', 'C', 'RW', 'LD', 'C'];
 // What you do for each hole, in the order of MOUTH_ZONES: how far across, how
 // far down, and whether a hand goes for it.
 const SAVE = [[-0.1, 0.5, 1], [0.1, 0.5, 1], [0, 1, 0], [-0.24, 1, 0], [0.24, 1, 0]];
-// The All-Star sweater.
-const WEARS = { body: '#b45309', trim: '#fde68a', mark: '#b45309', pants: '#1f2430' };
 
 const nextShooter = () => {
   const x = 32 + Math.random() * 36;
@@ -176,7 +175,7 @@ export default function AllStarSaveStreak({ onComplete, strategy }) {
             <AllStarIce hit={give ? [...hole, give] : null}>
               {inNet}
               <Goalie shift={shift} down={down} reach={reach} beaten={phase === 'beaten' && t > 250 && t < 560}
-                      wears={WEARS} crest={<Star size={0.85} fill="#fde68a" stroke="#7c2d12" strokeWidth="0.5" />} />
+                      wears={ALL_STARS.mine} crest={<Star size={0.85} fill="#fde68a" stroke="#7c2d12" strokeWidth="0.5" />} />
             </AllStarIce>
 
             {MOUTH_ZONES.map(z => {
@@ -192,7 +191,7 @@ export default function AllStarSaveStreak({ onComplete, strategy }) {
 
             {him && (
               <>
-                <Stick from={[him[0] + 2.4, him[1] - 2]} to={blade} tone={OPP_STICK} />
+                <Stick from={[him[0] + 2.4, him[1] - 2]} to={blade} />
                 <Marker at={him} kind="opp" label={WHO[Math.min(TOTAL - 1, ended ? marks.length - 1 : marks.length)]} r="4.4" />
               </>
             )}

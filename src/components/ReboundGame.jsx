@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
-import { SlotSheet, Marker, Puck, MovingPuck, Stick, OPP_STICK, GoaliePads, Surface } from './rink/Ice';
+import { SlotSheet, Marker, Puck, MovingPuck, Stick, GoaliePads, Surface } from './rink/Ice';
 import { SLOT, SLOT_VIEW } from './rink/geometry';
 import { Stage, Hud, Pips, Verdict, Callout, ActionButton } from './minigame/Shell';
 import { along, calm, easeBoth, easeOut, mix, netGive, span, toward, useNow } from '../utils/play';
@@ -207,7 +207,7 @@ export default function ReboundGame({ player, onComplete, difficulty = 0 }) {
       <Surface view={SLOT_VIEW}>
         <SlotSheet seams={false} give={give} />
 
-        <Stick from={[shooter[0] + 3, shooter[1] + 2.5]} to={pointBlade} tone={OPP_STICK} />
+        <Stick from={[shooter[0] + 3, shooter[1] + 2.5]} to={pointBlade} />
         <Marker at={shooter} kind="opp" label="D" r="4.3" />
 
         {/* The ice he throws up when he turns. */}
@@ -218,8 +218,8 @@ export default function ReboundGame({ player, onComplete, difficulty = 0 }) {
         ))}
 
         {/* The forward crashing the net. */}
-        {hisStick ? <Stick from={hisStick[0]} to={hisStick[1]} tone={OPP_STICK} />
-          : <Stick from={[him[0] + 2, him[1] + 4]} to={[him[0] + Math.sign(him[0] - 50) * 2.5, him[1] + 8]} tone={OPP_STICK} />}
+        {hisStick ? <Stick from={hisStick[0]} to={hisStick[1]} />
+          : <Stick from={[him[0] + 2, him[1] + 4]} to={[him[0] + Math.sign(him[0] - 50) * 2.5, him[1] + 8]} />}
         {cutting && <circle cx={him[0]} cy={him[1]} r="7.2" fill="none" stroke="#F59E0B" strokeWidth="1" />}
         <Marker at={him} kind="opp" label="F" r="4.6" />
 

@@ -241,7 +241,12 @@ export function handleEventChoice(ctx, choice) {
     const seniorId = choice.actionData?.id || choice.actionData;
     updated.team = seniorId;
     updated.league = choice.actionData?.league || JUNIOR_PARENT_LEAGUE[player.league] || 'SHL';
-    updated.contract = { salary: 120000, years: 2, role: getRole(120000, player) };
+    // Called up during the season, he's paid for what's left of it, and the
+    // letter stays with the room that gave it.
+    const share = choice.actionData?.share;
+    updated.contract = { salary: 120000, years: 2, role: getRole(120000, player), ...(share ? { splitYear: { paid: 0, share } } : {}) };
+    updated.isCaptain = false;
+    updated.isAlternate = false;
     updated.teamsPlayedFor = withClub(updated.teamsPlayedFor, updated.team, updated.league);
   } else if (actionStr === 'CLUB_LEAGUE_MOVE') {
     // His club was promoted or relegated and he goes with it.

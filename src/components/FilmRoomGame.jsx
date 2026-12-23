@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { useAppContext } from '../AppContext';
-import { ZoneSheet, Marker, Puck, Burst, Surface } from './rink/Ice';
+import { Sides } from './rink/sides';
+import { ZoneSheet, Marker, Puck, Burst, Surface, Swatch } from './rink/Ice';
 import { ZONE_VIEW } from './rink/geometry';
 import { Pips, Clock } from './minigame/Shell';
 import { useGameKeys } from '../utils/a11y';
@@ -24,6 +25,7 @@ const BACK = 330;
 const AFTER = 650;
 
 function Board({ clip, at, call }) {
+  const { mine, theirs } = useContext(Sides);
   const now = useNow();
   const still = calm();
   const all = cast(clip);
@@ -50,7 +52,11 @@ function Board({ clip, at, call }) {
 
   return (
     <>
-    <p className={`pt-2 pb-1.5 text-center text-[10px] font-black uppercase tracking-[0.16em] ${call ? 'text-[#9FB4FF]' : state === 'Paused' ? 'text-slate-200' : 'text-[#f87171]'}`}>{state}</p>
+    <p className="pt-2 pb-1.5 grid grid-cols-[1fr_auto_1fr] items-center text-[11px] leading-4 font-extrabold text-slate-200">
+      <span className="flex items-center gap-1.5"><Swatch of={mine} />Your team</span>
+      <span className={`text-[10px] font-black uppercase tracking-[0.16em] ${call ? 'text-[#9FB4FF]' : state === 'Paused' ? 'text-slate-200' : 'text-[#f87171]'}`}>{state}</span>
+      <span className="flex items-center justify-end gap-1.5"><Swatch of={theirs} />Their team</span>
+    </p>
     <Surface view={ZONE_VIEW}>
       <ZoneSheet give={film.goal > 0 ? netGive(span(film.goal, 0, 440)) : 0} />
       {/* What they want to do, drawn as the tape shows it: a pass or a shot

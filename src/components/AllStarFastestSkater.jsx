@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Burst, FullSheet, Surface } from './rink/Ice';
+import { Burst, FullSheet, Marker, Surface, Swatch } from './rink/Ice';
 import { GOLD, Star } from './rink/AllStarIce';
 import { LAP_D, LAP_LEN, LAP_START_X, lapPoint } from './rink/geometry';
 import { EventHeader, Stage, Verdict, ActionButton } from './minigame/Shell';
 import { calm, span, useNow } from '../utils/play';
 import { useGameKeys } from '../utils/a11y';
+import { ALL_STARS } from '../utils/kits';
 
 // Fastest skater.
 //
@@ -130,7 +131,7 @@ export default function AllStarFastestSkater({ onComplete, strategy }) {
   const left = targetStrides - strides;
   const crossed = result && !result.timedOut;
   const gap = crossed ? RECORD_MS / 1000 - result.endTime : (frac - record) * RECORD_MS / 1000;
-  const tone = stumble ? '#ef4444' : '#22E748';
+  const tone = stumble ? '#ef4444' : ALL_STARS.mine.ring;
 
   return (
     <div className="w-full max-w-xl mx-auto fade-up">
@@ -150,8 +151,8 @@ export default function AllStarFastestSkater({ onComplete, strategy }) {
           hud={
             <div className="flex items-center justify-between gap-4 px-1 text-[10px] sm:text-[11px] font-black uppercase tracking-[0.1em] text-[#8c96a8]">
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#22E748]" />You
-                <span className="ml-2 w-2.5 h-2.5 rounded-full bg-[#F59E0B]" />The record
+                <Swatch of={ALL_STARS.mine} />You
+                <span className="ml-2 w-3.5 h-3.5 rounded-full border-2 border-[#F59E0B]" />The record
               </span>
               <span className={`tabular-nums ${gap >= 0 && race !== null ? 'text-[#22E748]' : 'text-slate-300'}`}>
                 {(ms > 500 || crossed) && !result?.timedOut ? `${Math.abs(gap).toFixed(crossed ? 2 : 1)} s ${gap >= 0 ? 'ahead' : 'behind'}` : ''}
@@ -184,11 +185,11 @@ export default function AllStarFastestSkater({ onComplete, strategy }) {
             </g>
             {crossed && <path d={`M ${LAP_START_X} 73 V 91`} stroke="#22E748" strokeWidth="7" opacity={0.9 * (1 - span(now - result.at, 120, 700))} />}
 
-            <g transform={`translate(${gx} ${gy})`} opacity="0.85">
-              <circle r="4" fill={GOLD} stroke="rgba(0,0,0,0.55)" strokeWidth="0.6" />
-              <Star size={0.56} fill="#1a1205" />
+            <g transform={`translate(${gx} ${gy})`}>
+              <circle r="4" fill="rgba(12,18,29,0.7)" stroke={GOLD} strokeWidth="1" />
+              <Star size={0.5} fill={GOLD} />
             </g>
-            <circle cx={sx} cy={sy + wobble} r="4.4" fill={tone} stroke="rgba(0,0,0,0.55)" strokeWidth="0.6" />
+            <Marker at={[sx, sy + wobble]} r="4.4" />
             {stumble && <Burst at={[sx, sy]} k={(now - stumbled) / STUMBLE_MS} size={0.8} />}
           </Surface>
         </Stage>

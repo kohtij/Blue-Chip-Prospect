@@ -426,7 +426,7 @@ export default function EventScreen() {
                      tinted cells in the row under the label, with the perks. */}
                  {displayChoice.isRisky && shortBy <= 0 && (
                    <div className="flex flex-col items-end gap-2 shrink-0">
-                     <span className={TAG_RED}>Risky</span>
+                     <span className={TAG_RED}>RISKY</span>
                    </div>
                  )}
               </div>
@@ -518,7 +518,7 @@ export default function EventScreen() {
           );
 
           return (
-          <div className={`game-panel p-4 sm:p-10 mt-2 relative overflow-hidden ${panelStyles}`}>
+          <div key={activeEvent.title} className={`game-panel p-4 sm:p-10 mt-2 relative overflow-hidden ${panelStyles}`}>
             {isGenEvent && <div className="bluechip-foil-overlay opacity-60"></div>}
             {isInjuryEvent && <div className="bluechip-foil-overlay opacity-50 mix-blend-color-dodge" style={{ filter: 'hue-rotate(-45deg) saturate(200%)' }}></div>}
             {isDemotion && <div className="bluechip-foil-overlay opacity-30 mix-blend-overlay grayscale"></div>}

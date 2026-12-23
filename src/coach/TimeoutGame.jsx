@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Burst, Marker, MovingPuck, OPP_STICK, Puck, Stick, Surface, ZoneSheet } from '../components/rink/Ice';
+import { Burst, Marker, MovingPuck, Puck, Stick, Surface, ZoneSheet } from '../components/rink/Ice';
 import { ZONE_VIEW, wavePath } from '../components/rink/geometry';
 import { Clock, Hud, Stage, Verdict } from '../components/minigame/Shell';
 import { useGameKeys } from '../utils/a11y';
@@ -39,7 +39,7 @@ const atNet = (p, d) => toward(p, [91, 38], d);
 // Which of their four skaters is closest to a spot.
 const closest = (men, at) => men.slice(0, 4).map((p, i) => [Math.hypot(p[0] - at[0], p[1] - at[1]), i]).sort((a, b) => a[0] - b[0])[0][1];
 
-/** One play drawn up: the pass in blue, the shot in black. */
+/** One play drawn up: the pass in blue, the shot in black, and your two men. */
 function Whiteboard({ spot }) {
   const { at } = SPOTS[spot];
   const end = toward(at, CARRIER, 4);
@@ -55,9 +55,9 @@ function Whiteboard({ spot }) {
         <path d={`M ${CARRIER[0] + 3} ${CARRIER[1]} Q ${(CARRIER[0] + at[0]) / 2} ${(CARRIER[1] + at[1]) / 2 + 5} ${end[0]} ${end[1]}`} stroke="#1d4ed8" strokeWidth="1.9" strokeDasharray="4 3.4" />
         <path d={wavePath(from, [87.5, 39], null, 1.3, spot === 'slot' ? 4 : 7)} stroke="#111827" strokeWidth="1.7" />
         <path d="M 85.4 36.6 L 88.4 39 L 85.4 41.4" stroke="#111827" strokeWidth="1.7" />
-        <circle cx={CARRIER[0]} cy={CARRIER[1]} r="3.6" stroke="#1d4ed8" strokeWidth="1.9" />
-        <circle cx={at[0]} cy={at[1]} r="3.6" stroke="#1d4ed8" strokeWidth="1.9" fill="rgba(29,78,216,0.16)" />
       </g>
+      <Marker at={CARRIER} r={4.4} />
+      <Marker at={at} r={4.4} />
     </svg>
   );
 }
@@ -125,7 +125,7 @@ export default function TimeoutGame({ onComplete, difficulty }) {
     <Stage
       hud={<Hud left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">Their coverage</span>}
                 right={<Clock msLeft={left} msTotal={ms} urgentAt={3000} />} />}
-      caption="Yours are blue, theirs are red. One of your three has been left alone. Pick the play that finds him."
+      caption="The X's are theirs. One of your three has been left alone. Pick the play that finds him."
       keys="A, B and C pick a play.">
       <div className="relative">
         <div className="mx-auto w-[86%] sm:w-[80%]">
@@ -138,7 +138,7 @@ export default function TimeoutGame({ onComplete, difficulty }) {
             <circle cx={SPOTS[open].at[0]} cy={SPOTS[open].at[1]} r={6.4 + 3 * (1 - easeOut(span(t, 300, 620)))} opacity={span(t, 300, 560)}
                     fill="rgba(34,231,72,0.1)" stroke="#22E748" strokeWidth="0.9" strokeDasharray="2 1.8" />
           )}
-          {poke && <Stick from={poke[0]} to={poke[1]} tone={OPP_STICK} width={0.9} />}
+          {poke && <Stick from={poke[0]} to={poke[1]} width={0.9} />}
           {opp.map((at, i) => <Marker key={i} at={at} label={i === 4 ? 'G' : 'X'} kind="opp" r={3.4} />)}
           {PLAYS.map(k => (
             <g key={k}>

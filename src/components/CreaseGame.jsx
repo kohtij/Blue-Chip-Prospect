@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
-import { NetMouth, Goalie, Marker, Puck, MovingPuck, Stick, OPP_STICK, Surface } from './rink/Ice';
+import { NetMouth, Goalie, Marker, Puck, MovingPuck, Stick, Surface } from './rink/Ice';
 import { MOUTH, MOUTH_FAR_VIEW, MOUTH_ZONES } from './rink/geometry';
 import { Stage, Hud, Pips, Verdict } from './minigame/Shell';
 import { along, calm, easeBoth, easeOut, mix, netGive, span, useNow } from '../utils/play';
@@ -40,7 +40,7 @@ function stance(move, now) {
   return SAVE[move.zone].map((v, i) => mix(mix(move.from[i], v, easeOut(span(t, 0, 130)) * move.reach), READY[i], easeBoth(span(t, 360, 660))));
 }
 
-export default function CreaseGame({ player, onComplete, difficulty = 0, six = null }) {
+export default function CreaseGame({ player, onComplete, difficulty = 0, six = null, clubs = null }) {
   const needed = six?.saves ?? NEEDED;
   const allowed = six?.lead ?? ALLOWED;
   const iq = getActiveStat(player, 'hockeyIQ') + momentEdge(player, 'crease');
@@ -219,7 +219,7 @@ export default function CreaseGame({ player, onComplete, difficulty = 0, six = n
       <Surface view={MOUTH_FAR_VIEW}>
         <NetMouth hit={hit} depth={80}>
           {inNet}
-          <Goalie shift={shift} down={down} beaten={status === 'beaten' && since(move.at) > 300}
+          <Goalie shift={shift} down={down} beaten={status === 'beaten' && since(move.at) > 300} wears={clubs?.mine}
                   reach={reach > 0.02 ? [aim.x - (short ? Math.sign(aim.x - 50) * 4 : 0), aim.y + (short ? 8 : 1), reach] : null} />
         </NetMouth>
 
@@ -239,7 +239,7 @@ export default function CreaseGame({ player, onComplete, difficulty = 0, six = n
 
         {at.map((m, i) => (
           <g key={i}>
-            <Stick from={[m[0] + 2.4, m[1] - 2]} to={blades[i]} tone={OPP_STICK} />
+            <Stick from={[m[0] + 2.4, m[1] - 2]} to={blades[i]} />
             <Marker at={m} kind="opp" label="F" r={six ? 3.7 : 4.2} />
           </g>
         ))}

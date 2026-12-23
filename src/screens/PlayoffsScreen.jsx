@@ -325,10 +325,10 @@ export default function PlayoffsScreen() {
                     <span aria-hidden="true" className="champ-sheen absolute inset-y-0 left-0 w-1/3 pointer-events-none"
                           style={{ background: 'linear-gradient(90deg, transparent, rgba(255,236,179,0.22), transparent)' }} />
                   )}
-                  <div className="relative flex flex-col items-center text-center px-4 sm:px-8 py-4">
+                  <div className="relative flex flex-col items-center text-center px-4 sm:px-8 py-3 sm:py-4">
                     {/* Lost, it's the trophy he didn't get, in grey, and the
                         panel is the same height either way. */}
-                    <div className={`${finalResult.won ? 'trophy-rise' : ''} w-20 h-24 sm:w-36 sm:h-38 flex items-end justify-center mb-3`}>
+                    <div className={`${finalResult.won ? 'trophy-rise' : ''} w-16 h-16 sm:w-32 sm:h-28 flex items-end justify-center mb-2 sm:mb-3`}>
                       <TrophyImage league={playoffs.currentLg} className={`max-w-full max-h-full object-contain ${finalResult.won ? 'drop-shadow-[0_0_26px_rgba(245,158,11,0.6)]' : 'grayscale opacity-30'}`} />
                     </div>
                     <h3 className={`text-[1.7rem] min-[380px]:text-3xl sm:text-4xl font-black sports-font uppercase leading-[0.95] tracking-tight ${finalResult.won ? 'text-[#F59E0B]' : 'text-slate-200'}`}
@@ -339,16 +339,17 @@ export default function PlayoffsScreen() {
                       <p className={`mt-2 text-[12px] sm:text-sm font-black ${finalResult.won ? 'text-[#fcd34d]' : 'text-[#f87171]'}`}>{finalResult.score}</p>
                     )}
                     <p className={`mt-2 text-sm sm:text-base font-bold leading-snug max-w-md ${finalResult.won ? 'text-[#fef3c7]' : 'text-slate-300'}`}>
-                      {finalResult.line}
+                      {/* Against a rival or an old club, what the series meant is the line. */}
+                      {activeMatch?.badBloodFeedback || finalResult.line}
                       {finalResult.trophyLine && <span className="block mt-1">{finalResult.trophyLine}</span>}
                     </p>
                   </div>
                 </div>
               )}
-                   {(resultLine || !isSeriesFinal) && (
+                   {!isSeriesFinal && (
                    <div className={`w-full max-w-xs mx-auto ${finalResult ? 'mt-5 sm:mt-6' : 'mt-4'}`}>
-                     {resultLine && <div className="mb-4">{resultLine}</div>}
-                     {!isSeriesFinal && wayOut}
+                     {resultLine && !finalResult && <div className="mb-4">{resultLine}</div>}
+                     {wayOut}
                    </div>
                    )}
                    </div>
@@ -434,7 +435,7 @@ export default function PlayoffsScreen() {
                            <span className="font-bold leading-tight text-sm sm:text-base text-white">Guarantee a series win</span>
                            <span className="text-[10px] sm:text-xs text-slate-400 font-medium mt-0.5">Win it and the city loves you. Lose it and they never let you forget.</span>
                          </span>
-                         <span className={TAG_RED}>Risky</span>
+                         <span className={TAG_RED}>RISKY</span>
                        </span>
                      </button>
                      <button onClick={() => handleBadBloodAnswer('safe')} className={CHOICE_ROW}>
@@ -471,8 +472,7 @@ export default function PlayoffsScreen() {
               </div>
               </div>
             ) : (
-              // The final keeps room for the trophy panel from its first game.
-              <div className={`grid w-full ${!isSeriesFinal ? '' : isBadBlood ? 'min-h-[23rem] sm:min-h-[26rem]' : 'min-h-[19rem] sm:min-h-[23rem]'}`}>
+              <div className="grid w-full">
                 {/* The Bad Blood question shares this space with what comes
                     after it, stacked in one grid cell. The cards are taller
                     than the question, so the cell is as tall as the taller of
@@ -495,7 +495,7 @@ export default function PlayoffsScreen() {
                            <span className="font-bold leading-tight text-sm sm:text-base text-white">Guarantee a series win</span>
                            <span className="text-[10px] sm:text-xs text-slate-400 font-medium mt-0.5">Win it and the city loves you. Lose it and they never let you forget.</span>
                          </span>
-                         <span className={TAG_RED}>Risky</span>
+                         <span className={TAG_RED}>RISKY</span>
                        </span>
                      </button>
                      <button onClick={() => handleBadBloodAnswer('safe')} className={CHOICE_ROW}>
@@ -579,7 +579,7 @@ export default function PlayoffsScreen() {
                     below stays put. */}
                 <div className="mt-2 grid w-full">
                     <div className={`[grid-area:1/1] w-full flex flex-col items-center ${activeMatch.status === 'playing' ? '' : 'opacity-0'}`} inert={activeMatch.status !== 'playing'}>
-                      <p className="min-h-[44px] flex items-center justify-center text-xs sm:text-sm text-slate-400 font-sans text-center text-balance w-full px-2">{pickLine}</p>
+                      <p className="min-h-[46px] flex items-center justify-center text-xs sm:text-sm text-slate-400 font-sans text-center text-balance w-full px-2">{pickLine}</p>
                       {/* CAPTAINCY ACTION */}
                       {/* Only the captain of the club he's at gives it. */}
                       {player.isCaptain && (

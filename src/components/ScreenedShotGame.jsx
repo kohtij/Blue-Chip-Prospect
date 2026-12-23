@@ -4,7 +4,7 @@ import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
 import { NetMouth, Goalie, MovingPuck, Puck, Surface } from './rink/Ice';
 import { MOUTH, MOUTH_VIEW } from './rink/geometry';
-import { Crest, SkaterFront } from './rink/Sweaters';
+import { SkaterFront } from './rink/Sweaters';
 import { Stage, Hud, Verdict, ActionButton, Callout } from './minigame/Shell';
 import { along, calm, easeBoth, easeOut, mix, netGive, span, useNow } from '../utils/play';
 import { useGameKeys } from '../utils/a11y';
@@ -146,7 +146,7 @@ export default function ScreenedShotGame({ player, onComplete, difficulty = 0, c
         <NetMouth hit={give ? [x, HIGH, give] : null}>
           {inNet}
           <Goalie shift={shift} down={down} reach={reach} beaten={over && !saved && t > 420}
-                  wears={clubs.mine} crest={<Crest of={clubs.mine} at={[0, 0]} size={0.95} />} />
+                  wears={clubs.mine} />
         </NetMouth>
         <SkaterFront of={clubs.theirs} transform={`translate(${37 + push * 0.8} 64) rotate(${push * 1.1}) scale(0.9)`} />
         <SkaterFront of={clubs.mine} side={-1} transform={`translate(${62.5 + push} 70) rotate(${push * 1.5})`} />

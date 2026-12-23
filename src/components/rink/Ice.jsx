@@ -13,15 +13,18 @@
 //   pass    dashed line                   the puck leaving a stick
 //   shot    wavy line                     the puck going at the net
 //
-// Players are circles, the opposition is red, and the puck is a small white
-// disc.
+// Players are circles in their club's colours (rink/sides), and the puck is a
+// small white disc.
 
+import { useContext } from 'react';
 import {
   ICE, RED, BLUE, BOARD, INK,
   W, H, GOAL_LINE, BLUE_LINE, MID, NET_HALF, CREASE_R, CIRCLE_R,
   DOT_X, TOP_DOT, BOT_DOT, MOUTH, SLOT, SLOT_SEAMS, bez, angleAt, wavePath
 } from './geometry';
 import { along, easeOut, mix } from '../../utils/play';
+import { Sides } from './sides';
+import { Crest } from './Sweaters';
 
 
 // Hash marks sit outside the circle, two pairs per circle, 3ft long.
@@ -193,14 +196,15 @@ export function NetMouth({ children, hit = null, depth = 72, bare = false }) {
 // `down` is how far into the butterfly he is, 0 to 1, or true for all the way.
 // `reach` puts a hand on a puck: [x, y, how far it's got]. `shift` moves him off centre, -1 to 1. His glove is stage left, his blocker
 // stage right, and they are drawn differently so you can tell which side he
-// has pushed to. `wears` is a real sweater (utils/kits) with `crest` drawn on
-// its chest, in place of the plain blue one.
+// has pushed to. `wears` is a real sweater (utils/kits) with its crest, in
+// place of the plain blue one, and `crest` is something else to put on the chest.
+// `mirrored` is for a caller that has flipped him, so the crest still reads.
 const GEAR = {
   live: { gear: '#e8edf3', shade: '#b9c3d0', line: '#1b2533', sweater: '#34568c', stripe: '#e8edf3', pants: '#24324a', pantsLine: '#5d6d88', accent: '#34568c', cage: '#2a3342', skate: '#0f151d' },
   beaten: { gear: '#6f7987', shade: '#5c6573', line: '#2a313b', sweater: '#4a5463', stripe: '#6f7987', pants: '#3a414c', pantsLine: '#4f5764', accent: '#4a5463', cage: '#333a44', skate: '#1f242b' }
 };
 
-export function Goalie({ shift = 0, down = false, beaten = false, reach = null, wears = null, crest = null }) {
+export function Goalie({ shift = 0, down = false, beaten = false, reach = null, wears = null, crest = wears?.crests?.length ? <Crest of={wears} at={[0, 0]} size={0.95} /> : null, mirrored = false }) {
   const d = Number(down);
   const cx = 50 + shift * 17;
   const c = beaten ? GEAR.beaten : wears ? { ...GEAR.live, line: '#3b4a60', sweater: wears.body, stripe: wears.trim, accent: wears.mark, pants: wears.pants } : GEAR.live;
@@ -278,7 +282,7 @@ export function Goalie({ shift = 0, down = false, beaten = false, reach = null, 
       <path d={`M ${cx - sw + 2.2} ${shoulderY + 1.6} Q ${cx} ${shoulderY + 3.4} ${cx + sw - 2.2} ${shoulderY + 1.6}`}
             fill="none" stroke={c.stripe} strokeWidth="0.7" />
 
-      {crest && <g transform={`translate(${cx} ${shoulderY + 6.3})`} opacity={beaten ? 0.45 : 1}>{crest}</g>}
+      {crest && <g transform={`translate(${cx} ${shoulderY + 6.3}) scale(${mirrored ? -1 : 1} 1)`} opacity={beaten ? 0.45 : 1}>{crest}</g>}
 
       {/* Mask: the shell, the cage over the face, and the throat guard. */}
       <path d={`M ${cx - 2.6} ${headY + 4.4} Q ${cx} ${headY + 7.2} ${cx + 2.6} ${headY + 4.4} L ${cx + 2.2} ${headY + 3.6} L ${cx - 2.2} ${headY + 3.6} Z`}
@@ -426,14 +430,28 @@ export function DotSheet() {
 
 // --- things that stand on the ice ------------------------------------------
 
-export function Marker({ at, label, kind = 'me', tone = '#22E748', r = 4.1, dim }) {
+/** A man from above, in his sweater's colours. tired darkens him, 0 to 1. */
+export function Disc({ of, r, tired = 0 }) {
+  return (
+    <>
+      <circle r={r} fill={of.body} stroke="rgba(0,0,0,0.55)" strokeWidth="0.6" />
+      <circle r={r * 0.87} fill="none" stroke={of.ring} strokeWidth={r * 0.17} />
+      {tired > 0 && <circle r={r} fill={ICE} opacity={tired * 0.55} />}
+    </>
+  );
+}
+
+/** A club's circle for beside its name. */
+export const Swatch = ({ of, className = 'w-3.5 h-3.5' }) => <svg viewBox="-5.4 -5.4 10.8 10.8" className={`shrink-0 ${className}`} aria-hidden="true"><Disc of={of} r={5} /></svg>;
+
+// ring is a colour to mark him out with: the man with the puck, or you on a play card.
+export function Marker({ at, label, kind = 'me', r = 4.1, ring = null, tired = 0 }) {
   r = Number(r);
-  const fill = kind === 'opp' ? 'rgba(200,44,44,0.9)'
-    : kind === 'mate' ? 'rgba(56,120,220,0.9)'
-      : (dim ? '#8ea0b5' : tone);
+  const of = useContext(Sides)[kind === 'opp' ? 'theirs' : 'mine'];
   return (
     <g>
-      <circle cx={at[0]} cy={at[1]} r={r} fill={fill} stroke="rgba(0,0,0,0.55)" strokeWidth="0.6" />
+      <g transform={`translate(${at[0]} ${at[1]})`}><Disc of={of} r={r} tired={tired} /></g>
+      {ring && <circle cx={at[0]} cy={at[1]} r={r + 1.5} fill="none" stroke={ring} strokeWidth="0.9" />}
       {label && (
         <text
           x={at[0]} y={at[1] + r * 0.36}
@@ -441,9 +459,9 @@ export function Marker({ at, label, kind = 'me', tone = '#22E748', r = 4.1, dim 
           /* A label has to fit inside the circle, and "YOU" at the size a single
              letter wants ran out past both edges. The type steps down with the
              number of characters instead. */
-          fontSize={r * (label.length > 2 ? 0.74 : label.length > 1 ? 0.95 : 1.12)}
+          fontSize={r * (label.length > 2 ? 0.7 : label.length > 1 ? 0.84 : 1.12)}
           fontWeight="900"
-          fill={kind === 'me' ? '#070f1c' : '#fff'}
+          fill={of.ink}
           style={{ fontFamily: 'inherit', letterSpacing: '-0.3px' }}
         >
           {label}
@@ -471,9 +489,6 @@ export function Stick({ from, to, tone = 'rgba(203,213,225,0.9)', width = 1 }) {
           fill="none" stroke={tone} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
   );
 }
-
-/** The other side's stick. */
-export const OPP_STICK = 'rgba(248,113,113,0.95)';
 
 /** Your goalie's pads from above, under his marker. left and right are how far each has slid out along the ice, 0 to 1. */
 export function GoaliePads({ at, left = 0, right = 0 }) {
@@ -592,7 +607,8 @@ export function Surface({ view, children, className = '' }) {
 //
 // Only the fastest-skater event needs this: a lap is a lap of the actual rink,
 // not a progress bar. Centre ice, both blue lines, five circles, two nets.
-export function FullSheet() {
+// give is how far each net is pushed out by a puck, the left one first.
+export function FullSheet({ give = [0, 0] }) {
   const r = 14;
   return (
     <g>
@@ -630,8 +646,8 @@ export function FullSheet() {
       {/* creases and nets at both ends */}
       <path d="M 12 44 A 6 6 0 0 0 12 56" fill="rgba(56,120,220,0.18)" stroke={BLUE} strokeWidth="0.5" />
       <path d="M 188 44 A 6 6 0 0 1 188 56" fill="rgba(56,120,220,0.18)" stroke={BLUE} strokeWidth="0.5" />
-      <rect x="8" y="47" width="4" height="6" fill="rgba(255,255,255,0.2)" stroke="rgba(245,245,245,0.85)" strokeWidth="0.7" />
-      <rect x="188" y="47" width="4" height="6" fill="rgba(255,255,255,0.2)" stroke="rgba(245,245,245,0.85)" strokeWidth="0.7" />
+      <path d={`M 12 47 H 8 Q ${8 - give[0] * 5} 50 8 53 H 12 Z M 188 47 H 192 Q ${192 + give[1] * 5} 50 192 53 H 188 Z`}
+            fill="rgba(255,255,255,0.2)" stroke="rgba(245,245,245,0.85)" strokeWidth="0.7" />
     </g>
   );
 }

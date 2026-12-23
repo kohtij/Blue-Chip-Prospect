@@ -184,9 +184,8 @@ export default function AllStarAccuracy({ onComplete, strategy }) {
 
             {PASSERS.map((p, i) => (
               <g key={i}>
-                <Stick from={[p[0] + (i ? -2 : 2), p[1] + 2]} to={[p[0] + (i ? -4.5 : 4.5), p[1] + 3.5]} tone="#fcd34d" />
-                <circle cx={p[0]} cy={p[1]} r="3.7" fill={GOLD} stroke="rgba(0,0,0,0.55)" strokeWidth="0.6" />
-                <text x={p[0]} y={p[1] + 1.4} textAnchor="middle" fontSize="4.1" fontWeight="900" fill="#1a1205" style={{ fontFamily: 'inherit' }}>P</text>
+                <Stick from={[p[0] + (i ? -2 : 2), p[1] + 2]} to={[p[0] + (i ? -4.5 : 4.5), p[1] + 3.5]} />
+                <Marker at={p} kind="mate" label="P" r="3.7" />
               </g>
             ))}
             <Stick from={[ME[0] + 3.4, ME[1] - 2.6]} to={blade} />

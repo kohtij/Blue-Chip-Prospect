@@ -599,7 +599,7 @@ export default function CoachApp() {
       body = (
         <section className="game-panel p-5 sm:p-8 flex flex-col gap-5">
           <Tracker steps={SEASON_STEPS} on={s.card} />
-          <CoachMinigame key={`${s.year}-${s.card}-${s.sub}`} kind={def.game} blurb={def.text} stakes={rivalName ? 'Rivalry night' : 'Regular season'}
+          <CoachMinigame team={s.team} league={s.league} opp={rivalName && card.rival} key={`${s.year}-${s.card}-${s.sub}`} kind={def.game} blurb={def.text} stakes={rivalName ? 'Rivalry night' : 'Regular season'}
                          difficulty={gameDifficulty(rivalName ? 0.45 : 0.3, coach)}
                          onComplete={(won) => {
                            const g = won ? def.gameWin : def.gameLose;
@@ -841,7 +841,7 @@ export default function CoachApp() {
       body = frame(
         <CupMatchup kicker={kicker} final={last} opponentName={opp}>
           {notes}
-          <CoachMinigame key={`prep-${s.year}`} kind={PREP_CALL.game} title={PREP_CALL.gameTitle} blurb={PREP_CALL.blurb} reward="Scouting" stakes={round.name} difficulty={difficulty} brief={gameBrief}
+          <CoachMinigame team={s.team} league={s.league} opp={po.opponent} key={`prep-${s.year}`} kind={PREP_CALL.game} title={PREP_CALL.gameTitle} blurb={PREP_CALL.blurb} reward="Scouting" stakes={round.name} difficulty={difficulty} brief={gameBrief}
                          onComplete={(won) => {
                            const gains = won ? { [MINIGAME_ATTR.prep]: 1 } : {};
                            const after = { ...coach, ...raiseAttrs(coach, gains) };
@@ -855,7 +855,7 @@ export default function CoachApp() {
       body = frame(
         <CupMatchup kicker={`${kicker} · Game 1`} final={last} opponentName={opp}>
           {notes}
-          <CoachMinigame key={`po-${s.year}-${po.round}`} kind={moment.game} blurb={moment.text} stakes={round.name} difficulty={difficulty} brief={gameBrief}
+          <CoachMinigame team={s.team} league={s.league} opp={po.opponent} key={`po-${s.year}-${po.round}`} kind={moment.game} blurb={moment.text} stakes={round.name} difficulty={difficulty} brief={gameBrief}
                          onComplete={(won) => {
                            const g = won ? moment.gameWin : moment.gameLose;
                            const gains = won ? { [MINIGAME_ATTR[moment.game]]: 1 } : {};

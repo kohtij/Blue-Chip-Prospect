@@ -3,9 +3,11 @@ import { useAppContext } from '../AppContext';
 import { findMinigame } from '../data/minigames';
 import { getStakes, momentLine, seasonMoment } from '../utils/stakes';
 import { LEAGUE_CONFIG, getOpponentPool, getPrimaryRival } from '../data/teams';
-import { clubKit } from '../utils/kits';
+import { matchKits } from '../utils/kits';
 import { getFullTeamName } from '../utils/appHelpers';
+import { withTeamArticle } from '../utils/format';
 import { Brief } from '../components/minigame/Shell';
+import { Sides } from '../components/rink/sides';
 
 // The frame a live-play moment happens in.
 //
@@ -46,20 +48,16 @@ export default function MinigameScreen() {
   const stakes = moment ? { ...baseStakes, label: moment.label } : baseStakes;
   const matchup = moment ? {
     mine: player.team, opp: moment.opp, league: player.league,
-    line: momentLine(moment.kind, getFullTeamName(moment.opp, player.league))
+    line: momentLine(moment.kind, ...[false, true].map(start => withTeamArticle(getFullTeamName(moment.opp, player.league), player.league, start)))
   } : null;
 
   // What the two sides wear, home or road. In a final it's the club across from
-  // him, and where nobody's named it's a club from his own league.
+  // him, and at camp it's his own club in white, since it's a scrimmage.
   const [clubs] = useState(() => {
     const series = where === 'finals' ? playoffs?.bracket?.[playoffs.activeRoundIndex]?.find(m => m.isPlayerSeries) : null;
     const across = [series?.team1, series?.team2].map(t => t?.id).find(id => id && id !== player.team);
-    const pool = getOpponentPool(player.league).map(t => t.id).filter(id => id !== player.team);
-    const home = Math.random() < 0.5;
-    return {
-      mine: clubKit(player.team, player.league, home),
-      theirs: clubKit(moment?.opp || across || pool[Math.floor(Math.random() * pool.length)], player.league, !home)
-    };
+    const camp = where === 'camp';
+    return matchKits(player.team, player.league, camp ? player.team : moment?.opp || across, camp || Math.random() < 0.5);
   });
 
   // The moment travels with the result, so the season recap says what was won,
@@ -69,7 +67,7 @@ export default function MinigameScreen() {
     // that produced it, rather than only paying out the generic reward block.
     gameId: mg?.id, title: mg?.title, setup: mg?.desc, stakes: stakes.label
   });
-  const common = { player, difficulty: stakes.difficulty, onComplete: done };
+  const common = { player, difficulty: stakes.difficulty, onComplete: done, clubs };
 
   // When the game starts, scroll only as far as it takes to have the whole
   // game on screen. If it's already in view, nothing moves.
@@ -102,6 +100,7 @@ export default function MinigameScreen() {
             <span className="h-px flex-1 max-w-16 bg-[rgba(255,255,255,0.08)]" />
           </div>
 
+          <Sides.Provider value={clubs}>
           {mg?.gameType === 'shootout' && <ShootoutGame {...common} />}
           {mg?.gameType === 'faceoff' && <FaceoffGame {...common} />}
           {mg?.gameType === 'crease' && <CreaseGame {...common} six={situation} />}
@@ -111,11 +110,12 @@ export default function MinigameScreen() {
           {mg?.gameType === 'breakaway' && <BreakawayGame {...common} />}
           {mg?.gameType === 'onetimer' && <OneTimerGame {...common} />}
           {mg?.gameType === 'breakout' && <BreakoutGame {...common} />}
-          {mg?.gameType === 'screened' && <ScreenedShotGame {...common} clubs={clubs} />}
+          {mg?.gameType === 'screened' && <ScreenedShotGame {...common} />}
           {mg?.gameType === 'zone_battle' && <ZoneBattleGame {...common} />}
           {mg?.gameType === 'hit' && <OpenIceHitGame {...common} />}
           {mg?.gameType === 'deke' && <DekeGame {...common} />}
           {mg?.gameType === 'rebound' && <ReboundGame {...common} />}
+          </Sides.Provider>
         </div>
       )}
     </div>

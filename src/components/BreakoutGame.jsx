@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
-import { SlotSheet, Marker, Puck, MovingPuck, Stick, OPP_STICK, Burst, Surface } from './rink/Ice';
+import { SlotSheet, Marker, Puck, MovingPuck, Stick, Burst, Surface } from './rink/Ice';
 import { SLOT, SLOT_VIEW } from './rink/geometry';
 import { Stage, Hud, Verdict, ActionButton } from './minigame/Shell';
 import { along, calm, easeBoth, easeOut, mix, netGive, span, toward, useNow } from '../utils/play';
@@ -205,7 +205,7 @@ export default function BreakoutGame({ player, onComplete, difficulty = 0 }) {
           return (
             <g key={i}>
               <Stick from={reach[i] ? toward(g, reach[i], 3.8) : [g[0] + s * 2, g[1] + 3.6]}
-                     to={reach[i] || [g[0] + s * 4.4 + (over ? 0 : Math.sin(now / 150 + i)), g[1] + 8]} tone={OPP_STICK} />
+                     to={reach[i] || [g[0] + s * 4.4 + (over ? 0 : Math.sin(now / 150 + i)), g[1] + 8]} />
               <Marker at={g} kind="opp" label="F" r="4.3" />
             </g>
           );

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Surface } from '../components/rink/Ice';
 import { BLUE_LINE } from '../components/rink/geometry';
+import { Sides } from '../components/rink/sides';
 import { ActionButton, Clock, Hud, Stage, Verdict } from '../components/minigame/Shell';
 import { useGameKeys } from '../utils/a11y';
 import { decisionMs, useCountdown } from '../utils/decisionClock';
@@ -24,16 +25,18 @@ const KEY = 3;
 
 const CROWD = Array.from({ length: 90 }, (_, i) => ({ x: (i * 37) % 101, y: 2 + ((i * 13) % 17), r: 1.5 + (i % 3) * 0.4, fill: ['#1f2937', '#273449', '#33261f', '#1b2a33', '#3a2630'][i % 5] }));
 
-// A leg side on: the boot on its blade, and the sock going up out of the picture.
-function Leg({ x, y, hip, near = false }) {
+// A leg side on: the boot on its blade, and his club's sock going up out of the picture.
+function Leg({ of, x, y, hip, near = false }) {
   const ankle = [x + 2.6, y - 6.6];
   const knee = [x + 9.4, y - 25];
   const up = (k) => `${mix(ankle[0], knee[0], k)} ${mix(ankle[1], knee[1], k)}`;
   return (
     <g>
       <path d={`M ${knee[0]} ${knee[1]} L ${hip} ${y - 46}`} stroke={near ? '#1d2532' : '#141a24'} strokeWidth="11" strokeLinecap="round" />
-      <path d={`M ${up(0)} L ${up(1)}`} stroke={near ? '#c02c2c' : '#8f2020'} strokeWidth="6.6" strokeLinecap="round" />
-      <path d={`M ${up(0.42)} L ${up(0.62)}`} stroke={near ? '#f1f5f9' : '#cbd5e1'} strokeWidth="6.7" />
+      <path d={`M ${up(0)} L ${up(1)}`} stroke={of.line} strokeWidth="7.2" strokeLinecap="round" />
+      <path d={`M ${up(0)} L ${up(1)}`} stroke={of.body} strokeWidth="6.6" strokeLinecap="round" />
+      <path d={`M ${up(0.42)} L ${up(0.62)}`} stroke={of.trim} strokeWidth="6.6" />
+      {!near && <path d={`M ${up(0)} L ${up(1)}`} stroke="rgba(0,0,0,0.3)" strokeWidth="6.6" strokeLinecap="round" />}
       <path d={`M ${x + 1.8} ${y - 1.4} V ${y} M ${x + 6.8} ${y - 1.4} V ${y}`} stroke="#e5e7eb" strokeWidth="1.5" />
       <path d={`M ${x + 0.4} ${y - 1.3} L ${x + 0.2} ${y - 5} Q ${x - 0.2} ${y - 8} ${x + 1} ${y - 8.6} L ${x + 4.6} ${y - 8.2} Q ${x + 4.8} ${y - 5.2} ${x + 7.6} ${y - 4.2} Q ${x + 8.8} ${y - 3.6} ${x + 8.5} ${y - 1.3} Z`}
             fill="#16181d" stroke="#3f4650" strokeWidth="0.4" />
@@ -52,6 +55,7 @@ function Tag({ y, ink, children }) {
 }
 
 export default function ChallengeGame({ onComplete, difficulty }) {
+  const { theirs } = useContext(Sides);
   const [entry] = useState(() => makeEntry(Math.random, Math.random() < 0.5, 0.9 - difficulty * 0.5));
   const [began] = useState(() => performance.now());
   // picked is the frame he's scrubbed to, and null while the replay runs.
@@ -112,8 +116,8 @@ export default function ChallengeGame({ onComplete, difficulty }) {
             <rect x={EDGE - 10} y="35.2" width="10" height="60" fill="#2b5fc4" opacity="0.92" />
             <path d={`M ${EDGE} 35.2 V 95`} stroke="#facc15" strokeWidth="0.7" opacity={0.35 + 0.65 * mark} />
             <ellipse cx={heel + 7} cy="51.4" rx="12" ry="1.5" fill="rgba(30,41,59,0.28)" />
-            <Leg x={heel} y={47.5} hip={hip + swing} />
-            <Leg x={toe - 8.6} y={50.5} hip={hip - swing} near />
+            <Leg of={theirs} x={heel} y={47.5} hip={hip + swing} />
+            <Leg of={theirs} x={toe - 8.6} y={50.5} hip={hip - swing} near />
             <path d={`M ${heel} 40 V 53`} stroke={over ? '#dc2626' : '#15803d'} strokeWidth="0.8" strokeDasharray="1.4 1" opacity={mark} />
             <path d={`M ${px - 4.6} 58.6 L ${px - 10.5} 58.2 L ${px - 36} 6`} fill="none" stroke="#8a6a3c" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             <path d={`M ${px - 4.6} 58.6 L ${px - 10.2} 58.3`} stroke="#111827" strokeWidth="2.4" strokeLinecap="round" />

@@ -33,33 +33,31 @@ const TOURNEY_NAME = {
 // How much room the opposition leaves you, round by round.
 //
 //   options  how many plays are on the board
-//   scouted  how many of them their video staff has ready for you
 //   tape     how much of the board is drawn from plays you have already shown
 //
-// The board is always nine. What changes is how much of it is poisoned: two of
-// nine in the opening game, five of nine in a final, with the share they have
-// already watched you run climbing alongside it. An opening group game is a
-// read you should make; a gold medal game is one you have to earn.
+// The board is always nine. How many of them the other side's video staff has
+// ready depends on who they are next to you (scoutedFor), and the share they
+// have already watched you run climbs with every game.
 const TOP_LADDER = [
-  { key: 'G1', kind: 'group', label: 'Group game 1', short: 'G1', options: 9, scouted: 3, tape: 0.3 },
-  { key: 'G2', kind: 'group', label: 'Group game 2', short: 'G2', options: 9, scouted: 3, tape: 0.45 },
-  { key: 'G3', kind: 'group', label: 'Group game 3', short: 'G3', options: 9, scouted: 3, tape: 0.6 },
+  { key: 'G1', kind: 'group', label: 'Group game 1', short: 'G1', options: 9, tape: 0.3 },
+  { key: 'G2', kind: 'group', label: 'Group game 2', short: 'G2', options: 9, tape: 0.45 },
+  { key: 'G3', kind: 'group', label: 'Group game 3', short: 'G3', options: 9, tape: 0.6 },
   // The qualification playoff, which is how both the Olympics and the Worlds
   // actually run: the group seeds you into a crossover before the quarters.
   // It also turns a medal into a run of games rather than three of them.
-  { key: 'R16', kind: 'knockout', label: 'Qualification playoff', short: 'QUAL', options: 9, scouted: 3, tape: 0.7 },
-  { key: 'QF', kind: 'knockout', label: 'Quarter-final', short: 'QF', options: 9, scouted: 3, tape: 0.8 },
-  { key: 'SF', kind: 'knockout', label: 'Semi-final', short: 'SF', options: 9, scouted: 3, tape: 0.9 },
-  { key: 'FINAL', kind: 'knockout', label: 'Gold medal game', short: 'FINAL', options: 9, scouted: 3, tape: 1 }
+  { key: 'R16', kind: 'knockout', label: 'Qualification playoff', short: 'QUAL', options: 9, tape: 0.7 },
+  { key: 'QF', kind: 'knockout', label: 'Quarter-final', short: 'QF', options: 9, tape: 0.8 },
+  { key: 'SF', kind: 'knockout', label: 'Semi-final', short: 'SF', options: 9, tape: 0.9 },
+  { key: 'FINAL', kind: 'knockout', label: 'Gold medal game', short: 'FINAL', options: 9, tape: 1 }
 ];
 
 // The lower divisions play for the room above them, not for a medal.
 const LOWER_LADDER = [
-  { key: 'G1', kind: 'group', label: 'Group game 1', short: 'G1', options: 9, scouted: 3, tape: 0.3 },
-  { key: 'G2', kind: 'group', label: 'Group game 2', short: 'G2', options: 9, scouted: 3, tape: 0.4 },
-  { key: 'G3', kind: 'group', label: 'Group game 3', short: 'G3', options: 9, scouted: 3, tape: 0.5 },
-  { key: 'G4', kind: 'group', label: 'Group game 4', short: 'G4', options: 9, scouted: 3, tape: 0.75 },
-  { key: 'DECIDER', kind: 'knockout', label: 'Decider', short: 'FINAL', options: 9, scouted: 3, tape: 1 }
+  { key: 'G1', kind: 'group', label: 'Group game 1', short: 'G1', options: 9, tape: 0.3 },
+  { key: 'G2', kind: 'group', label: 'Group game 2', short: 'G2', options: 9, tape: 0.4 },
+  { key: 'G3', kind: 'group', label: 'Group game 3', short: 'G3', options: 9, tape: 0.5 },
+  { key: 'G4', kind: 'group', label: 'Group game 4', short: 'G4', options: 9, tape: 0.75 },
+  { key: 'DECIDER', kind: 'knockout', label: 'Decider', short: 'FINAL', options: 9, tape: 1 }
 ];
 
 // THE IIHF'S POINTS.
@@ -364,17 +362,33 @@ export function sitsOut(run, round) {
   return (d.bench || []).includes(round.key);
 }
 
+// How much better his nation is than tonight's, as a share of a win. By world
+// ranking where both have one, which separates Canada from Latvia inside the
+// same tier, and by tier where they don't.
+function edgeOver(run, opponent) {
+  const oppRank = opponent?.iihfRank;
+  return oppRank != null && run.myRank != null
+    ? (oppRank - run.myRank) * 0.03
+    : ((opponent?.tier || 3) - (run.myTier || 2)) * 0.17;
+}
+
+// HOW MANY OF THE NINE THEY HAVE READY.
+//
+// The better their country is next to yours, the more of your plays they've
+// seen coming. Level with you it's about four of the nine, a much weaker side
+// has one, and a much stronger one has seven. Over 3,000 World Juniors each, a
+// random pick every night wins gold 48 times in 100 for Canada, 19 for Sweden,
+// 10 for Czechia and 4 for Latvia. It was 33 for everybody.
+export function scoutedFor(run, round) {
+  const want = 9 * (1 - (0.54 + 1.5 * edgeOver(run, round.opponent)));
+  return Math.max(1, Math.min(7, Math.floor(want + Math.random())));
+}
+
 // A game he watched. The team's result comes from how the two nations
 // compare, since nothing he does tonight touches it.
 export function resolveSat(run) {
   const round = run.rounds[run.index];
-  // By world ranking where both have one, which separates Canada from Latvia
-  // inside the same tier, and by tier where they don't.
-  const oppRank = round.opponent?.iihfRank;
-  const edge = oppRank != null && run.myRank != null
-    ? (oppRank - run.myRank) * 0.03
-    : ((round.opponent?.tier || 3) - (run.myTier || 2)) * 0.17;
-  const chance = 0.52 + Math.max(-0.38, Math.min(0.38, edge));
+  const chance = 0.52 + Math.max(-0.38, Math.min(0.38, edgeOver(run, round.opponent)));
   const won = Math.random() < chance;
   const result = round.kind === 'group' ? groupResult(won) : { ot: false, pts: 0 };
   const pts = result.pts;
@@ -545,10 +559,9 @@ export function prepareRound(run, player) {
   const base = run.rounds[run.index];
   if (!base) return null;
   // Never close the board past the point where a safe play exists.
-  // Nine on the board and three of them scouted, every round, for everybody.
-  // What a player's own game buys him is what he can see of it: the read that
-  // flags one of the three, and whether he knows the squad has a play of its
-  // own.
+  // Nine on the board, every round, for everybody. What a player's own game
+  // buys him is what he can see of it: the read that flags one they have, and
+  // whether he knows the squad has a play of its own.
   const round = base;
 
   const book = getPlaybook(player.pos);
@@ -581,7 +594,7 @@ export function prepareRound(run, player) {
   // The squad's own play is never on the scouted list. Knowing it is coming is
   // not the same as stopping it when five men have run it a thousand times.
   const pool = options.filter(o => o.id !== run.favourite);
-  const want = Math.min(round.scouted ?? 1, Math.max(1, options.length - 1));
+  const want = Math.min(scoutedFor(run, round), Math.max(1, options.length - 1));
   while (scoutedIds.length < want && pool.length > 1) {
     const weights = pool.map(p => (used.includes(p.id) ? 1.15 : 1));
     const total = weights.reduce((a, b) => a + b, 0);
@@ -847,7 +860,7 @@ export function advanceRun(run, { survived }) {
       // tournament ends either way.
       const releg = {
         key: 'RELEG', kind: 'knockout', label: 'Relegation game', short: 'RELEG', decider: 'SURVIVAL',
-        options: 9, scouted: 3, tape: 1, opponent: run.relegationOpponent || run.spare
+        options: 9, tape: 1, opponent: run.relegationOpponent || run.spare
       };
       return { ...ranked, rounds: [...run.rounds.slice(0, next), releg], index: next };
     }
@@ -873,7 +886,7 @@ export function advanceRun(run, { survived }) {
     if (round.key === 'SF') {
       const bronze = {
         key: 'BRONZE', kind: 'knockout', label: 'Bronze medal game', short: 'BRONZE',
-        options: 9, scouted: 3, tape: 1, opponent: run.spare
+        options: 9, tape: 1, opponent: run.spare
       };
       const rounds = [...run.rounds];
       rounds.splice(run.index + 1, 0, bronze);

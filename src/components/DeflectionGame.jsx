@@ -246,7 +246,7 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
         <Marker at={POINT} kind="mate" label="D" r="4.3" />
 
         {/* The man in the lane, and the one leaning on me. */}
-        <Stick from={[60, 32]} to={[65.5, 38 + lean * 0.6]} tone="rgba(248,113,113,0.95)" width={1.1} />
+        <Stick from={[60, 32]} to={[65.5, 38 + lean * 0.6]} width={1.1} />
         <Marker at={[60, 31.5 + lean * 0.4]} kind="opp" label="F" r="4.3" />
         <Marker at={goalie} kind="opp" label="G" r="3.4" />
         <Marker at={[ME[0] - 9.2 + lean * 1.1, ME[1] + 0.6]} kind="opp" label="D" r="4.8" />

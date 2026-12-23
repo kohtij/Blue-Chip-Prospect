@@ -69,7 +69,7 @@ export function CallCard({ kicker, kickerTone, title, text, top, options, onPick
                   className="relative overflow-hidden group p-4 sm:p-5 rounded-xl text-left transition-colors flex flex-col justify-center shadow-lg h-full border bg-[#101319] hover:bg-[#151a22] text-white border-[rgba(255,255,255,0.08)] hover:border-[rgba(255,255,255,0.22)] cursor-pointer">
             <div className="flex justify-between items-start w-full gap-4">
               <span className="font-bold text-left leading-tight text-sm sm:text-base text-white">{o.label}</span>
-              {o.risky && <span className={`${o.tagTone || TAG_RED} shrink-0`}>{o.tag || 'Risky'}</span>}
+              {o.risky && <span className={`${o.tagTone || TAG_RED} shrink-0`}>{o.tag || 'RISKY'}</span>}
             </div>
             {o.risky
               ? <Gamble works={o.works} fails={o.fails} />

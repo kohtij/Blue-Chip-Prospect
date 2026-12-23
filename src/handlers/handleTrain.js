@@ -3,7 +3,7 @@ import { resolveNatDivision } from '../utils/international';
 import { buildRun } from '../utils/intlRun';
 import { getFullTeamName, getRole } from '../utils/appHelpers';
 import { priceOf, payRate, majorCount, agentMultiOf, leagueMinimumFor, nhlMarketValue, offerSheetCompLong } from '../utils/contracts';
-import { getOpponentPool, inIihfEvents, isAmateurLeague, LEAGUE_CONFIG, chlLeagues, nhlAndAhl, nhlTeams } from '../data/teams';
+import { getOpponentPool, inIihfEvents, isAmateurLeague, LEAGUE_CONFIG, chlLeagues, nhlAndAhl, nhlTeams, tradeMarketOf } from '../data/teams';
 import { rollInjury, injuryLine, injuryEvent } from '../utils/injuries';
 import { coachFor, coachOpening, ensureClub, playerArchetype, recordSeason, roomFor, roomTrust } from '../utils/roster';
 import { teamStrengthOf } from '../utils/leagueState';
@@ -652,7 +652,19 @@ export function handleTrain(ctx, t) {
     if (!seg) return false;
     const move = midSeasonMove(livePlayer, seg, { movesThisYear: season?.moves || 0, lastMove: season?.lastMove || null });
     if (!move) return false;
-    const ev = moveEvent(move, livePlayer, seg, getFullTeamName);
+    // Where a full season stands at each stage (see the stretches below).
+    // The men's coach goes by his whole year with the juniors so far.
+    const year = move.type !== 'MENS' ? seg : stints.filter(s => s.team === livePlayer.team).reduce((sum, s) =>
+      Object.fromEntries(['games', 'g', 'a', 'saves', 'shots'].map(k => [k, (sum[k] || 0) + (s[k] || 0)])), {});
+    const ev = moveEvent(move, livePlayer, year, getFullTeamName, 1 - [0, 0.4, 0.733, 0.85][nextStage]);
+    if (move.type === 'MENS') {
+      // The men's team asks, and he answers on the event.
+      advanceTo(stints, nextStage);
+      setPlayer(prev => ({ ...prev, season: { ...(prev.season || {}), moves: (prev.season?.moves || 0) + 1 } }));
+      ctx.setActiveEvent(ev);
+      ctx.setScreen('event');
+      return true;
+    }
     livePlayer = { ...livePlayer, team: move.team, league: move.lg };
     advanceTo(stints, nextStage);
     setPlayer(prev => ({
@@ -1059,7 +1071,10 @@ export function handleTrain(ctx, t) {
 
   if (stage <= 2) {
     // Early March. The deadline, and the last cut of the year.
-    playNext(0.25);
+    const seg = playNext(0.25);
+    // Nobody changes clubs at the deadline in junior hockey in Europe, so a
+    // call from the men's team takes its place.
+    if (!tradeMarketOf(livePlayer.league) && tryRosterMove(seg, 3)) return;
     advanceTo(stints, 3);
     ctx.setScreen('trade-deadline');
     return;

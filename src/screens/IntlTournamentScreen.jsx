@@ -9,6 +9,7 @@ import { useAppContext } from '../AppContext';
 import { getPlaybook, PICK_PROMPT, viewFor } from '../data/intlPlaybook';
 import { getMinigamePool } from '../data/minigames';
 import { nationKit } from '../utils/kits';
+import { Sides } from '../components/rink/sides';
 import { flagFor } from '../utils/peers';
 import { getStakes } from '../utils/stakes';
 import { isDefence } from '../utils/production';
@@ -333,7 +334,8 @@ export default function IntlTournamentScreen() {
     setBoard(b => ({ ...b, flagged: b.flagged || b.scoutedIds[0] }));
   };
 
-  const mgProps = { player, difficulty: stakes.difficulty, onComplete: handleLastChance };
+  const clubs = { mine: nationKit(player.nat, flagFor(player.nat), true), theirs: nationKit(round?.opponent?.id, round?.opponent?.img, false) };
+  const mgProps = { player, clubs, difficulty: stakes.difficulty, onComplete: handleLastChance };
 
   // Where he stands on this roster, in the line under the title: the extra man,
   // until a night off the bench gets him in for good.
@@ -427,7 +429,7 @@ export default function IntlTournamentScreen() {
       outcome ? (outcome.survived ? 'border-[#22E748]/35 bg-[#22E748]/[0.06]' : 'border-[#ef4444]/35 bg-[#ef4444]/[0.06]')
         : 'border-[#3F6CF5]/35 bg-[#3F6CF5]/[0.07]'}`}>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-3 sm:gap-4">
           <p className={`min-w-0 text-sm font-black uppercase tracking-widest sports-font ${!outcome ? 'text-white' : outcome.survived ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>
             {outcome ? `${outcome.entry.score} ${outcome.survived ? 'Win' : 'Loss'}` : sitting ? scratchedTitle : (PICK_PROMPT[player.pos] || 'Pick the play.')}{' '}
             {outcome?.entry.pts > 0 && chip(`+${outcome.entry.pts} PTS`, TAG_GREEN)}{' '}
@@ -464,6 +466,7 @@ export default function IntlTournamentScreen() {
   // same shape from one game to the next.
   const live = !outcome && !sitting;
   const cards = (
+    <Sides.Provider value={clubs}>
     <div className={`grid grid-cols-3 gap-2 sm:gap-2.5 ${live ? '' : 'opacity-[0.18] grayscale pointer-events-none'}`} inert={!live}>
       {board.options.map(play => (
         <PlayCard
@@ -479,9 +482,11 @@ export default function IntlTournamentScreen() {
           onPick={handlePick}
           myLabel={player.pos}
           view={viewFor(player.pos)}
+          wears={clubs.mine}
         />
       ))}
     </div>
+    </Sides.Provider>
   );
 
   return (
@@ -608,6 +613,7 @@ export default function IntlTournamentScreen() {
                 </p>
               </div>
               <div ref={lastChanceRef} className="bg-[#101319] border border-[#ef4444]/40 p-4 sm:p-6 rounded-xl shadow-2xl scroll-mt-3">
+                <Sides.Provider value={clubs}>
                 {lastChance === 'breakaway' && <BreakawayGame {...mgProps} />}
                 {lastChance === 'faceoff' && <FaceoffGame {...mgProps} />}
                 {lastChance === 'deflection' && <DeflectionGame {...mgProps} />}
@@ -616,11 +622,12 @@ export default function IntlTournamentScreen() {
                 {lastChance === 'crease' && <CreaseGame {...mgProps} />}
                 {lastChance === 'shotblock' && <ShotBlockGame {...mgProps} />}
                 {lastChance === 'breakout' && <BreakoutGame {...mgProps} />}
-                {lastChance === 'screened' && <ScreenedShotGame {...mgProps} clubs={{ mine: nationKit(player.nat, flagFor(player.nat), true), theirs: nationKit(round.opponent?.id, round.opponent?.img, false) }} />}
+                {lastChance === 'screened' && <ScreenedShotGame {...mgProps} />}
                 {lastChance === 'zone_battle' && <ZoneBattleGame {...mgProps} />}
                 {lastChance === 'hit' && <OpenIceHitGame {...mgProps} />}
                 {lastChance === 'deke' && <DekeGame {...mgProps} />}
                 {lastChance === 'rebound' && <ReboundGame {...mgProps} />}
+                </Sides.Provider>
               </div>
             </div>
           ) : (
@@ -648,7 +655,7 @@ export default function IntlTournamentScreen() {
                 <div>
                   <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#8c96a8] mb-1 px-1">How It Works</p>
                   <p className="text-[11px] text-slate-400 font-sans leading-snug px-1">
-                    Every game is one read: pick a play, and hope their video staff hasn't already picked it apart. Every play you run gets watched, and they look there first next time.
+                    Every game is one read: pick a play, and hope their video staff hasn't already picked it apart. A stronger country has more of your plays scouted, and a weaker one has fewer. Every play you run gets watched, and they look there first next time.
                   </p>
                 </div>
                 {/* THE ROAD. A row a game: the opponent, the play you ran (or the

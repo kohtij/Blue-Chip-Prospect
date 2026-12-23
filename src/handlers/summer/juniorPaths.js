@@ -3,13 +3,13 @@
 // Up from an under-18 side, up to a men's team in Sweden or Finland, and the
 // college offer a seventeen-year-old in junior can get.
 import {
-  JUNIOR_PARENT_LEAGUE, LEAGUE_COUNTRY, U18_NEXT_LEAGUE, countryProLeagues,
-  findClubLeague, getOpponentPool, getTeamData, ncaaTeams, nordicJuniorLeagues,
+  JUNIOR_PARENT_LEAGUE, U18_NEXT_LEAGUE, getOpponentPool, getTeamData, ncaaTeams, nordicJuniorLeagues,
   ohlTeams, qmjhlTeams, u18Leagues, whlTeams
 } from '../../data/teams';
 import { getFullTeamName } from '../../utils/appHelpers';
 import { leagueWithArticle, withTeamArticle } from '../../utils/gameHelpers';
 import { rollOfferPerks } from '../../data/offerPerks';
+import { mensSide } from '../../utils/rosterMoves';
 
 // ==========================================
 // UP FROM THE UNDER-18 SIDE
@@ -92,28 +92,7 @@ export function juniorPaths({
     const ready = player.ovr >= 63 || rating >= 7.5;
 
     if (ready && seniorLeague) {
-      // Where he steps up to.
-      //
-      // Most junior sides are the junior side of a men's club and he simply
-      // moves up the corridor. Several are not: AIK, Sodertalje, Mora, Leksand
-      // and MoDo field a junior team in this game and no SHL one, which is
-      // true to life for 2026-27, and a player there signs
-      // somewhere else when he turns professional. Stripping the tier off his
-      // club id gave those players a phantom club named after the id.
-      //
-      // A club's men's team can be in any of its country's tiers, and it moves
-      // between them with promotion and relegation, so it's looked up rather
-      // than assumed to be in the top league.
-      const juniorClub = getTeamData(player.team, currentLeague);
-      const ownLeague = juniorClub?.seniorId
-        ? findClubLeague(juniorClub.seniorId, countryProLeagues(LEAGUE_COUNTRY[currentLeague]))
-        : null;
-      const ownClub = !!ownLeague;
-      const seniorPool = getOpponentPool(seniorLeague) || [];
-      const stepLeague = ownLeague || seniorLeague;
-      const seniorId = ownClub
-        ? juniorClub.seniorId
-        : seniorPool[Math.floor(Math.random() * seniorPool.length)]?.id;
+      const { id: seniorId, league: stepLeague, own: ownClub } = mensSide(player.team, currentLeague) || {};
       if (!seniorId) return;
       const seniorClub = getTeamData(seniorId, stepLeague);
       const seniorName = getFullTeamName(seniorClub, stepLeague);

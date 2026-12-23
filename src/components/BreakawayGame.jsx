@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
-import { SlotSheet, Marker, Puck, MovingPuck, Stick, OPP_STICK, GoaliePads, Surface } from './rink/Ice';
+import { SlotSheet, Marker, Puck, MovingPuck, Stick, GoaliePads, Surface } from './rink/Ice';
 import { SLOT, SLOT_VIEW } from './rink/geometry';
 import { Stage, Hud, Verdict, ActionButton, Clock } from './minigame/Shell';
 import { along, calm, easeBoth, easeOut, mix, netGive, span, useNow } from '../utils/play';
@@ -192,7 +192,7 @@ function OneBreakaway({ player, onComplete, difficulty = 0 }) {
             ))}
           </g>
         )}
-        <Stick from={hands} to={blade} tone={OPP_STICK} />
+        <Stick from={hands} to={blade} />
         <Marker at={shooter} kind="opp" label="LW" r="4.6" />
 
         <GoaliePads at={me} left={left} right={right} />

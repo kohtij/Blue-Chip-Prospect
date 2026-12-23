@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useAppContext } from '../AppContext';
 import { applyOvrDelta, recomputeOvr, capFanStatus } from '../utils/gameHelpers';
 import AllStarAccuracy from '../components/AllStarAccuracy';
+import { Sides } from '../components/rink/sides';
+import { ALL_STARS } from '../utils/kits';
 import AllStarHardestShot from '../components/AllStarHardestShot';
 import AllStarFastestSkater from '../components/AllStarFastestSkater';
 import AllStarSaveStreak from '../components/AllStarSaveStreak';
@@ -254,7 +256,7 @@ const handleQuickSim = () => {
              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                {[
                  { key: 'safe', tag: 'Safe', tagCls: TAG_GREEN, title: 'Sign autographs', blurb: "Sign hockey sticks and posters for the kids until the Sharpie runs out." },
-                 { key: 'risky', tag: 'Risky', tagCls: TAG_RED, title: 'Drip check', blurb: 'Wear an absurdly flashy designer outfit.' },
+                 { key: 'risky', tag: 'RISKY', tagCls: TAG_RED, title: 'Drip check', blurb: 'Wear an absurdly flashy designer outfit.' },
                  { key: 'classy', tag: 'Classy', tagCls: TAG_GREEN, title: 'Charity gala', blurb: 'Attend the host city hospital fundraiser.' },
                  { key: 'spicy', tag: 'Spicy', tagCls: TAG_AMBER, title: 'Rivalry banter', blurb: 'Talk some trash about your division rivals.' }
                ].map(opt => (
@@ -303,10 +305,12 @@ const handleQuickSim = () => {
       
       {phase === 'skills-comp' && (
         <div className="w-full flex flex-col items-center justify-center">
+            <Sides.Provider value={ALL_STARS}>
             {minigameType === 'accuracy' && <AllStarAccuracy onComplete={handleMinigameComplete} strategy={captainStrategy} />}
             {minigameType === 'hardestShot' && <AllStarHardestShot onComplete={handleMinigameComplete} strategy={captainStrategy} />}
             {minigameType === 'fastestSkater' && <AllStarFastestSkater onComplete={handleMinigameComplete} strategy={captainStrategy} />}
             {minigameType === 'saveStreak' && <AllStarSaveStreak onComplete={handleMinigameComplete} strategy={captainStrategy} />}
+            </Sides.Provider>
         </div>
       )}
 

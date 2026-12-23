@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BLUE_LINE } from '../components/rink/geometry.js';
 import { ANSWER, FRAMES, PUCK_R, PULL_EARLY, PULL_LATE, PULL_START, SHIFTS, SKATER_R, THEIR_BLUE, changeVerdict, makeEntry, makeMatchups, makePlays, makePossessions, playAt, possessionAt, pullVerdict } from './minigameLogic.js';
+import { onTrack, pullTrack } from './benchMoves.js';
 
 const seeded = (n) => { let a = n * 2654435761 >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
@@ -68,6 +69,22 @@ test('every matchup has one right line, and it is never the tired one', () => {
       assert.equal(x.answer, ANSWER[x.theirs]);
       assert.ok(!x.yours.find(y => y.kind === x.answer).tired);
       assert.equal(x.yours.length, 3);
+    }
+  }
+});
+
+test('nobody jumps when the puck changes hands, and nobody leaves the ice', () => {
+  for (let n = 0; n < 20; n++) {
+    const track = pullTrack(makePossessions(seeded(n), 0.3), 158);
+    let last = onTrack(track, 0);
+    for (let t = 16; t < (PULL_START - PULL_LATE) * 158; t += 16) {
+      const at = onTrack(track, t);
+      [...at.us, ...at.them].forEach(([x, y], i) => {
+        assert.ok(x >= 8 && x <= 192 && y >= 8 && y <= 91, `track ${n}, man ${i} at ${x}, ${y}`);
+        const [px, py] = [...last.us, ...last.them][i];
+        assert.ok(Math.hypot(x - px, y - py) < 20, `track ${n}, man ${i} jumped ${Math.hypot(x - px, y - py).toFixed(1)}`);
+      });
+      last = at;
     }
   }
 });

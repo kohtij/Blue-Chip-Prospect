@@ -608,15 +608,17 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
       const odds = !club ? 0 : club.thisYear ? 0.8 : club.kind === 'traded' ? 0.3 : 0.15;
       if (club && Math.random() < odds) {
         const name = getFullTeamName(club.id, currentLg);
+        const the = withTeamArticle(name, currentLg);
+        const The = withTeamArticle(`**${name}**`, currentLg, true);
         const isG = player.pos === 'G';
         const isD = isDefence(player.pos);
         const pick = (g, d, f) => (isG ? g : isD ? d : f);
         setPlayer(p => ({ ...p, storylines: { ...(p.storylines || {}), returnGames: { ...(p.storylines?.returnGames || {}), [club.id]: (seen[club.id] || 0) + 1 } } }));
         const desc = club.kind === 'drafted'
-          ? `The **${name}** drafted you, and then they let you go. Tonight you play them, and the scouts who sat at their table on draft night are in the press box.`
+          ? `${The} drafted you, and then they let you go. Tonight you play them, and the scouts who sat at their table on draft night are in the press box.`
           : club.thisYear
-            ? `It's your first game against the **${name}** since they traded you. Half their room still has your number in their phones, and the general manager who made the deal is watching from the press box.`
-            : `The **${name}** are on the schedule tonight, the club that traded you away. The fans who used to cheer for you have had a while to decide how they feel about it.`;
+            ? `It's your first game against ${withTeamArticle(`**${name}**`, currentLg)} since they traded you. Half their room still has your number in their phones, and the general manager who made the deal is watching from the press box.`
+            : `${The} are on the schedule tonight, the club that traded you away. The fans who used to cheer for you have had a while to decide how they feel about it.`;
         const who = club.kind === 'drafted' ? 'the club that drafted you' : 'the club that traded you';
         setActiveEvent({
           title: club.kind === 'drafted' ? '🎯 THE CLUB THAT DRAFTED YOU' : '🔁 THE CLUB THAT TRADED YOU',
@@ -628,9 +630,9 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
               isRisky: true,
               successChance: 0.5,
               successFeedback: pick(
-                `You stopped 38 of 39, and the ${name} left the building beaten by ${who}.`,
-                `You shut down their top line all night and set up the winner, and the ${name} left beaten by ${who}.`,
-                `You scored twice and you won, and the ${name} had to watch ${who} beat them.`),
+                `You stopped 38 of 39, and ${the} left the building beaten by ${who}.`,
+                `You shut down their top line all night and set up the winner, and ${the} left beaten by ${who}.`,
+                `You scored twice and you won, and ${the} had to watch ${who} beat them.`),
               successEffect: { fanStatus: 30, ovr: 1, money: 0 },
               failFeedback: pick(
                 `You were trying too hard and it showed. They scored four on you, and they lost no sleep over the trade.`,
@@ -650,9 +652,9 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
               subLabel: 'Give the reporters the line they want.',
               isRisky: true,
               successChance: 0.45,
-              successFeedback: `You told the reporters you had a point to prove, then beat the ${name} and proved it. That clip was viral by morning.`,
+              successFeedback: `You told the reporters you had a point to prove, then beat ${the} and proved it. That clip was viral by morning.`,
               successEffect: { fanStatus: 35, ovr: 0, money: 0, rel: { media: 5 } },
-              failFeedback: `You told the reporters you had a point to prove, and then the ${name} beat you. Their fans haven't stopped quoting you.`,
+              failFeedback: `You told the reporters you had a point to prove, and then ${the} beat you. Their fans haven't stopped quoting you.`,
               failEffect: { fanStatus: -20, ovr: 0, money: 0, rel: { media: -10 } }
             }
           ],

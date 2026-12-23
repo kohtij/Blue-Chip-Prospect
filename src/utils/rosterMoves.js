@@ -9,12 +9,33 @@
 //     would be a fourth-liner usually plays top minutes down there instead.
 //   - A player who has held an NHL job keeps getting the benefit of the doubt.
 
-import { nhlTeams } from '../data/teams';
+import {
+  JUNIOR_PARENT_LEAGUE, LEAGUE_COUNTRY, U18_NEXT_LEAGUE, countryProLeagues, findClubLeague, getOpponentPool, getTeamData, leagueLevel, nhlTeams
+} from '../data/teams';
 import { proSeasonsOf, waiverExempt } from './waivers';
-import { onNhlContract, withTeamArticle } from './gameHelpers';
+import { leagueWithArticle, onNhlContract, withTeamArticle } from './gameHelpers';
 
 export const parentOf = (ahlId) => nhlTeams.find(t => t.ahlId === ahlId) || null;
 export const affiliateOf = (nhlId) => nhlTeams.find(t => t.id === nhlId)?.ahlId || null;
+
+/**
+ * The men's team a junior in Europe steps up to, { id, league, own }, or null.
+ *
+ * Most junior sides are the junior side of a men's club and he moves up the
+ * corridor. That club can be in any of its country's tiers, and it moves
+ * between them, so it's looked up. Several (AIK, Mora, MoDo) have no men's team
+ * in the game, and a player there signs with another club in the top league.
+ */
+export function mensSide(teamId, league) {
+  const top = JUNIOR_PARENT_LEAGUE[league] || JUNIOR_PARENT_LEAGUE[U18_NEXT_LEAGUE[league]];
+  if (!top) return null;
+  const id = getTeamData(teamId, league)?.seniorId;
+  const home = id && findClubLeague(id, countryProLeagues(LEAGUE_COUNTRY[league]));
+  if (home) return { id, league: home, own: true };
+  const pool = getOpponentPool(top) || [];
+  const other = pool[Math.floor(Math.random() * pool.length)];
+  return other ? { id: other.id, league: top, own: false } : null;
+}
 
 // NHL games in one season of the history, split seasons included.
 export const nhlGamesIn = (season) => {
@@ -77,6 +98,18 @@ const stretch = (seg) => (typeof seg?.rating === 'number' ? seg.rating : 5 + (se
  */
 export function midSeasonMove(p, seg, { movesThisYear = 0, lastMove = null } = {}) {
   if (!p || !seg || movesThisYear >= 2) return null;
+
+  // A junior in Europe can be called up to the men's team at any point of the
+  // year. He's asked, once a season: he can also finish it with the juniors.
+  // The bar follows the league he'd go to, 63 for the SHL and Liiga.
+  const men = movesThisYear ? null : mensSide(p.team, p.league);
+  if (men) {
+    const short = 71 - leagueLevel(men.league) - p.ovr;
+    const form = stretch(seg);
+    const odds = short <= 0 ? (form >= 6.5 ? 0.5 : 0.25) : short <= 3 ? (form >= 7.5 ? 0.35 : 0.06) : 0;
+    return Math.random() < odds ? { type: 'MENS', why: form >= 6.5 ? 'FORM' : 'INJURIES', team: men.id, lg: men.league } : null;
+  }
+
   const bar = nhlBar(p);
   const form = stretch(seg);
 
@@ -141,13 +174,41 @@ const statLine = (p, seg) => {
   return `${pts} point${pts === 1 ? '' : 's'} in ${seg.games} games`;
 };
 
-export function moveEvent(move, p, seg, teamName) {
+// share is how much of the season is left, for a deal signed part way through.
+export function moveEvent(move, p, seg, teamName, share = 1) {
   // With the article each league takes, so a North American club is always
   // "the Utica Comets". Two of these lines wrote the name bare.
   const toName = withTeamArticle(teamName(move.team, move.lg), move.lg);
+  const ToName = withTeamArticle(teamName(move.team, move.lg), move.lg, true);
   const fromName = withTeamArticle(teamName(p.team, p.league), p.league);
   const FromName = withTeamArticle(teamName(p.team, p.league), p.league, true);
   const firstNhl = !(p.seasonHistory || []).some(s => nhlGamesIn(s) > 0) && !(p.stats?.nhl?.games > 0);
+
+  if (move.type === 'MENS') {
+    const isG = p.pos === 'G';
+    const line = `You've got ${statLine(p, seg)} with ${fromName}`;
+    const lg = leagueWithArticle(move.lg);
+    return {
+      title: '📞 THE MEN’S TEAM CALLS',
+      desc: `${move.why === 'FORM'
+        ? `${line}, and the men's coach has been to the last three games. ${ToName} want you with them for the rest of the season.`
+        : `${isG ? "One of their goalies is out for a month" : 'Two of their men got hurt on the same night'}, and ${toName} need somebody by the weekend. ${line}, and yours was the first name the coach said.`} It's a professional league, and you'd be the youngest in the room.`,
+      choices: [
+        { label: `Go up to ${toName}`,
+          subLabel: isG ? `A contract to the end of next season at $120K a year, and a fight for starts in ${lg}.` : `A contract to the end of next season at $120K a year, and a fight for minutes in ${lg}.`,
+          isRisky: false,
+          feedback: isG
+            ? 'You signed that afternoon and backed up the next night. The shots in practice come a lot harder than they did in junior.'
+            : 'You signed that afternoon and played the next night. Seven minutes on the fourth line, and every one of them was faster than junior.',
+          effect: { fanStatus: 25, ovr: 1 }, action: 'NORDIC_STEP_UP', actionData: { id: move.team, league: move.lg, share } },
+        { label: 'Finish the season with the juniors', subLabel: isG ? 'Keep the net, and start every night.' : 'Keep the big minutes and the first power play.', isRisky: false,
+          feedback: 'You told them you wanted to finish what you started with the juniors. The men’s coach said he’d be watching.',
+          effect: { fanStatus: 5, ovr: 1 } }
+      ],
+      isMidSeasonEvent: true,
+      isRosterMove: true
+    };
+  }
 
   if (move.type === 'RECALL') {
     const desc = move.why === 'INJURIES'

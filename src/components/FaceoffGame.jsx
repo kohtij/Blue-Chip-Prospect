@@ -196,7 +196,7 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
         <Linesman at={[mix(36, 29, step), mix(36.5, 28, step)]} />
 
         {/* The two centres. */}
-        <Stick from={[47, 24]} to={[mix(53.5, 51.4, reach) + his * 6 - twitch, mix(34.5, 37.5, reach) - his * 9]} tone="rgba(248,113,113,0.95)" width={1.7} />
+        <Stick from={[47, 24]} to={[mix(53.5, 51.4, reach) + his * 6 - twitch, mix(34.5, 37.5, reach) - his * 9]} width={1.7} />
         <Stick from={[53, 56]} to={[mix(46.5, 48.6, reach) + mine * side * 9 - (side ? 0 : mine * 6) + twitch, mix(45.5, 42.5, reach) + mine * (side ? 3 : 9)]} width={1.7} />
         <Marker at={[50, mix(20, 23, reach) - his * 1.5]} kind="opp" label="C" r="5.8" />
         <Marker at={[50, mix(60, 57, reach) + mine * 1.5]} kind="me" label="YOU" r="5.8" />

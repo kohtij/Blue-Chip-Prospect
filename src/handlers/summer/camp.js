@@ -9,6 +9,7 @@ import {
   coachFor, coachOpening, ensureClub, inTopOfLineup, playerArchetype, roomFor
 } from '../../utils/roster';
 import { getFullTeamName, getRole } from '../../utils/appHelpers';
+import { withTeamArticle } from '../../utils/format';
 import { getOpponentPool, nhlTeams } from '../../data/teams';
 import { isDefence } from '../../utils/production';
 import { teamStrengthOf } from '../../utils/leagueState';
@@ -220,11 +221,11 @@ export function trainingCamp({
               const via = player.arrivedVia;
               const signedThisSummer = via?.how === 'signed' && via.team === currentTeam && via.season === (player.stats?.seasonsPlayed || 0);
               const drafted = [player.draftTeam, player.rights].includes(currentTeam);
-              const club = getFullTeamName(currentTeam, player.league);
+              const club = (start) => withTeamArticle(getFullTeamName(currentTeam, player.league), player.league, start);
               if (arrivedMidSeason) return `You came over at the deadline and finished the year here, but a handful of games isn't the same as a camp. This is the first time you get the system from day one, with the room watching how you handle it.`;
               if (signedThisSummer) return `You signed here in July and you've never pulled this sweater on. You walk into a room where you know nobody, and the system on the whiteboard isn't the one you spent years learning. How you carry yourself this week decides where you start the season.`;
-              if (drafted) return `The ${club} drafted you, and this is your first camp as one of their players. The veterans know your name and not much else. How you carry yourself this week decides where you start the season.`;
-              return `It's your first camp with the ${club}. You walk into a room where you know nobody, and the system on the whiteboard isn't the one you're used to. How you carry yourself this week decides where you start the season.`;
+              if (drafted) return `${club(true)} drafted you, and this is your first camp as one of their players. The veterans know your name and not much else. How you carry yourself this week decides where you start the season.`;
+              return `It's your first camp with ${club()}. You walk into a room where you know nobody, and the system on the whiteboard isn't the one you're used to. How you carry yourself this week decides where you start the season.`;
             })(),
             choices: [
                 {

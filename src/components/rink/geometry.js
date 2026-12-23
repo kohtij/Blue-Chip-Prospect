@@ -13,7 +13,7 @@
 //   pass    dashed line                   the puck leaving a stick
 //   shot    wavy line                     the puck going at the net
 //
-// Players are circles, the opposition is red, and the puck is a small white
+// Players are circles in their club's colours, and the puck is a small white
 // disc.
 
 // --- the palette ----------------------------------------------------------

@@ -4,18 +4,23 @@
 // colours in the stripes and its crest on the chest. Everything comes off the
 // club itself (data/teams), so any club in the game has one. A national team
 // wears its flag. rink/Sweaters draws them.
-import { getTeamData, nhlTeams } from '../data/teams';
+import { getOpponentPool, getTeamData, nhlTeams } from '../data/teams';
 
 const WHITE = '#f4f6fa';
 const luminance = (hex) => {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
+// Bright enough to be seen on the ice, 3 to 1.
+const lit = (hex) => [0.2126, 0.7152, 0.0722].reduce((sum, w, i) => sum + w * (parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255) ** 2.2, 0) > 0.118;
 const isHex = (c) => /^#[0-9a-f]{6}$/i.test(c || '');
+// Too close to white to tell from the other side's road sweater.
+const pale = (hex) => Math.hypot(...[1, 3, 5].map(i => 255 - parseInt(hex.slice(i, i + 2), 16))) < 150;
 
 function kit(bg, color, home, crests, flag = false) {
-  const main = isHex(bg) ? bg : '#1f3a68';
-  const other = isHex(color) ? color : WHITE;
+  let main = isHex(bg) ? bg : '#1f3a68';
+  let other = isHex(color) ? color : WHITE;
+  if (pale(main)) [main, other] = pale(other) ? ['#1f3a68', main] : [other, main];
   const body = home ? main : WHITE;
   // A stripe that couldn't be told from the sweater is white.
   let trim = home ? other : main;
@@ -25,7 +30,11 @@ function kit(bg, color, home, crests, flag = false) {
     // The colour of the pads' stripes and his helmet's, which a white sweater can't be.
     mark: home ? main : trim,
     pants: main, helmet: home ? main : WHITE, line: luminance(body) < 0.06 ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.6)',
-    crests, flag
+    crests, flag,
+    // His circle seen from above: the ring inside it, and what's written on it.
+    // Black shows nobody's colours on dark ice, so a club in black has its other one.
+    ring: home ? (lit(trim) ? trim : WHITE) : luminance(main) < 0.08 && !pale(other) ? other : trim,
+    ink: !home ? (luminance(main) < 0.45 ? main : '#111827') : luminance(body) > 0.5 ? '#111827' : '#fff'
   };
 }
 
@@ -37,6 +46,18 @@ export function clubKit(teamId, league, home) {
   const crests = [nhl && `/img/nhl/logos/nhl/svg/${teamId}_${home ? 'dark' : 'light'}.svg`, team?.logo].filter(Boolean);
   return { ...kit(team?.bg, team?.color, home, crests), nhl };
 }
+
+/** Both clubs in a game. Where nobody's named across from him, it's a club from his own league. */
+export function matchKits(team, league, opp, home) {
+  const pool = getOpponentPool(league).map(t => t.id).filter(id => id !== team);
+  return { mine: clubKit(team, league, home), theirs: clubKit(opp || pool[Math.floor(Math.random() * pool.length)], league, !home) };
+}
+
+/** The two sweaters at the All-Star weekend. */
+export const ALL_STARS = {
+  mine: { ...kit('#b45309', '#fde68a', true, []), pants: '#1f2430' },
+  theirs: { ...kit('#b45309', '#fde68a', false, []), pants: '#1f2430' }
+};
 
 const NATION = {
   CAN: ['#C8102E', '#FFFFFF'], USA: ['#0A2A66', '#C8102E'], SWE: ['#FECB00', '#005B99'], FIN: ['#003580', '#FFFFFF'], CZE: ['#C8102E', '#11457E'],

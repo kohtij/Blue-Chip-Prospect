@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
-import { BlueLineSheet, Marker, Puck, MovingPuck, Stick, OPP_STICK, Burst, Surface } from './rink/Ice';
+import { BlueLineSheet, Marker, Puck, MovingPuck, Stick, Burst, Surface } from './rink/Ice';
 import { bez, SLOT_VIEW } from './rink/geometry';
 import { Stage, Hud, Pips, Verdict, ActionButton } from './minigame/Shell';
 import { along, calm, easeBoth, easeOut, mix, span, toward, useNow } from '../utils/play';
@@ -225,7 +225,7 @@ export default function OpenIceHitGame({ player, onComplete, difficulty = 0 }) {
 
           {onIce && (
             <>
-              <Stick from={hisStick ? hisStick[0] : [him[0] + 2.6, him[1] + 3.4]} to={hisStick ? hisStick[1] : blade} tone={OPP_STICK} />
+              <Stick from={hisStick ? hisStick[0] : [him[0] + 2.6, him[1] + 3.4]} to={hisStick ? hisStick[1] : blade} />
               {live && headUp && <circle cx={him[0]} cy={him[1]} r="7.4" fill="rgba(239,68,68,0.12)" stroke="#ef4444" strokeWidth="1.3" />}
               <g transform={`translate(${him[0]} ${him[1]}) rotate(${turn})`} opacity={fade}>
                 <Marker at={[0, 0]} kind="opp" label="F" r="4.6" />

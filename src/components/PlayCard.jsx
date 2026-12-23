@@ -28,7 +28,7 @@ function Rink({ diagram, tone, myLabel, view }) {
       {(d.opp || []).map((p, i) => <Marker key={`o${i}`} at={p.at || p} label={p.label} kind="opp" />)}
       {(d.mates || []).map((p, i) => <Marker key={`m${i}`} at={p.at || p} label={p.label} kind="mate" />)}
       {(d.moves || []).map((m, i) => <Move key={`v${i}`} move={m} tone={tone} stops={stops} />)}
-      {d.me && <Marker at={d.me} label={myLabel} kind="me" tone={dim ? undefined : tone} dim={dim} />}
+      {d.me && <Marker at={d.me} label={myLabel} ring={dim ? '#8ea0b5' : tone} tired={dim ? 1 : 0} />}
       {d.puck
         && !stops.some(s => Math.hypot(d.puck[0] - s[0], d.puck[1] - s[1]) < 5)
         && !(d.moves || []).some(m => Math.hypot(d.puck[0] - m.from[0], d.puck[1] - m.from[1]) < 6) && (
@@ -44,7 +44,7 @@ function Rink({ diagram, tone, myLabel, view }) {
 // tall, out to the top of the crease, stacked across the line), with the same
 // notation as every other card: a wavy line is the shot, a dashed line a pass,
 // a solid one somebody moving.
-function SaveRink({ save, tone }) {
+function SaveRink({ save, tone, wears }) {
   const s = save || {};
   const st = s.stance || {};
   const cx = 50 + (st.shift || 0) * 17;
@@ -60,7 +60,7 @@ function SaveRink({ save, tone }) {
     <Surface view={MOUTH_VIEW}>
       <NetMouth>
         <g transform={figure}>
-          <Goalie shift={st.shift || 0} down={!!st.down} />
+          <Goalie shift={st.shift || 0} down={!!st.down} wears={wears} />
         </g>
       </NetMouth>
       {/* The angle he takes away by coming out: the shooter's lines to each post. */}
@@ -85,10 +85,11 @@ function SaveRink({ save, tone }) {
 
 /**
  * state: 'open' | 'tape' | 'flagged' | 'picked' | 'burned' | 'favourite'
+ * wears: the goalie's sweater (utils/kits), on a goaltender's plays
  */
-export default function PlayCard({ play, state = 'open', disabled, onPick, myLabel = '', view }) {
+export default function PlayCard({ play, state = 'open', disabled, onPick, myLabel = '', view, wears = null }) {
   // Lines are coloured by what they are (see INK in Ice.jsx). This is only the
-  // colour of the player marker and anything that reflects the card's state.
+  // ring round you and anything that reflects the card's state.
   const tone =
     state === 'favourite' ? '#38bdf8'
       : state === 'burned' ? '#ef4444'
@@ -132,7 +133,7 @@ export default function PlayCard({ play, state = 'open', disabled, onPick, myLab
     >
       <div className="rounded-lg overflow-hidden shrink-0">
         {play.save
-          ? <SaveRink save={play.save} tone={tone} />
+          ? <SaveRink save={play.save} tone={tone} wears={wears} />
           : <Rink diagram={play.diagram} tone={tone} myLabel={myLabel} view={view} />}
       </div>
       <div className="mt-1.5 px-0.5 pb-0.5">

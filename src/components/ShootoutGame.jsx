@@ -20,7 +20,8 @@ import { PLAY_MS, along, easeBoth, easeOut, mix, netGive, span, usePlay } from '
 // Shooting widens the margin for error on that read; it does not tell you the
 // answer. The stakes decide how fast he moves and how long you have.
 
-export default function ShootoutGame({ player, onComplete, difficulty = 0 }) {
+// clubs is what the two sides wear (utils/kits): the goalie in the net is theirs.
+export default function ShootoutGame({ player, onComplete, difficulty = 0, clubs = null }) {
   const shooting = getActiveStat(player, 'shooting') + momentEdge(player, 'shootout');
 
   // Which hand he catches with. Most goalies catch left, which puts the glove
@@ -190,7 +191,7 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0 }) {
         <NetMouth hit={shot?.open ? [zone.x, zone.y, netGive(landed)] : null}>
           {inNet && puck}
           <g transform={mirror ? 'matrix(-1 0 0 1 100 0)' : undefined}>
-            <Goalie shift={drawShift} down={drawDown} reach={reach} beaten={status === 'scored' && called} />
+            <Goalie shift={drawShift} down={drawDown} reach={reach} beaten={status === 'scored' && called} wears={clubs?.theirs} mirrored={mirror} />
           </g>
         </NetMouth>
 

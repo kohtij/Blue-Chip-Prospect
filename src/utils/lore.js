@@ -132,15 +132,17 @@ const theClub = (name, league, capital = false) =>
 // WHO JUST WALKED INTO THE ROOM.
 //
 // The kind of arrival is read off the man himself: a star is one of the best
-// players in the room, a veteran is over thirty-one, a kid is twenty or under.
+// players in the room, a veteran is over thirty-one and older than anybody
+// already there, you included, and a kid is twenty or under and younger than you.
 // Anyone else is only worth a story if there's one to tell, which is the
 // problem player, and most arrivals don't get an introduction at all.
 export function arrivalKind(man, room, player) {
   if (!man) return null;
   const best = Math.max(...(room?.men || []).map(m => m.ovr || 0));
   if ((man.ovr || 0) >= Math.max(80, best) || (man.ovr || 0) >= (player?.ovr || 0) + 6) return 'star';
-  if ((man.age || 0) >= 32) return 'veteran';
-  if ((man.age || 0) <= 20 && (man.peak || 0) >= 78) return 'kid';
+  const oldest = Math.max(player?.age || 0, ...(room?.men || []).filter(m => m !== man).map(m => m.age || 0));
+  if ((man.age || 0) >= 32 && man.age > oldest) return 'veteran';
+  if ((man.age || 0) <= 20 && (man.peak || 0) >= 78 && (player?.age || 99) > man.age + 1) return 'kid';
   // Anyone else gets a story some of the time: trouble, a man who asked to
   // come here, or one who didn't want to.
   const r = hashOf(man.name) % 10;

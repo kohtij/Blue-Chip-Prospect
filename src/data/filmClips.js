@@ -272,7 +272,7 @@ export const GOALIE_CLIPS = [
   }
 ];
 
-// The coach's own. Opposition in red, his players in blue.
+// The coach's own.
 export const COACH_CLIPS = [
   {
     frame: 'Their power play sets up in a 1-3-1, and their best shooter sits on the far flank',

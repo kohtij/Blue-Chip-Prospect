@@ -145,14 +145,15 @@ const MOMENT_LABEL = {
   home: 'HOME ICE ON THE LINE', hopes: 'PLAYOFF HOPES ON THE LINE', spoiler: 'PLAYING SPOILER'
 };
 
-// One sentence, with the other club's name in it.
-export function momentLine(kind, oppName) {
+// One sentence, with the other club's name in it: opp as it's said mid
+// sentence and Opp at the start of one, since only some clubs take a "the".
+export function momentLine(kind, opp, Opp) {
   return {
-    first: `Last week of the regular season, and the ${oppName} are level with you for first place. This is the game that decides it.`,
-    chase: `Last week of the regular season, two points behind the ${oppName} for first place. A win puts you level.`,
-    spot: `Last week of the regular season, and you're holding one of the last playoff spots. The ${oppName} are a point behind you and want it.`,
-    home: `Last week of the regular season. The ${oppName} are right behind you, and the winner starts the playoffs at home.`,
-    hopes: `Last week of the regular season, two points out of the last playoff spot. The ${oppName} are the team holding it.`,
-    spoiler: `Last week of the regular season, and you're out of it. The ${oppName} aren't. Beat them and their playoff hopes go with yours.`
+    first: `Last week of the regular season, and ${opp} are level with you for first place. This is the game that decides it.`,
+    chase: `Last week of the regular season, two points behind ${opp} for first place. A win puts you level.`,
+    spot: `Last week of the regular season, and you're holding one of the last playoff spots. ${Opp} are a point behind you and want it.`,
+    home: `Last week of the regular season. ${Opp} are right behind you, and the winner starts the playoffs at home.`,
+    hopes: `Last week of the regular season, two points out of the last playoff spot. ${Opp} are the team holding it.`,
+    spoiler: `Last week of the regular season, and you're out of it. ${Opp} aren't. Beat them and their playoff hopes go with yours.`
   }[kind];
 }

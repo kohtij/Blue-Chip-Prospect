@@ -556,17 +556,17 @@ export default function RecapScreen() {
                              player carries into the summer, so it gets its own
                              sentence. */
                           : seasonRecap?.lostToRival
-                            ? `💀 Knocked out by your arch-rivals, the ${seasonRecap?.eliminatedByName}, in the ${seasonRecap?.eliminatedRound}. It's going to sit with you all summer.`
+                            ? `💀 Knocked out by your arch-rivals, ${withTeamArticle(seasonRecap.eliminatedByName, titleLg)}, in the ${seasonRecap?.eliminatedRound}. It's going to sit with you all summer.`
                             : seasonRecap?.playoffWins === 0 && seasonRecap?.eliminatedInOneGame
                               ? (seasonRecap?.eliminatedByName
-                                  ? `Knocked out by the ${seasonRecap.eliminatedByName} in the ${seasonRecap.eliminatedRound}, in one game.`
+                                  ? `Knocked out by ${withTeamArticle(seasonRecap.eliminatedByName, titleLg)} in the ${seasonRecap.eliminatedRound}, in one game.`
                                   : 'Knocked out in one game.')
                             : seasonRecap?.playoffWins === 0
                               ? (seasonRecap?.eliminatedByName
-                                  ? `🧹 Swept out of the first round by the ${seasonRecap.eliminatedByName}.`
+                                  ? `🧹 Swept out of the first round by ${withTeamArticle(seasonRecap.eliminatedByName, titleLg)}.`
                                   : '🧹 Swept in the first round.')
                               : seasonRecap?.eliminatedByName
-                                ? `Eliminated by the ${seasonRecap.eliminatedByName} in the ${seasonRecap.eliminatedRound} after ${seasonRecap?.playoffWins || 0} playoff win${seasonRecap?.playoffWins === 1 ? '' : 's'}.`
+                                ? `Eliminated by ${withTeamArticle(seasonRecap.eliminatedByName, titleLg)} in the ${seasonRecap.eliminatedRound} after ${seasonRecap?.playoffWins || 0} playoff win${seasonRecap?.playoffWins === 1 ? '' : 's'}.`
                                 : `Eliminated after ${seasonRecap?.playoffWins || 0} playoff win${seasonRecap?.playoffWins === 1 ? '' : 's'}.`}
                     </li>
                     {/* The game the two beaten semifinalists play for bronze. */}
@@ -579,7 +579,7 @@ export default function RecapScreen() {
                     )}
                     {seasonRecap?.beatRivalRound && !seasonRecap?.lostToRival && (
                        <li className="border-l-4 border-[#F59E0B] pl-4 pr-3 py-2.5 rounded-r-lg bg-[#F59E0B]/[0.06] text-[#F59E0B] font-bold">
-                         ⚔️ Put your arch-rivals, the {seasonRecap.beatRivalName}, out in the {seasonRecap.beatRivalRound}.
+                         ⚔️ Put your arch-rivals, {withTeamArticle(seasonRecap.beatRivalName, titleLg)}, out in the {seasonRecap.beatRivalRound}.
                        </li>
                     )}
                     {seasonRecap?.memCupStatus === 'won' && (
@@ -804,7 +804,7 @@ export default function RecapScreen() {
                           {b.goalie
                             ? <span className="hidden sm:block shrink-0 w-10 text-right">SV%</span>
                             : ['G', 'A', 'Pts'].map(k => <span key={k} className="hidden sm:block shrink-0 w-7 text-right">{k}</span>)}
-                          <span className="shrink-0 w-[58px] sm:w-16 sm:ml-1">League</span>
+                          <span className="shrink-0 w-[44px] sm:w-16 sm:ml-1">League</span>
                         </div>
                         {b.rows.map((r, i) => (
                           <div key={r.id}
@@ -822,13 +822,12 @@ export default function RecapScreen() {
                             <span className={`min-w-0 flex-1 break-words text-[12.5px] sm:text-[13px] ${
                               r.me ? 'text-white font-black' : 'text-slate-300 font-medium'}`}>
                               {r.me ? 'You' : r.name}
-                              {/* A phone has no room for four more columns, so
-                                  his season goes under his name. */}
-                              {r.line && (
-                                <span className={`sm:hidden block text-[10px] font-bold leading-snug tabular-nums ${r.me ? 'text-slate-300' : 'text-[#8c96a8]'}`}>
-                                  {r.line.gp} GP, {b.goalie ? `${r.line.sv} SV%` : `${r.line.pts} PTS`}
-                                </span>
-                              )}
+                              <span className={`block text-[10px] sm:text-[11px] font-bold leading-snug tabular-nums ${r.me ? 'text-slate-300' : 'text-[#8c96a8]'}`}>
+                                {getFullTeamName(r.team, r.league)}
+                                {/* A phone has no room for four more columns,
+                                    so his season goes under his club. */}
+                                {r.line && <span className="sm:hidden block">{r.line.gp} GP, {b.goalie ? `${r.line.sv} SV%` : `${r.line.pts} PTS`}</span>}
+                              </span>
                             </span>
                             {/* The position is the first thing to go on a
                                 phone. A name truncated to "Con..." is not a
@@ -858,7 +857,7 @@ export default function RecapScreen() {
                                 six come off the name, which truncates anyway
                                 and has the whole middle of the row to do it
                                 in. */}
-                            <span className="flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#7f899b] w-[58px] sm:w-16 sm:ml-1">
+                            <span className="flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#7f899b] w-[44px] sm:w-16 sm:ml-1">
                               <LeagueLogo league={r.league} className="w-[22px] h-[22px]" />
                             </span>
                           </div>
