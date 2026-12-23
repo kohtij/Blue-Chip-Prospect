@@ -27,6 +27,9 @@ test('rooms and the world tell the same story about a man, year after year', () 
     p = { ...p, peers, ...W.nextSummer(season, p, peers, { state: p.leagueState }), age: p.age + 1, stats: { seasonsPlayed: year + 1 } };
     if (W.worldMan(p, led.id)) assert.equal(W.worldMan(p, led.id).season.pts, 100);
     p = { ...p, rooms: R.summerAtClubs(p, { find: W.signer(p) }).rooms };
+    // The best men play in the NHL, or the KHL for a Russian.
+    const lost = W.playSeason(p).now.men.filter(m => m.ovr >= 78 && m.now && !T.isAmateurLeague(m.now.league) && !['NHL', 'KHL'].includes(m.now.league));
+    assert.deepEqual(lost.map(m => `${m.ovr} ${m.now.league}`), []);
     for (const m of Object.values(p.rooms).flatMap(r => r.men)) {
       men++;
       if (!m.worldId) continue;

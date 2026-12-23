@@ -15,7 +15,7 @@ import LeagueLogo from '../components/LeagueLogo';
 import TrophyImage from '../components/TrophyImage';
 import TeamLogo from '../components/TeamLogo';
 import { awardsFor } from '../data/leagueAwards';
-import { TITLE_MD } from '../utils/ui';
+import { TAG, TITLE_MD } from '../utils/ui';
 import AdSlot from '../components/AdSlot';
 import { FIRST_SEASON, seasonYear } from '../utils/season';
 
@@ -57,13 +57,7 @@ function RecapRow({ accent, label, tint = false, children }) {
 
 // Everything a single event paid out, on one wrapping row of its own.
 function PillRow({ effect, perks, flaws, isGoalie }) {
-  const base = 'text-[10px] sm:text-xs px-2 py-1 rounded font-black tracking-widest uppercase border leading-none whitespace-nowrap';
-  const tone = {
-    stat:  'text-[#22E748] bg-[#22E748]/10 border-[#22E748]/30',
-    fans:  'text-[#3b82f6] bg-[#3b82f6]/10 border-[#3b82f6]/30',
-    money: 'text-[#F59E0B] bg-[#F59E0B]/10 border-[#F59E0B]/30',
-    bad:   'text-[#ef4444] bg-[#ef4444]/10 border-[#ef4444]/30'
-  };
+  const tone = { stat: 'text-[#22E748]', fans: 'text-[#60a5fa]', money: 'text-[#F59E0B]', bad: 'text-[#f87171]' };
   const rows = [
     ['ovr',         'OVR',                'stat'],
     ['fanStatus',   'FANS',               'fans'],
@@ -80,7 +74,7 @@ function PillRow({ effect, perks, flaws, isGoalie }) {
     const v = Number(raw);
     if (raw === undefined || raw === null || !Number.isFinite(v) || v === 0) return null;
     return (
-      <span key={key} className={`${base} ${v > 0 ? tone[kind] : tone.bad}`}>
+      <span key={key} className={`${TAG} ${v > 0 ? tone[kind] : tone.bad}`}>
         {key === 'money'
           ? `${v > 0 ? '+' : '-'}${formatMoney(Math.abs(v))}`
           : `${v > 0 ? '+' : ''}${v} ${label}`}
@@ -96,7 +90,7 @@ function PillRow({ effect, perks, flaws, isGoalie }) {
     if (!name) return null;
     const colour = isFlaw ? tone.bad : (pk?.color || tone.stat);
     return (
-      <span key={`${isFlaw ? 'f' : 'p'}-${idx}`} className={`${base} ${colour}`}>
+      <span key={`${isFlaw ? 'f' : 'p'}-${idx}`} className={`${TAG} ${colour}`}>
         {name}{eff ? ` ${eff}` : ''}
       </span>
     );
@@ -109,7 +103,7 @@ function PillRow({ effect, perks, flaws, isGoalie }) {
     const v = Number(effect?.rel?.[key]);
     if (!Number.isFinite(v) || v === 0) return null;
     return (
-      <span key={`rel-${key}`} className={`${base} ${v > 0 ? 'text-[#c084fc] bg-[#c084fc]/10 border-[#c084fc]/30' : tone.bad}`}>
+      <span key={`rel-${key}`} className={`${TAG} ${v > 0 ? 'text-[#c084fc]' : tone.bad}`}>
         {`${v > 0 ? '+' : ''}${v} ${label}`}
       </span>
     );
@@ -815,9 +809,9 @@ export default function RecapScreen() {
                         {b.rows.map((r, i) => (
                           <div key={r.id}
                                className={`flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-3 py-1.5 border-b border-[rgba(255,255,255,0.04)] last:border-0 ${
-                                 r.me ? 'bg-[#38bdf8]/[0.12]' : ''} ${i > 0 && r.rank > b.rows[i - 1].rank + 1 ? 'border-t-2 border-t-[rgba(255,255,255,0.12)]' : ''}`}>
+                                 r.me ? 'bg-[rgba(63,108,245,0.32)]' : ''} ${i > 0 && r.rank > b.rows[i - 1].rank + 1 ? 'border-t-2 border-t-[rgba(255,255,255,0.12)]' : ''}`}>
                             <span className={`w-5 shrink-0 text-right text-[11px] font-black number-font ${
-                              r.me ? 'text-[#38bdf8]' : 'text-[#7f899b]'}`}>{r.rank}</span>
+                              r.me ? 'text-[#9FB4FF]' : 'text-[#7f899b]'}`}>{r.rank}</span>
                             <span className="shrink-0 w-[22px] flex items-center justify-center">
                               {r.flag
                                 ? <img src={r.flag} alt="" className="w-[18px] h-[13px] object-cover rounded-[1px]" />
@@ -831,7 +825,7 @@ export default function RecapScreen() {
                               {/* A phone has no room for four more columns, so
                                   his season goes under his name. */}
                               {r.line && (
-                                <span className="sm:hidden block text-[10px] font-bold text-[#8c96a8] leading-snug tabular-nums">
+                                <span className={`sm:hidden block text-[10px] font-bold leading-snug tabular-nums ${r.me ? 'text-slate-300' : 'text-[#8c96a8]'}`}>
                                   {r.line.gp} GP, {b.goalie ? `${r.line.sv} SV%` : `${r.line.pts} PTS`}
                                 </span>
                               )}
@@ -840,13 +834,13 @@ export default function RecapScreen() {
                                 phone. A name truncated to "Con..." is not a
                                 name, and the whole point of this list is that
                                 he comes to know who these people are. */}
-                            <span className="shrink-0 text-[10px] font-black uppercase tracking-widest text-[#8c96a8] w-6 sm:w-8 text-right">{r.pos}</span>
-                            <span className="shrink-0 text-[10px] font-black uppercase tracking-widest text-[#7f899b] w-7 sm:w-8 text-center">{r.shoots}</span>
-                            <span className="hidden sm:block shrink-0 w-7 text-right text-[11px] tabular-nums text-[#8c96a8]">{r.line?.gp ?? ''}</span>
+                            <span className={`shrink-0 text-[10px] font-black uppercase tracking-widest w-6 sm:w-8 text-right ${r.me ? 'text-slate-300' : 'text-[#8c96a8]'}`}>{r.pos}</span>
+                            <span className={`shrink-0 text-[10px] font-black uppercase tracking-widest w-7 sm:w-8 text-center ${r.me ? 'text-slate-300' : 'text-[#7f899b]'}`}>{r.shoots}</span>
+                            <span className={`hidden sm:block shrink-0 w-7 text-right text-[11px] tabular-nums ${r.me ? 'text-slate-300' : 'text-[#8c96a8]'}`}>{r.line?.gp ?? ''}</span>
                             {b.goalie
                               ? <span className="hidden sm:block shrink-0 w-10 text-right text-[11px] font-bold tabular-nums text-white">{r.line?.sv ?? ''}</span>
                               : ['g', 'a', 'pts'].map(k => (
-                                <span key={k} className={`hidden sm:block shrink-0 w-7 text-right text-[11px] tabular-nums ${k === 'pts' ? 'font-bold text-white' : 'text-[#8c96a8]'}`}>{r.line?.[k] ?? ''}</span>
+                                <span key={k} className={`hidden sm:block shrink-0 w-7 text-right text-[11px] tabular-nums ${k === 'pts' ? 'font-bold text-white' : r.me ? 'text-slate-300' : 'text-[#8c96a8]'}`}>{r.line?.[k] ?? ''}</span>
                               ))}
                             {/* Left-aligned, so the flags make a column.
                                 Aligning this cell to its right edge lined up
@@ -932,10 +926,7 @@ export default function RecapScreen() {
                     <ul className="space-y-1.5">
                       {seasonRecap.recordsBroken.filter(r => r.report).map((r, i) => (
                         <li key={`rec-${i}`} className="text-slate-300 leading-relaxed">
-                          <span className={`inline-block mr-2 align-middle text-[9px] font-black uppercase tracking-widest px-1.5 py-[2px] rounded border ${
-                            r.scope === 'league'
-                              ? 'text-[#F59E0B] border-[rgba(245,158,11,0.45)] bg-[rgba(245,158,11,0.10)]'
-                              : 'text-slate-400 border-[rgba(255,255,255,0.14)]'}`}>
+                          <span className={`${TAG} mr-2 align-middle ${r.scope === 'league' ? 'text-[#F59E0B]' : 'text-slate-400'}`}>
                             {r.scope === 'league' ? r.league : 'Club'}
                           </span>
                           {recordLine(r, getFullTeamName(r.club, r.league))}

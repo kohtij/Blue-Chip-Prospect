@@ -1,4 +1,4 @@
-import  { Suspense, useState, useEffect, useCallback, useRef } from 'react';
+import  { useState, useEffect, useCallback, useRef } from 'react';
 
 import { nhlTeams, ohlTeams, whlTeams, qmjhlTeams, ushlTeams, shlTeams, liigaTeams, j20Teams, u20Teams, ncaaTeams, nationalities, juniorLeagues, euroLeagues, getTeamData, teamAccent, getOpponentPool, setClubMoves } from './data/teams';
 import { skaterTrainingPool, goalieTrainingPool } from './data/economy';
@@ -915,13 +915,11 @@ function App() {
         </div>
       )}
       {isShopOpen && (
-        <Suspense fallback={null}>
-          <Store
-            player={player}
-            shop={shop}
-            onClose={() => setIsShopOpen(false)}
-          />
-        </Suspense>
+        <Store
+          player={player}
+          shop={shop}
+          onClose={() => setIsShopOpen(false)}
+        />
       )}
 
       {/* The club's colour, for every panel on the page. See .game-panel in
@@ -933,9 +931,7 @@ function App() {
         {showPlayerCard && (
           <aside aria-label={coaching ? 'Your coach' : 'Your player'} className="w-full lg:w-[440px] shrink-0 z-40 flex flex-col lg:sticky lg:top-6 lg:self-start">
             {coaching ? (
-              <Suspense fallback={null}>
-                <CoachDashboard compact={!sheetOpen} onToggleCompact={() => setSheetOpen(o => !o)} onOpenShop={() => setIsShopOpen(true)} />
-              </Suspense>
+              <CoachDashboard compact={!sheetOpen} onToggleCompact={() => setSheetOpen(o => !o)} onOpenShop={() => setIsShopOpen(true)} />
             ) : (
             <Dashboard
               player={player} tier={tier} statChanges={statChanges} 
@@ -959,13 +955,12 @@ function App() {
           {showPlayerCard && <h1 className="sr-only">Blue Chip Prospect</h1>}
           <ErrorBoundary key={screen} onRecover={() => setScreen(screen === 'coach' ? 'coach' : screen === 'past-career' ? 'creation' : 'preseason')}
                          recoverLabel={screen === 'coach' ? 'Back to the Bench' : undefined}>
-            <Suspense fallback={null}>
             {screen === 'creation' && <CreationScreen />}
             {screen === 'retirement' && <RetirementScreen />}
             {screen === 'past-career' && pastCareer && (
-              <AppContext.Provider value={{ ...contextValue, player: pastCareer.player }}>
-                <PastCareer past={pastCareer} onBack={() => setScreen('creation')} />
-              </AppContext.Provider>
+            <AppContext.Provider value={{ ...contextValue, player: pastCareer.player }}>
+              <PastCareer past={pastCareer} onBack={() => setScreen('creation')} />
+            </AppContext.Provider>
             )}
             {screen === 'press' && <PressScreen />}
             {screen === 'press-result' && <PressResultScreen />}
@@ -984,16 +979,13 @@ function App() {
             {screen === 'negotiation' && <NegotiationScreen />}
             {screen === 'all-star' && <AllStarScreen />}
             {screen === 'coach' && <CoachApp />}
-            </Suspense>
           </ErrorBoundary>
         </main>
 
         {/* On a wide screen the coaching career sits on its own on the right. */}
         {showPlayerCard && coaching && (
           <aside aria-label="Your coaching career" className="hidden 2xl:flex w-[320px] shrink-0 flex-col self-start mt-1 lg:mt-2">
-            <Suspense fallback={null}>
-              <CoachCareerCard />
-            </Suspense>
+            <CoachCareerCard />
           </aside>
         )}
       </div> 

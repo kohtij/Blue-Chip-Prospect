@@ -160,7 +160,7 @@ const GOALIES = [
     caps: ALL_NINETY, svSwing: 0.75, moments: ['rebound'] }
 ];
 
-const CODE = { shooting: 'SHT', skating: 'SKT', physicality: 'PHY', hockeyIQ: 'IQ', stamina: 'STA' };
+const CODE = { shooting: 'SHT', skating: 'SKT', physicality: 'PHY', hockeyIQ: 'IQ', stamina: 'STM' };
 const describe = (boost) => {
   const parts = Object.entries(boost);
   if (parts.length === 5 && parts.every(([, v]) => v === parts[0][1])) return `+${parts[0][1]} ALL`;

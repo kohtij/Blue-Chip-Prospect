@@ -4,7 +4,7 @@
 // behind them. Every other screen and every minigame is a small file of its
 // own, fetched in the background once the start screen is up (preloadScreens),
 // so by the time a career reaches one it's already there.
-import { createElement, lazy, useState } from 'react';
+import { createElement, useEffect, useState } from 'react';
 
 const loaders = [];
 
@@ -30,14 +30,18 @@ export function lazyScreen(load) {
     (m) => { loaded = m.default; return m; },
     (err) => { pending = null; throw err; }
   ));
-  // Only a screen he's actually opening reloads the page when its file won't
-  // load. A background fetch that fails is tried again when it's needed.
-  const Waiting = lazy(() => preload().catch((err) => { reloadOnce(); throw err; }));
+  // Not React's own lazy: after a wait, however short, that holds the screen
+  // back until 300 ms have gone by, and the page is empty all that time.
   function Screen(props) {
-    // Picked once, when the screen opens. One that had to wait for its file
-    // keeps the same copy when the file arrives, so nothing it holds is lost.
-    const [Shown] = useState(() => loaded || Waiting);
-    return createElement(Shown, props);
+    const [Shown, setShown] = useState(() => loaded);
+    const [failed, setFailed] = useState(null);
+    // Only a screen he's actually opening reloads the page when its file won't
+    // load. A background fetch that fails is tried again when it's needed.
+    useEffect(() => {
+      if (!Shown) preload().then(() => setShown(() => loaded), (err) => { reloadOnce(); setFailed(err); });
+    }, [Shown]);
+    if (failed) throw failed;
+    return Shown ? createElement(Shown, props) : null;
   }
   loaders.push(preload);
   return Screen;

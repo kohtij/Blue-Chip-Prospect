@@ -40,6 +40,10 @@ const turnover = (lg) => (isYouth(lg) ? 0.04 : 0.16);
 const oldestIn = (lg) => (u18Leagues.includes(lg) ? 18 : lg === 'NCAA' ? 22 : ageBand(lg).hi);
 // The best a kid the scouts passed on can become.
 const LOCAL_PEAK = 70;
+// Better than the average man in the NHL. No other league gets one of these,
+// except the KHL, from its own country.
+const STAR = 78;
+const below = (m, league) => m.ovr >= STAR && league !== 'NHL' && league !== 'KHL';
 /** His own brother's id, in the few careers that have one. */
 export const BROTHER_ID = 99;
 
@@ -76,6 +80,8 @@ const staysHome = (m) => m.nat !== 'CAN' && m.nat !== 'USA' && m.id % 10 < (m.pi
  */
 export function summerMarket(w, { state, player = null, peers = [], first = false, stay = new Map() }) {
   let { nextId } = w;
+  // The men who've had enough of a coach don't go back to his club.
+  const wont = (m, c) => !!w.wont && w.wont.team === c.team && w.wont.league === c.league && w.wont.out.has(m.id);
   const empty = () => ({ C: [], LW: [], RW: [], LD: [], RD: [], G: [] });
   const clubs = new Map();
   for (const league of Object.keys(LEAGUE_CONFIG)) {
@@ -109,7 +115,11 @@ export function summerMarket(w, { state, player = null, peers = [], first = fals
     // A local kid at the end of junior goes and finds a men's club.
     if (c && isYouth(c.league) && m.age < oldestIn(c.league) && !m.pick) { c.men[m.pos].push(m); continue; }
     if (MINOR.includes(c?.league) && Math.random() < 0.12) continue;
-    if (!c || isYouth(c.league)) letGo(m, { rights: rightsTo(m) });
+    if (!c || isYouth(c.league)) {
+      // One who's that good already goes straight to the club that drafted him.
+      const club = m.ovr >= STAR && at({ league: 'NHL', team: rightsTo(m) });
+      if (club) club.men[m.pos].push(m); else letGo(m, { rights: rightsTo(m) });
+    }
     else if (Math.random() < (kept(m, c) ? TRADED : turnover(c.league))) letGo(m, { left: c });
     else c.men[m.pos].push(m);
   }
@@ -133,7 +143,7 @@ export function summerMarket(w, { state, player = null, peers = [], first = fals
       }
       // A man it drafted who's good enough comes up from the farm and plays for a place.
       const farm = c.league === 'NHL' && clubs.get(`AHL:${nhlTeams.find(x => x.id === c.team).ahlId}`);
-      const up = farm ? farm.men[pos].filter(m => kept(m, farm) && leagueFor(m.ovr, m.age) === 'NHL') : [];
+      const up = farm ? farm.men[pos].filter(m => kept(m, farm) && (m.ovr >= STAR || leagueFor(m.ovr, m.age) === 'NHL')) : [];
       if (up.length) { farm.men[pos] = farm.men[pos].filter(m => !up.includes(m)); c.men[pos].push(...up); }
       const here = c.men[pos].sort((a, b) => stay.has(b.id) - stay.has(a.id) || b.ovr - a.ovr);
       if (youth) {
@@ -143,7 +153,7 @@ export function summerMarket(w, { state, player = null, peers = [], first = fals
       // Each man in turn takes the best place he's up to. One who's well past
       // his league moves on, and one who isn't up to any place is let go.
       c.men[pos] = here.filter(m => {
-        const past = c.league !== 'NHL' && m.ovr > wanted(c.p, 0, c.league) + 5;
+        const past = below(m, c.league) || (c.league !== 'NHL' && m.ovr > wanted(c.p, 0, c.league) + 5);
         const i = past ? -1 : spots.findIndex(s => m.ovr >= Math.max(floorOf(c.league), wanted(c.p, s, c.league) - 5));
         if (stay.has(m.id)) { spots.splice(Math.max(0, i), 1); return true; }
         if (i < 0) letGo(m, kept(m, c) ? { rights: rightsTo(m) } : { left: c }); else spots.splice(i, 1);
@@ -182,7 +192,7 @@ export function summerMarket(w, { state, player = null, peers = [], first = fals
     const age = u18Leagues.includes(c.league) ? 16 + Math.floor(Math.random() * 2)
       : first && !youth ? 20 + Math.floor(Math.random() ** 1.4 * 16) : ageBand(c.league).fresh();
     const peakAge = 25 + Math.round(gaussianNoise() * 2);
-    const peak = clamp(peakFrom(Math.round(t), age, peakAge), 50, youth ? LOCAL_PEAK : 95);
+    const peak = clamp(peakFrom(Math.round(c.league === 'NHL' ? t : Math.min(t, STAR - 2)), age, peakAge), 50, youth ? LOCAL_PEAK : 95);
     const m = {
       id: nextId++, bro: null, name: drawName(nat, { league: c.league }), nat, pos, age, peak, peakAge, scoutBias: -15,
       juniorLeague: null, juniorTeam: null, pick: null, draftedBy: null, draftYear: null, season: null, ovr: 0, nhl: 0
@@ -195,9 +205,10 @@ export function summerMarket(w, { state, player = null, peers = [], first = fals
   open.sort((a, b) => a.turn - b.turn);
   while (open.length) {
     const { c, pos, t } = open.pop();
-    const notBack = (f) => f.left !== c;
-    if (isYouth(c.league)) {
-      const f = top(pool(c.league, pos), () => true);
+    const youth = isYouth(c.league);
+    const notBack = (f) => f.left !== c && !wont(f.m, c) && (youth || !below(f.m, c.league));
+    if (youth) {
+      const f = top(pool(c.league, pos), notBack);
       if (f && f.m.ovr >= t - 6) seat(f, c); else recruit(c, pos, t);
       continue;
     }
@@ -211,7 +222,7 @@ export function summerMarket(w, { state, player = null, peers = [], first = fals
     if (c.league === 'NHL') {
       // Its own farm club first.
       const farm = clubs.get(`AHL:${nhlTeams.find(x => x.id === org).ahlId}`);
-      const up = farm?.men[pos].reduce((b, m) => (!b || m.ovr > b.ovr ? m : b), null);
+      const up = farm?.men[pos].reduce((b, m) => ((!b || m.ovr > b.ovr) && !wont(m, c) ? m : b), null);
       if (up && up.ovr >= t - 4 && up.ovr >= (f?.m.ovr || 0) - 2) {
         farm.men[pos].splice(farm.men[pos].indexOf(up), 1);
         const hole = place(farm, pos, 0.4);
@@ -228,8 +239,16 @@ export function summerMarket(w, { state, player = null, peers = [], first = fals
   // drafted man goes to his club's farm team, and his brother keeps looking.
   for (const f of free) {
     if (signed.has(f)) continue;
-    const list = f.youth && getOpponentPool(f.youth);
+    const list = f.youth && getOpponentPool(f.youth)?.filter(t => !wont(f.m, { league: f.youth, team: t.id }));
     if (list) seat(f, clubs.get(`${f.youth}:${list[Math.floor(Math.random() * list.length)].id}`));
+    else if (f.m.ovr >= STAR) {
+      // Too good for anywhere else, so he takes the weakest man's place in the
+      // NHL, at the club with his rights if there is one.
+      const [c, out] = [...clubs.values()].filter(x => x.league === 'NHL' && (f.rights ? x.team === f.rights : f.left !== x) && !wont(f.m, x))
+        .flatMap(x => x.men[f.m.pos].filter(m => !stay.has(m.id)).map(m => [x, m])).sort((x, y) => x[1].ovr - y[1].ovr)[0] || [at({ league: 'NHL', team: f.rights })];
+      if (out) c.men[f.m.pos] = c.men[f.m.pos].filter(m => m !== out);
+      if (c) seat(f, c);
+    }
     else if (f.rights) seat(f, clubs.get(`AHL:${nhlTeams.find(t => t.id === f.rights)?.ahlId}`));
     else if (f.m.id === BROTHER_ID) men.push({ ...f.m, now: null });
   }

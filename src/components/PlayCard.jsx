@@ -136,7 +136,7 @@ export default function PlayCard({ play, state = 'open', disabled, onPick, myLab
           : <Rink diagram={play.diagram} tone={tone} myLabel={myLabel} view={view} />}
       </div>
       <div className="mt-1.5 px-0.5 pb-0.5">
-        <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-widest text-slate-300 leading-tight break-words min-h-[2.5em]">
+        <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-widest text-slate-300 leading-tight break-words min-h-[3.75em] sm:min-h-[2.5em]">
           {play.name}
         </p>
         <p className={`text-[7px] sm:text-[8px] font-black uppercase tracking-widest leading-none mt-1 min-h-[1em] ${tag ? tag.cls : ''}`}

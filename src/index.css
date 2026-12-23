@@ -72,7 +72,7 @@
   --score-panel-border: rgba(255, 255, 255, .14);
 
   /* Motion */
-  --motion-fast: .28s;
+  --motion-fast: .16s;
   --motion-med: .42s;
   --motion-slow: .65s;
 }
@@ -194,9 +194,9 @@ body::before {
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
   position: relative;
   overflow: hidden;
-  /* Panels settle in on mount. Short, and never from fully transparent, so
-     changing screens doesn't read as a fade to black. */
-  animation: bcp-panel-in .18s ease-out both;
+  /* A new panel takes the edge off the change and no more: anything longer
+     reads as waiting for the screen. */
+  animation: bcp-panel-in .08s ease-out both;
 }
 
 .stat-box {
@@ -402,8 +402,8 @@ input:focus-visible { outline-offset: 4px; }
 
 /* Entry animations */
 @keyframes bcp-panel-in {
-  0%   { opacity: .45; transform: translateY(6px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0%   { opacity: .6; }
+  100% { opacity: 1; }
 }
 @keyframes bcp-fade-up {
   0%   { opacity: 0; transform: translateY(10px); }

@@ -270,10 +270,10 @@ export const MASTER_ACHIEVEMENTS = [
 ];
 
 export const PRESS_VIBES = {
-  professional: { label: 'PROFESSIONAL', icon: '👔', color: 'text-[#3b82f6]', bg: 'bg-[#3b82f6]/10', border: 'border-[#3b82f6]/30' },
-  passionate:   { label: 'PASSIONATE',   icon: '🔥', color: 'text-[#ef4444]', bg: 'bg-[#ef4444]/10', border: 'border-[#ef4444]/30' },
-  humble:       { label: 'HUMBLE',       icon: '🙏', color: 'text-[#22E748]', bg: 'bg-[#22E748]/10', border: 'border-[#22E748]/30' },
-  cocky:        { label: 'COCKY',        icon: '😎', color: 'text-[#F59E0B]', bg: 'bg-[#F59E0B]/10', border: 'border-[#F59E0B]/30' }
+  professional: { label: 'Professional', icon: '👔', color: 'text-[#60a5fa]' },
+  passionate:   { label: 'Passionate',   icon: '🔥', color: 'text-[#f87171]' },
+  humble:       { label: 'Humble',       icon: '🙏', color: 'text-[#22E748]' },
+  cocky:        { label: 'Cocky',        icon: '😎', color: 'text-[#F59E0B]' }
 };
 
 export const PRESS_JOURNALISTS = [

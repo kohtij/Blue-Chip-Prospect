@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
-import { SlotSheet, Marker, Puck, Surface } from './rink/Ice';
+import { SlotSheet, Marker, Puck, Stick, Surface } from './rink/Ice';
 import { SLOT, SLOT_VIEW } from './rink/geometry';
 import { Stage, Hud, Clock, Verdict } from './minigame/Shell';
+import { PLAY_MS, along, easeBoth, easeOut, mix, netGive, span, usePlay } from '../utils/play';
 import { isPress, useGameKeys } from '../utils/a11y';
 
 // The net-front battle.
@@ -15,28 +16,25 @@ import { isPress, useGameKeys } from '../utils/a11y';
 // while a defenceman tries to move you is most of what a net-front forward does
 // for a living.
 //
-// Drawn properly: the goal mouth below, the puck moving along the top of the
-// paint, me boxing out, and a defenceman leaning on me the whole time. Hold the
-// lane under the puck and the tip comes; get shoved off it and you lose the
-// position.
+// Drawn properly: the goalie and his net below, three of ours working the puck
+// along the top, me boxing out, and a defenceman leaning on me the whole time.
+// Hold the lane under the puck and the shot comes for the tip; get shoved off
+// it and you lose the position.
 
 const RUN_MS = 10000;
 const REACH = 12;   // how wide the piece of ice under me counts as mine
 
-// How far I can slide before somebody gets drawn off the sheet.
-//
-// The pair was drawn as a group offset by (me - 50), with the defenceman out
-// at x 60 and me at 49, so the group reaches 14.8 to the right of wherever I
-// am. The clamp was a hand-written 12 and 88, and at 88 the defenceman's
-// marker was drawn from 93.2 to 102.8: two and a half units of him were off
-// the right-hand edge, clipped, every time I was pushed to the wall.
-// Measured from the widest thing in the group rather than from my own marker:
-// the lean arrow reaches further left than I do, so a clamp set by the marker
-// alone still pushed the arrow head off the left-hand edge at the wall.
-const GROUP_RIGHT = (60 + 4.8) - 50;    // the defenceman's outside shoulder
-const GROUP_LEFT = 50 - (44 - 2.5);     // the lean arrow's far end
-const ME_MIN = Math.ceil(GROUP_LEFT);
-const ME_MAX = Math.floor(100 - GROUP_RIGHT);
+// How far I can slide before somebody gets drawn off the sheet: the
+// defenceman leans from either side, so he's the widest thing here.
+const LEAN = 8.8;
+const ME_MIN = Math.ceil(LEAN + 4.8);
+const ME_MAX = 100 - ME_MIN;
+
+// The three working the puck, and the row it's worked along.
+const MATES = [20, 50, 80];
+const MATE_ROW = 22;
+const PUCK_ROW = 32;
+const MY_ROW = 57;
 
 export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
   const physicality = getActiveStat(player, 'physicality') + momentEdge(player, 'zone_battle');
@@ -48,6 +46,7 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
   const [hold, setHold] = useState(0);
   const [msLeft, setMsLeft] = useState(RUN_MS);
   const [lean, setLean] = useState(1);
+  const [side, setSide] = useState(-1);        // which side of me he's on, on his way round
 
   // Every shift is its own shift.
   //
@@ -83,8 +82,9 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
   const holdRef = useRef(0);
   const leanRef = useRef(1);
   const leanFlipRef = useRef(0);
+  const sideRef = useRef(-1);
 
-  const finish = useCallback((win, delay = 1600) => {
+  const finish = useCallback((win, delay = 1600 + PLAY_MS) => {
     if (doneRef.current) return;
     doneRef.current = true;
     setStatus(win ? 'won' : 'lost');
@@ -95,7 +95,8 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
     if (status !== 'live') return;
     if (startRef.current === null) startRef.current = Date.now();
 
-    const dt = 0.05;
+    let raf = 0;
+    let last = Date.now();
 
     // Where the puck goes next, and how fast it gets there.
     const pickTarget = (now) => {
@@ -115,8 +116,11 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
       }
     };
 
-    const tick = setInterval(() => {
+    // A step a frame, each as long as the frame was, so it moves smoothly.
+    const step = () => {
       const now = Date.now();
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
       const left = RUN_MS - (now - startRef.current);
       setMsLeft(left);
       if (left <= 0) { finish(false); return; }
@@ -138,13 +142,16 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
       meRef.current = Math.max(ME_MIN, Math.min(ME_MAX,
         meRef.current + leanRef.current * shiftPlan.lean * dt));
       setMe(meRef.current);
+      // He goes round behind me to lean from the other side.
+      sideRef.current += (-leanRef.current - sideRef.current) * Math.min(1, dt * 9);
+      setSide(sideRef.current);
 
       const inLane = Math.abs(puckRef.current - meRef.current) <= REACH;
       // A puck being moved by people is harder to stay under than one you can
       // predict, so the gain and the bleed are set for that.
       // THE BAR ASKED FOR MORE OF THE SHIFT THAN A PERSON CAN GIVE.
       //
-      // At 1.05 a tick in and 0.84 a tick out, filling this bar meant being
+      // A tick is a twentieth of a second. At 1.05 a tick in and 0.84 out, filling this bar meant being
       // under the puck for about 71 per cent of the shift. Simulated against a
       // player with ordinary reactions, seeing the puck 300ms late and tapping
       // three times a second, the best anyone managed was 56 per cent, and it
@@ -155,13 +162,15 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
       // per cent, which is inside what the mechanic actually allows, and the
       // rating does the deciding again.
       holdRef.current = inLane
-        ? holdRef.current + 1.35 * gain
-        : Math.max(0, holdRef.current - 0.84);
+        ? holdRef.current + 1.35 * gain * dt * 20
+        : Math.max(0, holdRef.current - 0.84 * dt * 20);
       if (holdRef.current >= 100) { holdRef.current = 100; setHold(100); finish(true); return; }
       setHold(holdRef.current);
-    }, 50);
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
 
-    return () => clearInterval(tick);
+    return () => cancelAnimationFrame(raf);
   }, [status, gain, finish, shiftPlan]);
 
   const shove = (dir) => {
@@ -169,6 +178,27 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
     setMe(meRef.current);
   };
   const inLane = Math.abs(puck - me) <= REACH;
+
+  // THE SHOT AT THE END. Held, it comes down to my stick and I turn it past the
+  // goalie. Shoved off, it goes through where I was and into his pads.
+  const t = usePlay(status !== 'live' && status, 900);
+  const push = Math.sin(usePlay('push', Infinity) / 95) * 0.5;
+  const won = status === 'won';
+  const TIP = 210; const THERE = 400;
+  const off = status === 'lost' ? lean * 15 * easeOut(span(t, 0, 260)) : 0;
+  const mine = [Math.max(6, Math.min(94, me + off)) + (status === 'live' ? push : 0), MY_ROW];
+  const his = [mine[0] + side * LEAN, MY_ROW - 3 - 6 * (1 - Math.abs(side))];
+  const goalieX = 50 + (puck - 50) * 0.12;
+  const far = goalieX > 50 ? -1 : 1;
+  const goalie = [goalieX + (won ? -far * 2.4 * easeBoth(span(t, 80, 260)) : 0), SLOT.goalLine - 4];
+  // My stick goes for the puck, as far as it reaches.
+  const blade = [mine[0] + Math.max(-9, Math.min(9, puck - me)), MY_ROW - 9];
+  const NET = [50 + far * 4.6, SLOT.goalLine + 2.8];
+  const at = won ? (t < TIP ? along([puck, PUCK_ROW], blade, t / TIP) : along(blade, NET, span(t, TIP, THERE)))
+    : status === 'lost' ? along([puck, PUCK_ROW], [goalie[0], goalie[1] - 3.4], span(t, 60, 360))
+      : [puck, PUCK_ROW];
+  const tail = won && t >= TIP ? along(blade, at, 0.6) : along([puck, PUCK_ROW], at, 0.6);
+  const ice = inLane ? '34,231,72' : '245,158,11';
 
   // The arrow keys (or A and D) work the two sides, one shove a press, the
   // same as a tap on the buttons. Holding a key down doesn't repeat it.
@@ -205,6 +235,7 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
       }
       verdict={
         <Verdict
+          after={PLAY_MS}
           show={status !== 'live'}
           won={status === 'won'}
           word={status === 'won' ? 'TIPPED IT HOME' : 'SHOVED OFF IT'}
@@ -221,59 +252,59 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
       }
     >
       <Surface view={SLOT_VIEW}>
-        <SlotSheet seams={false} />
+        <SlotSheet seams={false} give={won ? netGive(span(t, THERE, THERE + 420)) : 0} />
 
-        {/* The piece of ice I am holding, and whether the puck is above it. */}
-        <rect
-          x={me - REACH} y="38" width={REACH * 2} height="30" rx="2"
-          fill={inLane ? 'rgba(34,231,72,0.14)' : 'rgba(245,158,11,0.10)'}
-          stroke={inLane ? 'rgba(34,231,72,0.45)' : 'rgba(245,158,11,0.35)'}
-          strokeWidth="0.7"
-          style={{ transition: 'x 70ms linear' }}
-        />
-
-        {/* The line the puck is on.
-            Under the puck was the whole instruction and nothing on the ice
-            actually showed it, so you were judging one small dot against a
-            wide box by eye. The puck now drops a line onto your ice: inside
-            the box and it is green, outside and it points at the gap you have
-            to close. */}
-        <line
-          x1={puck} y1="36" x2={puck} y2="68"
-          stroke={inLane ? 'rgba(34,231,72,0.55)' : 'rgba(245,158,11,0.5)'}
-          strokeWidth="0.8" strokeDasharray="2 2.4"
-        />
-        {!inLane && (
-          <line
-            x1={puck} y1="53" x2={me + Math.sign(puck - me) * REACH} y2="53"
-            stroke="rgba(245,158,11,0.75)" strokeWidth="0.9"
-          />
+        {/* The piece of ice I'm holding, green while the puck is above it, and
+            the line the puck drops onto it. Outside, the line points at the gap
+            I have to close. */}
+        {status === 'live' && (
+          <g>
+            <defs>
+              <linearGradient id="my-ice" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor={`rgb(${ice})`} stopOpacity="0.05" />
+                <stop offset="1" stopColor={`rgb(${ice})`} stopOpacity="0.26" />
+              </linearGradient>
+            </defs>
+            <rect x={me - REACH} y="38" width={REACH * 2} height="28" rx="4" fill="url(#my-ice)"
+                  stroke={`rgba(${ice},0.5)`} strokeWidth="0.7" />
+            <line x1={puck} y1={PUCK_ROW + 3.5} x2={puck} y2="66" stroke={`rgba(${ice},0.6)`} strokeWidth="0.8" strokeDasharray="2 2.4" />
+            {!inLane && (
+              <line x1={puck} y1="43" x2={me + Math.sign(puck - me) * REACH} y2="43" stroke={`rgba(${ice},0.8)`} strokeWidth="0.9" />
+            )}
+          </g>
         )}
 
-        {/* The puck, worked around above the paint. */}
-        <Puck at={[puck, 34]} r="2.4" glow={inLane} />
+        {/* The three working it along the top, sticks following the puck. */}
+        {MATES.map(x => {
+          const reach = Math.max(-9, Math.min(9, puck - x));
+          const near = Math.abs(puck - x) < 15.5;
+          return (
+            <g key={x}>
+              <Stick from={[x, MATE_ROW + 1]} to={[x + reach * 0.9, near ? PUCK_ROW - 1.5 : MATE_ROW + 7]} width={1.1} />
+              <Marker at={[x, MATE_ROW]} kind="mate" label={x === 50 ? 'C' : 'D'} r="4.1" />
+            </g>
+          );
+        })}
 
-        {/* The defenceman leaning on me, and me. The arrow shows which way he
-            is leaning this second, and that lean is what you are fighting. It
-            sits clear of the goal line, out of the net, and the two markers
-            come off named rows. */}
-        <g style={{ transition: 'transform 70ms linear' }} transform={`translate(${me - 50} 0)`}>
-          <Marker at={[60, SLOT.slotRow]} kind="opp" label="D" r="4.8" />
-          <Marker at={[49, SLOT.slotRow + 7]} kind="me" label="YOU" r="5.2" />
-          {(() => {
-            const y = SLOT.goalLine - 3.5;   // clear of the line by the arrow head
-            const h = 2.5;
-            return (
-              <path
-                d={lean > 0
-                  ? `M 44 ${y} L 54 ${y} M ${54 - h} ${y - h} L 54 ${y} L ${54 - h} ${y + h}`
-                  : `M 54 ${y} L 44 ${y} M ${44 + h} ${y - h} L 44 ${y} L ${44 + h} ${y + h}`}
-                stroke="rgba(239,68,68,0.9)" strokeWidth="1.1" fill="none"
-                strokeLinecap="round" strokeLinejoin="round"
-              />
-            );
-          })()}
-        </g>
+        <Marker at={goalie} kind="opp" label="G" r="3.4" />
+
+        {/* The defenceman on my back, his stick across me, and the way he's
+            pushing. */}
+        <Marker at={his} kind="opp" label="D" r="4.8" />
+        <Stick from={[mine[0] + 1.5, MY_ROW - 1]} to={blade} width={1.2} />
+        <Marker at={mine} kind="me" label="YOU" r="5.2" />
+        <line x1={mix(his[0], mine[0], 0.35)} y1={his[1] + 4.6} x2={mix(his[0], mine[0], 1.1)} y2={MY_ROW + 4.4}
+              stroke="rgba(203,213,225,0.9)" strokeWidth="1.2" strokeLinecap="round" />
+        {status === 'live' && [0, 3].map(d => (
+          <path key={d} d={`M ${mine[0] + lean * (8.2 + d) - lean * 1.6} ${MY_ROW - 2.4} l ${lean * 2.2} 2.4 l ${-lean * 2.2} 2.4`}
+                stroke={`rgba(239,68,68,${d ? 0.5 : 0.95})`} strokeWidth="1.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        ))}
+
+        {/* The puck, worked around above the paint. */}
+        {status !== 'live' && t > 0 && t < THERE && (
+          <line x1={tail[0]} y1={tail[1]} x2={at[0]} y2={at[1]} stroke="rgba(255,255,255,0.35)" strokeWidth="2.8" strokeLinecap="round" />
+        )}
+        <Puck at={at} r="2.3" glow={status === 'live' && inLane} />
       </Surface>
 
       <div className="flex gap-2 p-3 select-none">

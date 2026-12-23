@@ -8,6 +8,7 @@ import { formatMoney } from '../utils/gameHelpers';
 import TeamLogo from '../components/TeamLogo';
 import { leagueNation } from '../utils/peers';
 import { leagueWithArticle } from '../utils/format';
+import { TAG, TAG_AMBER } from '../utils/ui';
 
 // Every part of the name starts with a capital, whatever was typed: "connor
 // mcdavid" is saved as "Connor Mcdavid", "jean-luc" as "Jean-Luc". A part
@@ -330,7 +331,7 @@ export default function CreationScreen() {
                     aria-describedby="name-hint"
                     autoComplete="off"
                     data-own-focus
-                    className="w-full bg-transparent text-white placeholder:text-[#8c96a8] border-b-2 border-slate-700 pb-2 text-center text-2xl sm:text-3xl font-black sports-font uppercase focus:border-white outline-none transition-all drop-shadow-sm"
+                    className="w-full bg-transparent text-white placeholder:text-[#8c96a8] placeholder:text-[5vw] sm:placeholder:text-3xl border-b-2 border-slate-700 pb-2 text-center text-2xl sm:text-3xl font-black sports-font uppercase focus:border-white outline-none transition-all drop-shadow-sm"
                     onChange={(e) => setPlayer({ ...player, name: capitalizeName(e.target.value) })}
                   />
                   {/* The start buttons stay disabled until there is a name, and
@@ -607,13 +608,13 @@ export default function CreationScreen() {
                                  </h4>
                                  <div className="flex flex-wrap items-center gap-2">
                                    {c.careerScore !== undefined && (
-                                      <span className="text-[9px] font-black text-white bg-white/10 border border-white/20 px-2 py-0.5 rounded">
-                                        SCORE: {c.careerScore.toLocaleString()}
+                                      <span className={`${TAG} text-white`}>
+                                        Score {c.careerScore.toLocaleString()}
                                       </span>
                                    )}
                                    {c.isLegend && (
-                                      <span className="text-[9px] font-black text-[#F59E0B] bg-[#F59E0B]/10 border border-[#F59E0B]/30 px-2 py-0.5 rounded">
-                                        LEGEND
+                                      <span className={TAG_AMBER}>
+                                        Legend
                                       </span>
                                    )}
                                  </div>

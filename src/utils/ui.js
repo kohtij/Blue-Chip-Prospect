@@ -29,11 +29,17 @@ export const KICKER_TONES = {
 export const kickerClass = (tone = 'neutral') =>
   `block text-[11px] sm:text-xs font-black uppercase tracking-[0.18em] ${KICKER_TONES[tone] || KICKER_TONES.neutral}`;
 
-// The small tags that sit on a choice: risky, a cost, a boost. One shape.
-export const TAG = 'text-[10px] sm:text-xs px-2 py-1 rounded font-black tracking-widest uppercase border whitespace-nowrap';
-export const TAG_RED = `${TAG} bg-[#ef4444]/10 text-[#ef4444] border-[#ef4444]/30`;
-export const TAG_AMBER = `${TAG} bg-[#F59E0B]/10 text-[#F59E0B] border-[#F59E0B]/30`;
-export const TAG_GREEN = `${TAG} bg-[#22E748]/10 text-[#22E748] border-[#22E748]/30`;
+// THE GAME'S ONE PILL (Antonio, 23 Dec): no border, a tint of its own text
+// colour behind it, small and extra bold, in normal case. A pill only picks a
+// text colour. Red and blue are a shade lighter here than elsewhere, because
+// the usual ones are too dim at this size on their own tint.
+export const TAG = 'inline-flex items-center gap-1 px-2 py-1 rounded-md bg-current/12 text-[11px] leading-[13px] font-extrabold font-sans normal-case tracking-normal whitespace-nowrap';
+export const TAG_RED = `${TAG} text-[#f87171]`;
+export const TAG_AMBER = `${TAG} text-[#F59E0B]`;
+export const TAG_GREEN = `${TAG} text-[#22E748]`;
+export const TAG_BLUE = `${TAG} text-[#60a5fa]`;
+// A colour from a table (a coach attribute's), as a pill writes it.
+export const pillInk = (hex) => ({ '#ef4444': '#f87171', '#3b82f6': '#60a5fa' })[hex] || hex;
 
 // A choice the player makes on an event or a decision screen: one row, a
 // title, a line under it, tags on the right.

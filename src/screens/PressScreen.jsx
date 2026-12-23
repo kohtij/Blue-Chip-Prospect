@@ -1,7 +1,7 @@
 import 'react';
 import { useAppContext } from '../AppContext';
 import { PRESS_VIBES } from '../utils/appHelpers';
-import { TITLE_MD } from '../utils/ui';
+import { TAG, TITLE_MD } from '../utils/ui';
 
 export default function PressScreen() {
   const { activePress, handlePressAnswer, player, pressAnswerKeys } = useAppContext();
@@ -23,7 +23,7 @@ export default function PressScreen() {
                   <>
                     <p className="text-sm sm:text-base font-black text-white mb-1 flex items-center flex-wrap gap-2">
                       🎙️ {journalist?.name}
-                      {journalist?.outlet && <span className="bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-widest font-sans">{journalist.outlet}</span>}
+                      {journalist?.outlet && <span className={`${TAG} text-[#c084fc]`}>{journalist.outlet}</span>}
                     </p>
                     <p className="text-xs sm:text-sm text-slate-400 italic">"{journalist?.desc}"</p>
                   </>
@@ -31,7 +31,7 @@ export default function PressScreen() {
                   <>
                     <p className="text-sm sm:text-base font-black text-white mb-1 flex items-center flex-wrap gap-2">
                       🎙️ {journalist?.name}
-                      {journalist?.outlet && <span className="bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-widest font-sans">{journalist.outlet}</span>}
+                      {journalist?.outlet && <span className={`${TAG} text-[#c084fc]`}>{journalist.outlet}</span>}
                     </p>
                     <p className="text-xs sm:text-sm text-[#8c96a8] italic">You aren't quite sure what angle they're going for...</p>
                   </>
@@ -74,7 +74,7 @@ export default function PressScreen() {
                        
                        {player.hockeyIQ >= 75 && (
                          <div className="flex items-center gap-2 mt-3 opacity-40 group-hover:opacity-100 transition-opacity">
-                           <span className={`text-[8px] sm:text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-widest ${vibe.bg} ${vibe.color} border ${vibe.border}`}>
+                           <span className={`${TAG} ${vibe.color}`}>
                              {vibe.icon} {vibe.label}
                            </span>
                          </div>

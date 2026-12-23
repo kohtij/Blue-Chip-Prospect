@@ -211,7 +211,7 @@ function Result({ row, r, team, league, club }) {
             {r.around.map((x, i) => {
               const nat = flagOf(x.nat);
               return (
-                <div key={`${x.pick}-${x.name}`} className={`flex items-center gap-3 px-3 sm:px-4 py-2.5 ${x.mine ? 'bg-[rgba(63,108,245,0.08)]' : i % 2 ? 'bg-[#0d1016]' : 'bg-[#101319]'}`}>
+                <div key={`${x.pick}-${x.name}`} className={`flex items-center gap-3 px-3 sm:px-4 py-2.5 ${x.mine ? 'bg-[rgba(63,108,245,0.32)]' : i % 2 ? 'bg-[#0d1016]' : 'bg-[#101319]'}`}>
                   <span className={`w-8 shrink-0 text-right text-xs font-black number-font tabular-nums ${x.mine ? 'text-[#9FB4FF]' : 'text-[#8c96a8]'}`}>{x.pick}</span>
                   <span className="shrink-0 w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center">{x.team && <TeamLogo teamId={x.team} league={x.league || league} size="row" />}</span>
                   <span className="min-w-0 flex-1">
@@ -219,7 +219,7 @@ function Result({ row, r, team, league, club }) {
                       {nat?.img ? <img src={nat.img} alt="" className="w-[18px] h-[13px] object-cover rounded-[1px] shrink-0" /> : <span className="w-[18px] h-[13px] shrink-0" />}
                       <span className={`break-words text-sm ${x.mine ? 'text-white font-black' : 'text-slate-200 font-medium'}`}>{x.name}</span>
                     </span>
-                    <span className="flex items-center flex-wrap gap-x-1.5 text-[11px] text-[#8c96a8] leading-snug mt-0.5">
+                    <span className={`flex items-center flex-wrap gap-x-1.5 text-[11px] ${x.mine ? 'text-slate-300' : 'text-[#8c96a8]'} leading-snug mt-0.5`}>
                       <span className={`font-black ${x.mine ? 'text-[#9FB4FF]' : 'text-slate-400'}`}>{x.pos}</span>
                       <span className="text-[#7f899b]">·</span><span>{getFullTeamName(x.team, x.league || league)}</span>
                       {x.from && <><span className="text-[#7f899b]">·</span><span>From {x.from}</span></>}

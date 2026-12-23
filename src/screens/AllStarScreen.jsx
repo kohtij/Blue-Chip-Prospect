@@ -5,7 +5,7 @@ import AllStarAccuracy from '../components/AllStarAccuracy';
 import AllStarHardestShot from '../components/AllStarHardestShot';
 import AllStarFastestSkater from '../components/AllStarFastestSkater';
 import AllStarSaveStreak from '../components/AllStarSaveStreak';
-import { CHOICE_ROW, TAG_AMBER, TAG_GREEN, TAG_RED, TITLE_LG } from '../utils/ui';
+import { CHOICE_ROW, TAG_AMBER, TAG_BLUE, TAG_GREEN, TAG_RED, TITLE_LG } from '../utils/ui';
 
 const getHostCities = (league) => {
     switch(league) {
@@ -325,8 +325,8 @@ const handleQuickSim = () => {
                 <div className="px-6 text-center">
                     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">SCORE</p>
                     <p className="text-lg font-black text-[#F59E0B] sports-font">
-                       {skillsFeedback.time 
-                          ? (minigameType === 'saveStreak' ? `${skillsFeedback.time} SAVES` : `${skillsFeedback.time.toFixed(2)} SEC`) 
+                       {minigameType === 'saveStreak' ? `${skillsFeedback.time} SAVES`
+                          : skillsFeedback.time ? `${skillsFeedback.time.toFixed(2)} SEC`
                           : `${skillsFeedback.speed.toFixed(1)} MPH`}
                     </p>
                 </div>
@@ -335,19 +335,19 @@ const handleQuickSim = () => {
            {skillsFeedback.simmed && <div className="mb-2" />}
            
            <p className="text-[10px] font-bold text-[#8c96a8] uppercase tracking-widest mb-3">WEEKEND REWARDS EARNED</p>
-           <div className="flex flex-wrap justify-center gap-3 w-full">
+           <div className="flex flex-wrap justify-center gap-1.5 w-full">
              {(carpetFeedback.fanHit + skillsFeedback.fanBoost) > 0 && (
-               <span className="font-black sports-font tracking-widest text-sm px-4 py-2 rounded border text-[#22E748] bg-[#22E748]/10 border-[#22E748]/30">
+               <span className={TAG_GREEN}>
                  +{Math.min(50, carpetFeedback.fanHit + skillsFeedback.fanBoost)} FANS
                </span>
              )}
              {skillsFeedback.ovrBoost > 0 && (
-               <span className="font-black sports-font tracking-widest text-sm px-4 py-2 rounded border text-[#3b82f6] bg-[#3b82f6]/10 border-[#3b82f6]/30">
+               <span className={TAG_BLUE}>
                  +{Math.min(2, skillsFeedback.ovrBoost)} OVR
                </span>
              )}
              {carpetFeedback.mediaHit > 0 && (
-               <span className="font-black sports-font tracking-widest text-sm px-4 py-2 rounded border text-[#3b82f6] bg-[#3b82f6]/10 border-[#3b82f6]/30">
+               <span className={TAG_BLUE}>
                  +{carpetFeedback.mediaHit} MEDIA TRUST
                </span>
              )}

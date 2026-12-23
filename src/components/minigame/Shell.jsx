@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import TeamLogo from '../TeamLogo';
+import { TAG, TAG_AMBER, TAG_GREEN, TAG_RED } from '../../utils/ui';
 // The furniture every minigame sits in.
 //
 // The headline, the instructions, the score and the result for all thirteen
@@ -96,6 +98,10 @@ export function Brief({ stakes, title, blurb, read, stat, onStart, matchup = nul
 // The ice, framed. A game passes its surface in and gets the frame, the HUD rail
 // and the verdict overlay for nothing.
 export function Stage({ hud, children, verdict, caption, keys }) {
+  // The last caption keeps its room once the result is in, so nothing under
+  // the ice moves up.
+  const [kept, setKept] = useState(caption);
+  if (caption && caption !== kept) setKept(caption);
   return (
     <div className="w-full max-w-xl mx-auto">
       {hud}
@@ -103,9 +109,9 @@ export function Stage({ hud, children, verdict, caption, keys }) {
         {children}
         {verdict}
       </div>
-      {caption && (
-        <p className="mt-3 text-center text-[11px] sm:text-xs text-[#8c96a8] leading-relaxed min-h-[2.2em]">
-          {caption}
+      {(caption || kept) && (
+        <p className={`mt-3 text-center text-[11px] sm:text-xs text-[#8c96a8] leading-relaxed min-h-[3.25em] ${caption ? '' : 'invisible'}`}>
+          {caption || kept}
         </p>
       )}
       {/* The keyboard controls, for anybody playing with one. Hidden on a
@@ -173,10 +179,13 @@ export function Hud({ left, right }) {
 // --- the verdict -----------------------------------------------------------
 // One word over the ice, and the detail under it. Every game resolves here, so a
 // save and a goal look like the same kind of event whichever game produced them.
-export function Verdict({ show, won, word, detail }) {
+// after is how long the play takes, and the word waits for it. The ice stays in
+// view behind it, dark only where the words are.
+export function Verdict({ show, won, word, detail, after = 0 }) {
   if (!show) return null;
   return (
-    <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#04070c]/82 backdrop-blur-[2px] fade-up px-4">
+    <div className="absolute inset-0 z-30 flex flex-col items-center justify-center fade-up px-4"
+         style={{ animationDelay: `${after}ms`, background: 'linear-gradient(rgba(4,7,12,0.1), rgba(4,7,12,0.82) 36%, rgba(4,7,12,0.82) 64%, rgba(4,7,12,0.1))' }}>
       <span
         className={`sports-font font-black uppercase tracking-tighter leading-none text-center text-[clamp(2.2rem,11vw,4.5rem)] ${
           won ? 'text-[#22E748]' : 'text-[#ef4444]'
@@ -186,7 +195,7 @@ export function Verdict({ show, won, word, detail }) {
         {word}
       </span>
       {detail && (
-        <span className="mt-3 text-xs sm:text-sm font-black uppercase tracking-[0.2em] text-slate-400 text-center">
+        <span className="mt-3 text-xs sm:text-sm font-black uppercase tracking-[0.2em] text-slate-300 text-center">
           {detail}
         </span>
       )}
@@ -198,14 +207,11 @@ export function Verdict({ show, won, word, detail }) {
 // way of the play, and the one place a game is allowed to shout.
 export function Callout({ text, tone = 'neutral', y = '50%' }) {
   if (!text) return null;
-  const cls = tone === 'go' ? 'text-[#22E748] border-[#22E748]/40 bg-[#22E748]/[0.08]'
-    : tone === 'stop' ? 'text-[#ef4444] border-[#ef4444]/40 bg-[#ef4444]/[0.08]'
-      : 'text-slate-300 border-[rgba(255,255,255,0.12)] bg-black/55';
+  const cls = tone === 'go' ? TAG_GREEN : tone === 'stop' ? TAG_RED : `${TAG} text-slate-200`;
   return (
     <div className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none" style={{ top: y }}>
-      <span className={`block px-4 py-2 rounded-full border text-xs sm:text-sm font-black uppercase tracking-[0.2em] whitespace-nowrap ${cls}`}>
-        {text}
-      </span>
+      {/* On its own dark backing, since it's drawn over the players. */}
+      <span className="block rounded-md bg-[#0a0d12]/85"><span className={`${cls} !text-sm !px-3 !py-1.5`}>{text}</span></span>
     </div>
   );
 }
@@ -235,7 +241,7 @@ export function ActionButton({ children, onClick, disabled, state = 'idle', wide
 // --- All-Star weekend ------------------------------------------------------
 // The skills events are not live play, so they get their own small header: the
 // event, the captain's buff if one is active, and the number that matters.
-export function EventHeader({ event, buff, readout, unit, note }) {
+export function EventHeader({ event, buff, readout, unit, note, tone = '#fff' }) {
   return (
     <div className="text-center">
       <div className="flex items-center justify-center gap-2 flex-wrap">
@@ -243,15 +249,15 @@ export function EventHeader({ event, buff, readout, unit, note }) {
           {event}
         </span>
         {buff && (
-          <span className="px-2.5 py-1 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/[0.08] text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#F59E0B]">
-            Captain&apos;s buff
+          <span className={TAG_AMBER}>
+            Captain&apos;s Buff
           </span>
         )}
       </div>
       {readout !== undefined && readout !== null && (
         <div className="mt-2 flex items-end justify-center gap-1.5">
-          <span className="number-font font-black text-white tabular-nums leading-none"
-                style={{ fontSize: 'clamp(2rem,9vw,3.2rem)' }}>
+          <span className="number-font font-black tabular-nums leading-none"
+                style={{ fontSize: 'clamp(2rem,9vw,3.2rem)', color: tone }}>
             {readout}
           </span>
           {unit && (

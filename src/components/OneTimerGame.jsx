@@ -3,9 +3,10 @@ import { lerpDifficulty } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
 import { shootsOf } from '../utils/peers';
-import { ZoneSheet, Marker, Move, Surface } from './rink/Ice';
-import { ZONE_VIEW, MID, DOT_X, TOP_DOT, BOT_DOT, wavePath } from './rink/geometry';
+import { ZoneSheet, Marker, Move, MovingPuck, Puck, Stick, Surface } from './rink/Ice';
+import { ZONE_VIEW, GOAL_LINE, MID, DOT_X, TOP_DOT, BOT_DOT } from './rink/geometry';
 import { Stage, Hud, Verdict } from './minigame/Shell';
+import { PLAY_MS, easeOut, mix, netGive, span, usePlay } from '../utils/play';
 
 // The one-timer.
 //
@@ -43,7 +44,6 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
   const SPAN = TO[1] - FROM[1];
 
   const [status, setStatus] = useState('waiting');   // waiting, live, won, lost
-  const [pct, setPct] = useState(0);
   const [firedAt, setFiredAt] = useState(null);
   const [note, setNote] = useState(null);
   const doneRef = useRef(false);
@@ -53,7 +53,7 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
   const half = Math.min(13, 6 + shooting * 0.075) + (offWing ? 1.5 : -1);
   const sweet = { min: 76 - half, max: 76 + half };
 
-  const finish = useCallback((win, why, delay = 1500) => {
+  const finish = useCallback((win, why, delay = 1500 + PLAY_MS) => {
     if (doneRef.current) return;
     doneRef.current = true;
     setStatus(win ? 'won' : 'lost');
@@ -61,33 +61,25 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
     setTimeout(() => onComplete(win), delay);
   }, [onComplete]);
 
-  // The set-up pause has its own effect. The one below restarts whenever the
-  // screen around it redraws, and sharing it would keep pushing the pass back
-  // on a busy screen.
+  // The set-up pause, and then the pass.
   useEffect(() => {
     if (status !== 'waiting') return;
     const t = setTimeout(() => setStatus('live'), 600 + Math.random() * 1700);
     return () => clearTimeout(t);
   }, [status]);
 
+  // Capped so the pass never outruns the eye: how far along the seam it gets in
+  // a millisecond.
+  const pace = Math.min(3.4, Math.max(1.3, 3.1 - shooting * 0.017) * lerpDifficulty(1.0, 1.35, difficulty)) / 20;
+  const GONE = 112;
+  const pct = usePlay(status !== 'waiting' && 'pass', GONE / pace, true) * pace;
+  const finishRef = useRef(finish);
+  useEffect(() => { finishRef.current = finish; });
   useEffect(() => {
     if (status !== 'live') return;
-
-    // Capped so the pass never outruns the eye.
-    let step = Math.min(3.4, Math.max(1.3, 3.1 - shooting * 0.017) * lerpDifficulty(1.0, 1.35, difficulty));
-
-    const tick = setInterval(() => {
-      setPct(p => {
-        const next = p + step;
-        if (next > 112) {
-          finish(false, 'the pass went through the seam behind you and out the far side');
-          return 112;
-        }
-        return next;
-      });
-    }, 20);
-    return () => clearInterval(tick);
-  }, [status, shooting, difficulty, finish]);
+    const gone = setTimeout(() => finishRef.current(false, 'the pass went through the seam behind you and out the far side'), GONE / pace);
+    return () => clearTimeout(gone);
+  }, [status, pace]);
 
   const fire = () => {
     if (status !== 'live' || doneRef.current) return;
@@ -114,9 +106,27 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const y = (p) => FROM[1] + (SPAN * Math.max(0, Math.min(112, p))) / 100;
-  const puckY = y(firedAt ?? pct);
+  const y = (p) => FROM[1] + (SPAN * Math.min(142, p)) / 100;
   const live = status === 'live';
+  const won = status === 'won';
+
+  // THE SWING, PLAYED OUT. The stick comes through in a tenth of a second. If
+  // the puck is on it, it goes; if it isn't, the puck carries on past.
+  const HIT = 70; const THERE = 360;
+  const p = usePlay((won || status === 'lost') && 'swing');
+  const SEAM = FROM[0] - 3.4;
+  const at = [SEAM, y(won ? firedAt : status === 'lost' ? (firedAt ?? GONE) + p * pace : pct)];
+  const NEAR = [GOAL_LINE + 2, MID + (onRight ? 2.2 : -2.2)];   // inside the post on his side
+  // His stick turns about his hands: back, through the puck, and round to the net.
+  const swung = onRight ? -1 : 1;
+  const reach = 10;
+  const contact = Math.atan2(y(won ? firedAt : 76) - TO[1], SEAM - TO[0]);
+  const angle = p < HIT ? mix(contact + swung * 0.75, contact, span(p, 0, HIT))
+    : mix(contact, contact - swung * 1.5, easeOut(span(p, HIT, HIT + 190)));
+  const blade = [TO[0] + Math.cos(angle) * reach, TO[1] + Math.sin(angle) * reach];
+  // The goalie comes across with the pass and is a step late for the shot.
+  const across = (onRight ? 1 : -1) * mix(-2.4, won ? -1.2 : 1, Math.min(1, pct / 100)) + (won ? (onRight ? 1 : -1) * 0.9 * easeOut(span(p, 180, 460)) : 0);
+  const give = won ? netGive(span(p, THERE, PLAY_MS)) : 0;
 
   return (
     <Stage
@@ -140,25 +150,26 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
           won={status === 'won'}
           word={status === 'won' ? 'ONE-TIMER' : 'FANNED ON IT'}
           detail={note}
+          after={PLAY_MS}
         />
       }
       caption={
         status === 'won' || status === 'lost' ? null
-          : 'The window is your own stick blade. Swing when the puck is on it, not when it\'s coming.'
+          : 'Your stick comes through at the amber bar. Swing when the puck is on it, not when it\'s coming.'
       }
       keys="Space or Enter to shoot"
     >
       <Surface view={ZONE_VIEW}>
-        <ZoneSheet />
+        <ZoneSheet give={give} />
 
-        {/* The feed, drawn as the pass it is. */}
-        <Move move={{ type: 'pass', from: FROM, to: TO }} stops={[TO]} />
+        {/* The feed, drawn as the pass it is, on the line the puck comes down. */}
+        <Move move={{ type: 'pass', from: [SEAM, y(4)], to: [SEAM, y(sweet.min - 4)] }} />
 
         {/* My wheelhouse: the part of the seam my blade covers. Visible, because
             I can see my own stick. */}
         <g>
           <line
-            x1={FROM[0] - 3.4} y1={y(sweet.min)} x2={FROM[0] - 3.4} y2={y(sweet.max)}
+            x1={SEAM} y1={y(sweet.min)} x2={SEAM} y2={y(sweet.max)}
             stroke="rgba(245,158,11,0.75)" strokeWidth="2.2" strokeLinecap="round"
           />
           {[sweet.min, sweet.max].map(p => (
@@ -167,33 +178,27 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
           ))}
         </g>
 
+        {/* Their goalie, coming across with the pass. */}
+        <Marker at={[GOAL_LINE - 3.4, MID + across]} kind="opp" label="G" r="2.6" />
+
         {/* The man feeding it, and me waiting on my dot. */}
+        <Stick from={FROM} to={[SEAM - 0.4, y(2)]} />
         <Marker at={FROM} kind="mate" label="C" r="4.1" />
+        <Stick from={TO} to={blade} />
         <Marker at={TO} kind="me" label="YOU" r="4.4" />
-        {/* My stick, out in the seam where the puck has to be. It reaches
-            toward the man feeding it, which is up the ice on one wing and
-            down it on the other, so the offset follows the side he plays
-            rather than being written in. */}
-        <path d={`M ${TO[0] - 1.5} ${TO[1] + (onRight ? -3 : 3)} L ${FROM[0] - 3.4} ${y(76)}`}
-              stroke="rgba(203,213,225,0.85)" strokeWidth="1" strokeLinecap="round" />
 
-        {/* The shot, once it is away. */}
-        {status === 'won' && (
-          <path d={wavePath([FROM[0] - 3.4, puckY], [90.5, MID - 1.5], [84, 24], 1.5, 7)}
-                fill="none" stroke="#fbbf24" strokeWidth="1.7" strokeLinecap="round" />
+        {/* Where it was when I swung. */}
+        {firedAt !== null && (
+          <circle cx={SEAM} cy={y(firedAt)} r="4"
+                  fill="none" stroke={won ? '#22E748' : '#ef4444'} strokeWidth="0.9" />
         )}
-
-        {/* The puck on the seam. */}
-        {status !== 'waiting' && (
-          <g>
-            {firedAt !== null && (
-              <circle cx={FROM[0] - 3.4} cy={puckY} r="4"
-                      fill="none" stroke={status === 'won' ? '#22E748' : '#ef4444'} strokeWidth="0.9" />
-            )}
-            <circle cx={FROM[0] - 3.4} cy={puckY} r="1.9" fill="#fff"
-                    stroke="rgba(0,0,0,0.6)" strokeWidth="0.55" />
-          </g>
+        {live && pct > 0 && (
+          <line x1={SEAM} y1={y(Math.max(0, pct - 18))} x2={SEAM} y2={y(pct)}
+                stroke="rgba(255,255,255,0.4)" strokeWidth="3" strokeLinecap="round" />
         )}
+        {won && p >= HIT
+          ? <MovingPuck from={at} to={NEAR} k={span(p, HIT, THERE)} r={2.4} />
+          : <Puck at={at} r={2.4} glow={live} />}
       </Surface>
 
       <div className="p-3">

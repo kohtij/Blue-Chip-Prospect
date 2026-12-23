@@ -419,6 +419,7 @@ export function settleSeason({ next }, league, { total, sv }) {
  */
 export function nextSummer({ now, next, t }, player, peers, { state, order }) {
   const made = summer(next, { player, peers, state, order, age: classAge(peers, player) });
+  delete next.wont;
   previous = now; world = next;
   since('season', t);
   file(next);
@@ -547,6 +548,8 @@ export function swapPicks(player, id, pick) {
  * enough of him (out) are somebody else's.
  */
 export function coachedYear({ next }, { league, team, lift, out }) {
+  // The summer market reads this, so none of them signs straight back.
+  next.wont = { league, team, out };
   next.men = next.men.map(m => {
     if (out.has(m.id)) return { ...m, now: { league, team: other(league, team) } };
     if (!lift || m.age > 23 || m.now?.team !== team || m.now.league !== league) return m;

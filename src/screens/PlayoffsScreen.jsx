@@ -1,4 +1,3 @@
-import PerkChip from '../components/PerkChip';
 import  { useEffect } from 'react';
 import { useAppContext } from '../AppContext';
 import { championsOf, getFullTeamName, getGamesPerMatchup, getPlayoffTitles, getWinsNeeded } from '../utils/appHelpers';
@@ -313,11 +312,12 @@ export default function PlayoffsScreen() {
   // THE FINAL, DECIDED: the trophy panel and the way out. A one-game final
   // shows it where the shift was, and a series final where the cards were.
   const finalDecided = (
-                   <div className="w-full animate-fade-in">
+                   <div className="w-full flex-1 flex flex-col animate-fade-in">
               {/* THE FINAL, DECIDED. Winning it gets the trophy, rising into a
-                  gold panel, and losing it gets a panel too, in red. */}
-              {finalResult && !activeMatch.badBloodFeedback && (
-                <div className={`relative w-full overflow-hidden rounded-2xl border ${finalResult.won ? 'border-[#F59E0B]/50' : 'border-[#ef4444]/35'}`}
+                  gold panel, and losing it gets a panel too, in red. It fills
+                  the room the cards had, down to the bracket. */}
+              {finalResult && (
+                <div className={`relative w-full flex-1 flex items-center justify-center overflow-hidden rounded-2xl border ${finalResult.won ? 'border-[#F59E0B]/50' : 'border-[#ef4444]/35'}`}
                      style={{ background: finalResult.won
                        ? 'radial-gradient(120% 110% at 50% 0%, rgba(245,158,11,0.34), rgba(245,158,11,0.07) 55%, transparent 85%), linear-gradient(180deg, #1c1405, #0b0906)'
                        : 'radial-gradient(120% 110% at 50% 0%, rgba(239,68,68,0.18), transparent 70%), linear-gradient(180deg, #140909, #0a0707)' }}>
@@ -325,13 +325,13 @@ export default function PlayoffsScreen() {
                     <span aria-hidden="true" className="champ-sheen absolute inset-y-0 left-0 w-1/3 pointer-events-none"
                           style={{ background: 'linear-gradient(90deg, transparent, rgba(255,236,179,0.22), transparent)' }} />
                   )}
-                  <div className="relative flex flex-col items-center text-center px-4 sm:px-8 py-5 sm:py-7">
+                  <div className="relative flex flex-col items-center text-center px-4 sm:px-8 py-4">
                     {/* Lost, it's the trophy he didn't get, in grey, and the
                         panel is the same height either way. */}
-                    <div className={`${finalResult.won ? 'trophy-rise' : ''} w-16 h-20 sm:w-24 sm:h-28 flex items-end justify-center mb-3`}>
+                    <div className={`${finalResult.won ? 'trophy-rise' : ''} w-20 h-24 sm:w-36 sm:h-38 flex items-end justify-center mb-3`}>
                       <TrophyImage league={playoffs.currentLg} className={`max-w-full max-h-full object-contain ${finalResult.won ? 'drop-shadow-[0_0_26px_rgba(245,158,11,0.6)]' : 'grayscale opacity-30'}`} />
                     </div>
-                    <h3 className={`text-[1.7rem] sm:text-4xl font-black sports-font uppercase leading-[0.95] tracking-tight ${finalResult.won ? 'text-[#F59E0B]' : 'text-slate-200'}`}
+                    <h3 className={`text-[1.7rem] min-[380px]:text-3xl sm:text-4xl font-black sports-font uppercase leading-[0.95] tracking-tight ${finalResult.won ? 'text-[#F59E0B]' : 'text-slate-200'}`}
                         style={finalResult.won ? { textShadow: '0 0 30px rgba(245,158,11,0.35)' } : undefined}>
                       {finalResult.won ? championsOf(finalResult.cup) : `${finalResult.cup} Final`}
                     </h3>
@@ -346,7 +346,7 @@ export default function PlayoffsScreen() {
                 </div>
               )}
                    {(resultLine || !isSeriesFinal) && (
-                   <div className={`w-full max-w-xs mx-auto ${finalResult && !activeMatch.badBloodFeedback ? 'mt-5 sm:mt-6' : 'mt-4'}`}>
+                   <div className={`w-full max-w-xs mx-auto ${finalResult ? 'mt-5 sm:mt-6' : 'mt-4'}`}>
                      {resultLine && <div className="mb-4">{resultLine}</div>}
                      {!isSeriesFinal && wayOut}
                    </div>
@@ -472,7 +472,7 @@ export default function PlayoffsScreen() {
               </div>
             ) : (
               // The final keeps room for the trophy panel from its first game.
-              <div className={`grid w-full ${isSeriesFinal ? 'min-h-[19rem] sm:min-h-[23rem]' : ''}`}>
+              <div className={`grid w-full ${!isSeriesFinal ? '' : isBadBlood ? 'min-h-[23rem] sm:min-h-[26rem]' : 'min-h-[19rem] sm:min-h-[23rem]'}`}>
                 {/* The Bad Blood question shares this space with what comes
                     after it, stacked in one grid cell. The cards are taller
                     than the question, so the cell is as tall as the taller of
@@ -631,15 +631,14 @@ export default function PlayoffsScreen() {
                                 
                                 setPlayoffs({ ...playoffs, bracket: updatedBracket });
                               }}
-                              className="w-full py-2 bg-[#F59E0B]/10 hover:bg-[#F59E0B]/20 text-[#F59E0B] border border-[#F59E0B]/40 rounded-xl font-black sports-font tracking-widest uppercase transition-all cursor-pointer text-sm"
+                              className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left bg-[#F59E0B]/10 hover:bg-[#F59E0B]/20 border border-[#F59E0B]/40 rounded-xl font-sans transition-colors cursor-pointer"
                             >
-                              <span className="block">📢 Captain's Speech</span>
-                              <span className="block text-[10px] tracking-wider opacity-80">Wins a game this round</span>
+                              <span className="min-w-0">
+                                <span className="block text-sm sm:text-base font-bold leading-tight text-[#F59E0B]">📢 Captain's Speech</span>
+                                <span className="block text-xs text-slate-300 mt-0.5">Turns one card into a sure win.</span>
+                              </span>
+                              <span className={`${TAG_RED} shrink-0`}>-10 Coach Trust</span>
                             </button>
-                            {/* What it costs, as a flaw chip like every other choice. */}
-                            <div className="flex justify-center mt-1.5">
-                              <PerkChip perk={{ name: 'Coach', effect: '-10 TRUST' }} isFlaw cell />
-                            </div>
                         </div>
                         {speechUsed && (
                           <div className="[grid-area:1/1] w-full border border-[#F59E0B]/30 bg-[#F59E0B]/10 py-2 rounded-xl">

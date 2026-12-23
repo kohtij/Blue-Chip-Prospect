@@ -15,7 +15,7 @@ import { getConferences, getDivisions, getPrimaryRival, getTeamData, readableAcc
 import { getFullTeamName } from '../utils/appHelpers';
 import { seedMark } from '../utils/bracketTree';
 import { formatLeagueName } from '../utils/gameHelpers';
-import { kickerClass, TITLE_LG, TITLE_MD } from '../utils/ui';
+import { kickerClass, pillInk, TAG, TITLE_LG, TITLE_MD } from '../utils/ui';
 import { boss } from './data';
 
 // One perk or flaw as one line: the number first, in green or red, and the
@@ -112,8 +112,7 @@ export function PickCard({ label, tone = 'purple', title, flavor, perks, flaws, 
           // Attribute boosts as the player's preseason draws its stat boosts.
           ? <span className="flex flex-wrap items-center gap-1.5">
               {pills.map(p => (
-                <span key={p.text} className="text-xs sm:text-sm font-black px-3 py-1 rounded-md uppercase tracking-wider whitespace-nowrap border sports-font"
-                      style={{ color: p.color, borderColor: `${p.color}55`, backgroundColor: `${p.color}1a` }}>{p.text}</span>
+                <span key={p.text} className={TAG} style={{ color: pillInk(p.color) }}>{p.text}</span>
               ))}
             </span>
           // Into the card's side padding, so names and figures share one line

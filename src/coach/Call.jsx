@@ -30,7 +30,7 @@ function Gamble({ works = {}, fails = {} }) {
     <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 mt-2.5 w-full items-start">
       {rows.map(([lead, x]) => (
         <Fragment key={lead}>
-          <span className="h-7 flex items-center whitespace-nowrap text-[10px] font-black uppercase tracking-[0.14em] text-[#8c96a8]">{lead}</span>
+          <span className="h-[21px] flex items-center whitespace-nowrap text-[10px] font-black uppercase tracking-[0.14em] text-[#8c96a8]">{lead}</span>
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             {(x.perks || []).map((p, i) => <PerkChip key={`p${i}`} perk={bossChip(p)} cell />)}
             {(x.flaws || []).map((f, i) => <PerkChip key={`f${i}`} perk={bossChip(f)} isFlaw cell />)}

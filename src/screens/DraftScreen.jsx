@@ -257,7 +257,7 @@ export default function DraftScreen() {
               <div
                 key={`${r.name}-${i}`}
                 className={`flex items-center gap-3 px-3 sm:px-4 py-2.5 ${
-                  r.me ? 'bg-[rgba(63,108,245,0.08)]' : i % 2 ? 'bg-[#0d1016]' : 'bg-[#101319]'}`}
+                  r.me ? 'bg-[rgba(63,108,245,0.32)]' : i % 2 ? 'bg-[#0d1016]' : 'bg-[#101319]'}`}
               >
                 {/* Fixed widths for the pick and the crest, so every name
                     starts at the same place whatever shape the crest is. */}
@@ -283,7 +283,7 @@ export default function DraftScreen() {
                   </span>
                   {/* Each part carries the dot in front of it, so a line that
                       wraps never leaves a dot hanging at the end. */}
-                  <span className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 text-[11px] text-[#8c96a8] leading-snug mt-0.5">
+                  <span className={`flex items-center flex-wrap gap-x-1.5 gap-y-0.5 text-[11px] ${r.me ? 'text-slate-300' : 'text-[#8c96a8]'} leading-snug mt-0.5`}>
                     <span className={`font-black ${r.me ? 'text-[#9FB4FF]' : 'text-slate-400'}`}>{r.pos}</span>
                     {r.from && (
                       <span className="inline-flex items-center gap-1.5">

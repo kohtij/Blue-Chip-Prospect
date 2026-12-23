@@ -21,6 +21,7 @@ import {
   W, H, GOAL_LINE, BLUE_LINE, MID, NET_HALF, CREASE_R, CIRCLE_R,
   DOT_X, TOP_DOT, BOT_DOT, MOUTH, SLOT, SLOT_SEAMS, bez, angleAt, wavePath
 } from './geometry';
+import { along, easeOut, mix } from '../../utils/play';
 
 
 // Hash marks sit outside the circle, two pairs per circle, 3ft long.
@@ -74,10 +75,11 @@ export function FaceoffCircle({ cx = DOT_X, cy, r = CIRCLE_R }) {
   );
 }
 
-export function Net({ x = GOAL_LINE, cy = MID, half = NET_HALF, depth = 4.2 }) {
+// give is how far the back of it is pushed out by a puck, 1 being a hard shot.
+export function Net({ x = GOAL_LINE, cy = MID, half = NET_HALF, depth = 4.2, give = 0 }) {
   return (
     <g>
-      <rect x={x} y={cy - half} width={depth} height={half * 2}
+      <path d={`M ${x} ${cy - half} H ${x + depth} Q ${x + depth + give * 5} ${cy} ${x + depth} ${cy + half} H ${x} Z`}
             fill="rgba(255,255,255,0.22)" stroke="rgba(245,245,245,0.9)" strokeWidth="1" />
       <line x1={x + depth / 2} y1={cy - half} x2={x + depth / 2} y2={cy + half}
             stroke="rgba(255,255,255,0.45)" strokeWidth="0.4" />
@@ -91,7 +93,7 @@ export function Net({ x = GOAL_LINE, cy = MID, half = NET_HALF, depth = 4.2 }) {
 
 // The attacking zone with a strip of neutral ice, cropped the way a whiteboard
 // diagram is cropped rather than showing a whole rink at postage-stamp size.
-export function ZoneSheet() {
+export function ZoneSheet({ give = 0 }) {
   return (
     <g>
       <path
@@ -109,7 +111,7 @@ export function ZoneSheet() {
         d={`M ${GOAL_LINE} ${MID - 7} L ${W - 1.5} ${MID - 13} M ${GOAL_LINE} ${MID + 7} L ${W - 1.5} ${MID + 13}`}
         stroke={RED} strokeWidth="0.5" fill="none"
       />
-      <Net />
+      <Net give={give} />
       {[TOP_DOT, BOT_DOT].map(cy => <FaceoffCircle key={cy} cy={cy} />)}
       {[TOP_DOT, BOT_DOT].map(cy => (
         <circle key={`nz-${cy}`} cx={BLUE_LINE - 4.6} cy={cy} r="1.3" fill={RED} />
@@ -119,12 +121,31 @@ export function ZoneSheet() {
 }
 
 
-export function NetMouth({ children }) {
+// The mesh with a puck in it: every strand is pulled toward where it hit.
+function pulledMesh([hx, hy, give]) {
+  const { x1, x2, yTop, yBot } = MOUTH;
+  let d = '';
+  for (let s = -(yBot - yTop); s < x2 - x1; s += 4.2) {
+    for (const dir of [1, -1]) {
+      for (let y = yTop, i = 0; y <= yBot + 0.1; y += (yBot - yTop) / 12, i++) {
+        const x = dir > 0 ? x1 + s + (y - yTop) : x2 - s - (y - yTop);
+        const dx = x - hx; const dy = y - hy;
+        const pull = give * 0.62 * Math.exp(-(dx * dx + dy * dy) / 150);
+        d += `${i ? 'L' : 'M'}${(x - dx * pull).toFixed(1)} ${(y - dy * pull).toFixed(1)}`;
+      }
+    }
+  }
+  return d;
+}
+
+// hit is a puck in the net: where, and how hard it's pulling the mesh this
+// instant (netGive in utils/play). bare leaves the ice behind it to the caller.
+export function NetMouth({ children, hit = null, depth = 72, bare = false }) {
   const { x1, x2, yTop, yBot } = MOUTH;
   return (
     <g>
       {/* the ice behind, and the crease paint running out of the mouth */}
-      <rect x="0" y="0" width="100" height="72" fill={ICE} />
+      {!bare && <rect x="0" y="0" width="100" height={depth} fill={ICE} />}
       <path d={`M ${x1 - 7} ${yBot} L ${x1 + 2} ${yBot + 13} L ${x2 - 2} ${yBot + 13} L ${x2 + 7} ${yBot} Z`}
             fill="rgba(56,120,220,0.14)" stroke={BLUE} strokeWidth="0.7" />
       <line x1="0" y1={yBot} x2="100" y2={yBot} stroke={RED} strokeWidth="1.2" />
@@ -139,7 +160,9 @@ export function NetMouth({ children }) {
         </pattern>
       </defs>
       <rect x={x1} y={yTop} width={x2 - x1} height={yBot - yTop} fill="rgba(6,10,9,0.72)" />
-      <rect x={x1} y={yTop} width={x2 - x1} height={yBot - yTop} fill="url(#mesh)" clipPath="url(#mouthClip)" />
+      {hit?.[2]
+        ? <path d={pulledMesh(hit)} fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="0.45" clipPath="url(#mouthClip)" />
+        : <rect x={x1} y={yTop} width={x2 - x1} height={yBot - yTop} fill="url(#mesh)" clipPath="url(#mouthClip)" />}
 
       {/* posts and crossbar, then whoever is in the mouth: a goalie stands in
           front of his net, so the frame never draws over him */}
@@ -167,78 +190,71 @@ export function NetMouth({ children }) {
 // with their knee rolls and a stripe across the knee. He stands in front of the
 // goal, so he's drawn over the frame, never behind it.
 //
-// `shift` moves him off centre, -1 to 1. His glove is stage left, his blocker
+// `down` is how far into the butterfly he is, 0 to 1, or true for all the way.
+// `reach` puts a hand on a puck: [x, y, how far it's got]. `shift` moves him off centre, -1 to 1. His glove is stage left, his blocker
 // stage right, and they are drawn differently so you can tell which side he
-// has pushed to.
+// has pushed to. `wears` is a real sweater (utils/kits) with `crest` drawn on
+// its chest, in place of the plain blue one.
 const GEAR = {
   live: { gear: '#e8edf3', shade: '#b9c3d0', line: '#1b2533', sweater: '#34568c', stripe: '#e8edf3', pants: '#24324a', pantsLine: '#5d6d88', accent: '#34568c', cage: '#2a3342', skate: '#0f151d' },
   beaten: { gear: '#6f7987', shade: '#5c6573', line: '#2a313b', sweater: '#4a5463', stripe: '#6f7987', pants: '#3a414c', pantsLine: '#4f5764', accent: '#4a5463', cage: '#333a44', skate: '#1f242b' }
 };
 
-export function Goalie({ shift = 0, down = false, beaten = false }) {
+export function Goalie({ shift = 0, down = false, beaten = false, reach = null, wears = null, crest = null }) {
+  const d = Number(down);
   const cx = 50 + shift * 17;
-  const c = beaten ? GEAR.beaten : GEAR.live;
+  const c = beaten ? GEAR.beaten : wears ? { ...GEAR.live, line: '#3b4a60', sweater: wears.body, stripe: wears.trim, accent: wears.mark, pants: wears.pants } : GEAR.live;
   const ice = MOUTH.yBot;
   const op = beaten ? 0.75 : 1;
 
   // Everything hangs off the hips, since they move least between the two
   // stances.
-  const hipY = down ? 41 : 34;
-  const shoulderY = down ? 28.5 : 21.5;
-  const headY = down ? 24 : 17.2;
-  const handY = shoulderY + (down ? 6.5 : 5.5);
+  const hipY = mix(34, 41, d);
+  const shoulderY = mix(21.5, 28.5, d);
+  const headY = mix(17.2, 24, d);
+  const handY = shoulderY + mix(5.5, 6.5, d);
 
   // One pad, on the right of the hips; the left is the same shape mirrored.
-  const pad = down
-    // Flat along the ice, knee at the middle, toe flared up at the end.
-    ? (
-      <g>
-        <path d={`M 0.8 ${ice - 8.6} L 19.5 ${ice - 7.4} Q 22.6 ${ice - 7.2} 22.8 ${ice - 4.4} L 22.4 ${ice - 1.4}
-                  Q 22.2 ${ice} 20.4 ${ice} L 0.8 ${ice} Z`}
-              fill={c.gear} stroke={c.line} strokeWidth="0.5" />
-        {/* the outer roll along the top edge */}
-        <path d={`M 0.8 ${ice - 8.6} L 19.5 ${ice - 7.4} Q 22.6 ${ice - 7.2} 22.8 ${ice - 4.4}`}
-              fill="none" stroke={c.shade} strokeWidth="1.1" />
-        {/* knee block stripe and the breaks */}
-        <rect x="4.2" y={ice - 8.3} width="2.6" height="8.3" fill={c.accent} />
-        {[11, 16.5].map(k => (
-          <line key={k} x1={k} y1={ice - 7.9} x2={k} y2={ice - 0.4} stroke={c.line} strokeWidth="0.4" />
-        ))}
-      </g>
-    )
-    // Standing: upright, the five hole between them.
-    : (
-      <g>
-        <path d={`M 1.5 ${hipY + 2.6} Q 1.5 ${hipY + 0.4} 3.8 ${hipY + 0.4} L 7.6 ${hipY + 0.4}
-                  Q 9.8 ${hipY + 0.4} 9.8 ${hipY + 2.6} L 9.6 ${ice - 1.8} Q 9.6 ${ice - 0.6} 8.4 ${ice - 0.6}
-                  L 2.6 ${ice - 0.6} Q 1.6 ${ice - 0.6} 1.6 ${ice - 1.8} Z`}
-              fill={c.gear} stroke={c.line} strokeWidth="0.5" />
-        {/* the outer roll */}
-        <path d={`M 8.4 ${hipY + 1.2} L 8.3 ${ice - 1.6}`} stroke={c.shade} strokeWidth="1.3" strokeLinecap="round" />
-        {/* knee stripe and the breaks above and below it */}
-        <rect x="1.6" y={hipY + 6.4} width="8.1" height="2.4" fill={c.accent} />
-        {[hipY + 4.6, hipY + 12.6].map(k => (
-          <line key={k} x1="1.7" y1={k} x2="9.7" y2={k} stroke={c.line} strokeWidth="0.4" />
-        ))}
-        {/* the skate under the toe */}
-        <path d={`M 2.4 ${ice - 0.6} L 9 ${ice - 0.6} L 8.6 ${ice + 0.4} L 2.8 ${ice + 0.4} Z`} fill={c.skate} />
-      </g>
-    );
+  // It's drawn lying flat from the knee out to the toe, and stands up by
+  // turning on the knee with the toe kept on the ice.
+  const kneeY = mix(hipY + 0.6, ice - 4.3, d);
+  const turn = Math.asin(Math.min(1, (mix(ice - 0.6, ice - 4.3, d) - kneeY) / mix(20, 22, d))) * 180 / Math.PI;
+  const pad = (
+    <g transform={`translate(${mix(5.7, 0.8, d)} ${kneeY}) rotate(${turn})`}>
+      {/* the skate under the toe */}
+      <path d="M 19.8 -3.4 L 21 -3 L 21 2.8 L 19.8 3.2 Z" fill={c.skate} opacity={1 - d} />
+      <path d={`M 0 -2.6 Q 0 -4.3 1.8 -4.3 L ${mix(17.6, 18.7, d)} -3.6 Q ${mix(20, 21.8, d)} -3.4 ${mix(20, 22, d)} -0.6
+                L ${mix(20, 21.6, d)} 2.6 Q ${mix(19.8, 21.4, d)} 4.1 ${mix(18, 19.6, d)} 4.2 L 1.8 4.2 Q 0 4.2 0 2.6 Z`}
+            fill={c.gear} stroke={c.line} strokeWidth="0.5" />
+      {/* the outer roll */}
+      <path d={`M 0.8 -4.1 L ${mix(17.6, 18.7, d)} -3.4`} fill="none" stroke={c.shade} strokeWidth="1.1" strokeLinecap="round" />
+      {/* knee block stripe and the breaks */}
+      <rect x={mix(5.8, 3.4, d)} y="-4" width="2.5" height="8" fill={c.accent} />
+      {[mix(4, 10.2, d), mix(12.2, 15.7, d)].map((k, i) => (
+        <line key={i} x1={k} y1="-3.8" x2={k} y2="3.9" stroke={c.line} strokeWidth="0.4" />
+      ))}
+    </g>
+  );
 
   // The sweater: broad at the shoulders, falling over the breezers.
-  const sw = down ? 9 : 9.6;
-  const hem = hipY + (down ? 0.5 : 0);
+  const sw = mix(9.6, 9, d);
+  const hem = hipY + 0.5 * d;
   const sweater = `M ${cx - sw} ${shoulderY + 3.2} Q ${cx - sw} ${shoulderY} ${cx - sw + 3.4} ${shoulderY}
     L ${cx + sw - 3.4} ${shoulderY} Q ${cx + sw} ${shoulderY} ${cx + sw} ${shoulderY + 3.2}
     L ${cx + sw - 0.8} ${hem} L ${cx - sw + 0.8} ${hem} Z`;
 
-  const gx = cx - (down ? 14 : 12.8);
-  const bx = cx + (down ? 14 : 12.8);
+  // His hands, and the one that goes for the puck.
+  const hand = (side) => {
+    const rest = [cx + side * mix(12.8, 14, d), handY];
+    return reach && Math.sign(reach[0] - cx) === side ? along(rest, reach, reach[2]) : rest;
+  };
+  const [gx, gy] = hand(-1);
+  const [bx, by] = hand(1);
 
   return (
-    <g opacity={op} style={{ transition: 'transform 110ms linear' }}>
+    <g opacity={op}>
       {/* his shadow on the ice */}
-      <ellipse cx={cx} cy={ice + 0.4} rx={down ? 24 : 12} ry="1.5" fill="rgba(0,0,0,0.45)" />
+      <ellipse cx={cx} cy={ice + 0.4} rx={mix(12, 24, d)} ry="1.5" fill="rgba(0,0,0,0.45)" />
 
       {[-1, 1].map(side => (
         <g key={side} transform={`translate(${cx} 0) scale(${side} 1)`}>{pad}</g>
@@ -251,9 +267,9 @@ export function Goalie({ shift = 0, down = false, beaten = false }) {
             fill={c.pants} stroke={c.pantsLine} strokeWidth="0.5" />
 
       {/* sleeves out to the hands, under the sweater's shoulders */}
-      <path d={`M ${cx - sw + 1.6} ${shoulderY + 2} L ${gx + 1.2} ${handY + 0.5}`}
+      <path d={`M ${cx - sw + 1.6} ${shoulderY + 2} L ${gx + 1.2} ${gy + 0.5}`}
             stroke={c.sweater} strokeWidth="4.4" strokeLinecap="round" />
-      <path d={`M ${cx + sw - 1.6} ${shoulderY + 2} L ${bx - 1.2} ${handY + 0.8}`}
+      <path d={`M ${cx + sw - 1.6} ${shoulderY + 2} L ${bx - 1.2} ${by + 0.8}`}
             stroke={c.sweater} strokeWidth="4.4" strokeLinecap="round" />
       <path d={sweater} fill={c.sweater} stroke={c.line} strokeWidth="0.5" />
       {/* the stripe at the hem, and the shoulder yoke */}
@@ -261,6 +277,8 @@ export function Goalie({ shift = 0, down = false, beaten = false }) {
             fill={c.stripe} />
       <path d={`M ${cx - sw + 2.2} ${shoulderY + 1.6} Q ${cx} ${shoulderY + 3.4} ${cx + sw - 2.2} ${shoulderY + 1.6}`}
             fill="none" stroke={c.stripe} strokeWidth="0.7" />
+
+      {crest && <g transform={`translate(${cx} ${shoulderY + 6.3})`} opacity={beaten ? 0.45 : 1}>{crest}</g>}
 
       {/* Mask: the shell, the cage over the face, and the throat guard. */}
       <path d={`M ${cx - 2.6} ${headY + 4.4} Q ${cx} ${headY + 7.2} ${cx + 2.6} ${headY + 4.4} L ${cx + 2.2} ${headY + 3.6} L ${cx - 2.2} ${headY + 3.6} Z`}
@@ -281,15 +299,15 @@ export function Goalie({ shift = 0, down = false, beaten = false }) {
           flat on the ice, across the five hole when he's down. */}
       {[{ w: 0.9, col: c.line }, { w: 0, col: c.gear }].map(({ w, col }) => (
         <g key={col} stroke={col} strokeLinecap="round" strokeLinejoin="round" fill="none">
-          <path d={`M ${bx - 1.4} ${handY + 3} L ${cx + (down ? 7 : 8)} ${ice - (down ? 9 : 9.5)}`} strokeWidth={1.1 + w} />
-          <path d={`M ${cx + (down ? 7 : 8)} ${ice - (down ? 9 : 9.5)} L ${cx + (down ? 6.2 : 7.4)} ${ice - 1.2}
-                    L ${cx - (down ? 9 : 4.6)} ${ice - 1.2}`} strokeWidth={1.7 + w} />
+          <path d={`M ${bx - 1.4} ${by + 3} L ${cx + mix(8, 7, d)} ${ice - mix(9.5, 9, d)}`} strokeWidth={1.1 + w} />
+          <path d={`M ${cx + mix(8, 7, d)} ${ice - mix(9.5, 9, d)} L ${cx + mix(7.4, 6.2, d)} ${ice - 1.2}
+                    L ${cx - mix(4.6, 9, d)} ${ice - 1.2}`} strokeWidth={1.7 + w} />
         </g>
       ))}
 
       {/* Catching glove, stage left: the mitt open to the shooter, the web
           across the top and the cuff below. */}
-      <g transform={`translate(${gx} ${handY})`}>
+      <g transform={`translate(${gx} ${gy})`}>
         <rect x="-2.6" y="2.6" width="5.6" height="2.8" rx="0.8" fill={c.accent} stroke={c.line} strokeWidth="0.4" />
         {/* the mitt, with the thumb out to the side */}
         <path d="M -2.4 3 Q -4.4 1.4 -4.6 -1.4 Q -4.6 -3 -3.4 -3.2 Q -2.6 -5.2 0.4 -5.4 Q 4 -5.4 4.4 -2 L 4.4 1.6 Q 4.2 3 2.8 3 Z"
@@ -300,7 +318,7 @@ export function Goalie({ shift = 0, down = false, beaten = false }) {
       </g>
 
       {/* Blocker, stage right: the board facing out, his hand behind it. */}
-      <g transform={`translate(${bx} ${handY + 0.6})`}>
+      <g transform={`translate(${bx} ${by + 0.6})`}>
         <rect x="-3.4" y="-4.2" width="6.8" height="8.6" rx="0.9" fill={c.gear} stroke={c.line} strokeWidth="0.5" />
         <rect x="-2.4" y="-3.2" width="4.8" height="6.6" rx="0.5" fill="none" stroke={c.shade} strokeWidth="0.5" />
         <rect x="-3.4" y="1.6" width="6.8" height="1.4" fill={c.accent} />
@@ -318,7 +336,7 @@ export function Goalie({ shift = 0, down = false, beaten = false }) {
 // breakaway are played across the whole width rather than in three channels,
 // so the dashed seams were drawing channels that mean nothing in them, and a
 // player sliding from wall to wall crossed both of them.
-export function SlotSheet({ seams = true }) {
+export function SlotSheet({ seams = true, give = 0 }) {
   // Every figure here comes from SLOT in rink/geometry, which the five games
   // played on this sheet also read, so the net cannot move without the markers
   // moving with it.
@@ -347,7 +365,7 @@ export function SlotSheet({ seams = true }) {
           than as a filled grey slab sitting under the goal line looking like a
           shelf. Posts on the line, the bag behind it, mesh across it. */}
       <g>
-        <rect x={netL} y={goalLine} width={netHalf * 2} height={netDepth} rx="1.1"
+        <path d={`M ${netL} ${goalLine} V ${goalLine + netDepth} Q 50 ${goalLine + netDepth + give * 6} ${netR} ${goalLine + netDepth} V ${goalLine} Z`} strokeLinejoin="round"
               fill="rgba(255,255,255,0.16)" stroke="rgba(245,245,245,0.85)" strokeWidth="0.75" />
         <line x1={netL} y1={goalLine + netDepth * 0.52} x2={netR} y2={goalLine + netDepth * 0.52}
               stroke="rgba(255,255,255,0.4)" strokeWidth="0.35" />
@@ -369,17 +387,39 @@ export function SlotSheet({ seams = true }) {
   );
 }
 
+// --- your own blue line -----------------------------------------------------
+//
+// Where a skater steps up on a man: the centre red line above him, the tops of
+// his own circles below, and no net, because it's sixty feet behind him.
+export function BlueLineSheet() {
+  return (
+    <g>
+      <rect x="0" y="0" width="100" height="80" fill={ICE} />
+      <line x1="0" y1="14" x2="100" y2="14" stroke={RED} strokeWidth="2.4" />
+      <line x1="1" y1="14" x2="100" y2="14" stroke={ICE} strokeWidth="0.7" strokeDasharray="1.6 4.4" />
+      <path d="M 33 0 A 17 17 0 0 0 67 0" fill="none" stroke={BLUE} strokeWidth="0.7" />
+      <line x1="0" y1="44" x2="100" y2="44" stroke={BLUE} strokeWidth="2.6" />
+      {[24, 76].map(x => (
+        <g key={x} fill="none" stroke={RED}>
+          <circle cx={x} cy="38" r="2.6" strokeWidth="0.6" />
+          <circle cx={x} cy="38" r="1.15" fill={RED} stroke="none" />
+          <circle cx={x} cy="88" r="17" strokeWidth="0.7" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
 // --- a faceoff dot, close ---------------------------------------------------
 
 export function DotSheet() {
   return (
-    <g>
-      <rect x="0" y="0" width="100" height="100" fill={ICE} />
-      <line x1="50" y1="0" x2="50" y2="100" stroke={RED} strokeWidth="2.2" />
-      {/* Numbers, not strings: these are added to offsets downstream, and a
-          string turned "50" + -2.6 into "50-2.6", which silently broke every
-          hash mark and alignment L on the dot. */}
-      <FaceoffCircle cx={50} cy={50} r={38} />
+    <g fill="none" stroke={RED} strokeWidth="0.8">
+      <rect x="0" y="0" width="100" height="80" fill={ICE} stroke="none" />
+      <circle cx="50" cy="40" r="31" />
+      <path d="M 41 33 h 6 v -5 M 59 33 h -6 v -5 M 41 47 h 6 v 5 M 59 47 h -6 v 5" />
+      <path d="M 18.6 36 h -5 M 18.6 44 h -5 M 81.4 36 h 5 M 81.4 44 h 5" />
+      <circle cx="50" cy="40" r="3.4" fill={RED} stroke="none" />
     </g>
   );
 }
@@ -419,6 +459,64 @@ export function Puck({ at, r = 1.8, glow }) {
     <g>
       {glow && <circle cx={at[0]} cy={at[1]} r={r * 2.6} fill="rgba(255,255,255,0.14)" />}
       <circle cx={at[0]} cy={at[1]} r={r} fill="#fff" stroke="rgba(0,0,0,0.6)" strokeWidth={r * 0.28} />
+    </g>
+  );
+}
+
+/** A short stick from a player's side to where its blade is, for a pass, a shot or a check. */
+export function Stick({ from, to, tone = 'rgba(203,213,225,0.9)', width = 1 }) {
+  const a = Math.atan2(to[1] - from[1], to[0] - from[0]);
+  return (
+    <path d={`M ${from[0]} ${from[1]} L ${to[0]} ${to[1]} l ${Math.cos(a - 1.2) * 2.4} ${Math.sin(a - 1.2) * 2.4}`}
+          fill="none" stroke={tone} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
+  );
+}
+
+/** The other side's stick. */
+export const OPP_STICK = 'rgba(248,113,113,0.95)';
+
+/** Your goalie's pads from above, under his marker. left and right are how far each has slid out along the ice, 0 to 1. */
+export function GoaliePads({ at, left = 0, right = 0 }) {
+  const d = [[-1, left], [1, right]].map(([side, k]) => `M ${side * 1.6} -4.6 L ${side * mix(5.4, 13.4, k)} ${mix(-7.2, -4.4, k)}`).join(' ');
+  return (
+    <g transform={`translate(${at[0]} ${at[1]})`} fill="none" strokeLinecap="round">
+      <path d={d} stroke="#0b1220" strokeWidth="4.8" />
+      <path d={d} stroke="#e8edf3" strokeWidth="3.6" />
+    </g>
+  );
+}
+
+/** Two bodies meeting, or a puck and the boards: a ring and a few chips of ice, k of the way through. */
+export function Burst({ at, k, size = 1 }) {
+  if (k <= 0 || k >= 1) return null;
+  const n = 5 + 11 * easeOut(k);
+  return (
+    <g transform={`translate(${at[0]} ${at[1]}) scale(${size})`} opacity={1 - k} fill="none" stroke="#e2e8f0" strokeLinecap="round">
+      <circle r={3 + 13 * easeOut(k)} />
+      {[20, 75, 130, 200, 255, 320].map(a => <line key={a} x1={n} x2={n + 3} transform={`rotate(${a})`} />)}
+    </g>
+  );
+}
+
+/** The linesman, from above: one of the circles, in stripes. */
+export function Linesman({ at, r = 5.2 }) {
+  return (
+    <g transform={`translate(${at[0]} ${at[1]})`} stroke="#f1f5f9">
+      <circle r={r} fill="#0b0d12" stroke="none" />
+      <path d={`M ${-r * 0.62} ${-r * 0.75} V ${r * 0.75} M 0 ${-r} V ${r} M ${r * 0.62} ${-r * 0.75} V ${r * 0.75}`} strokeWidth={r * 0.31} />
+      <circle r={r} fill="none" strokeWidth="0.8" />
+    </g>
+  );
+}
+
+/** A puck on the move, with the ice it's just crossed behind it. */
+export function MovingPuck({ from, to, k, r = 1.9 }) {
+  const at = along(from, to, k);
+  const back = along(from, to, Math.max(0, k - 0.22));
+  return (
+    <g>
+      {k > 0 && k < 1 && <line x1={back[0]} y1={back[1]} x2={at[0]} y2={at[1]} stroke="rgba(255,255,255,0.3)" strokeWidth={r * 1.3} strokeLinecap="round" />}
+      <Puck at={at} r={r} />
     </g>
   );
 }

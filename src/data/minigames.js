@@ -16,13 +16,13 @@ export const interactiveMinigames = [
     id: 'faceoff_draw',
     title: 'THE FACEOFF DRAW',
     desc: 'Defensive zone draw, and the linesman is holding the puck.',
-    read: 'He drops it when he feels like dropping it. First stick on it wins the draw, and jumping early gets you one warning and then thrown out of the circle.',
+    read: 'Two of your three men are covered, and they keep switching. Wait for the puck to land, then win it to the open one. Jump early and you get one warning, then you\'re thrown out of the circle.',
     stat: 'hockeyIQ',
     accent: 'amber',
     gameType: 'faceoff',
     pos: ['C'], // Centers only
     reward: { win: { fanStatus: 15, ovr: 1, rel: { coach: 10 } }, loss: { fanStatus: -10, ovr: 0, rel: { coach: -10 } } },
-    successMsg: "Clean win, straight back to your defenceman.",
+    successMsg: "Clean win, right onto an open stick.",
     failMsg: "You lost the draw, and your team spent the next shift chasing it."
   },
   {
@@ -42,7 +42,7 @@ export const interactiveMinigames = [
     id: 'film_room',
     title: 'THE FILM ROOM',
     desc: 'Three clips on the board, and the staff want to hear what you see.',
-    read: 'Each one is a game situation. Read the diagram and make the call a coach would want made.',
+    read: 'Each one is a game situation. Watch the clip and make the call a coach would want made.',
     stat: 'hockeyIQ',
     accent: 'emerald',
     gameType: 'film',
@@ -114,7 +114,7 @@ export const interactiveMinigames = [
     id: 'camp_battle',
     title: 'CAMP BATTLE: THE LAST FORWARD SPOT',
     desc: 'One roster spot left, a veteran in front of you, and the staff watching.',
-    read: 'It comes down to a loose puck and whose stick gets there first. Go early and the whistle goes against you.',
+    read: 'It comes down to a draw. Wait for the puck to land, then win it to the man who\'s open. Jump early twice and you\'re thrown out of the circle.',
     stat: 'hockeyIQ',
     accent: 'emerald',
     gameType: 'faceoff',
@@ -246,15 +246,26 @@ export const interactiveMinigames = [
   {
     id: 'six_attackers',
     title: 'SIX ON FIVE',
-    desc: 'They\'ve pulled their goalie with a minute left, and you\'re a goal up.',
-    read: 'Six of them and every one of them is shooting. Five saves and the clock runs out. Three past you and it\'s gone.',
+    // What the score is, drawn each time (MinigameScreen). The lead is how many
+    // past you tie it. A team that's further behind pulls its goalie sooner.
+    situations: [
+      { lead: 1, saves: 4, clock: 60,
+        desc: 'They\'ve pulled their goalie with a minute left, and you\'re a goal up.',
+        read: 'Six of them, and every one of them is shooting. Four saves and the clock runs out. One past you and it\'s tied.' },
+      { lead: 2, saves: 5, clock: 120,
+        desc: 'They\'ve pulled their goalie with two minutes left, and you\'re two goals up.',
+        read: 'Six of them, and every one of them is shooting. Five saves and the clock runs out. You can give up one, but not two.' },
+      { lead: 3, saves: 6, clock: 180,
+        desc: 'They\'ve pulled their goalie with three minutes left, and you\'re three goals up.',
+        read: 'Six of them, and every one of them is shooting. Six saves and the clock runs out. You can give up two, but not three.' }
+    ],
     stat: 'physicality',
     accent: 'red',
     gameType: 'crease',
     pos: ['G'],
     reward: { win: { fanStatus: 30, ovr: 1, rel: { teammates: 15 } }, loss: { fanStatus: -20, ovr: 0 } },
-    successMsg: "They threw everything at you for a minute and you held the lead.",
-    failMsg: "They tied it with eleven seconds left."
+    successMsg: "They threw everything at you, and you held the lead.",
+    failMsg: "They tied it before the horn."
   }
 ];
 

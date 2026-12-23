@@ -5,9 +5,14 @@ import TrophyImage from './TrophyImage';
 
 // THE BRACKET UNDER THE CARDS.
 //
-// The whole bracket in the width of the panel, his side always on the left and
-// his run a blue line. His rivals get their name in orange and nothing more, so
-// the blue stays the strongest thing in it.
+// The whole bracket in the width of the panel, the West on the left and the
+// East on the right where a league has them, and his run a blue line. His
+// rivals get their name in orange and nothing more, so the blue stays the
+// strongest thing in it.
+//
+// Every place in it is there from the first night and stays put to the last: a
+// round nobody has reached holds a grey disc where the crest will go, and the
+// lines never move.
 //
 // It's drawn at a fixed size, one for phones and one for wider screens, and
 // scales with the panel. Crests sit over the drawing as ordinary images, so
@@ -21,37 +26,34 @@ const OUT = '#7f899b';
 const GREEN = '#22E748';
 
 const PHONE = { W: 346, abbr: 28, seedW: 12, font: 11, seedFont: 9.5, wins: 8, cup: 26, ends: 6 };
-const WEB = { W: 718, abbr: 32, seedW: 14, font: 12, seedFont: 11.5, wins: 10, cup: 44, ends: 17 };
+const WEB = { W: 752, abbr: 32, seedW: 14, font: 12, seedFont: 11.5, wins: 10, cup: 44, ends: 17 };
 
 const label = (t) => String(t.abbr || t.id).slice(0, 3).toUpperCase();
 
 // Where everything goes, for one of the two sizes. Each round is a column: a
-// row (seed, crest, name), a row without the crest once a sixteen-team first
-// round is over, or, where a row doesn't fit, the name under the seed and crest.
+// row (seed, crest, name), a row without the crest (a sixteen-team first round
+// on a phone), or, where a row doesn't fit, the name under the seed and crest.
 // NHL seeds (marks: A1, WC2) are wider than a number, so there the seed goes
 // under the name instead.
-function layout(phone, tree, now, single, marks) {
+function layout(phone, tree, single, marks) {
   const m = tree.left.length - 1;
   const big = m < 3;
   const base = phone ? PHONE : { ...WEB, ...(big ? { abbr: 35, seedW: 15, font: 13, seedFont: 12.5 } : {}) };
-  const P = marks ? { ...base, seedW: phone ? 20 : 25, abbr: phone ? 27 : 30, ends: phone ? base.ends : 14 } : base;
+  const P = marks ? { ...base, seedW: phone ? 20 : 28, abbr: phone ? 27 : 30, ends: phone ? base.ends : 14 } : base;
   const rowH = m === 1 ? 60 : phone ? (big ? 34 : 23) : (big ? 42 : 30);
-  const reach = Math.min(m, Math.max(now + 1, tree.last));
   const kind = Array.from({ length: m + 1 }, (_, k) => (k === 0
-    ? (big || (now === 0 && reach < 2) ? 'row' : 'text')
+    ? (big || !phone ? 'row' : 'text')
     : phone || k === m ? 'stack' : 'row'));
   const crest = (phone ? [big ? 18 : 15, ...Array(m).fill(big ? 19 : 15)] : big ? [26, 28, 30] : [20, 22, 22, 26]).slice(0, m + 1);
-  // Phones only have air to spare until the last rounds fill up.
-  const air = phone && (big || reach < m) ? 2 : 0;
+  // On a phone only the shorter brackets have air to spare.
+  const air = phone && big ? 2 : 0;
   const seedGap = phone ? 1 + air : 3;
   const crestGap = phone ? 2 + air / 2 : 5;
   const textGap = phone ? (marks ? 2 : 3) + air / 2 : 6;
-  // A round nobody can have reached yet only holds a dot.
-  const width = kind.map((kd, k) => (k > reach ? (k < m ? 8 : 0)
-    : kd === 'stack' ? Math.max(P.abbr, marks ? crest[k] : P.seedW + 1 + crest[k])
+  const width = kind.map((kd, k) => (kd === 'stack' ? Math.max(P.abbr, marks ? crest[k] : P.seedW + 1 + crest[k])
       : P.seedW + P.abbr + (kd === 'row' ? seedGap + crest[k] + crestGap : textGap)));
   const after = kind.slice(0, m).map((kd, k) => (kd === 'stack' ? (single(k) || marks ? 11 : 12)
-    : single(k) ? (phone ? 12 : 20) : (phone ? (marks ? 15 : 16) + air : 24)));
+    : single(k) ? (phone ? 12 : 20) : (phone ? (marks ? 15 : 16) + air : 23)));
   const X = [0];
   for (let k = 0; k < m; k++) X.push(X[k] + width[k] + after[k]);
   const spare = Math.max(0, (P.W / 2 - P.ends - width[m] - X[m]) / m);
@@ -64,11 +66,12 @@ function layout(phone, tree, now, single, marks) {
 }
 
 function Drawing({ phone, marks, tree, now, over, single, needs, lg, me, rival }) {
-  const L = layout(phone, tree, now, single, marks);
+  const L = layout(phone, tree, single, marks);
   const { W, H, X, m } = L;
   const lines = [];
   const words = [];
   const crests = [];
+  const discs = [];
   const line = (key, points, team, on) => lines.push({
     key, points: points.map(p => p.join(',')).join(' '),
     stroke: on && team?.id === me ? LINE : on ? '#55617a' : '#262e3d',
@@ -87,8 +90,11 @@ function Drawing({ phone, marks, tree, now, over, single, needs, lg, me, rival }
         const y = L.y(k, i);
         const key = `${s}-${k}-${i}`;
         const mid = X[k] + L.width[k] / 2;
+        const c = L.crest[k];
         if (!t) {
-          if (k > 0 && k < m) lines.push({ key, dot: [fx(mid), y] });
+          // Nobody here yet: a disc where his crest will go. A first round has
+          // no empty places, only seeds that skip it.
+          if (k > 0) discs.push({ key, r: c * 0.36, at: L.kind[k] === 'stack' ? [fx(mid), y] : [fx(X[k] + L.seedW + L.seedGap + c / 2), y] });
           return;
         }
         const match = k < m ? series[i >> 1] : tree.final;
@@ -97,7 +103,6 @@ function Drawing({ phone, marks, tree, now, over, single, needs, lg, me, rival }
         const mine = t.id === me;
         const tone = out ? OUT : mine ? MINE : t.id === rival ? RIVAL : WHITE;
         const weight = mine || t.id === rival ? 900 : 800;
-        const c = L.crest[k];
         const seed = seedMark(t.seedLabel, t.seed);
         const logo = (x, top) => crests.push({ key, x: s ? W - x - c : x, y: top, size: c, out, src: getTeamData(t.id, lg)?.logo });
         if (L.kind[k] === 'stack') {
@@ -137,24 +142,22 @@ function Drawing({ phone, marks, tree, now, over, single, needs, lg, me, rival }
         [0, 1].forEach(j => {
           const t = teams[2 * i + j];
           const y = L.y(k, 2 * i + j);
-          line(`${s}-${k}-${i}-${j}`, [[fx(t ? from : X[k] + L.width[k] / 2 + 8), y], [fx(joint), y], [fx(joint), yMid]], t, !!t && (!winner || winner.id === t.id));
+          line(`${s}-${k}-${i}-${j}`, [[fx(from), y], [fx(joint), y], [fx(joint), yMid]], t, !!t && (!winner || winner.id === t.id));
         });
-        const stop = next ? to : k + 1 === m ? W / 2 - (phone ? 15 : 26) : X[k + 1] + L.width[k + 1] / 2 - 8;
-        line(`${s}-${k}-${i}-n`, [[fx(joint), yMid], [fx(stop), yMid]], next, !!next);
+        line(`${s}-${k}-${i}-n`, [[fx(joint), yMid], [fx(to), yMid]], next, !!next);
       });
     });
   });
 
   const f = tree.final;
   const finalists = tree.left[m].teams[0] && tree.right[m].teams[0];
-  const cupTop = H / 2 - L.cup / 2 - (finalists ? (phone ? 36 : 50) : 0);
+  const cupTop = H / 2 - L.cup / 2 - (phone ? 36 : 50);
   const pct = (v, of) => `${(v / of) * 100}%`;
   return (
     <div className="relative w-full" style={{ aspectRatio: `${W} / ${H}` }}>
       <svg viewBox={`0 0 ${W} ${H}`} className="block w-full h-full overflow-visible tabular-nums" fill="none" strokeLinejoin="round">
-        {lines.sort((a, b) => (a.width || 0) - (b.width || 0)).map(l => (l.dot
-          ? <circle key={l.key} cx={l.dot[0]} cy={l.dot[1]} r="4" fill="#2b3342" />
-          : <polyline key={l.key} points={l.points} stroke={l.stroke} strokeWidth={l.width} />))}
+        {lines.sort((a, b) => a.width - b.width).map(l => <polyline key={l.key} points={l.points} stroke={l.stroke} strokeWidth={l.width} />)}
+        {discs.map(d => <circle key={d.key} cx={d.at[0]} cy={d.at[1]} r={d.r} fill="#1b2230" />)}
         {words}
         {finalists && (now === m || over) && !single(m) && f?.team1?.id && (
           <text x={W / 2} y={H / 2 + (phone ? 28 : 41)} dy="0.36em" textAnchor="middle" fill="#fff" fontSize={phone ? 14 : 17} fontWeight="900">
@@ -181,7 +184,7 @@ export default function PlayoffBracket({ playoffs, player }) {
   const needs = (r) => getWinsNeeded(lg, r);
   const single = (r) => getGamesPerMatchup(lg, r) === 1;
   const reseeds = !!LEAGUE_CONFIG[lg]?.reseed;
-  const tree = { ...bracketTree(bracket, me, needs, reseeds), reseeds };
+  const tree = { ...bracketTree(bracket, needs, reseeds), reseeds };
 
   // The city on its own, unless two clubs in the bracket share it.
   const field = bracket.slice(0, 2).flat().flatMap(m => [m.team1, m.team2]).filter(t => t?.city);
@@ -197,7 +200,7 @@ export default function PlayoffBracket({ playoffs, player }) {
   return (
     <div role="region" aria-label="Playoff bracket" className="w-full flex flex-col items-center">
       <div className="w-full max-w-[430px] md:hidden"><Drawing phone {...props} /></div>
-      <div className="w-full max-w-[718px] hidden md:block"><Drawing {...props} /></div>
+      <div className="w-full max-w-[752px] hidden md:block"><Drawing {...props} /></div>
       {/* Two lines of room, so a long pair of names doesn't move the button. */}
       <p className="mt-3 min-h-[2.5rem] text-[13px] leading-5 font-medium text-slate-300 text-center text-balance">
         {note.map((p, i) => (p.rival ? <strong key={i} className="font-extrabold" style={{ color: RIVAL }}>{p.text}</strong> : p))}

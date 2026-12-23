@@ -1,322 +1,95 @@
 import { useState } from 'react';
 import { useAppContext } from '../AppContext';
-import { ZoneSheet, Marker, Move, Puck, Surface } from './rink/Ice';
+import { ZoneSheet, Marker, Puck, Burst, Surface } from './rink/Ice';
 import { ZONE_VIEW } from './rink/geometry';
 import { Pips, Clock } from './minigame/Shell';
 import { useGameKeys } from '../utils/a11y';
 import { decisionMs, useCountdown } from '../utils/decisionClock';
+import { GOALIE_CLIPS, SKATER_CLIPS } from '../data/filmClips';
+import { cast, filmAt, lengthOf, traceOf } from '../utils/filmPlay';
+import { calm, easeBoth, easeOut, mix, netGive, span, useNow } from '../utils/play';
 
 // The film room.
 //
 // The only one of these that is not a test of hands or nerve: it is a test of
-// whether you know the game. That part was always fine. What it looked like was
-// a video-cassette emoji, a brain emoji if you passed and a face-palm emoji if
-// you did not.
-//
-// Now the tape is on the board. Each situation is drawn on the same ice as
-// everything else, with the same notation, so you are reading a diagram a coach
-// could have drawn rather than a sentence describing one. The question and the
-// options sit under it.
+// whether you know the game. The tape runs on the board: they skate into their
+// set-up, the play goes where they want it to, it stops, and it runs again
+// until you make the call. Then you see what your call leads to.
 
-const SKATER_SCENARIOS = [
-  {
-    frame: 'Opposition power play, 1-3-1 umbrella',
-    question: 'Which passing lane do you take away first?',
-    diagram: {
-      opp: [{ at: [40, 39], label: 'D' }, { at: [62, 14], label: 'W' }, { at: [62, 64], label: 'W' },
-            { at: [66, 39], label: 'C' }, { at: [84, 39], label: 'F' }],
-      me: [52, 39],
-      moves: [{ type: 'pass', from: [62, 14], to: [62, 64], curve: [40, 39] }],
-      puck: [62, 14]
-    },
-    options: [
-      { text: 'The cross-ice seam through the royal road', isCorrect: true },
-      { text: 'The drop pass back to the point', isCorrect: false },
-      { text: 'The dump into the corner', isCorrect: false }
-    ]
-  },
-  {
-    frame: 'Two on one, you\'re the lone defender',
-    question: 'What is your responsibility as the only man back?',
-    diagram: {
-      opp: [{ at: [40, 24], label: 'LW' }, { at: [40, 54], label: 'RW' }],
-      me: [58, 39],
-      mates: [{ at: [88, 39], label: 'G' }],
-      moves: [{ type: 'carry', from: [40, 24], to: [66, 20] }, { type: 'pass', from: [40, 24], to: [40, 54] }],
-      puck: [40, 24]
-    },
-    options: [
-      { text: 'Attack the puck carrier immediately', isCorrect: false },
-      { text: 'Take the pass away and leave the shooter to your goalie', isCorrect: true },
-      { text: 'Block the goalie’s line of sight', isCorrect: false }
-    ]
-  },
-  {
-    frame: 'Own-zone draw, down one, ten seconds left',
-    question: 'What is the play if you win it clean?',
-    diagram: {
-      opp: [{ at: [68, 32], label: 'C' }, { at: [80, 18], label: 'W' }],
-      me: [68, 46],
-      mates: [{ at: [84, 58], label: 'D' }, { at: [40, 39], label: 'W' }],
-      moves: [{ type: 'pass', from: [68, 46], to: [42, 39], curve: [56, 58] }],
-      puck: [68, 39]
-    },
-    options: [
-      { text: 'Freeze it against the boards', isCorrect: false },
-      { text: 'Break it out fast up the middle', isCorrect: true },
-      { text: 'Pull the goalie', isCorrect: false }
-    ]
-  },
-  {
-    frame: 'Three on two entering the zone, puck on your stick',
-    question: 'What is the highest percentage play here?',
-    diagram: {
-      opp: [{ at: [62, 26], label: 'D' }, { at: [62, 52], label: 'D' }, { at: [88, 39], label: 'G' }],
-      me: [38, 39],
-      mates: [{ at: [40, 16], label: 'LW' }, { at: [40, 62], label: 'RW' }],
-      moves: [{ type: 'carry', from: [38, 39], to: [72, 34] }, { type: 'shot', from: [72, 34], to: [89, 42] }],
-      puck: [38, 39]
-    },
-    options: [
-      { text: 'Drive the net and shoot low for the rebound', isCorrect: true },
-      { text: 'Stop up at the blue line and wait for support', isCorrect: false },
-      { text: 'Force the saucer pass through the triangle', isCorrect: false }
-    ]
-  },
-  {
-    frame: 'Penalty kill, five on three, puck down low',
-    question: 'What is your structure?',
-    diagram: {
-      opp: [{ at: [52, 20], label: 'D' }, { at: [52, 58], label: 'D' }, { at: [74, 16], label: 'W' },
-            { at: [74, 62], label: 'W' }, { at: [83, 50], label: 'C' }],
-      me: [73, 31],
-      mates: [{ at: [73, 47], label: 'D' }, { at: [64, 39], label: 'F' }, { at: [89, 39], label: 'G' }],
-      puck: [52, 20]
-    },
-    options: [
-      { text: 'An aggressive box chasing the puck', isCorrect: false },
-      { text: 'A tight collapsing triangle protecting the crease', isCorrect: true },
-      { text: 'Man-to-man coverage everywhere', isCorrect: false }
-    ]
-  },
-  {
-    frame: 'Offensive zone, low-to-high cycle',
-    question: 'Where does the weak-side forward want to be?',
-    diagram: {
-      opp: [{ at: [76, 55], label: 'D' }, { at: [66, 44], label: 'C' }, { at: [89, 39], label: 'G' }],
-      mates: [{ at: [87, 68], label: 'LW' }, { at: [48, 54], label: 'D' }],
-      me: [60, 30],
-      moves: [{ type: 'pass', from: [87, 68], to: [53, 55] }, { type: 'pass', from: [48, 54], to: [58, 32] }],
-      puck: [87, 68]
-    },
-    options: [
-      { text: 'In the high slot, finding the soft spot', isCorrect: true },
-      { text: 'Glued to the boards', isCorrect: false },
-      { text: 'Behind the opposition net', isCorrect: false }
-    ]
-  },
-  {
-    frame: 'Neutral zone, they\'re running the 1-3-1 trap',
-    question: 'How do you get through it?',
-    diagram: {
-      opp: [{ at: [36, 39], label: 'F' }, { at: [46, 16], label: 'W' }, { at: [46, 39], label: 'C' },
-            { at: [46, 62], label: 'W' }, { at: [60, 39], label: 'D' }],
-      me: [25, 39],
-      mates: [{ at: [26, 18], label: 'LW' }],
-      moves: [{ type: 'pass', from: [26, 39], to: [56, 10], curve: [40, 18] }],
-      puck: [26, 39]
-    },
-    options: [
-      { text: 'Skate straight into the three-man wall', isCorrect: false },
-      { text: 'Chip it soft to the corner and chase', isCorrect: true },
-      { text: 'Drop it back to the goalie', isCorrect: false }
-    ]
-  },
-  {
-    frame: 'Own-zone breakout under a heavy forecheck',
-    question: 'What is the safe exit?',
-    diagram: {
-      opp: [{ at: [70, 26], label: 'F1' }, { at: [58, 48], label: 'F2' }],
-      me: [80, 24],
-      mates: [{ at: [80, 56], label: 'D' }],
-      moves: [{ type: 'pass', from: [80, 24], to: [82, 56], curve: [96, 40] }],
-      puck: [80, 24]
-    },
-    options: [
-      { text: 'Reverse it off the glass and out', isCorrect: true },
-      { text: 'Pass it blind up the middle', isCorrect: false },
-      { text: 'Try to beat F1 one on one', isCorrect: false }
-    ]
-  },
-  {
-    frame: 'Six on five against, defending a one-goal lead',
-    question: 'What is the priority?',
-    diagram: {
-      opp: [{ at: [44, 20], label: 'D' }, { at: [44, 58], label: 'D' }, { at: [68, 14], label: 'W' },
-            { at: [68, 64], label: 'W' }, { at: [82, 30], label: 'C' }, { at: [60, 44], label: 'F' }],
-      me: [71, 31],
-      mates: [{ at: [72, 48], label: 'D' }, { at: [89, 39], label: 'G' }],
-      moves: [{ type: 'shot', from: [44, 20], to: [86, 36] }],
-      puck: [44, 20]
-    },
-    options: [
-      { text: 'Try to score on the empty net', isCorrect: false },
-      { text: 'Block shooting lanes and protect the house', isCorrect: true },
-      { text: 'Pinch at the blue line', isCorrect: false }
-    ]
-  },
-  {
-    frame: 'You\'re F1 on the forecheck',
-    question: 'What is the job?',
-    diagram: {
-      opp: [{ at: [84, 30], label: 'D' }, { at: [84, 52], label: 'D' }],
-      me: [66, 26],
-      mates: [{ at: [56, 44], label: 'F2' }],
-      moves: [{ type: 'skate', from: [66, 26], to: [82, 30] }],
-      puck: [86, 32]
-    },
-    options: [
-      { text: 'Take the body and separate him from the puck', isCorrect: true },
-      { text: 'Wave the stick and peel off', isCorrect: false },
-      { text: 'Head to the bench for the change', isCorrect: false }
-    ]
-  }
-];
+// On the tape: skating in, the play, holding on the last of it, and rewinding.
+const SETUP = 850;
+const HOLD = 1500;
+const BACK = 330;
+// How long the end of a play stays up before the next clip.
+const AFTER = 650;
 
-const GOALIE_SCENARIOS = [
-  {
-    frame: 'Two on one rush crossing the blue line',
-    question: 'How do you manage your depth as it develops?',
-    diagram: {
-      opp: [{ at: [40, 24], label: 'LW' }, { at: [40, 54], label: 'RW' }],
-      mates: [{ at: [58, 39], label: 'D' }],
-      me: [86, 39],
-      moves: [{ type: 'pass', from: [40, 24], to: [40, 54] }],
-      puck: [40, 24]
-    },
-    options: [
-      { text: 'Aggressive at the top of the crease, then push across on the pass', isCorrect: true },
-      { text: 'Retreat deep into the paint to cover the back door', isCorrect: false },
-      { text: 'Poke-check the carrier at the blue line', isCorrect: false }
-    ]
-  },
-  {
-    frame: 'Puck cycled behind your net to the weak side',
-    question: 'What do you do as it crosses the goal line?',
-    diagram: {
-      opp: [{ at: [95, 52], label: 'W' }, { at: [78, 58], label: 'C' }],
-      me: [89, 36],
-      mates: [{ at: [80, 26], label: 'D' }],
-      moves: [{ type: 'pass', from: [95, 52], to: [80, 60] }],
-      puck: [95, 52]
-    },
-    options: [
-      { text: 'Seal the short-side post and pad with the reverse VH', isCorrect: true },
-      { text: 'Stand tall in the middle of the net facing out', isCorrect: false },
-      { text: 'Butterfly in the centre of the crease', isCorrect: false }
-    ]
-  },
-  {
-    frame: 'Point shot with heavy traffic in front',
-    question: 'How do you keep sight of it through a double screen?',
-    diagram: {
-      opp: [{ at: [48, 39], label: 'D' }, { at: [78, 33], label: 'F' }, { at: [78, 46], label: 'F' }],
-      me: [88, 39],
-      mates: [{ at: [67, 49], label: 'D' }],
-      moves: [{ type: 'shot', from: [48, 39], to: [87, 40] }],
-      puck: [48, 39]
-    },
-    options: [
-      { text: 'Fight for a sightline around the screen and stay square', isCorrect: true },
-      { text: 'Drop into the butterfly early and guess', isCorrect: false },
-      { text: 'Shove the net-front man into your own defenceman', isCorrect: false }
-    ]
-  },
-  {
-    frame: 'Puck rimmed hard around the glass, forecheck coming',
-    question: 'What do you do behind your own goal line?',
-    diagram: {
-      opp: [{ at: [70, 20], label: 'F1' }],
-      me: [89, 39],
-      mates: [{ at: [84, 58], label: 'D' }],
-      moves: [{ type: 'pass', from: [96, 16], to: [94, 50] }],
-      puck: [96, 16]
-    },
-    options: [
-      { text: 'Stop it, set it for your defenceman, and get back in', isCorrect: true },
-      { text: 'Try to beat the forechecker yourself', isCorrect: false },
-      { text: 'Fire it down the ice', isCorrect: false }
-    ]
-  },
-  {
-    frame: 'Breakaway, and his blade is open',
-    question: 'What does an open blade tell you?',
-    diagram: {
-      opp: [{ at: [48, 39], label: 'LW' }],
-      me: [86, 39],
-      moves: [{ type: 'carry', from: [48, 39], to: [74, 39] }],
-      puck: [48, 39]
-    },
-    options: [
-      { text: 'A high wrist shot, or a deke to the five hole', isCorrect: true },
-      { text: 'A low slap shot to the far pad', isCorrect: false },
-      { text: 'A drop pass to the trailer', isCorrect: false }
-    ]
-  },
-  {
-    frame: 'Power play breakdown, cross-seam pass incoming',
-    question: 'How do you cover the one-timer on the far side?',
-    diagram: {
-      opp: [{ at: [66, 60], label: 'C' }, { at: [66, 18], label: 'W' }],
-      me: [88, 44],
-      moves: [{ type: 'pass', from: [66, 60], to: [66, 20] }, { type: 'shot', from: [66, 18], to: [88, 32] }],
-      puck: [66, 60]
-    },
-    options: [
-      { text: 'Explosive backside push in a butterfly slide, head and hands first', isCorrect: true },
-      { text: 'Stand up and shuffle across', isCorrect: false },
-      { text: 'Dive head first across the goal line', isCorrect: false }
-    ]
-  }
-];
+function Board({ clip, at, call }) {
+  const now = useNow();
+  const still = calm();
+  const all = cast(clip);
+  const t = Math.max(0, now - at);
+  const acts = call ? clip[call] : clip.tape;
+  const played = lengthOf(clip.tape);
+  const loop = SETUP + played + HOLD + BACK;
+  const T = still ? loop - BACK - 1 : t % loop;
+  const back = call ? 0 : span(T, loop - BACK, loop);
+  const set = call ? 1 : easeOut(span(T, 60, SETUP - 60)) * (1 - back);
+  // Rewinding, the play runs backwards while they skate out again.
+  const run = call ? (still ? lengthOf(acts) + 600 : t) : Math.min(T - SETUP, played) * (1 - back);
+  const film = filmAt(clip, acts, Math.max(0, run));
 
-function Board({ diagram }) {
-  const d = diagram || {};
-  const stops = [
-    ...(d.opp || []).map(o => o.at || o),
-    ...(d.mates || []).map(m => m.at || m),
-    ...(d.me ? [d.me] : [])
-  ];
+  // Into the set-up from up the ice, theirs from further off.
+  const inPlace = (who, [x, y]) => {
+    if (x < 22 || y > 80) return [x, y];
+    const i = Number(who.slice(1)) || 0;
+    const away = (who[0] === 'o' ? 13 : 7) * (i % 2 ? 0.7 : 1);
+    return [Math.max(Math.min(x, 26), x - away * (1 - set)), Math.max(5, Math.min(73, y + Math.sin(i * 2.4 + (who[0] === 'o' ? 0 : 1)) * 9 * (1 - set)))];
+  };
+  const puck = set < 1 ? [mix(Math.max(26, film.puck[0] - 10), film.puck[0], set), film.puck[1]] : film.puck;
+  const state = call ? 'Your call' : back ? 'Rewind' : T > SETUP + played + 60 ? 'Paused' : 'Play';
+
   return (
+    <>
+    <p className={`pt-2 pb-1.5 text-center text-[10px] font-black uppercase tracking-[0.16em] ${call ? 'text-[#9FB4FF]' : state === 'Paused' ? 'text-slate-200' : 'text-[#f87171]'}`}>{state}</p>
     <Surface view={ZONE_VIEW}>
-      <ZoneSheet />
-      {/* The routes go down first, under everybody, so a pass or a skating
-          line never runs over a position letter. A drill book puts the players
-          on top of the lines for exactly this reason. */}
-      {(d.moves || []).map((m, i) => <Move key={`v${i}`} move={m} stops={stops} />)}
-      {(d.opp || []).map((p, i) => <Marker key={`o${i}`} at={p.at || p} label={p.label} kind="opp" />)}
-      {(d.mates || []).map((p, i) => <Marker key={`m${i}`} at={p.at || p} label={p.label} kind="mate" />)}
-      {d.me && <Marker at={d.me} label="YOU" kind="me" />}
-      {d.puck && !stops.some(s => Math.hypot(d.puck[0] - s[0], d.puck[1] - s[1]) < 5) && <Puck at={d.puck} />}
+      <ZoneSheet give={film.goal > 0 ? netGive(span(film.goal, 0, 440)) : 0} />
+      {/* What they want to do, drawn as the tape shows it: a pass or a shot
+          broken, a man skating in one line. */}
+      {!call && run > 0 && clip.tape.map(([who, a, b], i) => run > a && (
+        <path key={i} d={traceOf(clip, clip.tape, i, easeBoth(span(run, a, b)))} fill="none" stroke="#fbbf24" strokeWidth="1.1" opacity="0.8"
+              strokeLinecap="round" strokeDasharray={who === 'p' || who === 'goal' ? '2.6 2' : undefined} />
+      ))}
+      {Object.keys(all).map(who => <Marker key={who} at={inPlace(who, film.at[who])} label={all[who].label} kind={all[who].kind} r={3.6} />)}
+      {film.back && <line x1={film.back[0]} y1={film.back[1]} x2={puck[0]} y2={puck[1]} stroke="rgba(255,255,255,0.3)" strokeWidth="2" strokeLinecap="round" />}
+      <Puck at={puck} r={1.5} />
+      {film.hit && <Burst at={film.hit.at} k={film.hit.k} size={0.6} />}
+      {film.goal > 0 && <Burst at={[91.6, 39]} k={span(film.goal, 0, 460)} size={0.7} />}
+      {back > 0 && !still && (
+        <g>
+          <rect x="22" y="0" width="78" height="78" fill="rgba(120,140,170,0.08)" />
+          <rect x="22" y={(now / 3) % 78} width="78" height="3.4" fill="rgba(255,255,255,0.12)" />
+        </g>
+      )}
     </Surface>
+    </>
   );
 }
 
 const KEYS = ['A', 'B', 'C', 'D'];
 
 // pool and copy let another career mode bring its own clips and wording.
-export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, copy = null, clipTime = [9000, 6500] }) {
+export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, copy = null, clipTime = [10500, 8000] }) {
   const { player } = useAppContext();
   const [step, setStep] = useState(0);
   const [score, setScore] = useState(0);
   const [marks, setMarks] = useState([]);     // right or wrong, per scenario
   const [shown, setShown] = useState(null);   // the answer just given
   const [finished, setFinished] = useState(false);
+  const [began, setBegan] = useState(() => performance.now());   // this clip, or the play after your call
 
   const [scenarios] = useState(() => {
-    const list = pool || (player?.pos === 'G' ? GOALIE_SCENARIOS : SKATER_SCENARIOS);
-    // The answers are written with the right one first, so each clip's are
-    // dealt in a fresh order.
+    const list = pool || (player?.pos === 'G' ? GOALIE_CLIPS : SKATER_CLIPS);
+    // Each clip's answers are dealt in a fresh order.
     const shuffled = (xs) => {
       const out = [...xs];
       for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
@@ -331,12 +104,14 @@ export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, 
     if (shown) return;
     const right = !!opt?.isCorrect;
     setShown({ i, isCorrect: right, late: !opt });
+    setBegan(performance.now());
     const next = score + (right ? 1 : 0);
     setMarks(m => [...m, right]);
 
     setTimeout(() => {
       setScore(next);
       setShown(null);
+      setBegan(performance.now());
       if (step + 1 >= scenarios.length) setFinished(true);
       else setStep(step + 1);
       // The answers sit below the clip, so on a desktop screen the page was
@@ -347,7 +122,7 @@ export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, 
         const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
       }
-    }, 1300);
+    }, lengthOf(scenarios[step][right ? 'right' : 'wrong']) + AFTER);
   };
 
   // THE CLOCK ON EACH CLIP. The film room was the one game you could sit on
@@ -443,17 +218,13 @@ export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, 
         {/* A little narrower than the card, so the question and the options
             are on screen with it. */}
         <div className="mx-auto w-[86%] sm:w-[80%]">
-          <Board diagram={current.diagram} />
+          <Board clip={current} at={began} call={shown ? (shown.isCorrect ? 'right' : 'wrong') : null} />
         </div>
       </div>
 
       <h3 className="mt-5 text-lg sm:text-xl font-black text-white sports-font uppercase tracking-tight leading-tight text-center">
         {current.question}
       </h3>
-
-      {shown?.late && (
-        <p className="mt-2 text-center text-xs sm:text-sm font-bold text-[#ef4444]">{copy?.late || 'Too slow. The coach stopped the tape and moved on.'}</p>
-      )}
 
       <div className="mt-4 flex flex-col gap-2.5">
         {current.options.map((opt, i) => {
@@ -480,7 +251,12 @@ export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, 
           );
         })}
       </div>
-      <p className="mt-3 hidden [@media(pointer:fine)]:block text-center text-[10px] sm:text-[11px] text-[#8c96a8]">
+      <p className={`mt-3 min-h-[3.25em] text-center text-xs leading-relaxed ${shown?.late ? 'font-bold text-[#f87171]' : 'text-[#8c96a8]'}`}>
+        {!shown ? 'The clip runs until you make the call.'
+          : shown.late ? copy?.late || 'Too slow. The coach stopped the tape and moved on.'
+            : shown.isCorrect ? 'That\'s the one. Watch it work.' : 'Watch what they do with that.'}
+      </p>
+      <p className="mt-1 hidden [@media(pointer:fine)]:block text-center text-[10px] sm:text-[11px] text-[#8c96a8]">
         A, B or C (or 1, 2, 3) to answer
       </p>
     </div>

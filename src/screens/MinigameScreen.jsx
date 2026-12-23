@@ -3,6 +3,7 @@ import { useAppContext } from '../AppContext';
 import { findMinigame } from '../data/minigames';
 import { getStakes, momentLine, seasonMoment } from '../utils/stakes';
 import { LEAGUE_CONFIG, getOpponentPool, getPrimaryRival } from '../data/teams';
+import { clubKit } from '../utils/kits';
 import { getFullTeamName } from '../utils/appHelpers';
 import { Brief } from '../components/minigame/Shell';
 
@@ -17,10 +18,15 @@ export default function MinigameScreen() {
     OneTimerGame, ScreenedShotGame, ShootoutGame, ShotBlockGame, ZoneBattleGame,
     OpenIceHitGame, DekeGame, ReboundGame,
     activeMinigame, handleInteractiveResult, minigameContext, minigameStarted,
-    player, seasonRecap, setMinigameStarted
+    player, playoffs, seasonRecap, setMinigameStarted
   } = useAppContext();
 
-  const mg = findMinigame(activeMinigame, player.pos);
+  // A game with more than one situation (six on five) draws the one it's in, and
+  // that brings its own words.
+  const base = findMinigame(activeMinigame, player.pos);
+  const [roll] = useState(() => Math.random());
+  const situation = base?.situations?.[Math.floor(roll * base.situations.length)];
+  const mg = situation ? { ...base, ...situation } : base;
 
   // What this moment is worth and how hard it should be. Every game reads its
   // challenge off the player's ratings, so meeting him with a sterner opponent
@@ -42,6 +48,19 @@ export default function MinigameScreen() {
     mine: player.team, opp: moment.opp, league: player.league,
     line: momentLine(moment.kind, getFullTeamName(moment.opp, player.league))
   } : null;
+
+  // What the two sides wear, home or road. In a final it's the club across from
+  // him, and where nobody's named it's a club from his own league.
+  const [clubs] = useState(() => {
+    const series = where === 'finals' ? playoffs?.bracket?.[playoffs.activeRoundIndex]?.find(m => m.isPlayerSeries) : null;
+    const across = [series?.team1, series?.team2].map(t => t?.id).find(id => id && id !== player.team);
+    const pool = getOpponentPool(player.league).map(t => t.id).filter(id => id !== player.team);
+    const home = Math.random() < 0.5;
+    return {
+      mine: clubKit(player.team, player.league, home),
+      theirs: clubKit(moment?.opp || across || pool[Math.floor(Math.random() * pool.length)], player.league, !home)
+    };
+  });
 
   // The moment travels with the result, so the season recap says what was won,
   // where, and what it was worth, not just the outcome line.
@@ -85,14 +104,14 @@ export default function MinigameScreen() {
 
           {mg?.gameType === 'shootout' && <ShootoutGame {...common} />}
           {mg?.gameType === 'faceoff' && <FaceoffGame {...common} />}
-          {mg?.gameType === 'crease' && <CreaseGame {...common} />}
+          {mg?.gameType === 'crease' && <CreaseGame {...common} six={situation} />}
           {mg?.gameType === 'film' && <FilmRoomGame {...common} />}
           {mg?.gameType === 'deflect' && <DeflectionGame {...common} />}
           {mg?.gameType === 'block' && <ShotBlockGame {...common} />}
           {mg?.gameType === 'breakaway' && <BreakawayGame {...common} />}
           {mg?.gameType === 'onetimer' && <OneTimerGame {...common} />}
           {mg?.gameType === 'breakout' && <BreakoutGame {...common} />}
-          {mg?.gameType === 'screened' && <ScreenedShotGame {...common} />}
+          {mg?.gameType === 'screened' && <ScreenedShotGame {...common} clubs={clubs} />}
           {mg?.gameType === 'zone_battle' && <ZoneBattleGame {...common} />}
           {mg?.gameType === 'hit' && <OpenIceHitGame {...common} />}
           {mg?.gameType === 'deke' && <DekeGame {...common} />}

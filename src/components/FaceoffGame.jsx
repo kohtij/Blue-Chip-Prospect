@@ -3,18 +3,30 @@ import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
 import { shootsOf } from '../utils/peers';
-import { DotSheet, Surface, Puck } from './rink/Ice';
+import { DotSheet, Linesman, Marker, Puck, Stick, Surface } from './rink/Ice';
 import { DOT_VIEW } from './rink/geometry';
-import { Stage, Hud, Verdict, Callout } from './minigame/Shell';
+import { Stage, Hud, Verdict, ActionButton } from './minigame/Shell';
+import { PLAY_MS, along, easeOut, mix, span, usePlay } from '../utils/play';
 import { useGameKeys } from '../utils/a11y';
 
 // The draw.
 //
-// A draw is two men waiting on a linesman's hand and the quicker stick winning
-// it, drawn as the dot from above: the circle, the hash marks, the centre
-// line, two sticks in the dot and the puck in the linesman's hand. The puck
-// lands, the first stick there wins, and jumping the drop gets you warned once
-// and thrown out of the circle the second time.
+// Two men over the dot, the linesman beside it with the puck, and three of mine
+// to win it to. Theirs cover two of the three and keep switching until he lets
+// go of it. The puck lands, and I send it to the one who's open: the wrong man
+// is a turnover, too slow and his stick gets there first, and jumping the drop
+// gets me warned once and thrown out of the circle the second time.
+
+const FALL = 320;   // from the linesman to the ice
+const DOT = [50, 40];
+const HELD = [50, 35];
+// Mine, and theirs: standing in the lane to each of them, or a stride off it.
+const MEN = [
+  { label: 'Left wing', at: [14, 52], cover: [24.5, 48.5], off: [17, 34], to: 'to your left wing' },
+  { label: 'Back to\u00a0D', at: [50, 73], cover: [42, 67.5], off: [38, 58], to: 'back to your D' },
+  { label: 'Right wing', at: [86, 52], cover: [75.5, 48.5], off: [83, 34], to: 'to your right wing' }
+];
+const pick3 = () => Math.floor(Math.random() * 3);
 
 export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
   const iq = getActiveStat(player, 'hockeyIQ') + momentEdge(player, 'faceoff');
@@ -24,77 +36,101 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
   const [dot] = useState(() => (Math.random() < 0.5 ? 'left' : 'right'));
   const strong = (dot === 'right') === (shootsOf(player) === 'R');
 
-  const [phase, setPhase] = useState('set');   // set, live, done
+  const [phase, setPhase] = useState('set');   // set, fall, live, done
+  const [open, setOpen] = useState(() => { const i = pick3(); return { now: i, was: i, n: 0 }; });
   const [outcome, setOutcome] = useState(null);
   const [warned, setWarned] = useState(false);
 
   const doneRef = useRef(false);
-  const dropRef = useRef(null);
-  const loseRef = useRef(null);
-  const liveAtRef = useRef(null);
 
-  const finish = useCallback((won, result, delay = 1500) => {
+  const finish = useCallback((won, result, delay = 1500 + PLAY_MS) => {
     if (doneRef.current) return;
     doneRef.current = true;
-    if (dropRef.current) clearTimeout(dropRef.current);
-    if (loseRef.current) clearTimeout(loseRef.current);
     setOutcome(result);
     setPhase('done');
     setTimeout(() => onComplete(won), delay);
   }, [onComplete]);
+  const finishRef = useRef(finish);
+  useEffect(() => { finishRef.current = finish; });
+
+  // The opposing centre is quicker in a big game, but never quicker than a
+  // person can answer.
+  const theirs = Math.max(
+    MIN_REACTION_MS,
+    (740 + iq * 2 + (strong ? 30 : -25)) * lerpDifficulty(1.15, 0.80, difficulty)
+  );
 
   useEffect(() => {
-    // A linesman holds it as long as he feels like holding it.
-    const wait = 1800 + Math.random() * 3000;
-    dropRef.current = setTimeout(() => {
-      if (doneRef.current) return;
-      setPhase('live');
-      liveAtRef.current = Date.now();
-
-      // The opposing centre is quicker in a big game, but never quicker than a
-      // person can answer.
-      const theirs = Math.max(
-        MIN_REACTION_MS,
-        (540 + iq * 2 + (strong ? 30 : -25)) * lerpDifficulty(1.15, 0.80, difficulty)
-      );
-      loseRef.current = setTimeout(() => {
-        finish(false, { kind: 'lost', note: 'his stick got there first' });
-      }, theirs);
-    }, wait);
-
-    return () => {
-      if (dropRef.current) clearTimeout(dropRef.current);
-      if (loseRef.current) clearTimeout(loseRef.current);
-    };
-  }, [iq, difficulty, finish, strong]);
-
-  const strike = () => {
-    if (doneRef.current) return;
-
     if (phase === 'set') {
-      if (!warned) {
-        setWarned(true);
-        return;
+      // A linesman holds it as long as he feels like holding it, and they
+      // change who they're covering until just before he lets it go.
+      const wait = 1800 + Math.random() * 3000;
+      const timers = [setTimeout(() => setPhase('fall'), wait)];
+      for (let at = 650; at < wait - 260; at += 500 + Math.random() * 500) {
+        timers.push(setTimeout(() => setOpen(o => ({ now: (o.now + 1 + Math.floor(Math.random() * 2)) % 3, was: o.now, n: o.n + 1 })), at));
       }
-      finish(false, { kind: 'tossed', note: 'thrown out of the circle for the second violation' });
+      return () => timers.forEach(clearTimeout);
+    }
+    if (phase === 'fall') {
+      const land = setTimeout(() => setPhase('live'), FALL);
+      return () => clearTimeout(land);
+    }
+    if (phase === 'live') {
+      const late = setTimeout(() => finishRef.current(false, { kind: 'lost', note: 'his stick got there first' }), theirs);
+      return () => clearTimeout(late);
+    }
+    return undefined;
+  }, [phase, theirs]);
+
+  const clock = usePlay(phase === 'live' && 'clock', theirs, true);
+  const strike = (i) => {
+    if (doneRef.current) return;
+    if (phase !== 'live') {
+      if (!warned) setWarned(true);
+      else finish(false, { kind: 'tossed', note: 'thrown out of the circle for the second violation' });
       return;
     }
-
-    if (phase === 'live') {
-      const ms = Date.now() - liveAtRef.current;
-      finish(true, { kind: 'won', note: `${ms}ms on the draw`, ms });
-    }
+    if (i === open.now) finish(true, { kind: 'won', pick: i, note: `${Math.round(clock)} ms, ${MEN[i].to}` });
+    else finish(false, { kind: 'lost', pick: i, note: 'right to the man covering him' });
   };
 
-  // Space or Enter takes the draw, same as the button.
-  useGameKeys({ ' ': strike, Enter: strike }, phase !== 'done' && !outcome);
+  // Left, down and right (or 1, 2, 3) for the three men.
+  useGameKeys({ ArrowLeft: () => strike(0), '1': () => strike(0), ArrowDown: () => strike(1), '2': () => strike(1),
+    ArrowRight: () => strike(2), '3': () => strike(2) }, phase !== 'done');
 
   const live = phase === 'live';
+  const done = phase === 'done';
   const won = outcome?.kind === 'won';
+  const tossed = outcome?.kind === 'tossed';
+  const pick = outcome?.pick;
+
+  // THE DRAW, PLAYED OUT. One clock for the drop, one for the sticks going in,
+  // one for where it ends up.
+  const fall = usePlay(phase === 'fall' && 'fall', FALL, true);
+  const landed = usePlay((live || (done && !tossed)) && 'landed', 420, true);
+  const t = usePlay(done && !tossed && 'end');
+  const shift = usePlay(`cover-${open.n}`, 220, true) / 220;
+  const feet = Math.sin(usePlay('feet', Infinity) / 130) * 0.5;
+
+  const down = live || (done && !tossed);
+  const lift = down ? 0 : 1 - (fall / FALL) ** 2;
+  const reach = down ? easeOut(span(landed, 0, 120)) : 0;
+  const pull = easeOut(span(t, 0, 220));
+  const mine = pick === undefined ? 0 : pull;     // I got a stick on it
+  const his = done && !tossed && pick === undefined ? pull : 0;
+  const side = (pick ?? 1) - 1;
+
+  const end = won ? MEN[pick].at : pick !== undefined ? MEN[pick].cover : [62, -5];
+  const go = done && !tossed ? easeOut(span(t, 60, 420)) : 0;
+  const puck = down ? along(DOT, end, go) : [HELD[0], mix(DOT[1], HELD[1], lift)];
+  const tail = along(DOT, end, go * 0.6);
+
+  const step = down ? easeOut(span(landed, 0, 380)) : 0;
+  const twitch = phase === 'set' ? feet : 0;
 
   return (
     <Stage
-      keys="Space or Enter to take the draw"
+      keys="Left, down or right arrow (or 1, 2, 3) to win it left, back or right"
       hud={
         <Hud
           left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
@@ -102,93 +138,91 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
           </span>}
           right={
             <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] ${
-              warned && phase !== 'done' ? 'text-[#F59E0B]' : 'text-[#7f899b]'
+              warned && !done ? 'text-[#F59E0B]' : 'text-[#7f899b]'
             }`}>
-              {warned && phase !== 'done' ? 'Warned once' : 'Clean'}
+              {warned && !done ? 'Warned once' : 'Clean'}
             </span>
           }
         />
       }
       verdict={
         <Verdict
-          show={phase === 'done'}
+          after={tossed ? 0 : PLAY_MS}
+          show={done}
           won={won}
-          word={won ? 'WON THE DRAW' : outcome?.kind === 'tossed' ? 'TOSSED' : 'LOST THE DRAW'}
+          word={won ? 'WON THE DRAW' : tossed ? 'TOSSED' : 'LOST THE DRAW'}
           detail={outcome?.note}
         />
       }
       caption={
-        phase === 'done' ? null
+        done ? null
           : warned
             ? 'One more twitch before it lands and the linesman throws you out of the circle.'
-            : 'Tap anywhere on the ice the moment the puck lands. The linesman decides when, not you.'
+            : 'They keep switching who they cover. Wait for the puck to land, then pick the open man.'
       }
     >
-      <button
-        type="button"
-        onClick={strike}
-        className={`block w-full ${phase === 'done' ? 'cursor-default' : 'cursor-pointer'}`}
-        aria-label="Go for the puck"
-      >
-        <Surface view={DOT_VIEW}>
-          <DotSheet />
+      <Surface view={DOT_VIEW}>
+        <DotSheet />
 
-          {/* Two sticks in the dot, mine green, his red. They close on the puck
-              when it lands, and the draw needs no other animation. */}
-          <g style={{ transition: 'transform 90ms linear' }}
-             transform={`translate(${live || phase === 'done' ? -4 : -13} 0)`}>
-            <path d="M 18 72 L 40 54 L 46 51" stroke="#22E748" strokeWidth="2.6"
-                  strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        {/* The lanes to my three men, the open one in green. */}
+        {MEN.map((m, i) => {
+          const from = along(DOT, m.at, 0.16);
+          const to = along(DOT, m.at, 0.8);
+          return (
+            <line key={m.label} x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} strokeDasharray="3 3" strokeLinecap="round"
+                  stroke={i === open.now ? 'rgba(34,231,72,0.75)' : 'rgba(255,255,255,0.12)'} strokeWidth={i === open.now ? 1.2 : 0.8} />
+          );
+        })}
+
+        {/* My three. Tapping one is the same as his button. */}
+        {MEN.map((m, i) => (
+          <g key={m.label} onClick={() => strike(i)} className={done ? '' : 'cursor-pointer'}>
+            <circle cx={m.at[0]} cy={m.at[1]} r="8" fill="transparent" />
+            {i === open.now && <circle cx={m.at[0]} cy={m.at[1]} r="6.4" fill="none" stroke="#22E748" strokeWidth="1" />}
+            <Marker at={m.at} kind="mate" label={i === 1 ? 'D' : 'W'} r="4.2" />
           </g>
-          <g style={{ transition: 'transform 90ms linear' }}
-             transform={`translate(${live || phase === 'done' ? 4 : 13} 0)`}>
-            <path d="M 82 28 L 60 46 L 54 49" stroke="rgba(214,52,52,0.9)" strokeWidth="2.6"
-                  strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          </g>
+        ))}
 
-          {/* The two centres. */}
-          <circle cx="15" cy="78" r="6" fill="#22E748" stroke="rgba(0,0,0,0.55)" strokeWidth="0.8" />
-          <text x="15" y="80.4" textAnchor="middle" fontSize="6" fontWeight="900" fill="#070f1c"
-                style={{ fontFamily: 'inherit' }}>C</text>
-          <circle cx="85" cy="22" r="6" fill="rgba(200,44,44,0.9)" stroke="rgba(0,0,0,0.55)" strokeWidth="0.8" />
-          <text x="85" y="24.4" textAnchor="middle" fontSize="6" fontWeight="900" fill="#fff"
-                style={{ fontFamily: 'inherit' }}>C</text>
+        {/* Theirs, stepping into two lanes and out of the third. */}
+        {MEN.map((m, i) => (
+          <Marker key={m.label} at={along(m.off, m.cover, mix(i === open.was && open.n ? 0 : i === open.now ? 0 : 1, i === open.now ? 0 : 1, easeOut(shift)))}
+                  kind="opp" label="W" r="4.2" />
+        ))}
 
-          {/* Where to press. The whole sheet takes the tap, which suits a
-              phone, but nothing on the ice said so and the draw read as
-              something to watch rather than something to do. The ring marks
-              the spot and carries the state: dashed and grey while the linesman
-              holds it, amber on the warning, solid green the instant it lands. */}
-          {phase !== 'done' && (
-            <g pointerEvents="none" style={{ transition: 'all 120ms linear' }}>
-              <circle
-                cx="50" cy="50" r="21"
-                fill={live ? 'rgba(34,231,72,0.10)' : 'rgba(255,255,255,0.025)'}
-                stroke={live ? '#22E748' : warned ? 'rgba(245,158,11,0.75)' : 'rgba(255,255,255,0.3)'}
-                strokeWidth={live ? 2.4 : 1.3}
-                strokeDasharray={live ? undefined : '3.4 3'}
-              />
-              <text
-                x="50" y="80" textAnchor="middle" fontSize="4.2" fontWeight="900"
-                letterSpacing="0.5"
-                fill={live ? '#22E748' : warned ? 'rgba(245,158,11,0.95)' : 'rgba(255,255,255,0.45)'}
-                style={{ fontFamily: 'inherit' }}
-              >
-                {live ? 'TAP NOW' : 'TAP WHEN IT DROPS'}
-              </text>
-            </g>
-          )}
+        {/* The shadow the puck drops onto. */}
+        {!down && <circle cx={DOT[0] + 0.5} cy={DOT[1] + 0.6 + lift * 1.6} r={2.4 - lift * 0.5} fill="rgba(0,0,0,0.55)" />}
 
-          {/* The puck: held above the dot, then on it. */}
-          {live || phase === 'done'
-            ? <Puck at={[50, 50]} r={3.4} glow={live} />
-            : <g opacity="0.55"><Puck at={[50, 34]} r={3} /></g>}
-        </Surface>
-      </button>
+        {/* He steps back out of the way once it's down. */}
+        <Linesman at={[mix(36, 29, step), mix(36.5, 28, step)]} />
 
-      {phase !== 'done' && warned && !live && (
-        <Callout text="Last warning" tone="stop" y="12%" />
-      )}
+        {/* The two centres. */}
+        <Stick from={[47, 24]} to={[mix(53.5, 51.4, reach) + his * 6 - twitch, mix(34.5, 37.5, reach) - his * 9]} tone="rgba(248,113,113,0.95)" width={1.7} />
+        <Stick from={[53, 56]} to={[mix(46.5, 48.6, reach) + mine * side * 9 - (side ? 0 : mine * 6) + twitch, mix(45.5, 42.5, reach) + mine * (side ? 3 : 9)]} width={1.7} />
+        <Marker at={[50, mix(20, 23, reach) - his * 1.5]} kind="opp" label="C" r="5.8" />
+        <Marker at={[50, mix(60, 57, reach) + mine * 1.5]} kind="me" label="YOU" r="5.8" />
+
+        {live && landed < 420 && (
+          <circle cx={DOT[0]} cy={DOT[1]} r={4 + 14 * span(landed, 0, 420)} fill="none" stroke="#22E748" strokeWidth="1.2" opacity={1 - span(landed, 0, 420)} />
+        )}
+        {go > 0 && go < 1 && (
+          <line x1={tail[0]} y1={tail[1]} x2={puck[0]} y2={puck[1]} stroke="rgba(255,255,255,0.35)" strokeWidth="3" strokeLinecap="round" />
+        )}
+        <Puck at={puck} r={2.4 + lift * 2} />
+      </Surface>
+
+      <div className="flex gap-2 p-3">
+        {MEN.map((m, i) => (
+          <ActionButton
+            key={m.label}
+            wide
+            onClick={() => strike(i)}
+            disabled={done}
+            state={!done ? 'idle' : tossed ? 'spent' : i === open.now ? 'right' : i === pick ? 'wrong' : 'spent'}
+          >
+            {m.label}
+          </ActionButton>
+        ))}
+      </div>
     </Stage>
   );
 }

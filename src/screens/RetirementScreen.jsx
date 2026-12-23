@@ -19,6 +19,7 @@ import TrophyImage from '../components/TrophyImage';
 import { isDefence } from '../utils/production';
 import { seasonYear } from '../utils/season';
 import { canCoach, makeCoachRecord } from '../coach/record';
+import { TAG, TAG_AMBER } from '../utils/ui';
 
 // THE END OF A CAREER, ON ONE PAGE.
 //
@@ -64,7 +65,7 @@ const TIERS = [
 const sv3 = (saves, shots) => (shots > 0 ? (saves / shots).toFixed(3).replace('0.', '.') : '.000');
 const gaa2 = (saves, shots, gp) => (gp > 0 ? ((shots - saves) / gp).toFixed(2) : '0.00');
 const seasonLabel = (y) => `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
-const Dash = () => <span className="text-[#7f899b]">-</span>;
+const Dash = ({ mine = false }) => <span className={mine ? 'text-slate-300' : 'text-[#7f899b]'}>-</span>;
 
 // ── The three pieces ─────────────────────────────────────────────────────────
 
@@ -171,7 +172,7 @@ export function YearHonours({ season }) {
   return (
     <span className="flex flex-wrap gap-1">
       {!!season.titleWon && (
-        <span className="inline-flex items-center gap-1 rounded border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-1.5 py-[2px] text-[10px] font-bold text-[#F59E0B] whitespace-nowrap">
+        <span className={TAG_AMBER}>
           <TrophyImage league={titleLg} className="w-3 h-3" />
           {getPlayoffTitles(titleLg).cupName}
         </span>
@@ -182,10 +183,7 @@ export function YearHonours({ season }) {
         const metal = /gold/i.test(a.text) ? 'gold' : /silver/i.test(a.text) ? 'silver' : /bronze/i.test(a.text) ? 'bronze' : null;
         const hex = metal ? METAL_HEX[metal] : null;
         return (
-          <span key={i} className="inline-flex items-center gap-1 rounded border px-1.5 py-[2px] text-[10px] font-bold whitespace-nowrap"
-                style={hex
-                  ? { color: hex, borderColor: `color-mix(in srgb, ${hex} 45%, transparent)`, background: `color-mix(in srgb, ${hex} 12%, transparent)` }
-                  : { color: '#cbd5e1', borderColor: 'rgba(255,255,255,0.1)' }}>
+          <span key={i} className={TAG} style={{ color: hex || '#cbd5e1' }}>
             {metal
               ? <span className="w-2.5 h-2.5 rounded-full" style={{ background: METAL[metal] }} />
               : a.img && <img src={a.img} alt="" className="w-3 h-3 object-contain" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
@@ -931,9 +929,9 @@ export default function RetirementScreen({ past = null }) {
               <p className="text-[11px] font-bold text-slate-400">
                 {isGoalie ? 'Wins' : 'Points'} each season
               </p>
-              <div className="flex items-end gap-[3px] sm:gap-1 h-36 sm:h-44 pt-6">
+              <div className="flex items-end gap-[3px] sm:gap-1 h-36 sm:h-44 pt-8">
                 {skyline.map((b, i) => {
-                  const h = 6 + (b.value / skyMax) * 100;
+                  const h = 6 + (b.value / skyMax) * 94;
                   const hue = hueOf(b.league);
                   const peak = b === skyPeak;
                   return (
@@ -1269,30 +1267,30 @@ export default function RetirementScreen({ past = null }) {
                   </thead>
                   <tbody className="divide-y divide-[rgba(255,255,255,0.04)]">
                     {shown.map((r) => (
-                      <tr key={`${r.name}-${r.pick}`} className={r.me ? 'bg-[#3F6CF5]/[0.08]' : ''}>
-                        <td className="pl-4 sm:pl-6 pr-2 py-2 number-font text-[#7f899b]">{rows.indexOf(r) + 1}</td>
+                      <tr key={`${r.name}-${r.pick}`} className={r.me ? 'bg-[rgba(63,108,245,0.32)]' : ''}>
+                        <td className={`pl-4 sm:pl-6 pr-2 py-2 number-font ${r.me ? 'text-[#9FB4FF]' : 'text-[#7f899b]'}`}>{rows.indexOf(r) + 1}</td>
                         {/* Flag and name laid out inline, not in a flex box: Safari
                             sized the column without the name and let it run into
                             the position. */}
-                        <td className={`pl-2 pr-4 py-2 font-bold ${r.me ? 'text-[#9FB4FF]' : 'text-slate-200'}`}>
+                        <td className={`pl-2 pr-4 py-2 font-bold ${r.me ? 'text-white' : 'text-slate-200'}`}>
                           {flagFor(r.nat)
                             ? <img src={flagFor(r.nat)} alt={r.nat} className="inline-block align-middle w-5 h-3.5 object-cover rounded-[2px] mr-2" />
                             : <span className="inline-block w-5 mr-2" />}
                           <span className="align-middle">{r.name}</span>
                         </td>
-                        <td className="px-2 py-2 text-[#8c96a8] font-bold">{isDefence(r.pos) ? 'D' : r.pos}</td>
+                        <td className={`px-2 py-2 ${r.me ? 'text-slate-300' : 'text-[#8c96a8]'} font-bold`}>{isDefence(r.pos) ? 'D' : r.pos}</td>
                         {r.pick ? (
                           <>
-                            <td className="pl-2 pr-0 py-2 text-right text-[#8c96a8] tabular-nums">#{r.pick}</td>
+                            <td className={`pl-2 pr-0 py-2 text-right ${r.me ? 'text-slate-300' : 'text-[#8c96a8]'} tabular-nums`}>#{r.pick}</td>
                             <td className="px-1.5 py-2 w-8">
                               <span className="w-5 h-5 mx-auto flex items-center justify-center">
                                 {r.team && <TeamLogo teamId={r.team} league="NHL" size="tiny" />}
                               </span>
                             </td>
-                            <td className="pl-0 pr-2 py-2 text-left text-[#8c96a8]">{r.team || ''}</td>
+                            <td className={`pl-0 pr-2 py-2 text-left ${r.me ? 'text-slate-300' : 'text-[#8c96a8]'}`}>{r.team || ''}</td>
                           </>
                         ) : (
-                          <td colSpan={3} className="px-2 py-2 text-center text-[#8c96a8]">Undrafted</td>
+                          <td colSpan={3} className={`px-2 py-2 text-center ${r.me ? 'text-slate-300' : 'text-[#8c96a8]'}`}>Undrafted</td>
                         )}
                         {r.cups > 0 || r.trophies > 0 ? (
                           <>
@@ -1304,11 +1302,11 @@ export default function RetirementScreen({ past = null }) {
                             </td>
                           </>
                         ) : (
-                          <td colSpan={2} className="px-2 py-2 text-center"><Dash /></td>
+                          <td colSpan={2} className="px-2 py-2 text-center"><Dash mine={r.me} /></td>
                         )}
-                        <td className="px-2 py-2 text-right number-font text-slate-400">{r.gp}</td>
+                        <td className={`px-2 py-2 text-right number-font ${r.me ? 'text-slate-300' : 'text-slate-400'}`}>{r.gp}</td>
                         <td className="px-2 py-2 text-right number-font text-slate-300">
-                          {r.pos === 'G' ? <span>{r.sho} <span className="text-[#8c96a8] text-[10px]">SO</span></span> : r.pts}
+                          {r.pos === 'G' ? <span>{r.sho} <span className={`${r.me ? 'text-slate-300' : 'text-[#8c96a8]'} text-[10px]`}>SO</span></span> : r.pts}
                         </td>
                         <td className={`pl-2 pr-4 sm:pr-6 py-2 text-right number-font font-black ${r.me ? 'text-[#9FB4FF]' : 'text-white'}`}>
                           {r.score.toLocaleString()}

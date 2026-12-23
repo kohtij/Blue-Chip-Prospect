@@ -17,20 +17,19 @@ const eight = () => [
   [M(TBD, TBD)]
 ];
 
-test('his side is on the left, wherever he was drawn', () => {
-  const t = bracketTree(eight(), 'ME', four);
-  assert.deepEqual(ids(t.left[0]), ['E', 'F', 'ME', 'G']);
-  assert.deepEqual(ids(t.right[0]), ['A', 'B', 'C', 'D']);
+test('each half keeps its own side, wherever he was drawn', () => {
+  const t = bracketTree(eight(), four);
+  assert.deepEqual(ids(t.left[0]), ['A', 'B', 'C', 'D']);
+  assert.deepEqual(ids(t.right[0]), ['E', 'F', 'ME', 'G']);
 });
 
 test('a club is through as soon as it wins, and stays in its own slot', () => {
   const b = eight();
-  assert.deepEqual(ids(bracketTree(b, 'ME', four).right[1]), ['A', null]);
-  assert.equal(bracketTree(b, 'ME', four).last, 1);
+  assert.deepEqual(ids(bracketTree(b, four).left[1]), ['A', null]);
   // The game puts his club first in a series; the drawing keeps the slot he came from.
   b[0][2] = M(T('E'), T('F'), 4, 2); b[0][3] = M(T('ME'), T('G'), 4, 1);
   b[1][1] = M(T('ME'), T('E'), 1, 0);
-  assert.deepEqual(ids(bracketTree(b, 'ME', four).left[1]), ['E', 'ME']);
+  assert.deepEqual(ids(bracketTree(b, four).right[1]), ['E', 'ME']);
 });
 
 test('a play-in: the seeds with a bye wait in the second round', () => {
@@ -40,19 +39,19 @@ test('a play-in: the seeds with a bye wait in the second round', () => {
     [M(TBD, TBD), M(TBD, TBD)], [M(TBD, TBD)]
   ];
   const needs = r => (r ? 4 : 2);
-  const t = bracketTree(b, 'ME', needs);
+  const t = bracketTree(b, needs);
   assert.deepEqual(ids(t.left[0]), [null, null, 'ME', 'X', null, null, null, null]);
   assert.deepEqual(ids(t.left[1]), ['S1', null, 'S4', 'S5']);
   assert.deepEqual(ids(t.right[1]), ['S2', 'Z', 'S3', 'S6']);
   assert.equal(line(b, 0, null, needs), 'Win and you play S1 next.');
   // Once the round is drawn he's team1, and the seed keeps its slot.
   b[0][0] = M(T('ME'), T('X'), 2, 0); b[1][0] = M(T('ME'), T('S1'), 1, 0, { feed: 0 });
-  assert.deepEqual(ids(bracketTree(b, 'ME', needs).left[1]).slice(0, 2), ['S1', 'ME']);
+  assert.deepEqual(ids(bracketTree(b, needs).left[1]).slice(0, 2), ['S1', 'ME']);
 });
 
 test('a league that reseeds promises nothing before the next round is drawn', () => {
   const b = eight();
-  assert.deepEqual(ids(bracketTree(b, 'ME', four, true).right[1]), [null, null]);
+  assert.deepEqual(ids(bracketTree(b, four, true).left[1]), [null, null]);
   assert.equal(line(b, 0, 'E', four, true), '');
 });
 

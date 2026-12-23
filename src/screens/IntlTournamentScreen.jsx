@@ -8,13 +8,15 @@ import { useState, useMemo, useRef, useCallback, useEffect, useLayoutEffect } fr
 import { useAppContext } from '../AppContext';
 import { getPlaybook, PICK_PROMPT, viewFor } from '../data/intlPlaybook';
 import { getMinigamePool } from '../data/minigames';
+import { nationKit } from '../utils/kits';
+import { flagFor } from '../utils/peers';
 import { getStakes } from '../utils/stakes';
 import { isDefence } from '../utils/production';
 import {
   prepareRound, resolvePick, advanceRun, commitRun, sitsOut, resolveSat, groupTable
 } from '../utils/intlRun';
 import PlayCard from '../components/PlayCard';
-import { intlTweets } from '../data/intlTweets';
+import { TAG, TAG_AMBER, TAG_GREEN, TAG_RED } from '../utils/ui';
 
 const GAME_TYPE_TO_KEY = {
   breakaway: 'breakaway', faceoff: 'faceoff', deflect: 'deflection', shootout: 'shootout',
@@ -65,12 +67,12 @@ function RunLine({ run }) {
             <span className={`relative z-10 w-3 h-3 rounded-full border-2 transition-all ${dot} ${
               now ? 'animate-pulse' : ''
             } ${entry?.sat ? 'opacity-50' : ''}`} />
-            <span className={`mt-1.5 text-[7px] sm:text-[9px] font-black uppercase tracking-widest break-words max-w-full leading-tight ${
+            <span className={`mt-1.5 text-[7px] sm:text-[9px] font-black uppercase tracking-wide sm:tracking-widest whitespace-nowrap leading-tight ${
               lost ? 'text-[#ef4444]' : won ? 'text-[#22E748]' : now ? 'text-[#F59E0B]' : 'text-[#7f899b]'
             }`}>
               {r.short}
             </span>
-            <span className={`text-[7px] sm:text-[8px] font-bold sports-font tracking-wider leading-none mt-0.5 ${
+            <span className={`text-[7px] sm:text-[8px] font-bold sports-font tracking-wider whitespace-nowrap leading-none mt-0.5 ${
               lost ? 'text-[#ef4444]' : 'text-[#8c96a8]'
             }`}>
               {entry ? entry.score : now ? 'LIVE' : '·'}
@@ -225,14 +227,9 @@ export default function IntlTournamentScreen() {
   const settle = useCallback((playId, rescued, rescueKind = null) => {
     const res = resolvePick(run, player, { playId, scoutedIds: board.scoutedIds, rescued, rescueKind });
     const advanced = advanceRun(res.nextRun, { survived: res.survived });
-    // What the reporters said about it, written once, when the game ends.
-    const tweets = intlTweets({
-      player, entry: res.entry, countryName,
-      tourney: run.tournamentName || 'tournament', totals: res.nextRun.stats
-    });
-    setOutcome({ ...res, advanced, tweets });
+    setOutcome({ ...res, advanced });
     setRun(res.nextRun);
-  }, [run, player, board, countryName]);
+  }, [run, player, board]);
 
   const handlePick = (play) => {
     if (lockRef.current || outcome) return;
@@ -338,10 +335,10 @@ export default function IntlTournamentScreen() {
 
   const mgProps = { player, difficulty: stakes.difficulty, onComplete: handleLastChance };
 
-  // Where he stands on this roster. A tag beside the title for as long as it's
-  // true, so it never takes space from the game.
-  const depthTag = run.depth && !run.promoted
-    ? (isG ? 'Backup goalie' : `Extra ${isDefence(player.pos) ? 'defenceman' : 'forward'}`)
+  // Where he stands on this roster, in the line under the title: the extra man,
+  // until a night off the bench gets him in for good.
+  const depthTag = run.depth && run.promoted ? (isG ? 'Starting goalie' : 'In the lineup')
+    : run.depth ? (isG ? 'Backup goalie' : `Extra ${isDefence(player.pos) ? 'defenceman' : 'forward'}`)
     : null;
 
   // THE LINE UNDER THE MATCHUP. Every game has one, so the matchup is the same
@@ -402,7 +399,7 @@ export default function IntlTournamentScreen() {
         : `They had ${picked.name.toLowerCase()} scouted. Every time you moved up the ice, they had two skaters anticipating the play.`)
     + (outcome.earnedSpot && !outcome.advanced.finish ? (isG
       ? ' The coaches liked what they saw, and the net is yours for the next one.'
-      : ` ${outcome.entry.line.g + outcome.entry.line.a} points tonight, and the coach told you after the game that you're in the lineup for the next one.`) : '')
+      : ` ${outcome.entry.line.g + outcome.entry.line.a} points tonight, and you're in the lineup for the next one.`) : '')
     : '';
   const scratchedTitle = isG ? "You're the backup tonight" : "You're scratched tonight";
   const scratchedLine = isG
@@ -410,11 +407,8 @@ export default function IntlTournamentScreen() {
       ? 'The starter has the net for the knockout games. You open the door at the end of the bench and wait for your chance.'
       : 'The coaches went with the starter. You get a group game of your own, and a loss here would be your way in.')
     : "You're the extra man on this roster, and tonight you watch from the press box. If they lose, you're the first one back in.";
-  // THE RESULT (design J2). Everything about the game in one place, with the
-  // button: the score and the points, the night in a sentence, his line as
-  // stat boxes, and the one post that's about him. Nothing sits over the
-  // plays any more, and the feed of posts is gone. The web strip and the
-  // phone card both show this.
+  // THE RESULT. Everything about the game in one place: the score and the
+  // points, the night in a sentence, and his line as stat boxes.
   const line = outcome?.entry?.line || {};
   const pm = line.pm || 0;
   const cells = !outcome || outcome.sat ? [] : isG
@@ -422,56 +416,42 @@ export default function IntlTournamentScreen() {
        ['SV%', line.shots ? (line.saves / line.shots).toFixed(3).replace(/^0/, '') : '--']]
     : [['G', line.g || 0], ['A', line.a || 0], ['+/-', pm > 0 ? `+${pm}` : pm], ['Shots', line.sog || 0],
        ...(isDefence(player.pos) ? [['BLK', line.blk || 0]] : [])];
-  const post = outcome && !outcome.sat ? outcome.tweets?.[0] : null;
   const chip = (text, tone) => (
-    <span className={`inline-block align-[2px] ml-2 px-2 py-0.5 rounded border text-[9px] font-black tracking-widest ${tone}`}>{text}</span>
+    <span className={`${tone} align-[2px] ml-1.5`}>{text}</span>
   );
-  const resultBody = outcome && (
-    <div className="min-w-0 text-left">
-      <p className={`text-sm font-black uppercase tracking-widest sports-font ${outcome.survived ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>
-        {outcome.entry.score} {outcome.survived ? 'Win' : 'Loss'}
-        {outcome.entry.pts > 0 && chip(`+${outcome.entry.pts} PTS`, 'border-[#22E748]/40 bg-[#22E748]/10 text-[#22E748]')}
-        {line.soWinner && chip('SHOOTOUT WINNER', 'border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#F59E0B]')}
-      </p>
-      <p className="text-xs text-slate-300 font-sans mt-1 leading-snug">{outcomeLine}</p>
-      {!!cells.length && (
-        <div className="flex flex-wrap gap-1 mt-2">
-          {cells.map(([k, v]) => (
-            <div key={k} className="min-w-[40px] px-1.5 py-1 rounded-md border border-[rgba(255,255,255,0.065)] bg-white/[0.04] text-center">
-              <p className="text-[13px] font-black text-white leading-tight number-font">{v}</p>
-              <p className="text-[8px] font-black uppercase tracking-widest text-[#8c96a8]">{k}</p>
-            </div>
-          ))}
-        </div>
-      )}
-      {post && (
-        <p className="text-xs text-slate-300 font-sans mt-2 leading-snug">
-          <span className="text-[9px] font-black uppercase tracking-widest text-[#8c96a8]">{post.name}</span>{' '}
-          “{post.text}”
-        </p>
-      )}
-    </div>
-  );
+  // THE STRIP. What is happening tonight, in one band between the matchup and
+  // the plays, with the button at its end on a wide screen. It's as tall as its
+  // longest text in every state, so nothing under it ever moves.
   const strip = (
-    <div className={`hidden sm:flex items-center justify-between gap-4 min-h-[92px] rounded-xl border px-4 py-3 ${
+    <div className={`flex items-center gap-4 min-h-[136px] md:min-h-[104px] rounded-xl border px-4 py-3 ${
       outcome ? (outcome.survived ? 'border-[#22E748]/35 bg-[#22E748]/[0.06]' : 'border-[#ef4444]/35 bg-[#ef4444]/[0.06]')
         : 'border-[#3F6CF5]/35 bg-[#3F6CF5]/[0.07]'}`}>
-      {outcome ? resultBody : (
-        <div className="min-w-0">
-          <p className="text-sm font-black uppercase tracking-widest sports-font text-white">
-            {sitting ? scratchedTitle : (PICK_PROMPT[player.pos] || 'Pick the play.')}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <p className={`min-w-0 text-sm font-black uppercase tracking-widest sports-font ${!outcome ? 'text-white' : outcome.survived ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>
+            {outcome ? `${outcome.entry.score} ${outcome.survived ? 'Win' : 'Loss'}` : sitting ? scratchedTitle : (PICK_PROMPT[player.pos] || 'Pick the play.')}{' '}
+            {outcome?.entry.pts > 0 && chip(`+${outcome.entry.pts} PTS`, TAG_GREEN)}{' '}
+            {line.soWinner && chip('SO Winner', TAG_AMBER)}
           </p>
-          <p className="text-xs text-slate-300 font-sans mt-1 leading-snug">
-            {sitting ? scratchedLine : scoutedLine}
-          </p>
+          {!!cells.length && (
+            <div className="flex gap-1 shrink-0">
+              {cells.map(([k, v]) => (
+                <div key={k} className="min-w-[32px] sm:min-w-[40px] px-1 sm:px-1.5 py-1 rounded-md border border-[rgba(255,255,255,0.065)] bg-white/[0.04] text-center">
+                  <p className="text-[13px] font-black text-white leading-tight number-font">{v}</p>
+                  <p className="text-[8px] font-black uppercase tracking-wide sm:tracking-widest text-[#8c96a8]">{k}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-      )}
-      <div className="w-[210px] shrink-0">{actionButton}</div>
+        <p className="text-xs text-slate-300 font-sans mt-1.5 leading-snug">{outcome ? outcomeLine : sitting ? scratchedLine : scoutedLine}</p>
+      </div>
+      <div className="hidden sm:block w-[190px] shrink-0">{actionButton}</div>
     </div>
   );
   // What the lines on the plays mean, because a diagram with four kinds of
-  // arrow on it needs saying once. Kept over the plays in every state on a
-  // wide screen, so they sit at the same height whether you can pick or not.
+  // arrow on it needs saying once. Kept over the plays in every state, so they
+  // sit at the same height whether you can pick or not.
   const legend = (
     <div className="flex items-center justify-center sm:justify-end gap-3 flex-wrap text-[8px] sm:text-[9px] font-black uppercase tracking-widest">
       <span className="flex items-center gap-1 text-[#22E748]"><span className="w-4 h-[2px] bg-[#22E748] inline-block rounded" />Skating</span>
@@ -480,10 +460,11 @@ export default function IntlTournamentScreen() {
     </div>
   );
 
-  // The nine plays, faded behind the card when there's nothing to pick, so the
-  // game side of the screen keeps the same shape from one game to the next.
-  const cards = (live) => (
-    <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+  // The nine plays, faded when there's nothing to pick, so the screen keeps the
+  // same shape from one game to the next.
+  const live = !outcome && !sitting;
+  const cards = (
+    <div className={`grid grid-cols-3 gap-2 sm:gap-2.5 ${live ? '' : 'opacity-[0.18] grayscale pointer-events-none'}`} inert={!live}>
       {board.options.map(play => (
         <PlayCard
           key={play.id}
@@ -510,7 +491,7 @@ export default function IntlTournamentScreen() {
         <div className="flex items-center gap-3 min-w-0">
           <Flag nation={nat} className="w-8 h-6 sm:w-10 sm:h-7" />
           <div className="min-w-0">
-            <h2 className="text-xl sm:text-3xl font-black text-white sports-font tracking-tighter uppercase leading-none break-words">
+            <h2 className="text-lg min-[380px]:text-xl sm:text-3xl font-black text-white sports-font tracking-tighter uppercase leading-none break-words">
               {TITLE[minigameContext] || 'WORLD CHAMPIONSHIP'}
             </h2>
             {/* His role and the federation's letter go in the line of text,
@@ -526,8 +507,8 @@ export default function IntlTournamentScreen() {
             </p>
           </div>
         </div>
-        {run.points > 0 && (
-          <div className="text-right shrink-0">
+        {run.group && (
+          <div className="text-right shrink-0 min-w-[2.2rem]">
             <p className="text-lg sm:text-2xl font-black sports-font text-white leading-none">{run.points}</p>
             <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-widest text-[#8c96a8]">pts</p>
           </div>
@@ -548,8 +529,8 @@ export default function IntlTournamentScreen() {
             </h3>
             <p className="text-sm sm:text-base text-slate-300 font-sans leading-relaxed mb-5">{done.detail}</p>
 
-            <div className="flex justify-center gap-2 flex-wrap text-[10px] sm:text-xs font-black sports-font tracking-widest">
-              <span className="px-3 py-1.5 rounded-lg border border-[rgba(255,255,255,0.1)] text-slate-300">
+            <div className="flex justify-center gap-1.5 flex-wrap">
+              <span className={`${TAG} text-slate-300`}>
                 {done.stats.games} GP
               </span>
               {player.pos === 'G' ? (
@@ -557,7 +538,7 @@ export default function IntlTournamentScreen() {
                    says what it cost, and a short tournament is decided on the
                    second one: three goals against across five games wins a
                    gold medal and .915 does not tell you that happened. */
-                <span className="px-3 py-1.5 rounded-lg border border-[rgba(255,255,255,0.1)] text-slate-300">
+                <span className={`${TAG} text-slate-300`}>
                   {done.stats.shots ? (done.stats.saves / done.stats.shots).toFixed(3).replace('0.', '.') : '.000'} SV%
                   {done.stats.games > 0 && ` · ${(((done.stats.shots || 0) - (done.stats.saves || 0)) / done.stats.games).toFixed(2)} GAA`}
                   {done.stats.sho > 0 && ` · ${done.stats.sho} SO`}
@@ -566,23 +547,19 @@ export default function IntlTournamentScreen() {
                 /* A goalie's tournament was reported in his own numbers and a
                    defenceman's in a forward's. The run simulates his plus-minus
                    game by game and it was never shown to him anywhere. */
-                <span className="px-3 py-1.5 rounded-lg border border-[rgba(255,255,255,0.1)] text-slate-300">
+                <span className={`${TAG} text-slate-300`}>
                   {done.stats.g + done.stats.a} PTS · {done.stats.blk || 0} BLK
                 </span>
               ) : (
-                <span className="px-3 py-1.5 rounded-lg border border-[rgba(255,255,255,0.1)] text-slate-300">
+                <span className={`${TAG} text-slate-300`}>
                   {done.stats.g}G {done.stats.a}A · {done.stats.g + done.stats.a} PTS
                 </span>
               )}
-              <span className={`px-3 py-1.5 rounded-lg border ${
-                done.fanDelta >= 0
-                  ? 'text-[#22E748] bg-[#22E748]/10 border-[#22E748]/30'
-                  : 'text-[#ef4444] bg-[#ef4444]/10 border-[#ef4444]/30'
-              }`}>
+              <span className={done.fanDelta >= 0 ? TAG_GREEN : TAG_RED}>
                 {done.fanDelta > 0 ? '+' : ''}{done.fanDelta} FANS
               </span>
               {done.ovrDelta > 0 && (
-                <span className="px-3 py-1.5 rounded-lg border text-[#22E748] bg-[#22E748]/10 border-[#22E748]/30">
+                <span className={TAG_GREEN}>
                   +{done.ovrDelta} OVR
                 </span>
               )}
@@ -596,32 +573,24 @@ export default function IntlTournamentScreen() {
         <>
           {/* THE MATCHUP */}
           <div ref={matchupRef} className="bg-[#101319] border border-[rgba(255,255,255,0.065)] rounded-xl px-4 py-3 mt-3 mb-4 sm:mb-5 scroll-mt-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#3b82f6] mb-1">
-                  {round?.label}
-                </p>
-                <div className="flex items-center gap-2 min-w-0">
-                  <Flag nation={nat} />
-                  <span className="text-sm sm:text-lg font-black text-white sports-font uppercase break-words">
-                    {nat?.id || player.nat}
-                  </span>
-                  <span className="text-[10px] font-black text-[#7f899b] uppercase">vs</span>
-                  <Flag nation={round?.opponent} />
-                  <span className="text-sm sm:text-lg font-black text-slate-300 sports-font uppercase break-words">
-                    {round?.opponent?.name || round?.opponent?.id}
-                  </span>
-                </div>
-              </div>
-              <span className={`shrink-0 text-[8px] sm:text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded border ${
-                round?.kind === 'knockout'
-                  ? 'text-[#ef4444] bg-[#ef4444]/10 border-[#ef4444]/30'
-                  : 'text-slate-400 bg-[#151a22] border-[rgba(255,255,255,0.08)]'
-              }`}>
-                {round?.kind === 'knockout' ? 'Win or go home' : 'Group'}
+            <div className="flex items-center justify-between gap-3 mb-1">
+              <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#3b82f6]">{round?.label}</p>
+              <span className={`${round?.kind === 'knockout' ? TAG_RED : `${TAG} text-slate-300`} shrink-0`}>
+                {round?.kind === 'knockout' ? 'Win or Go Home' : 'Group'}
               </span>
             </div>
-            <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3 mt-2.5 pt-2.5 border-t border-[rgba(255,255,255,0.06)]">
+            <div className="flex items-center gap-2 min-w-0">
+              <Flag nation={nat} />
+              <span className="text-sm sm:text-lg font-black text-white sports-font uppercase break-words">
+                {nat?.id || player.nat}
+              </span>
+              <span className="text-[10px] font-black text-[#7f899b] uppercase">vs</span>
+              <Flag nation={round?.opponent} />
+              <span className="text-sm sm:text-lg font-black text-slate-300 sports-font uppercase break-words">
+                {round?.opponent?.name || round?.opponent?.id}
+              </span>
+            </div>
+            <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3 min-h-[59px] sm:min-h-[44px] md:min-h-0 mt-2.5 pt-2.5 border-t border-[rgba(255,255,255,0.06)]">
               <span className="shrink-0 text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">{note[0]}</span>
               <span className="text-[11px] sm:text-xs text-slate-300 font-sans leading-snug">{note[1]}</span>
             </div>
@@ -647,7 +616,7 @@ export default function IntlTournamentScreen() {
                 {lastChance === 'crease' && <CreaseGame {...mgProps} />}
                 {lastChance === 'shotblock' && <ShotBlockGame {...mgProps} />}
                 {lastChance === 'breakout' && <BreakoutGame {...mgProps} />}
-                {lastChance === 'screened' && <ScreenedShotGame {...mgProps} />}
+                {lastChance === 'screened' && <ScreenedShotGame {...mgProps} clubs={{ mine: nationKit(player.nat, flagFor(player.nat), true), theirs: nationKit(round.opponent?.id, round.opponent?.img, false) }} />}
                 {lastChance === 'zone_battle' && <ZoneBattleGame {...mgProps} />}
                 {lastChance === 'hit' && <OpenIceHitGame {...mgProps} />}
                 {lastChance === 'deke' && <DekeGame {...mgProps} />}
@@ -658,67 +627,30 @@ export default function IntlTournamentScreen() {
             <div className="flex flex-col gap-4">
             {strip}
             <div className="flex flex-col gap-5 sm:grid sm:grid-cols-[minmax(0,232px)_minmax(0,1fr)] sm:gap-6 sm:items-start">
-              {/* THE GAME: the plays, or the card for a game you watched or
-                  just played, with the button under it. */}
+              {/* THE GAME: the nine plays. */}
               <div className="sm:col-start-2 sm:row-start-1 min-w-0 flex flex-col gap-3">
-                {!outcome && !sitting ? (
-                  <>
-                    <div className="text-center sm:text-left flex flex-col gap-2">
-                      <div className="sm:hidden">
-                        <p className="text-sm font-black uppercase tracking-widest text-white sports-font">
-                          {PICK_PROMPT[player.pos] || 'Pick the play.'}
-                        </p>
-                        <p className="text-[11px] text-[#8c96a8] font-sans mt-1.5">{scoutedLine}</p>
-                      </div>
-                      {run.seesFavourite && (
-                        <p className="text-[10px] sm:text-[11px] text-[#38bdf8] font-sans">
-                          This group has run one of these plays a thousand times together. It doesn't matter if the other team knows it's coming.
-                        </p>
-                      )}
-                      {legend}
-                    </div>
-
-                    {cards(true)}
-                  </>
-                ) : (
-                  <>
-                    <div className="hidden sm:block">{legend}</div>
-                    <div className="grid">
-                      <div className="hidden sm:block [grid-area:1/1] opacity-[0.18] grayscale pointer-events-none" aria-hidden="true" inert>
-                        {cards(false)}
-                      </div>
-                      <div className="[grid-area:1/1] self-center sm:self-start sm:px-6 text-center fade-up">
-                        {outcome ? (
-                          <div className="sm:hidden rounded-xl bg-[#0a0d12]">
-                            <div className={`rounded-xl border-2 p-4 ${
-                              outcome.survived ? 'border-[#22E748]/50 bg-[#22E748]/[0.06]' : 'border-[#ef4444]/50 bg-[#ef4444]/[0.06]'
-                            }`}>
-                              {resultBody}
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="sm:hidden rounded-xl bg-[#0a0d12]">
-                            <div className="rounded-xl border border-[rgba(255,255,255,0.1)] bg-[#101319] p-5">
-                              <p className="text-lg font-black sports-font uppercase tracking-tight text-slate-200">{scratchedTitle}</p>
-                              <p className="text-xs text-slate-400 font-sans mt-2 leading-relaxed">{scratchedLine}</p>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </>
-                )}
-                {!outcome && !sitting && (
-                  <p className="text-[10px] text-[#8c96a8] font-sans leading-snug -mt-1">
-                    The timeout shows you one play they've scouted. It needs 75 teammate trust or a letter, and it's one per tournament, never in the final.
+                {run.seesFavourite && (
+                  <p className="text-[10px] sm:text-[11px] text-center sm:text-left text-[#38bdf8] font-sans -mb-1">
+                    This group has run one of these plays a thousand times together. It doesn't matter if the other team knows it's coming.
                   </p>
                 )}
+                {legend}
+                {cards}
+                <p className="text-[10px] text-[#8c96a8] font-sans leading-snug -mt-1">
+                  The timeout shows you one play they've scouted. It needs 75 teammate trust or a letter, and it's one per tournament, never in the final.
+                </p>
               </div>
 
-              {/* THE TOURNAMENT: the group, the road and the rules. Never
-                  moves on a wide screen, because nothing above it changes size. */}
+              {/* THE TOURNAMENT: the group, the rules and the road. The road is
+                  last, since it's the one thing here that grows. */}
               <div className="sm:col-start-1 sm:row-start-1 min-w-0 flex flex-col gap-4">
                 {run.group && <GroupTable run={run} nations={safeNationalities} />}
+                <div>
+                  <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#8c96a8] mb-1 px-1">How It Works</p>
+                  <p className="text-[11px] text-slate-400 font-sans leading-snug px-1">
+                    Every game is one read: pick a play, and hope their video staff hasn't already picked it apart. Every play you run gets watched, and they look there first next time.
+                  </p>
+                </div>
                 {/* THE ROAD. A row a game: the opponent, the play you ran (or the
                     press box) under it in grey, and the result. Tonight's game,
                     or the next one after a result, closes the list. */}
@@ -764,13 +696,6 @@ export default function IntlTournamentScreen() {
                     </div>
                   );
                 })()}
-
-                <div>
-                  <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#8c96a8] mb-1 px-1">How It Works</p>
-                  <p className="text-[11px] text-slate-400 font-sans leading-snug px-1">
-                    Every game is one read: pick a play, and hope their video staff hasn't already picked it apart. Every play you run gets watched, and they look there first next time.
-                  </p>
-                </div>
               </div>
             </div>
             </div>

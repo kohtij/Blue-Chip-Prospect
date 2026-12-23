@@ -14,7 +14,7 @@ import { clubSummer, ownerPush, PLANS, sellClub } from '../utils/juniorClub';
 import { formatMoney, formatMoney3 as money, ordinal, withTeamArticle } from '../utils/format';
 import { bracketFormat } from '../utils/playoffBracket';
 import { drawBracket, fieldOf, opponentIn, playRound, startRound } from './bracket';
-import { TAG_GREEN, TAG_RED, TITLE_MD, kickerClass } from '../utils/ui';
+import { TAG, TAG_AMBER, TAG_GREEN, TAG_RED, TITLE_MD, kickerClass } from '../utils/ui';
 import { ARCHETYPES, CAMP_CARDS, DECIDERS, EVENTS, FILM_CALL, GRIPES, MARKET, MOMENTS, OFFER_TRAITS, PERKS, PREP_CALL, SYSTEMS, boss, leagueWords, setBossLeague } from './data';
 import {
   MINIGAME_ATTR, attrsOf, drawCamps, raiseAttrs, startingAttrs, applyEffects, castOf, coachBonus, coachOfYear, drawCards, drawMoment, drawExtraEvent, drawLateEvent, driftTrust, fillText, callStands, gripeFor, jobOffers, leaguesFor,
@@ -937,10 +937,8 @@ export default function CoachApp() {
           <div className="flex items-center justify-center gap-2 mt-4 max-w-md mx-auto">
             {stages.map((name, i) => {
               const res = mc.results[i];
-              const tone = res === 'W' ? 'border-[#22E748] text-[#22E748] bg-[#22E748]/10'
-                : res === 'L' ? 'border-[#ef4444] text-[#ef4444] bg-[#ef4444]/10'
-                  : i === stage ? 'border-[#F59E0B] text-[#F59E0B] bg-[#F59E0B]/10' : 'border-[rgba(255,255,255,0.1)] text-[#8c96a8]';
-              return <div key={name} className={`flex-1 rounded-lg border px-2 py-1.5 text-[10px] font-black uppercase tracking-widest ${tone}`}>{name}{res ? ` · ${res === 'W' ? 'Won' : 'Lost'}` : ''}</div>;
+              const tone = res === 'W' ? TAG_GREEN : res === 'L' ? TAG_RED : i === stage ? TAG_AMBER : `${TAG} text-[#8c96a8]`;
+              return <div key={name} className={tone}>{name}{res ? ` · ${res === 'W' ? 'Won' : 'Lost'}` : ''}</div>;
             })}
           </div>
         </div>

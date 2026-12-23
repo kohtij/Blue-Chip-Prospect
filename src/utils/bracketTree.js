@@ -1,8 +1,9 @@
 // THE BRACKET AS IT'S DRAWN.
 //
 // Reads a playoff bracket (rounds of matchups, see utils/playoffBracket) as a
-// tree with his side always on the left: for each side and round, the clubs in
-// their slots from top to bottom and the series each pair is in. A club shows
+// tree, each half on its own side (the West on the left and the East on the
+// right, where a league has them): for each side and round, the clubs in their
+// slots from top to bottom and the series each pair is in. A club shows
 // up in the next round as soon as it wins its series, before that round has
 // been drawn up.
 
@@ -32,13 +33,12 @@ export function playGame(m, need, random = Math.random) {
 }
 
 /**
- * { left, right, final, last }: left and right are lists of rounds, each
+ * { left, right, final }: left and right are lists of rounds, each
  * { teams, series } with two slots to a series, and end with the finalist on
- * his own. last is the furthest round anybody has reached. needs(r) is the
- * wins round r takes. A league that reseeds has no fixed path, so its next
+ * his own. needs(r) is the wins round r takes. A league that reseeds has no fixed path, so its next
  * round stays empty until it's drawn.
  */
-export function bracketTree(bracket, teamId, needs, reseed = false) {
+export function bracketTree(bracket, needs, reseed = false) {
   const lastRound = bracket.length - 1;
   const side = () => Array.from({ length: lastRound + 1 }, (_, r) => ({
     teams: Array(2 ** (lastRound - r)).fill(null),
@@ -48,9 +48,6 @@ export function bracketTree(bracket, teamId, needs, reseed = false) {
   const feeders = (r, k) => (r === 0 ? [] : typeof bracket[r][k]?.feed === 'number'
     ? [bracket[0][bracket[r][k].feed]]
     : bracket[r].some(m => typeof m.feed === 'number') ? [] : [bracket[r - 1][2 * k], bracket[r - 1][2 * k + 1]]);
-  const holds = (r, k) => has(bracket[r]?.[k], teamId)
-    || (r > 0 && (typeof bracket[r][k]?.feed === 'number' ? holds(0, bracket[r][k].feed)
-      : !bracket[r].some(m => typeof m.feed === 'number') && (holds(r - 1, 2 * k) || holds(r - 1, 2 * k + 1))));
 
   const place = (out, r, k, at) => {
     const m = bracket[r]?.[k];
@@ -72,15 +69,13 @@ export function bracketTree(bracket, teamId, needs, reseed = false) {
     [out[r].teams[2 * at], out[r].teams[2 * at + 1]] = pair;
   };
 
-  const mine = lastRound > 0 && holds(lastRound - 1, 1) ? 1 : 0;
-  const [left, right] = [mine, 1 - mine].map(k => {
+  const [left, right] = [0, 1].map(k => {
     const out = side();
     place(out, lastRound - 1, k, 0);
     out[lastRound].teams[0] = seriesWinner(bracket[lastRound - 1]?.[k], needs(lastRound - 1));
     return out;
   });
-  const last = Math.max(0, ...[left, right].flatMap(s => s.map((c, r) => (c.teams.some(Boolean) ? r : 0))));
-  return { left, right, final: bracket[lastRound]?.[0] || null, last };
+  return { left, right, final: bracket[lastRound]?.[0] || null };
 }
 
 /**

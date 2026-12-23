@@ -14,6 +14,7 @@ import { STAT_TEXT, leagueHue, statCode } from '../utils/statColors';
 import TeamLogo from './TeamLogo';
 import LeagueTag from './LeagueTag';
 import { isElc, seasonYear } from '../utils/season';
+import { TAG } from '../utils/ui';
 
 // The player card.
 //
@@ -365,8 +366,8 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
         <div className="relative z-10 flex flex-col gap-3.5 h-full w-full flex-1">
 
           {/* WHO YOU ARE.
-              The rating, then three lines of text: the name, the club, and the
-              position and age. The captain's letter and the league belong to
+              The rating, then the lines of text: the name, the club, the
+              position, hand and age, and the archetype. The captain's letter and the league belong to
               the crest, which never changes size, so a long name or club can't
               push them about. Role, contract and international standing are in
               their own sections below. */}
@@ -389,16 +390,18 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                   {getFullTeamName(player.team, player.league)}
                 </p>
                 <p className="text-[11px] font-black uppercase tracking-tight leading-tight break-words text-white">
-                  {/* Position, age, then archetype, and the archetype only once
-                      you've picked it at your first camp. A save from before
-                      the flag existed has picked it if a season is done. */}
-                  <span className="text-[#8c96a8]">Pos </span>{player.pos}
+                  {player.pos}
                   <span className="text-[#8c96a8]"> · {isGoalie ? 'Catches' : 'Shoots'} </span>{shootsOf(player)}
                   <span className="text-[#8c96a8]"> · Age </span>{player.age}
-                  {player.archetype && (player.archetypeChosen || (player.stats?.seasonsPlayed || 0) > 0)
-                    ? <><span className="text-[#8c96a8]"> · </span>{player.archetype}</>
-                    : null}
                 </p>
+                {/* The archetype has a line of its own, since some are long, and
+                    only once you've picked it at your first camp. A save from
+                    before the flag existed has picked it if a season is done. */}
+                {player.archetype && (player.archetypeChosen || (player.stats?.seasonsPlayed || 0) > 0) && (
+                  <p className="text-[11px] font-black uppercase tracking-wide leading-tight break-words text-[#9FB4FF]">
+                    {player.archetype}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -924,7 +927,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                   <div
                     key={r.id}
                     className={`flex items-center gap-2 py-[3.5px] ${
-                      r.me ? '-mx-1 px-1 rounded bg-[rgba(63,108,245,0.08)]' : ''}`}
+                      r.me ? '-mx-1 px-1 rounded bg-[rgba(63,108,245,0.32)]' : ''}`}
                   >
                     <span className={`w-4 text-right shrink-0 text-[11px] tabular-nums ${
                       r.me ? 'text-[#9FB4FF] font-black' : 'text-[#7f899b] font-bold'}`}>
@@ -938,7 +941,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                           SHL is not fifty in the USHL. It rides with the name
                           instead of disappearing. */}
                       {r.league && (
-                        <span className="sm:hidden font-medium text-[#7f899b]">
+                        <span className={`sm:hidden font-medium ${r.me ? 'text-slate-300' : 'text-[#7f899b]'}`}>
                           {' · '}
                           {leagueFlag(r.league) && (
                             <img src={leagueFlag(r.league)} alt=""
@@ -948,7 +951,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                         </span>
                       )}
                     </span>
-                    <span className="hidden sm:flex w-14 shrink-0 items-center gap-1 text-[9.5px] font-bold text-[#8c96a8]">
+                    <span className={`hidden sm:flex w-14 shrink-0 items-center gap-1 text-[9.5px] font-bold ${r.me ? 'text-slate-300' : 'text-[#8c96a8]'}`}>
                       <LeagueTag league={r.league} flagClass="w-[13px] h-[9px]" />
                     </span>
                     <span className={`w-7 text-right shrink-0 text-[9px] font-black uppercase tracking-widest ${
@@ -959,7 +962,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                       r.me ? 'text-white' : 'text-[#7f899b]'}`}>
                       {r.shoots}
                     </span>
-                    {boardLines && <span className="w-5 text-right shrink-0 text-[11px] tabular-nums text-[#8c96a8]">{r.line?.gp ?? ''}</span>}
+                    {boardLines && <span className={`w-5 text-right shrink-0 text-[11px] tabular-nums ${r.me ? 'text-slate-300' : 'text-[#8c96a8]'}`}>{r.line?.gp ?? ''}</span>}
                     {boardLines && (
                       <span className={`w-7 text-right shrink-0 text-[11px] font-bold tabular-nums ${r.me ? 'text-white' : 'text-slate-300'}`}>
                         {(board.goalie ? r.line?.sv : r.line?.pts) ?? ''}
@@ -1012,7 +1015,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                       <p className={`text-xs break-words ${row.mine ? 'text-white font-black' : 'text-slate-300 font-medium'}`}>
                         {row.who}
                         {!row.mine && rival.retired && (
-                          <span className="ml-1.5 align-middle text-[9px] font-black uppercase tracking-widest text-slate-400 bg-white/[0.06] rounded px-1.5 py-0.5">Retired</span>
+                          <span className={`${TAG} ml-1.5 align-middle text-slate-400`}>Retired</span>
                         )}
                       </p>
                       {/* A defenceman's number is two numbers added together,

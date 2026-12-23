@@ -252,13 +252,8 @@ export default function PreseasonScreen() {
                               // The colour table is shared, so an attribute
                               // comes out the same colour here and in the
                               // store.
-                              const colorCls = statPillClass(stat);
-
                               return (
-                                <span
-                                  key={idx}
-                                  className={`text-xs sm:text-sm font-black px-3 py-1 rounded-md uppercase tracking-wider whitespace-nowrap border sports-font ${colorCls}`}
-                                >
+                                <span key={idx} className={statPillClass(stat)}>
                                   {val} {displayStat}
                                 </span>
                               );

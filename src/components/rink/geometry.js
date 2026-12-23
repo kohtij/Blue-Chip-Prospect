@@ -51,6 +51,8 @@ export const BOT_DOT = MID + DOT_OFF;
 // these games is drawn against this, so the shootout, the rapid-fire crease and
 // the screened shot share one goal mouth instead of three.
 export const MOUTH_VIEW = '0 0 100 72';
+// The same net with room for the men shooting at it, outside the crease.
+export const MOUTH_FAR_VIEW = '0 0 100 80';
 export const MOUTH = { x1: 15, x2: 85, yTop: 12, yBot: 55 };
 
 // Where a puck can go. Named the way a goalie names them.
@@ -124,13 +126,8 @@ export const SLOT_SEAMS = SLOT.lanes.slice(1).map((x, i) => (x + SLOT.lanes[i]) 
 // behind it.
 export const SLOT_MOUTH = [50, SLOT.goalLine - 1.5];
 
-// Where a puck sits on the stick of a player standing on `row`, clear of his
-// own marker rather than drawn over the top of it.
-export const puckBeside = (x, row, markerR = SLOT.markerR) =>
-  [x + markerR + SLOT.puckR + 0.9, row + 1];
-
 // --- a faceoff dot, close --------------------------------------------------
-export const DOT_VIEW = '0 0 100 100';
+export const DOT_VIEW = '0 0 100 80';
 
 // --- the maths behind the notation -----------------------------------------
 export const bez = (from, to, curve, t) => {

@@ -10,7 +10,7 @@ import TrophyImage from '../components/TrophyImage';
 import { championsOf, getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
 import { formatMoney, ordinal } from '../utils/format';
 import { leagueLabel } from '../utils/peers';
-import { TITLE_MD } from '../utils/ui';
+import { pillInk, TAG, TITLE_MD } from '../utils/ui';
 import { ATTRS, CAMP_CARDS, boss } from './data';
 import { cupRun } from './extras';
 import { FIRST_PLACE } from './legacy';
@@ -30,10 +30,7 @@ function RecapRow({ accent, label, tint = false, children }) {
 
 // One small coloured tag, as the player recap draws them. Red for a loss.
 function Tag({ text, color }) {
-  return (
-    <span className="text-[10px] sm:text-xs px-2 py-1 rounded font-black tracking-widest uppercase border leading-none whitespace-nowrap number-font"
-          style={{ color, borderColor: `${color}55`, backgroundColor: `${color}1a` }}>{text}</span>
-  );
+  return <span className={TAG} style={{ color: pillInk(color) }}>{text}</span>;
 }
 const barTag = (n, unit, color) => <Tag text={`${sign(n)} ${unit}`} color={n < 0 ? '#ef4444' : color} />;
 

@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
-import { SlotSheet, Marker, Puck, Surface } from './rink/Ice';
-import { SLOT, SLOT_MOUTH, SLOT_VIEW, wavePath, ICE, RED, BLUE } from './rink/geometry';
+import { SlotSheet, Marker, MovingPuck, Puck, Stick, Surface } from './rink/Ice';
+import { SLOT, SLOT_VIEW, bez, ICE, RED, BLUE } from './rink/geometry';
 import { Stage, Hud, Pips, Verdict, ActionButton } from './minigame/Shell';
+import { PLAY_MS, along, easeBoth, easeOut, mix, netGive, span, usePlay } from '../utils/play';
+import { TAG } from '../utils/ui';
 
 // End to end.
 //
@@ -75,10 +77,7 @@ function ZoneTrack({ at, done }) {
         const past = i < done;
         const here = i === at && !past;
         return (
-          <div key={z} className={`rounded-md px-2 py-1.5 text-center text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] ${
-            past ? 'bg-[#22E748]/[0.10] text-[#22E748]'
-              : here ? 'bg-white/[0.08] text-white'
-                : 'bg-white/[0.03] text-[#7f899b]'}`}>
+          <div key={z} className={`${TAG} justify-center ${past ? 'text-[#22E748]' : here ? 'text-white' : 'text-[#7f899b]'}`}>
             {z}
           </div>
         );
@@ -109,7 +108,7 @@ export default function DekeGame({ player, onComplete, difficulty = 0 }) {
   const doneRef = useRef(false);
   const timerRef = useRef(null);
 
-  const finish = useCallback((win, why, delay = 1600) => {
+  const finish = useCallback((win, why, delay = 1600 + PLAY_MS) => {
     if (doneRef.current) return;
     doneRef.current = true;
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -126,12 +125,16 @@ export default function DekeGame({ player, onComplete, difficulty = 0 }) {
       if (doneRef.current) return;
       setReach(Math.random() < 0.5 ? -1 : 1);
       setPhase('committed');
-      timerRef.current = setTimeout(() => {
-        finish(false, 'you held it too long and he took it off your stick');
-      }, openMs);
     }, 900 + Math.random() * 1300);
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
-  }, [phase, man, openMs, finish]);
+  }, [phase, man]);
+
+  // Hold it past the opening and he takes it.
+  useEffect(() => {
+    if (phase !== 'committed') return;
+    const late = setTimeout(() => finish(false, 'you held it too long and he took it off your stick'), openMs);
+    return () => clearTimeout(late);
+  }, [phase, openMs, finish]);
 
   const go = (side) => {
     if (doneRef.current || (phase !== 'closing' && phase !== 'committed')) return;
@@ -151,7 +154,7 @@ export default function DekeGame({ player, onComplete, difficulty = 0 }) {
     setBeaten(made);
     setPhase('beat');
     if (made >= MEN.length) {
-      setTimeout(() => finish(true, 'all three beaten, and you finished it yourself', 1800), 650);
+      setTimeout(() => finish(true, 'all three beaten, and you finished it yourself', 1800 + PLAY_MS), 650);
     } else {
       setTimeout(() => {
         if (doneRef.current) return;
@@ -180,17 +183,49 @@ export default function DekeGame({ player, onComplete, difficulty = 0 }) {
   const closing = phase === 'closing';
   const scored = status === 'won';
 
-  // He steps up toward you while he waits to reach, and leans with his stick.
-  const hisY = closing ? HIS_CLOSE + 4 : HIS_CLOSE;
-  const hisX = 50 + (committed || (phase === 'done' && reach) ? reach * 3 : 0);
-  const myX = phase === 'beat' || scored ? 50 + went * 22 : 50 + went * 6;
-  const myY = phase === 'beat' || scored ? SLOT.slotRow + 4 : ME[1];
+  // THE RUSH, PLAYED OUT. One clock for the approach, one for his reach, one
+  // for what the press led to. On a beat you go round him and off the end of
+  // this stretch of ice, and come on at the top of the next one.
+  const last = man === MEN.length - 1;
+  const t = usePlay(phase === 'done' && !went ? 'held' : went ? `${man}-go` : `${man}-${phase}`, 1400);
+  const hands = Math.sin(usePlay('hands', Infinity) / 130) * 2.4;
+  const passing = (!!went && phase !== 'done') || scored;
+  const lost = phase === 'done' && !scored;
+  const lunge = reach ? (committed ? easeOut(span(t, 0, 80)) : 1) : 0;
 
-  // His stick, from his body toward the puck: straight at you while he waits,
-  // swung out to one side when he reaches.
-  const stickEnd = reach
-    ? [hisX + reach * 11, hisY - 7]
-    : [hisX, hisY - 10];
+  let me = ME; let him = [50, HIS_CLOSE + 4];
+  if (closing) {
+    me = [50, mix(-8, ME[1], easeOut(span(t, 0, 520)))];
+    him = [50, mix(HIS_CLOSE + (last ? 13 : 30), HIS_CLOSE + 4, easeOut(span(t, 0, 820)))];
+  } else if (reach) him = [50 + reach * 4.5 * lunge, HIS_CLOSE + 4 - 5 * lunge];
+  if (passing) {
+    me = last
+      ? bez(ME, [50 + went * 13, 50], [50 + went * 27, 36], easeOut(span(t, 0, 480)))
+      : bez(ME, [50 + went * 8, 96], [50 + went * 30, 40], span(t, 0, 780) ** 1.15);
+    him = [him[0] + reach * 5 * easeOut(span(t, 60, 420)), him[1] - 6 * easeOut(span(t, 60, 420))];
+  }
+  // Lost: he closes on you, it ends up on his stick, and he goes the other way.
+  const taken = easeBoth(span(t, 110, 300));
+  if (lost) {
+    const from = him;
+    me = [50 + went * 9 * easeOut(span(t, 0, 170)), ME[1] + (went ? 2 : 0) * span(t, 0, 170)];
+    him = along(from, [me[0] + (went ? went * 1.5 : 2), me[1] + 11], easeOut(span(t, 0, 190)));
+    him = along(him, [him[0] + (went || 1) * 24, 8], easeBoth(span(t, 330, 900)));
+  }
+
+  // His stick: straight at you while he waits, swung out to one side when he
+  // reaches, and out in front once he has the puck.
+  const stickEnd = lost ? along([him[0] + reach * 11, him[1] - 7], [him[0] + (went || 1) * 6, him[1] - 7], taken)
+    : [him[0] + reach * 11 * lunge, him[1] - 10 + 3 * lunge];
+
+  // The puck, out in front of me until I shoot it or he takes it.
+  const SHOT = 430; const THERE = 640;
+  const mine = [me[0] + (went ? went * 3 : hands), me[1] + 7.6];
+  const NET = [50 + went * 5, SLOT.goalLine + 1.6];
+  const puck = lost ? along(mine, stickEnd, taken) : mine;
+  const shotAway = passing && last && t >= SHOT;
+  const give = scored ? netGive(span(t, THERE, THERE + 420)) : 0;
+  const goalie = [50 + went * 2.4 * easeBoth(span(t, 260, 620)), SLOT.screenRow - 0.5];
 
   return (
     <Stage
@@ -212,49 +247,37 @@ export default function DekeGame({ player, onComplete, difficulty = 0 }) {
           won={scored}
           word={scored ? 'GOAL' : 'STRIPPED'}
           detail={note}
+          after={scored ? 300 : PLAY_MS}
         />
       }
       caption={
         status !== 'live' ? null
           : committed ? 'His stick has gone one way. Take the puck the other way.'
-            : phase === 'beat' ? 'Past him. Here comes the next one.'
+            : phase === 'beat' ? (last ? "That's all three. Just the goalie now." : 'Past him. Here comes the next one.')
               : 'Wait for his stick to commit. Go first and he follows you.'
       }
     >
       <Surface view={SLOT_VIEW}>
         {/* Each man on his own stretch of ice, faded in as you get there. */}
         <g key={`zone-${man}`} className="fade-up">
-          {man === 0 ? <OwnEndSheet /> : man === 1 ? <NeutralSheet /> : <SlotSheet seams={false} />}
+          {man === 0 ? <OwnEndSheet /> : man === 1 ? <NeutralSheet /> : <SlotSheet seams={false} give={give} />}
         </g>
+        {last && <Marker at={goalie} kind="opp" label="G" r="4" />}
 
         {/* The defender. Only the man you're beating now is on the ice. */}
-        {phase !== 'beat' && !scored && (
-          <g style={{ transition: 'transform 160ms ease-out' }}>
-            <line x1={hisX} y1={hisY} x2={stickEnd[0]} y2={stickEnd[1]}
-                  stroke={committed ? '#ef4444' : 'rgba(214,52,52,0.75)'} strokeWidth={committed ? 2.2 : 1.6}
-                  strokeLinecap="round" />
-            <Marker at={[hisX, hisY]} kind="opp" label="D" r="4.8" />
-          </g>
-        )}
-        {(phase === 'beat' || scored) && (
-          <g opacity="0.35">
-            <Marker at={[50 + reach * 3, HIS_CLOSE]} kind="opp" label="D" r="4.8" />
-          </g>
-        )}
-
-        {/* The finish, once all three are beaten. */}
-        {scored && (
-          <path d={wavePath([myX, myY + 5], SLOT_MOUTH, null, 1.2)} fill="none" stroke="#22E748"
-                strokeWidth="1.5" strokeLinecap="round" />
-        )}
-
-        {/* Me, with the puck out in front. */}
-        <g style={{ transition: 'all 220ms ease-out' }}>
-          <Marker at={[myX, myY]} kind="me" label="YOU" r="5.2" />
+        <g opacity={passing ? mix(1, 0.4, span(t, 200, 500)) : 1}>
+          <line x1={him[0]} y1={him[1]} x2={stickEnd[0]} y2={stickEnd[1]}
+                stroke={committed ? '#ef4444' : 'rgba(214,52,52,0.75)'} strokeWidth={committed ? 2.2 : 1.6}
+                strokeLinecap="round" />
+          <Marker at={him} kind="opp" label="D" r="4.8" />
         </g>
-        {scored
-          ? <Puck at={SLOT_MOUTH} r="2" glow />
-          : <Puck at={[myX + went * 3, myY + 7.4]} r="2" />}
+
+        {/* Me, with the puck out in front, and the finish once all three are beaten. */}
+        <Stick from={[me[0] + 2.4, me[1] + 1]} to={shotAway ? [me[0] - went * 2, me[1] + 9] : [mine[0] - 1.8, mine[1] - 1]} />
+        <Marker at={me} kind="me" label="YOU" r="5.2" />
+        {shotAway
+          ? <MovingPuck from={mine} to={NET} k={span(t, SHOT, THERE)} r={2} />
+          : <Puck at={puck} r="2" />}
       </Surface>
 
       <div className="flex gap-2 p-3">

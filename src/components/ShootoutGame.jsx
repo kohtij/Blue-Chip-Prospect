@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { lerpDifficulty } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
-import { Marker, NetMouth, Goalie, Puck, Surface } from './rink/Ice';
+import { Marker, MovingPuck, NetMouth, Goalie, Puck, Stick, Surface } from './rink/Ice';
 import { MOUTH, MOUTH_VIEW, MOUTH_ZONES } from './rink/geometry';
 import { Stage, Hud, Clock, Verdict } from './minigame/Shell';
 import { useZoneKeys, ZONE_KEY_HINT } from '../utils/a11y';
+import { PLAY_MS, along, easeBoth, easeOut, mix, netGive, span, usePlay } from '../utils/play';
 
 // The shootout, from the shooter's end.
 //
@@ -33,19 +34,23 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0 }) {
   // How long the attempt lasts, and how quickly he works across the mouth.
   const shotClock = Math.round(lerpDifficulty(5600, 3400, difficulty));
   const slide = lerpDifficulty(2400, 1500, difficulty);   // ms for a full crossing
-  const stance = lerpDifficulty(1500, 950, difficulty);   // ms up-and-down cycle
+  const cycle = lerpDifficulty(1500, 950, difficulty);   // ms up-and-down cycle
 
   // A better shooter can beat a goalie who is only fractionally out of position.
   const edge = Math.max(0.16, 0.52 - shooting * 0.0022);
 
-  const [t, setT] = useState(0);
   const [status, setStatus] = useState('live');
   const [shot, setShot] = useState(null);
+  // His slide and the clock, off one count that stops on the shot.
+  const count = usePlay('coming in', shotClock, true);
+  const t = shot ? shot.at : count;
   const doneRef = useRef(false);
-  const startRef = useRef(null);
 
   const shift = Math.sin((t / slide) * Math.PI * 2) * 0.95;
-  const down = Math.sin((t / stance) * Math.PI * 2 + 1.1) > 0.15;
+  const bend = Math.sin((t / cycle) * Math.PI * 2 + 1.1);
+  const down = bend > 0.15;
+  // How far down he looks: half way at the instant it counts.
+  const stance = span(bend, 0, 0.3);
 
   // Which holes he has given up, this instant. The glove side is stage left, so
   // pushing to his right opens it.
@@ -60,28 +65,29 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0 }) {
     }
   }, [edge]);
 
-  const finish = useCallback((win, delay = 1600) => {
+  const finish = useCallback((win, delay = 1600 + PLAY_MS) => {
     if (doneRef.current) return;
     doneRef.current = true;
     setStatus(win ? 'scored' : 'stopped');
     setTimeout(() => onComplete(win), delay);
   }, [onComplete]);
 
+  const finishRef = useRef(finish);
+  useEffect(() => { finishRef.current = finish; });
   useEffect(() => {
     if (status !== 'live') return;
-    if (startRef.current === null) startRef.current = Date.now();
-    const tick = setInterval(() => {
-      const elapsed = Date.now() - startRef.current;
-      setT(elapsed);
-      if (elapsed >= shotClock) finish(false);
-    }, 40);
-    return () => clearInterval(tick);
-  }, [status, shotClock, finish]);
+    const out = setTimeout(() => finishRef.current(false), shotClock);
+    return () => clearTimeout(out);
+  }, [status, shotClock]);
+
+  // He skates in on him, handling the puck.
+  const meY = MOUTH.yBot + mix(20, 11, easeOut(span(t, 0, 900))) - 1.5 * span(t, 900, shotClock);
+  const blade = [50 + Math.sin(t / 150) * 2.4, meY - 6.6];
 
   const shoot = (zone) => {
     if (doneRef.current) return;
     const open = isOpen(zone.id, shift, down);
-    setShot({ zone, open, shift, down });
+    setShot({ at: t, zone, open, shift, down, stance, from: blade });
     finish(open);
   };
 
@@ -112,14 +118,47 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0 }) {
     }
     if (zone.id === 2 && down) return 'He was already down. The five hole shut before you shot.';
     if (across && toHisSide) return 'You shot into the side he had already taken away.';
-    if (!down && zone.id <= 1) return 'He was standing tall. That\'s his glove, all day.';
+    if (!down && zone.id <= 1) return `He was standing tall. That's his ${glove ? 'glove' : 'blocker'}, all day.`;
     return `He had the ${zone.label.toLowerCase()} covered and swallowed it.`;
   };
 
   const msLeft = shotClock - t;
-  const frozen = shot ? shot : null;
-  const drawShift = frozen ? frozen.shift : shift;
-  const drawDown = frozen ? frozen.down : down;
+
+  // THE SHOT, PLAYED OUT. It leaves the stick on the press and is there at
+  // THERE. The goalie carries on from where he was caught: far enough to get a
+  // piece of it, or not.
+  const THERE = 300;
+  const p = usePlay(status !== 'live' && 'shot');
+  // The goalie is drawn the way a left-side glove reads, and flipped for one
+  // on the right, so his half of this is in his own frame.
+  const his = (x) => (mirror ? 100 - x : x);
+  const zone = shot?.zone;
+  const high = !!zone && zone.id <= 1;
+  const go = easeOut(span(p, 40, THERE + 20));
+  let drawShift = shift; let drawDown = stance; let reach = null;
+  if (shot) {
+    const side = his(zone.x) < 45 ? -1 : his(zone.x) > 55 ? 1 : 0;
+    const late = zone.id === 2 ? 0 : side * 0.3;
+    drawShift = mix(shot.shift, shot.open ? shot.shift + side * 0.22 : (side ? late : shot.shift * 0.4), go);
+    // Beaten through the feet, he shuts them a moment after it's gone by.
+    drawDown = high ? mix(shot.stance, Number(shot.down), go) : mix(shot.stance, 1, shot.open ? easeBoth(span(p, 190, 460)) : go);
+    // A hand that's beaten gets there under it.
+    if (high) reach = shot.open ? [his(zone.x) - side * 4, zone.y + 13, go * 0.85] : [his(zone.x), zone.y + 1, go];
+  } else if (status !== 'live') drawDown = mix(stance, 1, easeOut(span(p, 0, 200)));
+
+  const landed = span(p, THERE, PLAY_MS);
+  let puck = null;
+  if (shot && p < THERE) puck = <MovingPuck from={shot.from} to={[zone.x, zone.y]} k={span(p, 0, THERE)} r={mix(2.5, 2.1, span(p, 0, THERE))} />;
+  else if (shot?.open) puck = <Puck at={[zone.x, mix(zone.y, MOUTH.yBot - 2.2, easeBoth(landed) ** 2)]} r={2.1} />;
+  else if (shot && zone.id === 0) puck = <Puck at={[zone.x, zone.y]} r={2.1} />; // held in the glove
+  else if (shot) puck = <Puck at={along([zone.x, zone.y], [zone.x + (zone.x > 50 ? 13 : zone.x < 50 ? -13 : 9), MOUTH.yBot + 7], easeOut(landed))} r={2.2} />;
+  else if (status !== 'live') puck = <MovingPuck from={blade} to={[74, MOUTH.yBot + 9]} k={easeOut(span(p, 60, 420))} r={2.2} />;
+  // A puck that's in is behind him; anything else is in front.
+  const inNet = !!shot?.open && p > THERE - 50;
+  const called = !!shot && p >= THERE;
+  // The follow-through, up and toward where it went.
+  const swing = shot ? easeOut(span(p, 0, 140)) : 0;
+  const stickTo = along(shot ? shot.from : blade, [50 + (zone ? (zone.x - 50) * 0.16 : 0) + 3, meY - 9.5], swing);
 
   return (
     <Stage
@@ -129,7 +168,7 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0 }) {
           left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
             {`He catches ${catches === 'L' ? 'left' : 'right'}, glove on your ${catches === 'L' ? 'right' : 'left'}`}
           </span>}
-          right={status === 'live' ? <Clock msLeft={msLeft} msTotal={shotClock} /> : null}
+          right={<Clock msLeft={msLeft} msTotal={shotClock} />}
         />
       }
       verdict={
@@ -138,6 +177,7 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0 }) {
           won={status === 'scored'}
           word={status === 'scored' ? 'GOAL' : 'NO GOAL'}
           detail={callIt()}
+          after={PLAY_MS}
         />
       }
       caption={
@@ -147,9 +187,10 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0 }) {
       }
     >
       <Surface view={MOUTH_VIEW}>
-        <NetMouth>
+        <NetMouth hit={shot?.open ? [zone.x, zone.y, netGive(landed)] : null}>
+          {inNet && puck}
           <g transform={mirror ? 'matrix(-1 0 0 1 100 0)' : undefined}>
-            <Goalie shift={drawShift} down={drawDown} beaten={status === 'scored'} />
+            <Goalie shift={drawShift} down={drawDown} reach={reach} beaten={status === 'scored' && called} />
           </g>
         </NetMouth>
 
@@ -157,15 +198,15 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0 }) {
             visible, never coloured in. Which one is open is the goalie's
             problem to give away, not something the ice announces. */}
         {zones.map(z => {
-          const hit = shot?.zone.id === z.id;
-          const stroke = hit
+          const hit = zone?.id === z.id;
+          const stroke = hit && called
             ? (shot.open ? '#22E748' : '#ef4444')
-            : 'rgba(255,255,255,0.3)';
+            : hit ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.3)';
           return (
             <g key={z.id}>
               <circle
                 cx={z.x} cy={z.y} r="6.4"
-                fill={hit ? (shot.open ? 'rgba(34,231,72,0.18)' : 'rgba(239,68,68,0.18)') : 'transparent'}
+                fill={hit && called ? (shot.open ? 'rgba(34,231,72,0.18)' : 'rgba(239,68,68,0.18)') : 'transparent'}
                 stroke={stroke} strokeWidth={hit ? 1.5 : 0.7}
                 strokeDasharray={hit ? undefined : '2.2 2.4'}
               />
@@ -175,11 +216,12 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0 }) {
           );
         })}
 
-        {/* The puck, where it finished up. */}
-        {shot && (
-          <circle cx={shot.zone.x} cy={shot.zone.y} r="2.6" fill="#fff"
-                  stroke="rgba(0,0,0,0.6)" strokeWidth="0.7" />
-        )}
+        {/* The shooter, coming in, labelled the way he is everywhere else in the
+            game rather than left as an anonymous dot. */}
+        <Stick from={[52.4, meY - 1.5]} to={stickTo} />
+        {!shot && status === 'live' && <Puck at={blade} r={2.2} />}
+        {!inNet && puck}
+        <Marker at={[50, meY]} label="YOU" r={4.3} />
 
         {/* Hit areas, over everything, so a tap lands on the hole and not the mesh. */}
         {status === 'live' && zones.map(z => (
@@ -191,13 +233,6 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0 }) {
             <title>{z.label}</title>
           </circle>
         ))}
-
-        {/* The shooter, coming in, labelled the way he is everywhere else in the
-            game rather than left as an anonymous dot. */}
-        <g>
-          <Puck at={[50, MOUTH.yBot + 5.2]} r={1.9} />
-          <Marker at={[50, MOUTH.yBot + 12]} label="YOU" r={4.3} />
-        </g>
       </Surface>
 
     </Stage>
