@@ -237,7 +237,12 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
         </Section>
       )}
 
-      {/* BOTH CAREERS. */}
+      {/* BOTH CAREERS, or what the one paid for a man who never played here. */}
+      {coach.direct ? (
+        <Section title="What It Paid">
+          <Row label="Earned behind the bench" value={formatMoney(player.stats?.careerEarnings || 0)} />
+        </Section>
+      ) : (
       <Section title="Two Careers">
         <div className="grid sm:grid-cols-2 gap-3">
           <div className="rounded-xl border border-white/10 bg-[#0a0d12] p-3 sm:p-4">
@@ -257,6 +262,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
         </div>
         <p className="mt-3 text-[12px] font-bold text-slate-400">Earned across both careers: <span className="text-white">{formatMoney(player.stats?.earnings || 0)}</span></p>
       </Section>
+      )}
 
       {/* THE TROPHY CASE. */}
       <Section title="Trophy Case" meta={trophies.length ? null : 'Empty'}>
@@ -409,10 +415,12 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
 
       {/* As on the player's send-off: two buttons, side by side, full width. */}
       {past ? (
-      <div className="pt-2 pb-6 grid gap-3 sm:grid-cols-2">
-        <button onClick={past.onOther} className="btn-secondary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase">
-          See your playing career
-        </button>
+      <div className={`pt-2 pb-6 grid gap-3 ${past.onOther ? 'sm:grid-cols-2' : ''}`}>
+        {past.onOther && (
+          <button onClick={past.onOther} className="btn-secondary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase">
+            See your playing career
+          </button>
+        )}
         <button onClick={past.onBack} className="btn-primary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase">
           Back to the start
         </button>

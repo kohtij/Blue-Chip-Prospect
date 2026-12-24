@@ -103,7 +103,7 @@ await run('development', 5391, async page => {
   await page.waitForTimeout(600); // the save is written a moment after a change
   await page.reload();
   await page.waitForFunction(() => window.__bcp);
-  expect(await page.getByText('Coach · OVR 50').count() === 1, 'the saved career card says he is a coach');
+  expect(await page.getByText(/coach, OVR 50/).count() === 1, 'the saved career card says he is a coach');
   await page.evaluate(() => window.__bcp.continueCareer());
   await page.getByRole('heading', { name: /what kind of coach/i }).waitFor({ timeout: 10000 });
   s = await state(page);
@@ -199,6 +199,32 @@ await run('development', 5391, async page => {
   const hall = await page.evaluate(() => JSON.parse(localStorage.getItem('hockey_career_history') || '[]'));
   expect(hall.length === 1, 'retiring from coaching files nothing new');
   expect(hall[0]?.coaching?.seasons === c.seasons && !!hall[0]?.coaching?.tier, 'the coaching career and its tier are added to the playing career in the Hall of Records');
+
+  // Straight to the bench from the creation screen, one season, and home again.
+  await page.locator('[data-role=coach]').click();
+  await page.locator('input[type=text]').fill('Direct Hire');
+  await page.getByRole('button', { name: /turn it over/i }).click();
+  await page.getByRole('button', { name: /^developer/i }).click();
+  await page.getByRole('button', { name: /see the offers/i }).click();
+  await page.getByRole('heading', { name: /job offers/i }).waitFor({ timeout: 10000 });
+  const fresh = await page.evaluate(() => window.__bcp.player);
+  expect(fresh.age === 30 && fresh.coach.archetype === 'developer' && fresh.coach.reputation === 20 && fresh.coach.offers.length > 0, 'a direct coach starts at 30, unknown, with his own type and offers');
+  await page.locator('[data-level]').first().click();
+  await page.waitForFunction(() => window.__bcp.player.coach.phase !== 'offers');
+  await page.evaluate(() => window.__bcp.setPlayer(p => ({ ...p, coach: { ...p.coach, phase: 'retired', history: [{ year: 2026, team: p.team, league: p.league, place: 3, size: 12, target: 5, w: 30, l: 20, otl: 4, roundsWon: 0, champion: false, ovr: 51 }] } })));
+  await page.getByRole('button', { name: /start a new career/i }).waitFor();
+  expect(await page.getByRole('heading', { name: /two careers/i }).count() === 0, 'his send-off has no playing career in it');
+  await page.getByRole('button', { name: /start a new career/i }).click();
+  await page.waitForFunction(() => window.__bcp.screen === 'creation');
+  await page.waitForTimeout(500);
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('hockey_career_history') || '[]'));
+  expect(after.length === 2 && after[0].coachOnly && after[0].coaching.seasons === 1, 'he gets his own entry in the Hall of Records');
+  await page.reload();
+  await page.waitForFunction(() => window.__bcp);
+  await page.getByRole('button', { name: /hall of records/i }).press('Enter'); // only its bottom edge can be clicked
+  await page.getByRole('button', { name: /direct hire/i }).click();
+  await page.getByText(/what it paid/i).waitFor({ timeout: 5000 });
+  expect(await page.getByRole('button', { name: /see your playing career/i }).count() === 0, 'and it opens on the coaching career alone');
 });
 
 await browser.close();

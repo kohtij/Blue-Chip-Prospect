@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COACH_TIERS, coachingRecords, signatureClub, coachingSummary, coachingTier, trophyCase } from './legacy.js';
+import { COACH_TIERS, coachingRecords, fileCoachingCareer, signatureClub, coachingSummary, coachingTier, trophyCase } from './legacy.js';
 
 test('a coaching career adds up across clubs and seasons', () => {
   const coach = {
@@ -73,4 +73,17 @@ test('the club he is remembered at is where he won, not just where he stayed lon
   const b = Array.from({ length: 2 }, (_, i) => ({ year: 2036 + i, league: 'AHL', team: 'PRO' }));
   assert.equal(signatureClub([...a, ...b]).team, 'HER');
   assert.equal(signatureClub([]), null);
+});
+
+test('a coach is added to his playing career, and one who never played gets his own entry', () => {
+  let kept = JSON.stringify([{ id: 1, name: 'Old Pro' }]);
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => kept, setItem: (_, v) => { kept = v; } } });
+  assert.equal(fileCoachingCareer({ ...career(), hallId: 1 }, 'Old Pro'), 1);
+  assert.equal(fileCoachingCareer(career(), 'Nobody'), null);
+  const id = fileCoachingCareer(career(), 'Old Pro', null, { team: 'Toronto', logo: 'TOR', league: 'NHL' });
+  const list = JSON.parse(kept);
+  assert.equal(list.length, 2);
+  assert.deepEqual([list[0].id, list[0].coachOnly, list[0].team, list[0].coaching.seasons], [id, true, 'Toronto', 5]);
+  assert.equal(list[1].coaching.seasons, 5);
+  delete globalThis.localStorage;
 });

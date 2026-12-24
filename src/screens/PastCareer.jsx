@@ -11,7 +11,8 @@ const CoachRetirement = lazyScreen(() => import('../coach/CoachRetirement'));
  * place of the live one.
  */
 export default function PastCareer({ past, onBack }) {
-  const [coaching, setCoaching] = useState(false);
+  // A man who went straight to the bench has only the one.
+  const [coaching, setCoaching] = useState(!past.player);
   const turn = (to) => { setCoaching(to); window.scrollTo(0, 0); };
   return (
     <>
@@ -20,7 +21,7 @@ export default function PastCareer({ past, onBack }) {
       </div>
       {coaching ? (
         <div className="px-3 py-4 sm:p-8 w-full max-w-4xl mx-auto">
-          <CoachRetirement player={past.coach} coach={past.coach.coach} past={{ onBack, onOther: () => turn(false) }} />
+          <CoachRetirement player={past.coach} coach={past.coach.coach} past={{ onBack, onOther: past.player ? () => turn(false) : null }} />
         </div>
       ) : <RetirementScreen past={{ onBack, onOther: past.coach ? () => turn(true) : null }} />}
     </>

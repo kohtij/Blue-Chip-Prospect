@@ -110,7 +110,7 @@ export default function ArbitrationScreen() {
   }, [arbState.rounds, arbState.currentRuling, arbState.offerData.team, player, setActiveEvent, setScreen]);
 
   return (
-    <div className="min-h-svh flex items-center justify-center p-4 sm:p-8 bg-[#040505]">
+    <div className="flex justify-center mt-1 lg:mt-2">
       <div className="w-full max-w-2xl space-y-6">
         <div className="game-panel p-6 sm:p-8 border border-[rgba(255,255,255,0.08)] bg-[#0a0d12] shadow-2xl relative">
           
@@ -158,7 +158,7 @@ export default function ArbitrationScreen() {
             </div>
           </div>
 
-          <div className="mb-6 h-36 overflow-y-auto bg-black/40 border border-[rgba(255,255,255,0.05)] rounded-xl p-4 space-y-3 shadow-inner">
+          <div className="mb-6 h-36 overflow-y-auto bg-[#0a0d12] border border-[rgba(255,255,255,0.05)] rounded-xl p-4 space-y-3">
             {arbState.log.map((msg, i) => (
               <p key={i} className={`text-xs sm:text-sm font-sans leading-relaxed ${i === 0 ? 'text-white font-bold' : 'text-slate-400 border-l-2 pl-3 border-[rgba(255,255,255,0.1)]'}`}>
                 {msg}

@@ -352,17 +352,15 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
                 <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-[#8c96a8] mt-1 leading-none">Coach OVR</p>
               </div>
               <div className="flex flex-col min-w-0 flex-1 justify-center gap-1">
-                <div className="flex items-start gap-2 min-w-0">
-                  {flagImg && <img src={flagImg} alt={player.nat} className="h-3.5 md:h-4 w-[21px] md:w-[26px] shrink-0 mt-[3px] rounded-[2px] object-cover border border-slate-700 shadow-sm" />}
-                  <p className={`min-w-0 font-black sports-font leading-[1.05] text-white uppercase break-words tracking-tight ${nameSize}`}>{player.name}</p>
-                </div>
+                <p className={`min-w-0 font-black sports-font leading-[1.05] text-white uppercase break-words tracking-tight ${nameSize}`}>{player.name}</p>
                 <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 leading-tight break-words">
                   {job ? getFullTeamName(job.team, job.league) : 'Between jobs'}
                 </p>
                 <p className="text-[11px] font-black uppercase tracking-tight leading-tight break-words text-white">
-                  <span className="text-[#8c96a8]">Head coach · Age </span>{player.age}
-                  {arch && <><span className="text-[#8c96a8]"> · </span>{arch.name}</>}
+                  {flagImg && <img src={flagImg} alt={player.nat} className="inline-block h-[10px] w-[15px] mr-1.5 -mt-[2px] rounded-[1px] object-cover" />}
+                  <span className="text-[#8c96a8]">Head coach · Age{'\u00A0'}</span>{player.age}
                 </p>
+                {arch && <p className="text-[11px] font-black uppercase tracking-wide leading-tight break-words text-[#9FB4FF]">{arch.name}</p>}
               </div>
             </div>
             <div className="shrink-0 flex flex-col items-center gap-1 translate-y-1.5 sm:translate-y-2">

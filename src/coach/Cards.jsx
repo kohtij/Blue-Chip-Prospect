@@ -106,7 +106,7 @@ export function PickCard({ label, tone = 'purple', title, flavor, perks, flaws, 
         {/* A single long word (COUNTERATTACK) is set a size down so it fits a narrow card whole. */}
         <span className={`${Math.max(...String(title).split(/\s+/).map(w => w.length)) > 11 ? 'text-base xl:text-lg' : 'text-lg xl:text-xl'} tracking-tight font-black text-white uppercase leading-tight sports-font mt-1 break-words ${wide ? 'sm:col-start-1 sm:mb-1.5' : ''}`}>{title}</span>
       </span>
-      <span className={`text-xs sm:text-sm text-slate-400 leading-relaxed italic font-sans mb-4 ${wide ? 'sm:mb-0 sm:col-start-1' : ''}`}>{flavor}</span>
+      <span className={`text-xs sm:text-sm text-slate-400 leading-relaxed font-sans mb-4 ${wide ? 'sm:mb-0 sm:col-start-1' : ''}`}>{flavor}</span>
       <span className={`mt-auto pt-4 w-full ${wide ? `sm:mt-1 sm:pt-0 sm:col-start-2 ${label ? 'sm:row-start-2' : 'sm:row-start-1'} sm:row-span-2` : ''}`}>
         {pills
           // Attribute boosts as the player's preseason draws its stat boosts.

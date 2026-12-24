@@ -115,7 +115,6 @@ function App() {
   });
 
   const [achievementToast, setAchievementToast] = useState(null);
-  const [showAchievementsMenu, setShowAchievementsMenu] = useState(false);
 
   const unlockAchievement = useCallback((id) => {
     setTimeout(() => {
@@ -588,6 +587,18 @@ function App() {
     } else setScreen('preseason');
   }, [generateTraining, player, setPlayer]);
 
+  // Straight to the bench at 30, without a playing career in the game. He's an
+  // ex-player nobody remembers, so he starts with no head start on reputation,
+  // and nobody from a draft year of his own to follow. CoachApp makes him his
+  // first offers.
+  const startCoaching = (archetype) => {
+    setPlayer(p => ({
+      ...p, age: 30, team: null, league: null, peers: [], world: newWorld(), leagueState: {},
+      coach: { ...makeCoachRecord({ fanStatus: 0, year: seasonYear(p), archetype }), direct: true }
+    }));
+    setScreen('coach');
+  };
+
   const handleDraftDay = (...args) => _handleDraftDay(app)(...args);
 
   const handleDraftChoice = useCallback((choice) => {
@@ -816,7 +827,7 @@ function App() {
     handleDraftChoice, handleDraftDay, handleEndMemCup,
     handleEndPress, handleEventChoice, handleGridClick, handleInteractiveResult,
     handleMinigameChoice, handleNewGame, handlePressAnswer,
-    handleStart, handleTrain, hasDemandedTrade, savedCareer, continueCareer, openPastCareer,
+    handleStart, startCoaching, handleTrain, hasDemandedTrade, savedCareer, continueCareer, openPastCareer,
     isJunior, memCup, minigameContext, minigameStarted,
     negotiation, pendingSeasonResult, player, playoffs,
     pressAnswerKeys, proceedFromPlayoffs, proceedToNextScreen, runPostSeasonFlow,
@@ -824,7 +835,7 @@ function App() {
     setArbState, setCombinePhase, setCombineScore, screenProgress, setScreenProgress,
     setEventFeedback, generateOffers, setNegotiation, setHasDemandedTrade, setMemCup,
     setMinigameStarted, setPlayer, setPlayoffs, setScreen, setStatChanges,
-    setSeasonRecap, setShowAchievementsMenu, showAchievementsMenu, signContract,
+    setSeasonRecap, signContract,
     startNegotiation, triggerMinigame, resetMinigameLock, unlockAchievement, unlockedAchievements,
   };
 

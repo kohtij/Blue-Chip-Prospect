@@ -40,19 +40,24 @@ export function signatureClub(history = []) {
 /**
  * Adds the coaching career to the playing career's entry in the Hall of
  * Records, the one filed when he took the bench. A coach from before the
- * entry was remembered is matched on his name.
+ * entry was remembered is matched on his name. A man who went straight to the
+ * bench has no such entry, so own, the club he's remembered at, starts one.
+ * Returns the entry's id.
  */
-export function fileCoachingCareer(coach, name, built = null) {
+export function fileCoachingCareer(coach, name, built = null, own = null) {
   try {
     const list = JSON.parse(localStorage.getItem('hockey_career_history') || '[]');
-    const entry = list.find(e => e.id === coach.hallId) || list.find(e => e.name === name);
-    if (!entry) return;
+    const entry = own ? { id: Date.now(), name, pos: 'Head Coach', coachOnly: true, ...own }
+      : list.find(e => e.id === coach.hallId) || list.find(e => e.name === name);
+    if (!entry) return null;
+    if (own) list.unshift(entry);
     const { seasons, w, l, otl, titles, awards } = coachingSummary(coach);
     entry.coaching = { seasons, w, l, otl, titles, awards, ovr: coach.ovr, tier: coachingTier(coach).name };
     // What he built with his own money, as it stands at the end (utils/legacyBuys).
     if (built) entry.built = built;
     localStorage.setItem('hockey_career_history', JSON.stringify(list));
-  } catch { /* storage unavailable: the career still ends, it just isn't filed */ }
+    return entry.id;
+  } catch { return null; /* storage unavailable: the career still ends, it just isn't filed */ }
 }
 
 // THE TROPHY CASE. Cups by the name on them, first place by the trophy each

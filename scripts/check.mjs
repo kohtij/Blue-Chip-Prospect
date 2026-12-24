@@ -166,6 +166,8 @@ async function playCareer({ maxSteps, deadline }) {
 
   const visible = el => {
     const r = el.getBoundingClientRect();
+    // Nor the hidden side of the creation screen's card, nor its Coach: this plays a player's career.
+    if (el.closest('[inert]') || el.dataset.role === 'coach') return false;
     return r.width > 0 && r.height > 0 && !el.disabled && getComputedStyle(el).visibility !== 'hidden';
   };
   const SKIP = /new career|start over|main menu|play again|achievement|delete|reset/i;

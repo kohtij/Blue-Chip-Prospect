@@ -230,7 +230,7 @@ export default function PreseasonScreen() {
                                 {t.name}
                               </h3>
                             </div>
-                            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed italic text-left font-sans mb-4">{t.flavor}</p>
+                            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed text-left font-sans mb-4">{t.flavor}</p>
                           </div>
 
                           <div className="mt-auto text-left pt-4 w-full flex flex-wrap items-center gap-1.5">

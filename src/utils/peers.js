@@ -427,11 +427,16 @@ export const draftRoute = (nat) => {
 // The flag image the nationality table already carries, so the draft board
 // and the international screens are showing the same artwork.
 // Which way he shoots (a goalie: which hand he catches with), rolled once from
-// his name and position, so it never changes and needs nothing saved. Left is
+// his name and position, so it never changes and needs nothing saved, unless he
+// picked it himself when he was made. Left is
 // the usual hand, except on the right side, where real teams lean right but
 // still play plenty of lefties on their off wing or the right point.
 const LEFT_SHARE = { C: 0.62, LW: 0.78, RW: 0.42, LD: 0.85, RD: 0.32, D: 0.6, F: 0.65, G: 0.85 };
+/** The hand most players at a position use. */
+export const usualHand = (pos) => ((LEFT_SHARE[pos] ?? 0.65) >= 0.5 ? 'L' : 'R');
 export const shootsOf = (who) => {
+  // The hand picked on the creation screen.
+  if (who?.shoots) return who.shoots;
   let h = [...`${who?.name || ''}|${who?.pos || ''}`].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
   h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0; // spreads similar names apart
   h = (h ^ (h >>> 16)) >>> 0;

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canCoach, makeCoachRecord } from './record.js';
+import { COACH_TYPES, canCoach, makeCoachRecord } from './record.js';
+import { ARCHETYPES } from './data.js';
 
 test('a new coach record', () => {
   assert.deepEqual(makeCoachRecord({ fanStatus: 0, year: 2040 }),
@@ -13,6 +14,11 @@ test('a new coach record', () => {
 test('fan status gives a small head start', () => {
   assert.equal(makeCoachRecord({ fanStatus: 1000, year: 2040 }).reputation, 120);
   assert.equal(makeCoachRecord({ year: 2040 }).reputation, 20);
+});
+
+test('the creation screen lists the kinds of coach there are', () => {
+  assert.deepEqual(COACH_TYPES.map(t => [t.id, t.name]), ARCHETYPES.map(a => [a.id, a.name]));
+  assert.equal(makeCoachRecord({ year: 2026, archetype: 'developer' }).archetype, 'developer');
 });
 
 test('the bench opens at 25', () => {

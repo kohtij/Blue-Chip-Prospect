@@ -197,7 +197,7 @@ export function draftField(player, { combine = 0, classDone = false, noise = fal
   // The player, with the night's nerves on his score.
   const myScore = playerBoardScore(player, ownSeason, combine) + (noise ? gaussianNoise() * DRAFT_DAY_NOISE : 0);
   const me = {
-    key: 'me', me: true, name: player.name, nat: player.nat || player.nationality, pos: player.pos,
+    key: 'me', me: true, name: player.name, nat: player.nat || player.nationality, pos: player.pos, shoots: player.shoots,
     juniorTeam: player.team, juniorLeague: player.league, route: routeOf(player.league),
     score: myScore, gap: Math.max(0, projectedPeak(player.ovr || 0, player.age || 18) - (player.ovr || 0))
   };

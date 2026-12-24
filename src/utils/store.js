@@ -73,5 +73,5 @@ export async function openWhole(id) {
     try { return buf && JSON.parse(new TextDecoder().decode(buf)); } catch { return null; }
   };
   const [player, coach] = await Promise.all([read('career'), read('coach')]);
-  return player ? { player, coach } : null;
+  return player || coach ? { player, coach } : null;
 }

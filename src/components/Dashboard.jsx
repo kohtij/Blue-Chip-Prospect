@@ -379,20 +379,17 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
               </div>
 
               <div className="flex flex-col min-w-0 flex-1 justify-center gap-1">
-                <div className="flex items-start gap-2 min-w-0">
-                  <img src={flagImg} alt={player.nat}
-                       className="h-3.5 md:h-4 w-[21px] md:w-[26px] shrink-0 mt-[3px] rounded-[2px] object-cover border border-slate-700 shadow-sm" />
-                  <p className={`min-w-0 font-black sports-font leading-[1.05] text-white uppercase break-words tracking-tight ${nameSize}`}>
-                    {player.name}
-                  </p>
-                </div>
+                <p className={`min-w-0 font-black sports-font leading-[1.05] text-white uppercase break-words tracking-tight ${nameSize}`}>
+                  {player.name}
+                </p>
                 <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 leading-tight break-words">
                   {getFullTeamName(player.team, player.league)}
                 </p>
                 <p className="text-[11px] font-black uppercase tracking-tight leading-tight break-words text-white">
+                  <img src={flagImg} alt={player.nat} className="inline-block h-[10px] w-[15px] mr-1.5 -mt-[2px] rounded-[1px] object-cover" />
                   {player.pos}
-                  <span className="text-[#8c96a8]"> · {isGoalie ? 'Catches' : 'Shoots'} </span>{shootsOf(player)}
-                  <span className="text-[#8c96a8]"> · Age </span>{player.age}
+                  <span className="text-[#8c96a8]"> · {isGoalie ? 'Catches' : 'Shoots'}{'\u00A0'}</span>{shootsOf(player)}
+                  <span className="text-[#8c96a8]"> · Age{'\u00A0'}</span>{player.age}
                 </p>
                 {/* The archetype has a line of its own, since some are long, and
                     only once you've picked it at your first camp. A save from
@@ -405,8 +402,8 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
               </div>
             </div>
 
-            {/* The crest, with the letter as a patch on its corner, and under
-                it the league, in the colour it has on the retirement screen's
+            {/* The crest, with the letter on its corner as a small version of
+                the card itself, and under it the league, in the colour it has on the retirement screen's
                 season table, and the year. */}
             {/* Nudged down so the crest lines up with the name rather than
                 sitting above it. A shift, not a margin, so the header keeps
@@ -417,7 +414,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                   <TeamLogo teamId={player.team} league={player.league} isAHL={isAHL} />
                 </div>
                 {letter && (
-                  <span className={`absolute -top-1 -right-2 w-[20px] h-[20px] rounded-[5px] text-[11px] font-black leading-none flex items-center justify-center text-white shadow-[0_0_0_2px_#0b0e13] ${letter === 'C' ? 'bg-[#ef4444]' : 'bg-[#3b82f6]'}`}
+                  <span className="absolute -top-1 -right-2 w-[23px] h-[23px] sm:w-[26px] sm:h-[26px] rounded-[7px] text-[14px] sm:text-[16px] font-black leading-none tracking-tight flex items-center justify-center text-white bg-linear-135 from-[#111722] to-[#080b11] shadow-[inset_0_0_0_1.5px_#3F6CF5]"
                         title={letter === 'C' ? 'Captain' : 'Alternate captain'}>
                     {letter}
                   </span>
@@ -735,7 +732,6 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className={`text-[10px] font-black uppercase tracking-wider ${intlShown.text}`}>{intlShown.label}</span>
-                    {/* The same patch the club letter wears on the crest. */}
                     {natLetter && (
                       <span className={`w-4 h-4 rounded-[4px] text-[9px] font-black leading-none flex items-center justify-center text-white ${natLetter === 'C' ? 'bg-[#ef4444]' : 'bg-[#3b82f6]'}`}
                             title={natLetter === 'C' ? 'Captain of the national team' : 'Alternate captain of the national team'}>

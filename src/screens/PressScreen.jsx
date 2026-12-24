@@ -33,12 +33,12 @@ export default function PressScreen() {
                       🎙️ {journalist?.name}
                       {journalist?.outlet && <span className={`${TAG} text-[#c084fc]`}>{journalist.outlet}</span>}
                     </p>
-                    <p className="text-xs sm:text-sm text-[#8c96a8] italic">You aren't quite sure what angle they're going for...</p>
+                    <p className="text-xs sm:text-sm text-[#8c96a8]">You aren't quite sure what angle they're going for...</p>
                   </>
                 ) : (
                   <>
                     <p className="text-sm sm:text-base font-black text-white mb-1">🎙️ Unfamiliar Reporter</p>
-                    <p className="text-xs sm:text-sm text-[#8c96a8] italic">You have no idea who this is or what they want to hear.</p>
+                    <p className="text-xs sm:text-sm text-[#8c96a8]">You have no idea who this is or what they want to hear.</p>
                   </>
                 )}
               </div>

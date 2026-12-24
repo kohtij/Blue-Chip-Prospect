@@ -174,10 +174,10 @@ body::before {
 /* Panel surfaces — the exact combo repeated dozens of times in App.jsx.
    Use these instead of inlining `bg-[#101319] border border-[rgba(255,255,255,0.065)]`.
    Kept as separate classes so each radius can be picked without a Tailwind rebuild. */
-.panel-surface       { background: var(--card-bg-elevated); border: 1px solid var(--card-border); }
-.panel-surface-lg    { background: var(--card-bg-elevated); border: 1px solid var(--card-border); border-radius: 0.5rem; }
-.panel-surface-xl    { background: var(--card-bg-elevated); border: 1px solid var(--card-border); border-radius: 0.75rem; }
-.panel-surface-2xl   { background: var(--card-bg-elevated); border: 1px solid var(--card-border); border-radius: 1rem; }
+.panel-surface       { background: rgba(255, 255, 255, .045); border: 1px solid transparent; }
+.panel-surface-lg    { background: rgba(255, 255, 255, .045); border: 1px solid transparent; border-radius: 0.5rem; }
+.panel-surface-xl    { background: rgba(255, 255, 255, .045); border: 1px solid transparent; border-radius: 0.75rem; }
+.panel-surface-2xl   { background: rgba(255, 255, 255, .045); border: 1px solid transparent; border-radius: 1rem; }
 
 /* THE CLUB'S COLOUR.
    The design pass took the glows out, and with them most of the colour, so
@@ -225,19 +225,19 @@ body::before {
    Every screen used to style its own second button, so the game had a dozen:
    dark outlines, green outlines, amber fills, purple fills, a dimmed green
    that looked disabled and was not. There are three now. Primary is the green
-   fill above and moves the game on. Secondary is a dark button for the other
-   way out. Danger is the risky or destructive choice. */
+   fill above and moves the game on. Secondary is a soft blue button for the
+   other way out. Danger is the risky or destructive choice. */
 .btn-secondary {
   font-family: 'Inter', system-ui, sans-serif !important;
-  background-color: var(--card-bg-elevated);
-  color: #e2e8f0;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background-color: rgba(63, 108, 245, .22);
+  color: #C4D1FF;
+  border: 1px solid transparent;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
-.btn-secondary:hover { border-color: rgba(63,108,245, 0.55); color: #ffffff; }
+.btn-secondary:hover { background-color: rgba(63, 108, 245, .34); color: #ffffff; }
 
 .btn-danger {
   font-family: 'Inter', system-ui, sans-serif !important;
@@ -637,3 +637,63 @@ input:focus-visible { outline-offset: 4px; }
 @media (max-width: 1023px) {
   .bcp-compact .bcp-attrs ~ :not(.bcp-toggle) { display: none; }
 }
+
+/* ============================================================
+   THE LOOK OF THE GAME (3.25)
+   The surfaces of the Creation Screen and the design system, laid over every
+   other screen from here: a lit page, dark cards with a blue edge, soft tiles
+   without borders, no thin lines. The screens still say what they always did
+   (bg-[#101319], border-white/10), so a new one gets the look by itself. It
+   changes colours, borders and corners only, never a size or a space.
+   ============================================================ */
+/* The page, lit from the middle, with a few specks of ice */
+html body { background: #040505; }
+.min-h-svh.bg-\[\#040505\] { background: radial-gradient(ellipse 80% 90% at 50% 42%, #0e162c 0%, #040505 100%) !important; isolation: isolate; }
+.min-h-svh.bg-\[\#040505\]::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+  background: radial-gradient(1.6px 1.6px at 8% 12%, #cfdcff, transparent), radial-gradient(1.2px 1.2px at 63% 7%, #cfdcff, transparent), radial-gradient(2px 2px at 91% 31%, #cfdcff, transparent), radial-gradient(1.2px 1.2px at 47% 58%, #cfdcff, transparent), radial-gradient(1.6px 1.6px at 23% 83%, #cfdcff, transparent), radial-gradient(1.4px 1.4px at 78% 92%, #cfdcff, transparent), radial-gradient(1.2px 1.2px at 36% 34%, #cfdcff, transparent); }
+
+/* Cards: every panel, and the player's or coach's card */
+.game-panel, aside > div > .rounded-\[14px\], aside > .rounded-\[14px\] {
+  background: radial-gradient(75% 340px at 100% 0%, color-mix(in srgb, var(--club, #3F6CF5) 26%, transparent) 0%, transparent 100%), linear-gradient(135deg, #111722 0%, #080b11 100%) !important;
+  border-color: transparent !important; border-radius: 16px !important;
+  box-shadow: 0 20px 50px rgba(0,0,0,.5), inset 0 0 0 2px rgba(63,108,245,.22) !important;
+}
+main .game-panel, aside > .rounded-\[14px\] { background: linear-gradient(135deg, #111722 0%, #080b11 100%) !important; }
+.game-panel > .bg-gradient-to-br { background-image: none !important; }
+[role="dialog"].game-panel > .bg-\[\#101319\] { background: transparent !important; }
+
+/* Titles stay upright, with the soft glow of the creation screen */
+main h2.sports-font { text-shadow: 0 0 25px rgba(63,108,245,.35), 0 0 60px rgba(63,108,245,.18); }
+
+/* Soft tiles, no borders, no boxes in boxes */
+:is(.bg-\[\#101319\], .bg-\[\#0a0d12\], .bg-\[\#0d1016\], .bg-\[\#0c0f14\], .bg-\[\#0d1015\], .stat-box):is([class*="rounded"]):not(.game-panel):not(.rounded-full):not(.achievement-toast) { background-color: rgba(255,255,255,.045); border-color: transparent; box-shadow: none; }
+.rounded-xl:has(> .grid.divide-x) { background: transparent; box-shadow: none; overflow: visible; }
+button:is(.bg-\[\#101319\], .bg-\[\#0a0d12\], .bg-\[\#151a22\]):not(:disabled):hover { background-color: rgba(255,255,255,.09); border-color: transparent; }
+.bg-\[\#151a22\] { background-color: rgba(63,108,245,.22); }
+button.bg-\[\#151a22\]:not(:disabled):hover { background-color: rgba(63,108,245,.34); }
+[class*="border-[rgba(255,255,255"], .border-white\/10, .border-slate-700:not(img) { border-color: transparent; }
+.divide-x > * { border-color: transparent !important; }
+/* The number grid keeps a square for each number */
+.grid.divide-x { background: transparent !important; box-shadow: none; gap: 5px; border-radius: 0; }
+.grid.divide-x > * { background: rgba(255,255,255,.045); border-radius: 10px; }
+/* Two rows in one block keep a gap between them without moving anything */
+.grid.divide-x:has(+ .grid.divide-x) > * { clip-path: inset(0 0 3px 0 round 10px); }
+.grid.divide-x + .grid.divide-x > * { clip-path: inset(2px 0 0 0 round 10px); }
+/* No thin lines, no stripe down the side */
+.h-px.bg-current { opacity: 0; }
+main .border-l-4 { border-left-color: transparent !important; border-radius: 12px; }
+main .border-l-4:not([class*="bg-"]) { background: rgba(255,255,255,.045); }
+.shadow-lg { --tw-shadow: 0 0 transparent; box-shadow: none; }
+
+/* Buttons */
+.btn-secondary,
+.btn-primary { border-radius: 12px; }
+
+/* Words */
+.text-slate-300 { color: #D5DCEA; }
+.text-slate-400 { color: #aab4c8; }
+:is(.tracking-widest, [class*="tracking-[0.1"], [class*="tracking-[0.2"]):not(button) { letter-spacing: .04em; }
+main p.border-l-2 { border-color: transparent !important; margin-left: -14px; }
+/* On a phone the cards are stacked, so the top one throws no shadow on the next */
+@media (max-width: 1023px) { .game-panel, aside > div > .rounded-\[14px\] { box-shadow: inset 0 0 0 2px rgba(63,108,245,.22) !important; } aside .drop-shadow-2xl { filter: none; } }
+main .game-panel .h-px:not([class*="bg-current"]) { opacity: 0; }

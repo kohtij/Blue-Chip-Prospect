@@ -26,8 +26,8 @@ import { legacyLine, legacySummer } from '../utils/legacyBuys';
 import { parentOf } from '../utils/rosterMoves';
 import { FEDERATION, PRESS, TOURNEY, afterSeries, benchOf, celebration, cupRun, fireBench, intlOffer, playIntl, pressAfter, specialTeamsSeason, staffBill, staffEffects } from './extras';
 import { importsOn, intakeOf, involvementOf, lotteryPick, prospectsFor, realKids } from './draft';
-import { fileCoachingCareer } from './legacy';
-import { fileWhole } from '../utils/store';
+import { fileCoachingCareer, signatureClub } from './legacy';
+import { fileWhole, keepStorage } from '../utils/store';
 import CoachRetirement from './CoachRetirement';
 import Preseason from './Preseason';
 import Combine from './Combine';
@@ -87,6 +87,14 @@ function offersFor(coach, state, { resign = false } = {}) {
 }
 
 const chance = (p) => Math.random() < p;
+
+// A man who picked his kind on the creation screen skips the question.
+function Settled({ onSettle }) {
+  // Once, on arrival.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { onSettle(); }, []);
+  return null;
+}
 
 // A second call for a stretch: the unhappiest player if one has a gripe to
 // air, a story if one is due, otherwise a fresh event half the time.
@@ -496,13 +504,14 @@ export default function CoachApp() {
   let body;
 
   if (coach.phase === 'archetype') {
-    body = (
+    const settle = (id) => save({ ...coach, archetype: id, attrs: startingAttrs(id), ovr: 50, phase: 'offers', offers: offersFor({ ...coach, archetype: id }, state) });
+    body = coach.archetype ? <Settled onSettle={() => settle(coach.archetype)} /> : (
       <Panel title="What Kind of Coach Are You?">
         <p className="text-slate-400 -mt-2">You pick this once, and it stays with you for the whole coaching career.</p>
         <PickGrid>
           {ARCHETYPES.map(a => (
             <PickCard key={a.id} title={a.name} flavor={a.flavor} perks={a.perks} flaws={a.flaws} lines
-                      onPick={() => save({ ...coach, archetype: a.id, attrs: startingAttrs(a.id), ovr: 50, phase: 'offers', offers: offersFor({ ...coach, archetype: a.id }, state) })} />
+                      onPick={() => settle(a.id)} />
           ))}
         </PickGrid>
       </Panel>
@@ -1161,7 +1170,14 @@ export default function CoachApp() {
     body = (
       <CoachRetirement
         player={player} coach={coach}
-        onNewCareer={() => { fileCoachingCareer(coach, player.name, legacyLine(player)); if (coach.hallId) fileWhole('coach', coach.hallId, player); handleNewGame(); }}
+        onNewCareer={() => {
+          const at = signatureClub(coach.history) || coach.job;
+          const own = coach.direct ? { team: at && getFullTeamName(at.team, at.league), logo: at?.team, league: at?.league } : null;
+          const id = fileCoachingCareer(coach, player.name, legacyLine(player), own);
+          if (id) fileWhole('coach', id, player);
+          if (own) keepStorage();
+          handleNewGame();
+        }}
         onKeepCoaching={() => save({ ...coach, phase: coach.backTo || 'review' })}
       />
     );
