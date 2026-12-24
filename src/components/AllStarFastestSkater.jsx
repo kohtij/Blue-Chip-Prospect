@@ -3,6 +3,7 @@ import { Burst, FullSheet, Marker, Surface, Swatch } from './rink/Ice';
 import { GOLD, Star } from './rink/AllStarIce';
 import { LAP_D, LAP_LEN, LAP_START_X, lapPoint } from './rink/geometry';
 import { EventHeader, Stage, Verdict, ActionButton } from './minigame/Shell';
+import Press from './minigame/Press';
 import { calm, span, useNow } from '../utils/play';
 import { useGameKeys } from '../utils/a11y';
 import { ALL_STARS } from '../utils/kits';
@@ -44,6 +45,9 @@ function cutAt(frac, leg) {
 export default function AllStarFastestSkater({ onComplete, strategy }) {
   const [race, setRace] = useState(null);           // when it started
   const [strides, setStrides] = useState(0);
+  // Two quick strides can land in the same frame, before the screen has
+  // counted the first, so the count that decides is this one.
+  const strideRef = useRef(0);
   const [cuts, setCuts] = useState([]);
   const [stumbled, setStumbled] = useState(-1e9);
   const [result, setResult] = useState(null);
@@ -106,10 +110,12 @@ export default function AllStarFastestSkater({ onComplete, strategy }) {
   const handleStride = (leg) => {
     const at = clock();
     if (race === null || doneRef.current || at - stumbled < STUMBLE_MS) return;
-    if (leg !== expectedLeg) { setStumbled(at); return; }
-    setStrides(strides + 1);
-    setCuts([...cuts.slice(-13), { d: cutAt(Math.min(0.99, skater.frac), leg), at }]);
-    if (strides + 1 === targetStrides) finishRace(at - race);
+    if (leg !== (strideRef.current % 2 ? 'R' : 'L')) { setStumbled(at); return; }
+    strideRef.current += 1;
+    setStrides(strideRef.current);
+    const n = strideRef.current;
+    setCuts(c => [...c.slice(-13), { n, d: cutAt(Math.min(0.99, skater.frac), leg), at }]);
+    if (strideRef.current === targetStrides) finishRace(at - race);
   };
 
   // Left and right arrows (or A and D) for the strides, Space or Enter to go.
@@ -175,7 +181,7 @@ export default function AllStarFastestSkater({ onComplete, strategy }) {
                     strokeDasharray={`${(frac * LAP_LEN).toFixed(2)} ${LAP_LEN + 5}`} />
             )}
             {cuts.map(c => (
-              <path key={c.at} d={c.d} stroke="#e2e8f0" strokeWidth="1" strokeLinecap="round" opacity={0.75 * (1 - span(now - c.at, 100, 900))} />
+              <path key={c.n} d={c.d} stroke="#e2e8f0" strokeWidth="1" strokeLinecap="round" opacity={0.75 * (1 - span(now - c.at, 100, 900))} />
             ))}
 
             {/* start and finish, at centre ice on the near boards */}
@@ -196,13 +202,12 @@ export default function AllStarFastestSkater({ onComplete, strategy }) {
       </div>
 
       {race === null ? (
-        <button
-          type="button"
-          onClick={go}
+        <Press
+          onPress={go}
           className="mt-4 w-full btn-primary h-14 rounded-xl text-base sm:text-lg cursor-pointer sports-font tracking-[0.18em]"
         >
           ON THE CLOCK
-        </button>
+        </Press>
       ) : (
         <div className="mt-4 h-14 flex gap-3">
           {['L', 'R'].map(leg => (

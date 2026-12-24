@@ -437,7 +437,7 @@ export default function RecapScreen() {
               })()}
 
               <RecapList>
-                <RecapRow accent="#60a5fa">
+                <RecapRow accent="#60a5fa" label="🏒 The Regular Season">
                   {(() => {
                      const currentHistory = player.seasonHistory?.[player.seasonHistory.length - 1];
                      // A three-team deadline deal says so, and names the club in
@@ -476,16 +476,16 @@ export default function RecapScreen() {
                           const joint = i === 0 ? '' : i === stops.length - 1 ? ', and then ' : ', then ';
                           return <span key={`${s.team}-${i}`}>{joint}{body}</span>;
                         });
-                        return <>🏅 {parts}.{viaLine}</>;
+                        return <>{parts}.{viaLine}</>;
                      }
 
                      if (currentHistory?.tradedFrom) {
                         return (
-                          <>🏅 Started the year with <strong className="text-white">{getFullTeamName(currentHistory.tradedFrom, currentHistory.tradedFromLeague || player.league)}</strong> ({currentHistory.gamesWithOriginal} GP) before {player.league === 'NCAA' ? 'transferring to' : 'a trade to'} <strong className="text-white">{getFullTeamName(currentHistory.team, player.league)}</strong> ({currentHistory.gamesWithNew} GP).{viaLine}</>
+                          <>Started the year with <strong className="text-white">{getFullTeamName(currentHistory.tradedFrom, currentHistory.tradedFromLeague || player.league)}</strong> ({currentHistory.gamesWithOriginal} GP) before {player.league === 'NCAA' ? 'transferring to' : 'a trade to'} <strong className="text-white">{getFullTeamName(currentHistory.team, player.league)}</strong> ({currentHistory.gamesWithNew} GP).{viaLine}</>
                         );
                      }
                      return (
-                       <>🏅 {withTeamArticle(getFullTeamName(player.team, player.league), player.league, true)} finished <strong className="text-white">#{seasonRecap?.standings || '-'}</strong> in {leagueWithArticle(player.league)}{(() => {
+                       <>{withTeamArticle(getFullTeamName(player.team, player.league), player.league, true)} finished <strong className="text-white">#{seasonRecap?.standings || '-'}</strong> in {leagueWithArticle(player.league)}{(() => {
                          // And where that put them in their division and conference.
                          const { div, conf } = seasonRecap?.groupPlaces || {};
                          const confName = (c) => c === 'East' ? 'the Eastern Conference' : c === 'West' ? 'the Western Conference' : `the ${c}`;
@@ -507,7 +507,7 @@ export default function RecapScreen() {
                   const list = names.length === 1 ? names[0]
                     : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
                   return (
-                    <RecapRow accent="#F59E0B">💰 Your bonuses paid out: {list}, worth <strong className="text-[#F59E0B]">{formatMoney(seasonRecap.bonusTotal)}</strong> on top of your salary.</RecapRow>
+                    <RecapRow accent="#F59E0B" label="💰 Your Bonuses">Your bonuses paid out: {list}, worth <strong className="text-[#F59E0B]">{formatMoney(seasonRecap.bonusTotal)}</strong> on top of your salary.</RecapRow>
                   );
                 })()}
 
@@ -515,62 +515,62 @@ export default function RecapScreen() {
                   <>
                     {/* How the NCAA tournament let him in. */}
                     {ncaaInLine && (
-                      <RecapRow accent="#60a5fa">{ncaaInLine}</RecapRow>
+                      <RecapRow accent="#60a5fa" label="📋 Making the Tournament">{ncaaInLine}</RecapRow>
                     )}
-                    <RecapRow accent={seasonRecap?.titleWon === 1 || seasonRecap?.confTitleWon ? '#F59E0B' : '#f87171'} tint={seasonRecap?.titleWon === 1}>
+                    <RecapRow accent={seasonRecap?.titleWon === 1 || seasonRecap?.confTitleWon ? '#F59E0B' : '#f87171'} tint={seasonRecap?.titleWon === 1} label="🏆 The Playoffs">
                       <span className={seasonRecap?.titleWon === 1 ? 'text-[#F59E0B] font-bold' : ''}>
                       {seasonRecap?.titleWon === 1 
                         ? <><TrophyImage league={titleLg} className="inline-block w-5 h-5 mr-1.5 align-[-0.3em] object-contain" />Won the {titles?.cupName || 'Championship'}!</>
                         : seasonRecap?.confTitleWon
-                          ? <>🏆 Crowned {seasonRecap?.confName || 'Conference'} Champions before falling in the <strong className="text-white">{titles?.final || 'Finals'}</strong>.</>
+                          ? <>Crowned {seasonRecap?.confName || 'Conference'} Champions before falling in the <strong className="text-white">{titles?.final || 'Finals'}</strong>.</>
                           /* Losing to the arch-rival is the one playoff exit a
                              player carries into the summer, so it gets its own
                              sentence. */
                           : seasonRecap?.lostToRival
-                            ? `💀 Knocked out by your arch-rivals, ${withTeamArticle(seasonRecap.eliminatedByName, titleLg)}, in the ${seasonRecap?.eliminatedRound}. It's going to sit with you all summer.`
+                            ? `Knocked out by your arch-rivals, ${withTeamArticle(seasonRecap.eliminatedByName, titleLg)}, in the ${seasonRecap?.eliminatedRound}. It's going to sit with you all summer.`
                             : seasonRecap?.playoffWins === 0 && seasonRecap?.eliminatedInOneGame
                               ? (seasonRecap?.eliminatedByName
                                   ? `Knocked out by ${withTeamArticle(seasonRecap.eliminatedByName, titleLg)} in the ${seasonRecap.eliminatedRound}, in one game.`
                                   : 'Knocked out in one game.')
                             : seasonRecap?.playoffWins === 0
                               ? (seasonRecap?.eliminatedByName
-                                  ? `🧹 Swept out of the first round by ${withTeamArticle(seasonRecap.eliminatedByName, titleLg)}.`
-                                  : '🧹 Swept in the first round.')
+                                  ? `Swept out of the first round by ${withTeamArticle(seasonRecap.eliminatedByName, titleLg)}.`
+                                  : 'Swept in the first round.')
                               : seasonRecap?.eliminatedByName
                                 ? `Eliminated by ${withTeamArticle(seasonRecap.eliminatedByName, titleLg)} in the ${seasonRecap.eliminatedRound} after ${seasonRecap?.playoffWins || 0} playoff win${seasonRecap?.playoffWins === 1 ? '' : 's'}.`
                                 : `Eliminated after ${seasonRecap?.playoffWins || 0} playoff win${seasonRecap?.playoffWins === 1 ? '' : 's'}.`}</span>
                     </RecapRow>
                     {/* The game the two beaten semifinalists play for bronze. */}
                     {seasonRecap?.bronzeGame && (
-                       <RecapRow accent={seasonRecap.bronzeGame.won ? '#D08A4F' : '#f87171'} tint={seasonRecap.bronzeGame.won}>
+                       <RecapRow accent={seasonRecap.bronzeGame.won ? '#D08A4F' : '#f87171'} tint={seasonRecap.bronzeGame.won} label="🥉 The Bronze Medal Game">
                          {seasonRecap.bronzeGame.won
-                           ? `🥉 Won the bronze medal game${seasonRecap.bronzeGame.oppName ? ` against ${seasonRecap.bronzeGame.oppName}` : ''}.`
+                           ? `Won the bronze medal game${seasonRecap.bronzeGame.oppName ? ` against ${seasonRecap.bronzeGame.oppName}` : ''}.`
                            : `Lost the bronze medal game${seasonRecap.bronzeGame.oppName ? ` to ${seasonRecap.bronzeGame.oppName}` : ''}, and finished fourth.`}
                        </RecapRow>
                     )}
                     {seasonRecap?.beatRivalRound && !seasonRecap?.lostToRival && (
-                       <RecapRow accent="#F59E0B" tint><span className="text-[#F59E0B] font-bold">⚔️ Put your arch-rivals, {withTeamArticle(seasonRecap.beatRivalName, titleLg)}, out in the {seasonRecap.beatRivalRound}.</span></RecapRow>
+                       <RecapRow accent="#F59E0B" tint label="⚔️ The Rivalry"><span className="text-[#F59E0B] font-bold">Put your arch-rivals, {withTeamArticle(seasonRecap.beatRivalName, titleLg)}, out in the {seasonRecap.beatRivalRound}.</span></RecapRow>
                     )}
                     {seasonRecap?.memCupStatus === 'won' && (
-                       <RecapRow accent="#F59E0B" tint><span className="text-[#F59E0B] font-bold"><TrophyImage league="MEM" className="inline-block w-5 h-5 mr-1.5 align-[-0.3em] object-contain" />Won the Memorial Cup!</span></RecapRow>
+                       <RecapRow accent="#F59E0B" tint label="🏆 The Memorial Cup"><span className="text-[#F59E0B] font-bold"><TrophyImage league="MEM" className="inline-block w-5 h-5 mr-1.5 align-[-0.3em] object-contain" />Won the Memorial Cup!</span></RecapRow>
                     )}
                   </>
                 ) : (
-                  <RecapRow accent="#f87171">{ncaaMissLine || '⛳ Missed the playoffs.'}</RecapRow>
+                  <RecapRow accent="#f87171" label="⛳ The Playoffs">{ncaaMissLine || 'Missed the playoffs.'}</RecapRow>
                 )}
 
                 {player.league === 'NHL' && seasonRecap?.g >= 92 && (
-                  <RecapRow accent="#F59E0B" tint><span className="text-[#F59E0B] font-bold">👑 BROKE GRETZKY'S SINGLE-SEASON GOAL RECORD (92)!</span></RecapRow>
+                  <RecapRow accent="#F59E0B" tint label="👑 An NHL Record"><span className="text-[#F59E0B] font-bold">You broke Gretzky's single-season goal record of 92.</span></RecapRow>
                 )}
                 {player.league === 'NHL' && (seasonRecap?.g + seasonRecap?.a) >= 215 && (
-                  <RecapRow accent="#F59E0B" tint><span className="text-[#F59E0B] font-bold">👑 BROKE GRETZKY'S SINGLE-SEASON POINTS RECORD (215)!</span></RecapRow>
+                  <RecapRow accent="#F59E0B" tint label="👑 An NHL Record"><span className="text-[#F59E0B] font-bold">You broke Gretzky's single-season points record of 215.</span></RecapRow>
                 )}
                 {player.league === 'NHL' && player.pos === 'G' && seasonRecap?.sho >= 15 && (
-                  <RecapRow accent="#F59E0B" tint><span className="text-[#F59E0B] font-bold">👑 BROKE TONY ESPOSITO'S SINGLE-SEASON SHUTOUT RECORD (15)!</span></RecapRow>
+                  <RecapRow accent="#F59E0B" tint label="👑 An NHL Record"><span className="text-[#F59E0B] font-bold">You broke Tony Esposito's single-season shutout record of 15.</span></RecapRow>
                 )}
 
                 {seasonRecap?.wasWaived && (
-                  <RecapRow accent="#F59E0B">✈️ Claimed off waivers mid-season.</RecapRow>
+                  <RecapRow accent="#F59E0B" label="✈️ Waivers">Claimed off waivers mid-season.</RecapRow>
                 )}
                 
                 {seasonRecap?.awards && seasonRecap.awards.length > 0 && (
@@ -879,46 +879,47 @@ export default function RecapScreen() {
                     </ul>
                   </RecapRow>
                 )}
+              </RecapList>
 
-                {/* THE MOMENTS OF THE SEASON.
-                    The smaller things that happened along the way: a minigame,
-                    an endorsement, a night against a rival. They aren't the
-                    story of the season, so they sit behind one press and open
-                    inside their own tile, in the order they happened. */}
-                {(() => {
-                  // News about a dressing room (who left it over the summer, who
-                  // passed you in it) only belongs here if this season was played
-                  // in that room, so a player who moved clubs in the summer isn't
-                  // told about his old team's departures in his new team's recap.
-                  const playedFor = new Set([lastYear?.team, lastYear?.tradedTo, ...((lastYear?.stints || []).map(st => st?.team))].filter(Boolean));
-                  const list = seasonEvents.filter(ev => ev && ev.feedback && (!ev.club || !playedFor.size || playedFor.has(ev.club)));
-                  if (!list.length) return null;
-                  return (
-                    <RecapRow accent="#c084fc" wide>
-                      <button type="button" onClick={() => setShowAllMoments(v => !v)} aria-expanded={showAllMoments} aria-controls="recap-moments"
-                              className="-mx-4 -my-3 px-4 py-3 w-[calc(100%+2rem)] rounded-xl flex items-center gap-3 text-left hover:bg-white/[0.06] transition-colors cursor-pointer">
-                        <span className="min-w-0 flex-1">
-                          <strong className="block text-[11px] font-black tracking-widest uppercase mb-1 leading-tight text-[#c084fc]">📰 Moments of the Season</strong>
-                          {`${list.length} ${list.length === 1 ? 'moment' : 'moments'} from the year`}
-                        </span>
-                        <span aria-hidden="true" className={`text-lg leading-none text-[#c084fc] transition-transform ${showAllMoments ? 'rotate-180' : ''}`}>▾</span>
-                      </button>
-                      {showAllMoments && (
-                        <ul id="recap-moments" className="moments-in mt-5 grid @xl:grid-cols-2 gap-x-7 gap-y-5">
+              {/* THE MOMENTS OF THE SEASON.
+                  The smaller things that happened along the way: a minigame,
+                  an endorsement, a night against a rival. They aren't the
+                  story of the season, so they wait behind one press, a tile
+                  each, in the order they happened. */}
+              {(() => {
+                // News about a dressing room (who left it over the summer, who
+                // passed you in it) only belongs here if this season was played
+                // in that room, so a player who moved clubs in the summer isn't
+                // told about his old team's departures in his new team's recap.
+                const playedFor = new Set([lastYear?.team, lastYear?.tradedTo, ...((lastYear?.stints || []).map(st => st?.team))].filter(Boolean));
+                const list = seasonEvents.filter(ev => ev && ev.feedback && (!ev.club || !playedFor.size || playedFor.has(ev.club)));
+                if (!list.length) return null;
+                return (
+                  <div className="mt-2.5">
+                    <button type="button" onClick={() => setShowAllMoments(v => !v)} aria-expanded={showAllMoments} aria-controls="recap-moments"
+                            className="w-full px-4 py-3 rounded-xl flex items-center gap-3 text-left text-sm leading-snug text-slate-300 bg-[#c084fc]/[0.12] hover:bg-[#c084fc]/20 transition-colors cursor-pointer">
+                      <span className="min-w-0 flex-1">
+                        <strong className="block text-[11px] font-black tracking-widest uppercase mb-1 leading-tight text-[#c084fc]">📰 Moments of the Season</strong>
+                        {`${list.length} ${list.length === 1 ? 'moment' : 'moments'} from the year`}
+                      </span>
+                      <span aria-hidden="true" className={`text-lg leading-none text-[#c084fc] transition-transform ${showAllMoments ? 'rotate-180' : ''}`}>▾</span>
+                    </button>
+                    {showAllMoments && (
+                      <div id="recap-moments" className="moments-in mt-2.5">
+                        <RecapList still>
                           {list.map((ev, i) => (
-                            <li key={i} className="min-w-0">
-                              <strong className="block mb-1 text-[13px] font-extrabold leading-tight text-white">{[ev.title || '📰 In the news', ev.stakes].filter(Boolean).join(' · ')}</strong>
+                            <RecapRow key={i} accent="#c084fc" label={[ev.title || '📰 In the news', ev.stakes].filter(Boolean).join(' · ')}>
                               {ev.setup && <p className="mb-1 text-xs text-slate-400">{ev.setup}</p>}
                               <p>{ev.feedback}</p>
                               <PillRow effect={ev.effect} perks={ev.perks} flaws={ev.flaws} isGoalie={player.pos === 'G'} />
-                            </li>
+                            </RecapRow>
                           ))}
-                        </ul>
-                      )}
-                    </RecapRow>
-                  );
-                })()}
-              </RecapList>
+                        </RecapList>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div className="w-full mt-5 flex flex-col sm:flex-row gap-4">
                 <button onClick={() => advanceToOffseason()} className="btn-primary flex-1 py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest">

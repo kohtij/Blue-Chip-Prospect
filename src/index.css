@@ -194,9 +194,8 @@ body::before {
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
   position: relative;
   overflow: hidden;
-  /* A new panel rises into place, slowly enough to be seen: with a quicker
-     start most of the move was over in a tenth of a second. */
-  animation: bcp-panel-in .55s cubic-bezier(.25,.7,.3,1) backwards;
+  /* A new panel comes in from the right, the way time runs on a page. */
+  animation: bcp-panel-in .42s cubic-bezier(.25,.7,.3,1) backwards;
 }
 
 .stat-box {
@@ -256,6 +255,8 @@ body::before {
    solid ring now, drawn as an outline so nothing clips it and only shown for
    keyboard focus, never for a tap or a click. */
 button { outline-style: none; }
+/* No wait on a phone to see whether a tap is half of a double tap. */
+button, .cursor-pointer { touch-action: manipulation; }
 /* The colour is set before focus arrives, so elements that animate their
    colours do not fade the ring in from white. */
 :where(a, button, input, select, textarea, summary, [tabindex], [role="button"]) { outline-color: #3F6CF5; }
@@ -402,7 +403,7 @@ input:focus-visible { outline-offset: 4px; }
 
 /* Entry animations */
 @keyframes bcp-panel-in {
-  0%   { opacity: 0; transform: translateY(28px) scale(.985); }
+  0%   { opacity: 0; transform: translateX(20px); }
 }
 @keyframes bcp-panel-fade {
   0%   { opacity: 0; }
@@ -651,6 +652,8 @@ input:focus-visible { outline-offset: 4px; }
    ============================================================ */
 /* The page, lit from the middle, with a few specks of ice */
 html body { background: #040505; }
+/* A panel or a card coming in from the side never makes the page scroll sideways */
+html, body { overflow-x: clip; }
 .min-h-svh.bg-\[\#040505\] { background: radial-gradient(ellipse 80% 90% at 50% 42%, #0e162c 0%, #040505 100%) !important; isolation: isolate; }
 .min-h-svh.bg-\[\#040505\]::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
   background: radial-gradient(1.6px 1.6px at 8% 12%, #cfdcff, transparent), radial-gradient(1.2px 1.2px at 63% 7%, #cfdcff, transparent), radial-gradient(2px 2px at 91% 31%, #cfdcff, transparent), radial-gradient(1.2px 1.2px at 47% 58%, #cfdcff, transparent), radial-gradient(1.6px 1.6px at 23% 83%, #cfdcff, transparent), radial-gradient(1.4px 1.4px at 78% 92%, #cfdcff, transparent), radial-gradient(1.2px 1.2px at 36% 34%, #cfdcff, transparent); }

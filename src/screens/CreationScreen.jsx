@@ -232,11 +232,12 @@ function Bests({ bests }) {
 }
 
 // HOW TO PLAY, in five steps.
+// fine is the quieter part of a drawing: the choice you didn't take, the mesh of a net.
 const STEPS = [
   { name: 'Make Your Player', line: 'Pick a position, a hand, a country and a league. You start at 16, in junior.', icon: 'M11 9A5 5 0 1 0 21 9A5 5 0 1 0 11 9 M6 28C6 21 10 18 16 18C22 18 26 21 26 28' },
   { name: 'Train', line: 'Before every season you pick one of three training cards. Over the years they decide what kind of player you are.', icon: 'M4 16H28 M8 10V22 M12 7V25 M20 7V25 M24 10V22' },
-  { name: 'Make the Calls', line: 'Each choice shows what you can gain and lose. The ones marked RISKY can go either way.', icon: 'M16 28V17 M16 17C16 12 8 13 8 6 M16 17C16 12 24 13 24 6 M4 10L8 5L12 10 M20 10L24 5L28 10' },
-  { name: 'Win the Big Moments', line: 'Some games come down to one play, and you play it yourself. Every one starts by telling you how.', icon: 'M4 22L12 8 M4 22H11 M20 23A5 2.5 0 1 0 30 23A5 2.5 0 1 0 20 23 M15 20H18 M14 24H17' },
+  { name: 'Make the Calls', line: 'Each choice shows what you can gain and lose. The ones marked RISKY can go either way.', icon: 'M5 5H27A2 2 0 0 1 29 7V12A2 2 0 0 1 27 14H5A2 2 0 0 1 3 12V7A2 2 0 0 1 5 5Z M8 9.5L10.2 11.7L14 7.6 M18.5 9.5H24.5', fine: 'M5 18H27A2 2 0 0 1 29 20V25A2 2 0 0 1 27 27H5A2 2 0 0 1 3 25V20A2 2 0 0 1 5 18Z M8 22.5H24.5' },
+  { name: 'Win the Big Moments', line: 'Some games come down to one play, and you play it yourself. Every one starts by telling you how.', icon: 'M3 28V9A4 4 0 0 1 7 5H25A4 4 0 0 1 29 9V28 M10.5 21V24.5A5.5 2.3 0 0 0 21.5 24.5V21 M10.5 21A5.5 2.3 0 1 0 21.5 21A5.5 2.3 0 1 0 10.5 21', fine: 'M9.5 5V16 M16 5V15 M22.5 5V16 M3 11.5H29 M3 18H8 M24 18H29' },
   { name: 'Choose Your Ending', line: "Chase the Cup, change clubs or stay put. Retire when you've had enough, then coach if you like.", icon: 'M9 5H23V13C23 18 20 21 16 21C12 21 9 18 9 13Z M9 8H4C4 13 6 15 9 15 M23 8H28C28 13 26 15 23 15 M16 21V26 M10 28H22' }
 ];
 
@@ -248,7 +249,7 @@ function HowToPlay({ onBack }) {
         {STEPS.map(s => (
           <li key={s.name} className="flex items-center gap-3.5 sm:gap-5">
             <span aria-hidden="true" className="shrink-0 w-[52px] h-[52px] sm:w-[68px] sm:h-[68px] flex items-center justify-center rounded-[14px] bg-[#3F6CF5]/20 text-[#C4D1FF]">
-              <svg viewBox="0 0 32 32" className="w-[56%] h-[56%]"><path d={s.icon} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <svg viewBox="0 0 32 32" className="w-[56%] h-[56%]"><g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">{s.fine && <path d={s.fine} strokeWidth="1.4" opacity="0.55" />}<path d={s.icon} strokeWidth="2" /></g></svg>
             </span>
             <span className="min-w-0">
               <span className="block text-[17px] font-black tracking-[-0.02em]">{s.name}</span>
@@ -610,8 +611,6 @@ export default function CreationScreen() {
       </div>
 
       <style>{`
-        /* The packets swing wider than a phone while they're shuffled. */
-        html, body { overflow-x: clip; }
         @keyframes creationTitleGlow {
           0%, 100% { text-shadow: 0 0 20px rgba(63,108,245,0.15), 0 0 40px rgba(63,108,245,0.08); }
           50%      { text-shadow: 0 0 25px rgba(63,108,245,0.35), 0 0 60px rgba(63,108,245,0.18); }

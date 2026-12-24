@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { PEEK, RIFFLE_MS, SHRINK, cutTo, riffle } from '../utils/riffle';
+import { PEEK, SHRINK, SHUFFLE_MS, cutTo, toBack } from '../utils/riffle';
 
 /** Moves the reader (and the keyboard) to what has just come up, on the side that shows. */
 const land = (el) => requestAnimationFrame(() => el?.querySelector(':is(h1, h2):not([inert] *)')?.focus({ preventScroll: true }));
 
 /**
  * A pack of cards, one on top and the edges of the others under it.
- * Pressing an edge riffles the pack (utils/riffle) until that card is on top.
+ * Pressing an edge puts the cards over it at the back (utils/riffle).
  * cards is [{ id, name, said, face }]: said is the short line on its edge, and
  * face is given a function that brings a card to the top: its place in cards,
  * and the press that asked for it.
@@ -23,10 +23,9 @@ export default function CardPack({ cards }) {
     const next = cutTo(order, i);
     const plays = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (plays) {
-      const small = window.innerWidth < 640;
-      for (const { card, moves, layers } of riffle(order, next, box.offsetHeight, small)) {
-        slots[card].animate(moves, { duration: RIFFLE_MS });
-        slots[card].animate(layers, { duration: RIFFLE_MS });
+      for (const { card, moves, layers } of toBack(order, next)) {
+        slots[card].animate(moves, { duration: SHUFFLE_MS });
+        slots[card].animate(layers, { duration: SHUFFLE_MS });
       }
     }
     setMoved(plays);
@@ -48,7 +47,7 @@ export default function CardPack({ cards }) {
                     className="absolute inset-x-0 bottom-0 z-10 h-[110px] pt-[70px] px-4 sm:px-6 flex items-center gap-3 text-left rounded-b-2xl cursor-pointer disabled:pointer-events-none focus-visible:-outline-offset-4"
                     style={{
                       background: `linear-gradient(180deg, #070a12 56%, ${pos > 1 ? '#0c1220' : '#101829'} 86%)`, boxShadow: 'inset 0 -2px 0 rgba(63,108,245,0.22)',
-                      opacity: pos ? 1 : 0, transition: `opacity .12s linear ${!pos && moved ? RIFFLE_MS - 220 : 0}ms`
+                      opacity: pos ? 1 : 0, transition: `opacity .12s linear ${moved ? SHUFFLE_MS * (pos ? 0.4 : 0.15) : 0}ms`
                     }}>
               <span className="text-base font-black tracking-[-0.01em] text-white">{name}</span>
               <span className="ml-auto text-sm font-bold text-[#9FB4FF]">{said}</span>

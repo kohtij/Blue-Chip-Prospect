@@ -6,10 +6,9 @@ import TrophyImage from './TrophyImage';
 // THE BRACKET UNDER THE CARDS.
 //
 // The whole bracket in the width of the panel, the West on the left and the
-// East on the right where a league has them, and his run a blue line with his
-// own club on a blue bar in every round he reaches. His
-// rivals get their name in orange and nothing more, so the blue stays the
-// strongest thing in it.
+// East on the right where a league has them, and his run a blue line. His own
+// club is the brightest thing in it: blue, a size up, its crest lit from
+// behind. His rivals get their name in orange and nothing more.
 //
 // Every place in it is there from the first night and stays put to the last: a
 // round nobody has reached holds a grey disc where the crest will go, and the
@@ -19,8 +18,9 @@ import TrophyImage from './TrophyImage';
 // scales with the panel. Crests sit over the drawing as ordinary images, so
 // they keep the game's fallback for a crest that fails to load.
 const LINE = '#4F82FF';
+const MINE = '#9FB4FF';
 const RIVAL = '#FF7A45';
-const WHITE = '#f1f5f9';
+const WHITE = '#c3ccdb';
 const GREY = '#8c96a8';
 const OUT = '#7f899b';
 const GREEN = '#22E748';
@@ -72,7 +72,6 @@ function Drawing({ phone, marks, tree, now, over, single, needs, lg, me, rival }
   const words = [];
   const crests = [];
   const discs = [];
-  const mineAt = [];
   const line = (key, points, team, on) => lines.push({
     key, points: points.map(p => p.join(',')).join(' '),
     stroke: on && team?.id === me ? LINE : on ? '#55617a' : '#262e3d',
@@ -102,31 +101,24 @@ function Drawing({ phone, marks, tree, now, over, single, needs, lg, me, rival }
         const winner = seriesWinner(match, need);
         const out = !!winner && winner.id !== t.id;
         const mine = t.id === me;
-        const tone = out && !mine ? OUT : mine ? '#fff' : t.id === rival ? RIVAL : WHITE;
-        const weight = mine || t.id === rival ? 900 : 800;
+        const tone = mine ? MINE : out ? OUT : t.id === rival ? RIVAL : WHITE;
+        const weight = mine ? 900 : t.id === rival ? 800 : 700;
+        const size = L.font + (mine ? (phone ? 1 : 2) : 0);
         const seed = seedMark(t.seedLabel, t.seed);
-        // His own club sits on a blue bar, the way his row does in every table.
-        if (mine) {
-          const stacked = L.kind[k] === 'stack';
-          const pad = phone ? 3 : 6;
-          const h = stacked ? c + L.font + (marks ? L.seedFont + 1 : 0) + (phone ? 7 : 12) : Math.max(c, L.font) + (phone ? 5 : 9);
-          const w = L.width[k] + pad + (stacked ? pad : single(k) || k === m ? pad / 2 : L.wins + (phone ? 2 + L.air / 2 : 5));
-          mineAt.push({ key, x: s ? W - (X[k] - pad) - w : X[k] - pad, y: y - h / 2, w, h, out });
-        }
-        const logo = (x, top) => crests.push({ key, x: s ? W - x - c : x, y: top, size: c, out: out && !mine, src: getTeamData(t.id, lg)?.logo });
+        const logo = (x, top) => crests.push({ key, x: s ? W - x - c : x, y: top, size: c, mine, out: out && !mine, src: getTeamData(t.id, lg)?.logo });
         if (L.kind[k] === 'stack') {
           const seedW = seed && !marks ? (seed.length * L.seedFont * 0.62) + (phone ? 2 : 4) : 0;
           const left = mid - (seedW + c) / 2;
           const top = y - (c + L.font + 2 + (marks ? L.seedFont + 1 : 0)) / 2;
-          if (seed && marks) word(`${key}s`, fx(mid), top + c + L.font + 2 + L.seedFont / 2, seed, mine ? '#D5DCEA' : GREY, L.seedFont, 700, 'middle');
-          else if (seed) word(`${key}s`, fx(left), top + c / 2, seed, mine ? '#D5DCEA' : GREY, L.seedFont, 700, start);
+          if (seed && marks) word(`${key}s`, fx(mid), top + c + L.font + 2 + L.seedFont / 2, seed, mine ? MINE : GREY, L.seedFont, 700, 'middle');
+          else if (seed) word(`${key}s`, fx(left), top + c / 2, seed, mine ? MINE : GREY, L.seedFont, 700, start);
           logo(left + seedW, top);
-          word(key, fx(mid), top + c + 1 + L.font / 2, label(t), tone, L.font, weight, 'middle');
+          word(key, fx(mid), top + c + 1 + L.font / 2, label(t), tone, size, weight, 'middle');
         } else {
           const name = X[k] + L.seedW + (L.kind[k] === 'row' ? L.seedGap + c + L.crestGap : L.textGap);
-          if (seed) word(`${key}s`, fx(X[k] + L.seedW), y, seed, mine ? '#D5DCEA' : GREY, L.seedFont, 700, end);
+          if (seed) word(`${key}s`, fx(X[k] + L.seedW), y, seed, mine ? MINE : GREY, L.seedFont, 700, end);
           if (L.kind[k] === 'row') logo(X[k] + L.seedW + L.seedGap, y - c / 2);
-          word(key, fx(name), y, label(t), tone, L.font, weight, start);
+          word(key, fx(name), y, label(t), tone, size, weight, start);
         }
         // His wins: after the name, or on the line itself where the name is
         // stacked, above it for the top club and below it for the bottom one.
@@ -165,7 +157,6 @@ function Drawing({ phone, marks, tree, now, over, single, needs, lg, me, rival }
   return (
     <div className="relative w-full" style={{ aspectRatio: `${W} / ${H}` }}>
       <svg viewBox={`0 0 ${W} ${H}`} className="block w-full h-full overflow-visible tabular-nums" fill="none" strokeLinejoin="round">
-        {mineAt.map(b => <rect key={b.key} x={b.x} y={b.y} width={b.w} height={b.h} rx={phone ? 5 : 8} fill="#3F6CF5" fillOpacity={b.out ? 0.3 : 0.55} />)}
         {lines.sort((a, b) => a.width - b.width).map(l => <polyline key={l.key} points={l.points} stroke={l.stroke} strokeWidth={l.width} />)}
         {discs.map(d => <circle key={d.key} cx={d.at[0]} cy={d.at[1]} r={d.r} fill="#1b2230" />)}
         {words}
@@ -175,8 +166,8 @@ function Drawing({ phone, marks, tree, now, over, single, needs, lg, me, rival }
           </text>
         )}
       </svg>
-      {crests.map(({ key, x, y, size, out, src }) => src && (
-        <img key={key} src={src} alt="" className={`absolute object-contain ${out ? 'grayscale opacity-30' : ''}`}
+      {crests.map(({ key, x, y, size, mine, out, src }) => src && (
+        <img key={key} src={src} alt="" className={`absolute object-contain ${out ? 'grayscale opacity-30' : mine ? 'scale-[1.18] drop-shadow-[0_0_7px_rgba(79,130,255,0.95)]' : ''}`}
              style={{ left: pct(x, W), top: pct(y, H), width: pct(size, W), height: pct(size, H) }} />
       ))}
       <div className="absolute flex items-center justify-center" aria-hidden="true"

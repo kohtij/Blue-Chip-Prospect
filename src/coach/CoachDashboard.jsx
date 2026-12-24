@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAppContext } from '../AppContext';
 import { Bar, Cell, Heading, Strip } from '../components/Dashboard';
+import CareerList from '../components/CareerList';
 import TeamLogo from '../components/TeamLogo';
 import { getTeamData, nationalities } from '../data/teams';
 import { getFullTeamName } from '../utils/appHelpers';
@@ -169,8 +170,6 @@ function OvrGrowth() {
  * The coaching record and every season, oldest first. The season being
  * played counts as it goes, so the record moves after every stretch.
  */
-const RECENT_SEASONS = 5;
-
 export function CareerSection({ coach }) {
   const sum = coachingSummary(coach);
   const s = coach.season;
@@ -180,54 +179,14 @@ export function CareerSection({ coach }) {
     ...(coach.history || []).map(h => ({ ...h, key: `${h.year}-${h.league}-${h.team}` })),
     ...(s ? [{ key: 'now', year: s.year, team: s.team, league: s.league, size: s.size, target: s.target, place: now?.place, w: now?.w, l: now?.l, otl: now?.otl, live: true }] : [])
   ];
-  // The last few seasons, with the early ones a tap away.
-  const [early, setEarly] = useState(false);
-  const hidden = early ? 0 : Math.max(0, rows.length - RECENT_SEASONS);
   return (
-    <div>
-      <Heading>Coaching Career</Heading>
-      <div className="bg-[#101319] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden shadow-lg text-center">
-        <div className="pt-3 pb-1">
-          <p className="text-2xl font-black number-font leading-none text-white">{w}-{l}-{otl}</p>
-          <p className="text-[9px] font-black uppercase tracking-widest text-[#8c96a8] mt-1">Record, W-L-OTL</p>
-        </div>
-        <div className="grid grid-cols-3 divide-x divide-[rgba(255,255,255,0.05)]">
-          <Cell value={new Set([...(coach.history || []).map(h => h.year), ...(s ? [s.year] : [])]).size} label="Seasons" />
-          <Cell value={sum.titles} label="Titles" tone="text-[#F59E0B]" />
-          <Cell value={sum.awards} label="Trophies" tone="text-[#F59E0B]" />
-        </div>
-      </div>
-      {!!rows.length && (
-        <ol className="mt-2.5 space-y-1.5">
-          {rows.length > RECENT_SEASONS && (
-            <li>
-              <button type="button" onClick={() => setEarly(!early)} aria-expanded={early}
-                className="w-full rounded-md px-2 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400 bg-white/[0.025] hover:text-slate-200 cursor-pointer">
-                {early ? 'Hide earlier seasons' : `Show ${hidden} earlier season${hidden === 1 ? '' : 's'}`}
-              </button>
-            </li>
-          )}
-          {rows.slice(hidden).map(h => (
-            <li key={h.key} className={`rounded-md px-2 py-1.5 font-bold ${h.champion ? 'bg-[#F59E0B]/[0.08]' : 'bg-white/[0.025]'}`}>
-              <div className="flex items-baseline justify-between gap-2 text-[10px]">
-                <span className="whitespace-nowrap">
-                  <span className="text-[#8c96a8] number-font">{yearLabel(h.year)}</span>
-                  <span className="ml-1.5 text-[9px] font-black" style={{ color: leagueHue(h.league) }}>{leagueLabel(h.league)}</span>
-                </span>
-                <span className={`text-right font-black ${h.live ? 'text-slate-400' : h.champion ? 'text-[#F59E0B]' : h.calledUp || h.place <= h.target ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>
-                  {h.live ? (coach.phase === 'playoffs' ? 'In the playoffs' : h.place ? `${ordinal(h.place)} now` : 'Preseason') : h.champion ? 'Champions' : h.calledUp ? 'Called up' : `${ordinal(h.place)} of ${h.size}`}{h.fired ? ', let go' : ''}
-                </span>
-              </div>
-              <div className="mt-1 flex items-center gap-2 text-[11px]">
-                <TeamLogo teamId={h.team} league={h.league} isAHL={h.league === 'AHL'} size="tiny" />
-                <span className="min-w-0 flex-1 break-words text-slate-200 leading-tight">{getFullTeamName(h.team, h.league)}</span>
-                {h.w != null && <span className="shrink-0 number-font text-[10px] text-[#8c96a8]">{h.w}-{h.l}-{h.otl}</span>}
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
-    </div>
+    <CareerList title="Coaching Career" big={`${w}-${l}-${otl}`} bigLabel="Record, W-L-OTL"
+                totals={[['Seasons', new Set([...(coach.history || []).map(h => h.year), ...(s ? [s.year] : [])]).size], ['Titles', sum.titles, 'text-[#F59E0B]'], ['Trophies', sum.awards, 'text-[#F59E0B]']]}
+                rows={rows.map(h => ({
+                  key: h.key, year: h.year, league: h.league, team: h.team, gold: h.champion, stat: h.w != null && `${h.w}-${h.l}-${h.otl}`,
+                  tone: h.live ? 'text-slate-400' : h.champion ? 'text-[#F59E0B]' : h.calledUp || h.place <= h.target ? 'text-[#22E748]' : 'text-[#ef4444]',
+                  result: `${h.live ? (coach.phase === 'playoffs' ? 'In the playoffs' : h.place ? `${ordinal(h.place)} now` : 'Preseason') : h.champion ? 'Champions' : h.calledUp ? 'Called up' : `${ordinal(h.place)} of ${h.size}`}${h.fired ? ', let go' : ''}`
+                }))} />
   );
 }
 

@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { Burst, Disc, MovingPuck, Puck } from '../components/rink/Ice';
 import { Sides } from '../components/rink/sides';
 import { Clock, Hud, Pips, Stage, Verdict } from '../components/minigame/Shell';
+import Press from '../components/minigame/Press';
 import { useGameKeys } from '../utils/a11y';
 import { decisionMs, useCountdown } from '../utils/decisionClock';
 import { along, calm, easeBoth, easeOut, mix, netGive, span, useNow } from '../utils/play';
@@ -157,7 +158,7 @@ export default function MatchupsGame({ onComplete, difficulty }) {
           const frame = !sent ? 'border-[rgba(255,255,255,0.28)] hover:border-[#3F6CF5] cursor-pointer'
             : y.kind === r.answer ? 'border-[#22E748]' : gone ? 'border-[#ef4444]' : 'border-[rgba(255,255,255,0.1)] opacity-45';
           return (
-            <button key={y.kind} type="button" onClick={() => choose(i)} disabled={!!sent}
+            <Press key={y.kind} onPress={() => choose(i)} disabled={!!sent}
                     aria-label={`${LINES[y.kind].yours}, ${JOB[y.kind].toLowerCase()}, ${y.tired ? 'just came off' : 'fresh legs'}`}
                     className={`min-w-0 flex flex-col rounded-xl border-2 overflow-hidden bg-[#0d1119] text-left ${sent ? 'cursor-default' : 'active:scale-[0.98]'} transition-[border-color,opacity,transform] ${frame}`}>
               <svg viewBox="0 0 90 58" className="block w-full" aria-hidden="true">
@@ -184,7 +185,7 @@ export default function MatchupsGame({ onComplete, difficulty }) {
                 </span>
                 <span className={`block mt-1.5 text-[11px] leading-[14px] font-bold ${y.tired ? 'text-[#f87171]' : 'text-slate-300'}`}>{y.tired ? 'Just came off' : 'Fresh legs'}</span>
               </span>
-            </button>
+            </Press>
           );
         })}
       </div>

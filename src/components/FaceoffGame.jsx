@@ -6,6 +6,7 @@ import { shootsOf } from '../utils/peers';
 import { DotSheet, Linesman, Marker, Puck, Stick, Surface } from './rink/Ice';
 import { DOT_VIEW } from './rink/geometry';
 import { Stage, Hud, Verdict, ActionButton } from './minigame/Shell';
+import Press from './minigame/Press';
 import { PLAY_MS, along, easeOut, mix, span, usePlay } from '../utils/play';
 import { useGameKeys } from '../utils/a11y';
 
@@ -176,11 +177,11 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
 
         {/* My three. Tapping one is the same as his button. */}
         {MEN.map((m, i) => (
-          <g key={m.label} onClick={() => strike(i)} className={done ? '' : 'cursor-pointer'}>
+          <Press as="g" key={m.label} onPress={() => strike(i)} className={done ? '' : 'cursor-pointer'}>
             <circle cx={m.at[0]} cy={m.at[1]} r="8" fill="transparent" />
             {i === open.now && <circle cx={m.at[0]} cy={m.at[1]} r="6.4" fill="none" stroke="#22E748" strokeWidth="1" />}
             <Marker at={m.at} kind="mate" label={i === 1 ? 'D' : 'W'} r="4.2" />
-          </g>
+          </Press>
         ))}
 
         {/* Theirs, stepping into two lanes and out of the third. */}

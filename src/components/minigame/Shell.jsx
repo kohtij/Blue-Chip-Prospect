@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import TeamLogo from '../TeamLogo';
+import Press from './Press';
 import { TAG, TAG_AMBER, TAG_GREEN, TAG_RED } from '../../utils/ui';
 // The furniture every minigame sits in.
 //
@@ -225,16 +226,15 @@ export function ActionButton({ children, onClick, disabled, state = 'idle', wide
       : state === 'spent' ? 'border-[rgba(255,255,255,0.08)] bg-[#0a0d12] text-[#7f899b]'
         : 'border-[rgba(255,255,255,0.14)] bg-[#101319] text-slate-200 hover:border-[#3F6CF5]/70 hover:text-white';
   return (
-    <button
-      type="button"
-      onClick={onClick}
+    <Press
+      onPress={onClick}
       disabled={disabled}
-      className={`${wide ? 'flex-1' : ''} py-3.5 px-3 rounded-xl border text-[11px] sm:text-xs font-black uppercase tracking-[0.16em] transition-all ${cls} ${
+      className={`${wide ? 'flex-1' : ''} py-3.5 px-3 rounded-xl border text-[11px] sm:text-xs font-black uppercase tracking-[0.16em] select-none ${cls} ${
         disabled ? 'cursor-default' : 'cursor-pointer active:scale-[0.98]'
       }`}
     >
       {children}
-    </button>
+    </Press>
   );
 }
 

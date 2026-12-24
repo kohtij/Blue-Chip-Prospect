@@ -4,6 +4,7 @@ import { Sides } from './rink/sides';
 import { ZoneSheet, Marker, Puck, Burst, Surface, Swatch } from './rink/Ice';
 import { ZONE_VIEW } from './rink/geometry';
 import { Pips, Clock } from './minigame/Shell';
+import Press from './minigame/Press';
 import { useGameKeys } from '../utils/a11y';
 import { decisionMs, useCountdown } from '../utils/decisionClock';
 import { GOALIE_CLIPS, SKATER_CLIPS } from '../data/filmClips';
@@ -242,18 +243,17 @@ export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, 
                 : shown ? 'border-[rgba(255,255,255,0.06)] bg-[#0a0d12] text-[#7f899b]'
                   : 'border-[rgba(255,255,255,0.08)] bg-[#101319] text-slate-300 hover:border-[#3F6CF5]/50 hover:text-white';
           return (
-            <button
+            <Press
               key={i}
-              type="button"
               disabled={!!shown}
-              onClick={() => answer(opt, i)}
-              className={`w-full flex items-start gap-3 text-left p-4 rounded-xl border text-sm transition-all ${cls} ${
+              onPress={() => answer(opt, i)}
+              className={`w-full flex items-start gap-3 text-left p-4 rounded-xl border text-sm ${cls} ${
                 shown ? 'cursor-default' : 'cursor-pointer active:scale-[0.99]'
               }`}
             >
               <span className="shrink-0 mt-[1px] text-[10px] font-black tracking-widest opacity-60">{KEYS[i]}</span>
               <span className="leading-snug">{opt.text}</span>
-            </button>
+            </Press>
           );
         })}
       </div>

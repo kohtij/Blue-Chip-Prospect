@@ -3,6 +3,7 @@ import { Goalie, Marker, MovingPuck, Puck, Stick, Surface } from './rink/Ice';
 import { AllStarIce, GOLD, Star } from './rink/AllStarIce';
 import { MOUTH, MOUTH_FAR_VIEW, MOUTH_ZONES } from './rink/geometry';
 import { EventHeader, Stage, Verdict } from './minigame/Shell';
+import Press from './minigame/Press';
 import { along, calm, easeBoth, easeOut, mix, netGive, span, useNow } from '../utils/play';
 import { useZoneKeys, ZONE_KEY_HINT } from '../utils/a11y';
 import { ALL_STARS } from '../utils/kits';
@@ -204,14 +205,13 @@ export default function AllStarSaveStreak({ onComplete, strategy }) {
         </Stage>
       </div>
 
-      <button
-        type="button"
-        onClick={() => to({ phase: 'skate', ...nextShooter() })}
+      <Press
+        onPress={() => to({ phase: 'skate', ...nextShooter() })}
         disabled={phase !== 'idle'}
         className={`mt-4 w-full btn-primary py-4 rounded-xl text-base sm:text-lg sports-font tracking-[0.18em] ${phase === 'idle' ? 'cursor-pointer' : 'invisible'}`}
       >
         IN THE NET
-      </button>
+      </Press>
     </div>
   );
 }

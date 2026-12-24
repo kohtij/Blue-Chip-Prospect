@@ -3,6 +3,7 @@ import { Marker, MovingPuck, Puck, Stick, Surface } from './rink/Ice';
 import { AllStarIce, GOLD } from './rink/AllStarIce';
 import { MOUTH, MOUTH_FAR_VIEW } from './rink/geometry';
 import { EventHeader, Stage, Verdict } from './minigame/Shell';
+import Press from './minigame/Press';
 import { along, calm, easeBoth, easeOut, mix, netGive, span, toward, useNow } from '../utils/play';
 import { useZoneKeys } from '../utils/a11y';
 
@@ -204,14 +205,13 @@ export default function AllStarAccuracy({ onComplete, strategy }) {
         </Stage>
       </div>
 
-      <button
-        type="button"
-        onClick={startShooting}
+      <Press
+        onPress={startShooting}
         disabled={start !== null}
         className={`mt-4 w-full py-4 rounded-xl text-base sm:text-lg sports-font tracking-[0.18em] ${start === null ? 'btn-primary cursor-pointer' : 'invisible'}`}
       >
         ON THE CLOCK
-      </button>
+      </Press>
     </div>
   );
 }

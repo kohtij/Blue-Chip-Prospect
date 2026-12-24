@@ -23,11 +23,11 @@ export function RecapHead({ tone, team, league, kicker, title, children }) {
   );
 }
 
-/** The list the tiles sit in. */
-export function RecapList({ children }) {
+/** The list the tiles sit in. They come in one after another, unless it's still. */
+export function RecapList({ still = false, children }) {
   return (
     <div className="@container">
-      <ul className="recap-list flex flex-wrap gap-2.5 text-slate-300 text-sm font-sans text-left leading-snug">{children}</ul>
+      <ul className={`${still ? '' : 'recap-list '}flex flex-wrap gap-2.5 text-slate-300 text-sm font-sans text-left leading-snug`}>{children}</ul>
     </div>
   );
 }

@@ -225,7 +225,7 @@ export default function ShotBlockGame({ player, onComplete, difficulty = 0 }) {
                 stroke="rgba(226,232,240,0.5)" strokeWidth="0.8" strokeLinecap="round" opacity={1 - span(t, 200, 400)} />
         ))}
         <Stick from={[me[0] + side * 3, me[1] + 1]} to={[me[0] + side * mix(6, 11, down), me[1] - mix(6, 1, down)]} width={1.2} />
-        <g transform={`translate(${me[0]} ${me[1]}) scale(${1 + down * 0.2} ${1 - down * 0.12})`}>
+        <g transform={`translate(${me[0]} ${me[1]}) scale(${1 + down * 0.05} ${1 - down * 0.03})`}>
           <Marker at={[0, 0]} kind="me" label="YOU" r="5.2" />
         </g>
         {thud > 0 && thud < 1 && (

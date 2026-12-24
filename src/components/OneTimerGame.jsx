@@ -6,6 +6,7 @@ import { shootsOf } from '../utils/peers';
 import { ZoneSheet, Marker, Move, MovingPuck, Puck, Stick, Surface } from './rink/Ice';
 import { ZONE_VIEW, GOAL_LINE, MID, DOT_X, TOP_DOT, BOT_DOT } from './rink/geometry';
 import { Stage, Hud, Verdict } from './minigame/Shell';
+import Press from './minigame/Press';
 import { PLAY_MS, easeOut, mix, netGive, span, usePlay } from '../utils/play';
 
 // The one-timer.
@@ -202,18 +203,17 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
       </Surface>
 
       <div className="p-3">
-        <button
-          type="button"
-          onClick={fire}
+        <Press
+          onPress={fire}
           disabled={!live}
-          className={`w-full py-4 rounded-xl border font-black text-sm sm:text-base sports-font uppercase tracking-[0.18em] transition-all ${
+          className={`w-full py-4 rounded-xl border font-black text-sm sm:text-base sports-font uppercase tracking-[0.18em] select-none ${
             live
               ? 'border-[#F59E0B] bg-[#F59E0B]/15 text-[#F59E0B] cursor-pointer active:scale-[0.99]'
               : 'border-[rgba(255,255,255,0.08)] bg-[#0a0d12] text-[#7f899b] cursor-default'
           }`}
         >
           {status === 'waiting' ? 'Wait for the feed' : live ? 'Rip it' : 'Shot gone'}
-        </button>
+        </Press>
       </div>
     </Stage>
   );

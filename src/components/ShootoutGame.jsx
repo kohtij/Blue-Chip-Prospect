@@ -5,6 +5,7 @@ import { momentEdge } from '../data/archetypes';
 import { Marker, MovingPuck, NetMouth, Goalie, Puck, Stick, Surface } from './rink/Ice';
 import { MOUTH, MOUTH_VIEW, MOUTH_ZONES } from './rink/geometry';
 import { Stage, Hud, Clock, Verdict } from './minigame/Shell';
+import Press from './minigame/Press';
 import { useZoneKeys, ZONE_KEY_HINT } from '../utils/a11y';
 import { PLAY_MS, along, easeBoth, easeOut, mix, netGive, span, usePlay } from '../utils/play';
 
@@ -226,13 +227,13 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0, clubs
 
         {/* Hit areas, over everything, so a tap lands on the hole and not the mesh. */}
         {status === 'live' && zones.map(z => (
-          <circle
+          <Press as="circle"
             key={`hit-${z.id}`} cx={z.x} cy={z.y} r="9.5"
             fill="transparent" className="cursor-pointer"
-            onClick={() => shoot(z)}
+            onPress={() => shoot(z)}
           >
             <title>{z.label}</title>
-          </circle>
+          </Press>
         ))}
       </Surface>
 

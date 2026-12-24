@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Burst, Marker, MovingPuck, Puck, Stick, Surface, ZoneSheet } from '../components/rink/Ice';
 import { ZONE_VIEW, wavePath } from '../components/rink/geometry';
 import { Clock, Hud, Stage, Verdict } from '../components/minigame/Shell';
+import Press from '../components/minigame/Press';
 import { useGameKeys } from '../utils/a11y';
 import { decisionMs, useCountdown } from '../utils/decisionClock';
 import { along, calm, easeBoth, easeOut, netGive, span, toward, useNow } from '../utils/play';
@@ -157,7 +158,7 @@ export default function TimeoutGame({ onComplete, difficulty }) {
       </div>
       <div className="p-3 sm:p-4 grid grid-cols-3 gap-1.5 sm:gap-2.5">
         {order.map((spot, i) => (
-          <button key={spot} type="button" onClick={() => choose(spot)} disabled={!!call}
+          <Press key={spot} onPress={() => choose(spot)} disabled={!!call}
                   className={`min-w-0 flex flex-col rounded-xl border-2 overflow-hidden text-left bg-[#12161f] transition-colors ${
                     !call ? 'border-[rgba(255,255,255,0.3)] hover:border-[#3F6CF5] cursor-pointer'
                       : pick === spot ? (won ? 'border-[#22E748]' : 'border-[#ef4444]') : spot === open ? 'border-[#22E748]/60' : 'border-[rgba(255,255,255,0.1)]'
@@ -166,7 +167,7 @@ export default function TimeoutGame({ onComplete, difficulty }) {
             <span className={`block px-2 py-1.5 text-[11px] sm:text-xs font-extrabold leading-snug ${call && pick === spot ? (won ? 'text-[#22E748]' : 'text-[#f87171]') : 'text-slate-200'}`}>
               <span className="opacity-60 mr-1">{'ABC'[i]}</span>{SPOTS[spot].label}
             </span>
-          </button>
+          </Press>
         ))}
       </div>
     </Stage>

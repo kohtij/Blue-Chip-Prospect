@@ -3,6 +3,7 @@ import { Burst, Marker, MovingPuck, Puck, Stick, Surface } from './rink/Ice';
 import { AllStarIce, GOLD } from './rink/AllStarIce';
 import { MOUTH, MOUTH_FAR_VIEW, bez } from './rink/geometry';
 import { EventHeader, Stage, Verdict } from './minigame/Shell';
+import Press from './minigame/Press';
 import { along, calm, easeBoth, easeOut, mix, netGive, span, useNow } from '../utils/play';
 import { useGameKeys } from '../utils/a11y';
 
@@ -75,8 +76,8 @@ export default function AllStarHardestShot({ onComplete, strategy }) {
   };
 
   // Space or Enter steps up, then lets each one go.
-  const press = () => (play.phase === 'idle' ? step() : shoot());
-  useGameKeys({ ' ': press, Enter: press }, !result);
+  const swing = () => (play.phase === 'idle' ? step() : shoot());
+  useGameKeys({ ' ': swing, Enter: swing }, !result);
 
   // --- the drawing ---------------------------------------------------------
   const { phase, aim } = play;
@@ -167,16 +168,15 @@ export default function AllStarHardestShot({ onComplete, strategy }) {
         </Stage>
       </div>
 
-      <button
-        type="button"
-        onClick={press}
+      <Press
+        onPress={swing}
         disabled={shot}
         className={`mt-4 w-full py-4 rounded-xl border text-base sm:text-lg sports-font uppercase tracking-[0.18em] ${
           shot ? 'border-[rgba(255,255,255,0.08)] bg-[#0a0d12] text-[#7f899b] font-black cursor-default' : 'btn-primary border-transparent cursor-pointer active:scale-[0.99]'
         }`}
       >
         {phase === 'idle' ? 'Step up' : result ? 'Done' : shot ? 'On the gun' : 'Let it go'}
-      </button>
+      </Press>
     </div>
   );
 }
