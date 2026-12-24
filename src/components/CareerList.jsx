@@ -2,22 +2,24 @@ import { useState } from 'react';
 import { getFullTeamName } from '../utils/appHelpers';
 import { leagueLabel } from '../utils/peers';
 import { leagueHue } from '../utils/statColors';
-import { TAG_AMBER } from '../utils/ui';
+import { TAG_AMBER, TAG_BRONZE, TAG_SILVER } from '../utils/ui';
 import { Cell, Heading } from './Dashboard';
 import TeamLogo from './TeamLogo';
 
 const RECENT_SEASONS = 5;
+// A medal's pill is the colour of the medal. Everything else he wins is gold.
+const wonTag = (name) => (/\bSilver\b/.test(name) ? TAG_SILVER : /\bBronze\b/.test(name) ? TAG_BRONZE : TAG_AMBER);
 const yearLabel = (y) => `${y}/${String(y + 1).slice(2)}`;
 
 /**
  * A career season by season, oldest first, the same for a player
- * (CareerPanel) and a coach (coach/CoachDashboard): one big number, the
- * totals under it ([label, value, tone]), and a tile a season. A row is
+ * (CareerPanel) and a coach (coach/CoachDashboard): the totals in one line
+ * ([label, value, tone]), and a tile a season. A row is
  * { key, year, league, team, result, tone, stat, gold }: result and stat are
  * the right-hand side of its two lines, gold tints a year with a title, and
  * letter and won are the player's.
  */
-export default function CareerList({ title, big, bigLabel, totals, rows }) {
+export default function CareerList({ title, totals, rows }) {
   // The last few seasons, with the early ones a tap away.
   const [early, setEarly] = useState(false);
   const hidden = early ? 0 : Math.max(0, rows.length - RECENT_SEASONS);
@@ -25,10 +27,6 @@ export default function CareerList({ title, big, bigLabel, totals, rows }) {
     <div>
       <Heading>{title}</Heading>
       <div className="bg-[#101319] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden shadow-lg text-center">
-        <div className="pt-3 pb-1">
-          <p className="text-2xl font-black number-font leading-none text-white">{big}</p>
-          <p className="text-[9px] font-black uppercase tracking-widest text-[#8c96a8] mt-1">{bigLabel}</p>
-        </div>
         <div className="grid grid-cols-3 divide-x divide-[rgba(255,255,255,0.05)]">
           {totals.map(([label, value, tone]) => <Cell key={label} label={label} value={value} tone={tone} />)}
         </div>
@@ -57,7 +55,7 @@ export default function CareerList({ title, big, bigLabel, totals, rows }) {
                 <span className="min-w-0 flex-1 break-words text-slate-200 leading-tight">{getFullTeamName(r.team, r.league)}{r.letter && <span className="ml-1.5 font-black text-white" title={r.letter === 'C' ? 'Captain' : 'Alternate captain'}>{r.letter}</span>}</span>
                 {r.stat && <span className="shrink-0 number-font text-[10px] text-[#8c96a8]">{r.stat}</span>}
               </div>
-              {!!r.won?.length && <div className="mt-1.5 flex flex-wrap gap-1">{r.won.map(w => <span key={w} className={TAG_AMBER}>{w}</span>)}</div>}
+              {!!r.won?.length && <div className="mt-1.5 flex flex-wrap gap-1">{r.won.map(w => <span key={w} className={wonTag(w)}>{w}</span>)}</div>}
             </li>
           ))}
         </ol>

@@ -38,6 +38,9 @@ export const TAG_RED = `${TAG} text-[#f87171]`;
 export const TAG_AMBER = `${TAG} text-[#F59E0B]`;
 export const TAG_GREEN = `${TAG} text-[#22E748]`;
 export const TAG_BLUE = `${TAG} text-[#60a5fa]`;
+// The two medals that aren't gold.
+export const TAG_SILVER = `${TAG} text-[#cbd5e1]`;
+export const TAG_BRONZE = `${TAG} text-[#D08A4F]`;
 // A colour from a table (a coach attribute's), as a pill writes it.
 export const pillInk = (hex) => ({ '#ef4444': '#f87171', '#3b82f6': '#60a5fa' })[hex] || hex;
 

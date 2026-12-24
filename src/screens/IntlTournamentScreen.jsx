@@ -633,7 +633,7 @@ export default function IntlTournamentScreen() {
           ) : (
             <div className="flex flex-col gap-4">
             {strip}
-            <div className="flex flex-col gap-5 sm:grid sm:grid-cols-[minmax(0,232px)_minmax(0,1fr)] sm:gap-6 sm:items-start">
+            <div className="flex flex-col gap-5 sm:grid sm:grid-cols-[minmax(0,244px)_minmax(0,1fr)] sm:gap-6 sm:items-start">
               {/* THE GAME: the nine plays. */}
               <div className="sm:col-start-2 sm:row-start-1 min-w-0 flex flex-col gap-3">
                 {run.seesFavourite && (
@@ -659,18 +659,21 @@ export default function IntlTournamentScreen() {
                   </p>
                 </div>
                 {/* THE ROAD. A row a game: the opponent, the play you ran (or the
-                    press box) under it in grey, and the result. Tonight's game,
+                    press box) under it in grey, and the result, with OT or SO
+                    under the score. Tonight's game,
                     or the next one after a result, closes the list. */}
                 {(() => {
                   const ahead = outcome ? nextRound : round;
                   if (!run.road.length && !ahead) return null;
-                  const cell = 'grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-2 px-2.5 py-2';
+                  // The result has two columns of its own, so every W and L lines up.
+                  const cell = 'grid grid-cols-[2.75rem_minmax(0,1fr)_0.875rem_1.75rem] items-baseline gap-x-1.5 px-2 py-2';
                   return (
                     <div>
                       <p className="text-[9px] font-black uppercase tracking-widest text-[#8c96a8] mb-1">The road</p>
                       <div className="rounded-lg border border-[rgba(255,255,255,0.065)] bg-[#0a0d12] overflow-hidden text-left">
                         {run.road.map((r, i) => {
                           const play = book.find(x => x.id === r.playId);
+                          const [score, extra] = String(r.score).split(' ');
                           return (
                             <div key={`${r.key}-${i}`} className={`${cell} ${i ? 'border-t border-[rgba(255,255,255,0.065)]' : ''}`}>
                               <span className="text-[9px] font-black uppercase tracking-widest text-[#8c96a8]">{r.short}</span>
@@ -683,8 +686,9 @@ export default function IntlTournamentScreen() {
                                   <p className="text-[11px] text-[#8c96a8] font-sans mt-0.5">{play ? play.name : isG ? 'On the bench' : 'Press box'}</p>
                                 )}
                               </div>
-                              <span className="text-xs font-black sports-font whitespace-nowrap text-slate-200">
-                                <span className={r.won ? 'text-[#22E748]' : 'text-[#ef4444]'}>{r.won ? 'W' : 'L'}</span> {r.score}
+                              <span className={`text-xs font-black sports-font ${r.won ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>{r.won ? 'W' : 'L'}</span>
+                              <span className="text-xs font-black sports-font whitespace-nowrap tabular-nums text-slate-200">
+                                {score}{extra && <span className="block mt-0.5 text-[10px] text-[#8c96a8]">{extra}</span>}
                               </span>
                             </div>
                           );
@@ -696,7 +700,7 @@ export default function IntlTournamentScreen() {
                               {ahead.opponent && <Flag nation={ahead.opponent} className="w-4 h-3 shrink-0" />}
                               <span className="break-words min-w-0">{ahead.opponent ? (ahead.opponent.name || ahead.opponent.id) : ahead.label}</span>
                             </div>
-                            <span className={`text-[9px] font-black uppercase tracking-widest ${outcome ? 'text-[#8c96a8]' : 'text-[#F59E0B]'}`}>{outcome ? 'Next' : 'Tonight'}</span>
+                            <span className={`col-span-2 justify-self-end whitespace-nowrap text-[9px] font-black uppercase tracking-widest ${outcome ? 'text-[#8c96a8]' : 'text-[#F59E0B]'}`}>{outcome ? 'Next' : 'Tonight'}</span>
                           </div>
                         )}
                       </div>

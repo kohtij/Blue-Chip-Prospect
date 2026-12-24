@@ -50,6 +50,9 @@ const THROUGH = 140;
 const REST = Math.atan2(FROM[1] - POINT[1], FROM[0] - POINT[0]);
 const swung = (deg) => { const a = REST + deg * Math.PI / 180; return [POINT[0] + Math.cos(a) * 10, POINT[1] + Math.sin(a) * 10]; };
 
+// Side to side, this far each way, this long from one side to the other.
+const sway = (far, ms) => ({ '--sway': `${far}px`, animationDuration: `${ms}ms` });
+
 export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
   const physicality = getActiveStat(player, 'physicality') + momentEdge(player, 'deflect');
   const iq = getActiveStat(player, 'hockeyIQ') + momentEdge(player, 'deflect');
@@ -134,7 +137,6 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
   const wind = usePlay(phase === 'winding' && 'wind', shot.windupMs, true);
   const fly = usePlay(phase === 'flying' && 'fly', 2000, true);
   const t = usePlay(revealed && 'end', 1100);
-  const lean = Math.sin(usePlay('lean', Infinity) / 210);
   const won = !!outcome?.won;
   const jumped = revealed && outcome.sinceShot < 0;   // before he'd even shot
 
@@ -164,8 +166,7 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
   // with the shot he saw.
   const reach = !revealed ? 0 : easeOut(span(t, 0, 90)) * (outcome.kind === 'EARLY' ? 1 - easeBoth(span(t, 100, 180)) : 1);
   const blade = along([48, 50.5], SPOT, reach);
-  const me = [ME[0] + lean * 0.6, ME[1]];
-  const goalie = [GOALIE[0] + (revealed ? (won ? 4.2 * easeBoth(span(t, 0, HIT + 90)) : 0) : lean * 2.4), GOALIE[1]];
+  const goalie = [GOALIE[0] + (won ? 4.2 * easeBoth(span(t, 0, HIT + 90)) : 0), GOALIE[1]];
   const off = outcome && !jumped ? Math.round(outcome.sinceShot - shot.flightMs) : 0;
 
   const detail = !outcome ? '' : {
@@ -245,13 +246,18 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
         <Stick from={POINT} to={swung(swing)} width={1.3} />
         <Marker at={POINT} kind="mate" label="D" r="4.3" />
 
-        {/* The man in the lane, and the one leaning on me. */}
-        <Stick from={[60, 32]} to={[65.5, 38 + lean * 0.6]} width={1.1} />
-        <Marker at={[60, 31.5 + lean * 0.4]} kind="opp" label="F" r="4.3" />
-        <Marker at={goalie} kind="opp" label="G" r="3.4" />
-        <Marker at={[ME[0] - 9.2 + lean * 1.1, ME[1] + 0.6]} kind="opp" label="D" r="4.8" />
-        <Stick from={[me[0] + 1.5, me[1] - 1]} to={blade} width={1.3} />
-        <Marker at={me} kind="me" label="YOU" r="5.2" />
+        {/* The man in the lane, the goalie looking round me, and the one leaning
+            on me. The browser moves them (bcp-sway), a stick with its man. */}
+        <g className="bcp-sway" style={sway(0.6, 1500)}>
+          <Stick from={[60, 32]} to={[65.5, 38]} width={1.1} />
+          <Marker at={[60, 31.5]} kind="opp" label="F" r="4.3" />
+        </g>
+        <g className="bcp-sway" style={sway(2.2, 1300)}><Marker at={goalie} kind="opp" label="G" r="3.4" /></g>
+        <g className="bcp-sway" style={sway(1.1, 1000)}><Marker at={[ME[0] - 9.2, ME[1] + 0.6]} kind="opp" label="D" r="4.8" /></g>
+        <g className="bcp-sway" style={sway(0.6, 1000)}>
+          <Stick from={[ME[0] + 1.5, ME[1] - 1]} to={blade} width={1.3} />
+          <Marker at={ME} kind="me" label="YOU" r="5.2" />
+        </g>
 
         {/* The puck: on his blade, gone behind the bodies, and back at the end. */}
         {moving && <line x1={tail[0]} y1={tail[1]} x2={puck[0]} y2={puck[1]} stroke="rgba(255,255,255,0.35)" strokeWidth="2.6" strokeLinecap="round" />}

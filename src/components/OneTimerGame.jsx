@@ -111,9 +111,9 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
   const live = status === 'live';
   const won = status === 'won';
 
-  // THE SWING, PLAYED OUT. The stick comes through in a tenth of a second. If
+  // THE SWING, PLAYED OUT. The stick is on the puck two frames after the press. If
   // the puck is on it, it goes; if it isn't, the puck carries on past.
-  const HIT = 70; const THERE = 360;
+  const HIT = 35; const THERE = 360;
   const p = usePlay((won || status === 'lost') && 'swing');
   const SEAM = FROM[0] - 3.4;
   const at = [SEAM, y(won ? firedAt : status === 'lost' ? (firedAt ?? GONE) + p * pace : pct)];
@@ -123,7 +123,7 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
   const reach = 10;
   const contact = Math.atan2(y(won ? firedAt : 76) - TO[1], SEAM - TO[0]);
   const angle = p < HIT ? mix(contact + swung * 0.75, contact, span(p, 0, HIT))
-    : mix(contact, contact - swung * 1.5, easeOut(span(p, HIT, HIT + 190)));
+    : mix(contact, contact - swung * 1.5, easeOut(span(p, HIT, HIT + 90)));
   const blade = [TO[0] + Math.cos(angle) * reach, TO[1] + Math.sin(angle) * reach];
   // The goalie comes across with the pass and is a step late for the shot.
   const across = (onRight ? 1 : -1) * mix(-2.4, won ? -1.2 : 1, Math.min(1, pct / 100)) + (won ? (onRight ? 1 : -1) * 0.9 * easeOut(span(p, 180, 460)) : 0);

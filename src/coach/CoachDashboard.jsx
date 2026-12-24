@@ -180,8 +180,8 @@ export function CareerSection({ coach }) {
     ...(s ? [{ key: 'now', year: s.year, team: s.team, league: s.league, size: s.size, target: s.target, place: now?.place, w: now?.w, l: now?.l, otl: now?.otl, live: true }] : [])
   ];
   return (
-    <CareerList title="Coaching Career" big={`${w}-${l}-${otl}`} bigLabel="Record, W-L-OTL"
-                totals={[['Seasons', new Set([...(coach.history || []).map(h => h.year), ...(s ? [s.year] : [])]).size], ['Titles', sum.titles, 'text-[#F59E0B]'], ['Trophies', sum.awards, 'text-[#F59E0B]']]}
+    <CareerList title="Coaching Career"
+                totals={[['Record', `${w}-${l}-${otl}`], ['Titles', sum.titles, 'text-[#F59E0B]'], ['Trophies', sum.awards, 'text-[#F59E0B]']]}
                 rows={rows.map(h => ({
                   key: h.key, year: h.year, league: h.league, team: h.team, gold: h.champion, stat: h.w != null && `${h.w}-${h.l}-${h.otl}`,
                   tone: h.live ? 'text-slate-400' : h.champion ? 'text-[#F59E0B]' : h.calledUp || h.place <= h.target ? 'text-[#22E748]' : 'text-[#ef4444]',

@@ -458,6 +458,8 @@ export function Marker({ at, label, kind = 'me', r = 4.1, ring = null, tired = 0
           fontSize={r * (label.length > 2 ? 0.7 : label.length > 1 ? 0.84 : 1.12)}
           fontWeight="900"
           fill={of.ink}
+          /* Placed exactly, or a letter on a moving man shakes in Firefox. */
+          textRendering="geometricPrecision"
           style={{ fontFamily: 'inherit', letterSpacing: '-0.3px' }}
         >
           {label}

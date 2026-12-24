@@ -604,6 +604,12 @@ input:focus-visible { outline-offset: 4px; }
   }
 }
 
+/* A man on the ice shifting his weight from side to side. A CSS animation, so
+   it stays even while the game around it is busy redrawing. */
+@keyframes bcp-sway { from { transform: translateX(calc(var(--sway) * -1)); } to { transform: translateX(var(--sway)); } }
+.bcp-sway { animation: bcp-sway 1s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .bcp-sway { animation: none; } }
+
 /* The point man tapping his stick while he loads a shot, in the net-front tip.
    Each tap remounts this element, so the animation replays on the beat. */
 @keyframes bcp-tap {

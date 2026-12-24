@@ -355,9 +355,10 @@ export function CupFrame({ league, cupName, rounds, path, current, opponent, tea
       </div>
 
       {columns ? (
-        // The bracket. On a phone it scrolls sideways, a round at a time.
+        // The bracket. On a phone it scrolls sideways, a round at a time. A round
+        // is never narrower than its longest word, so no name breaks inside one.
         <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto">
-          <div className="grid gap-2 sm:gap-2.5 min-w-[640px]" style={{ gridTemplateColumns: `repeat(${R}, minmax(0, 1fr))` }}>
+          <div className="grid gap-2 sm:gap-2.5 min-w-[640px]" style={{ gridTemplateColumns: `repeat(${R}, minmax(min-content, 1fr))` }}>
             {columns.map(col => (
               <div key={col.name} className="flex flex-col gap-2">
                 <p className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] leading-tight ${col.state === 'now' ? 'text-[#F59E0B]' : col.state === 'done' ? 'text-slate-400' : 'text-[#7f899b]'}`}>{col.name}</p>
@@ -368,7 +369,7 @@ export function CupFrame({ league, cupName, rounds, path, current, opponent, tea
                         <div key={n} className={`flex items-center gap-1 text-[11px] sm:text-xs ${t.out ? 'opacity-50' : ''}`}>
                           <span className="w-6 shrink-0 text-[8px] sm:text-[9px] font-black text-[#8c96a8]">{t.seed}</span>
                           <span className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 flex items-center justify-center">{t.id && <TeamLogo teamId={t.id} league={league} isAHL={league === 'AHL'} size="tiny" />}</span>
-                          <span className={`min-w-0 flex-1 break-words font-bold leading-tight ${t.id === team ? 'text-[#9FB4FF]' : t.id ? 'text-slate-200' : 'text-[#7f899b]'}`}>{t.id ? short(t.id) : 'To come'}</span>
+                          <span className={`min-w-min flex-1 font-bold leading-tight ${t.id === team ? 'text-[#9FB4FF]' : t.id ? 'text-slate-200' : 'text-[#7f899b]'}`}>{t.id ? short(t.id) : 'To come'}</span>
                           <span className={`shrink-0 font-black tabular-nums ${t.id === team ? 'text-[#9FB4FF]' : 'text-slate-200'}`}>{t.wins}</span>
                         </div>
                       ))}

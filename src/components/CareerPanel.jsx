@@ -45,8 +45,7 @@ export default function CareerPanel() {
   return (
     <div className="border border-[rgba(255,255,255,0.08)] rounded-[14px] p-4 sm:p-5">
       <CareerList title={inNhl ? 'NHL Career' : 'Your Career'} rows={rows}
-                  big={goalie ? t.wins || 0 : points(t)} bigLabel={goalie ? 'Wins' : 'Points'}
-                  totals={goalie ? [['Games', t.games || 0], ['SV%', pct(t.saves, t.shots)], trophies] : [['Games', t.games || 0], ['Goals', t.goals || 0], trophies]} />
+                  totals={[...(goalie ? [['Wins', t.wins || 0], ['SV%', pct(t.saves, t.shots)]] : [['Games', t.games || 0], ['Points', points(t)]]), trophies]} />
     </div>
   );
 }
