@@ -83,6 +83,20 @@ export function targetChips(kind, gap, league = null) {
   return { perks: [], flaws: [] };
 }
 
+/**
+ * The two effects a preseason tile has room for, as [number, unit, flaw]: what
+ * a pick gives and what it costs, or its first two when it's all one or the other.
+ */
+export function tileEffects({ perks = [], flaws = [] }) {
+  const all = [...perks.map(p => [p, false]), ...flaws.map(f => [f, true])];
+  const two = perks.length && flaws.length ? [[perks[0], false], [flaws[0], true]] : all.slice(0, 2);
+  return two.map(([c, flaw]) => {
+    // Only the odds in bench calls come without a unit.
+    const [n, ...unit] = c.effect.split(' ');
+    return [n, unit.join(' ') || 'ODDS', flaw];
+  });
+}
+
 /** Attribute gains as the review and the cards print them: "+1 TAC +2 GAME". */
 export const gainsText = (gains = {}) => ATTRS.filter(a => gains[a.id]).map(a => `+${gains[a.id]} ${a.code}`).join(' ');
 

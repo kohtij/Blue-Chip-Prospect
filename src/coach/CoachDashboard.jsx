@@ -402,16 +402,16 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
             </Strip>
           )}
 
-          {/* HOW HE COACHES. */}
+          {/* HOW HE COACHES. In the preseason, what he's picked so far. */}
           {s && (
             <div>
               <Heading>How you coach</Heading>
               <div className="bg-[#101319] border border-[rgba(255,255,255,0.08)] rounded-xl px-3 py-2.5 shadow-lg flex flex-col gap-2">
                 {[
-                  ['System', byId(SYSTEMS, s.system)?.name || 'Not picked', s.system ? 'text-white' : 'text-[#7f899b]'],
-                  ['Perk', byId(PERKS, s.perk)?.name || 'Not picked', s.perk ? 'text-white' : 'text-[#7f899b]'],
+                  ['System', byId(SYSTEMS, s.system || s.picks?.system)?.name],
+                  ['Perk', byId(PERKS, s.perk || s.picks?.perk)?.name],
                   ['Form', form ? form[0] : '--', form ? form[1] : 'text-[#7f899b]']
-                ].map(([label, value, tone]) => (
+                ].map(([label, value = 'Not picked', tone = value === 'Not picked' ? 'text-[#7f899b]' : 'text-white']) => (
                   <div key={label} className="flex items-baseline justify-between gap-3">
                     <span className="shrink-0 text-[9px] font-black uppercase tracking-widest text-[#8c96a8]">{label}</span>
                     <span className={`min-w-0 text-right break-words text-xs font-black leading-tight ${tone}`}>{value}</span>

@@ -1,7 +1,7 @@
 // THE PRESEASON, ONE CALL AT A TIME.
 //
 // Five calls: the owner's target, a perk, a summer camp, a system and the
-// special teams. A tracker across the top shows all five and what was picked in each, and the
+// special teams. A tracker across the top shows all five and what each pick gives, and the
 // screen shows one call's three cards at a time, with Back and Next under
 // them. A pick is saved with the season as it's made (season.picks), so a
 // reload keeps it and the call he was on, and nothing is
@@ -9,13 +9,13 @@
 // (data-play) until the call has its pick; after that, Next or Start is.
 import { getFullTeamName } from '../utils/appHelpers';
 import { formatMoney, ordinal, withTeamArticle } from '../utils/format';
-import { TITLE_MD, kickerClass } from '../utils/ui';
+import { TITLE_MD, kickerClass, pillInk } from '../utils/ui';
 import { LEAGUE_CONFIG, getOpponentPool } from '../data/teams';
 import { clubRecord } from '../utils/leagueState';
 import { ARCHETYPES, ATTRS, CAMP_CARDS, PERKS, SYSTEMS, boss } from './data';
 import { applyEffects, attrsOf, newSeason, raiseAttrs, targetFor } from './engine';
 import { PK_SETUPS, PP_SETUPS, specialTeams } from './extras';
-import { perkChips, systemChips, targetChips } from './labels';
+import { perkChips, systemChips, targetChips, tileEffects } from './labels';
 import { PickCard, PickGrid } from './Cards';
 
 const byId = (list, id) => list.find(x => x.id === id);
@@ -47,8 +47,15 @@ const STEPS = [
   ['system', 'Your System', 'System'],
   ['special', 'Special Teams', 'Special teams']
 ];
+const GOOD = '#22E748';
+const BAD = '#f87171';
 // A call is made once it has its pick; special teams needs both of its two.
 const made = (picks, k) => (k === 'special' ? !!(picks.pp && picks.pk) : !!picks[k]);
+
+// A line on a tile. In rem, because index.css lifts every 10px class to 11.
+const EFFECT = 'text-[0.625rem] leading-[15px] tracking-[-0.02em] @[440px]:text-xs @[580px]:text-[15px] @[580px]:leading-5 @[580px]:tracking-normal font-extrabold whitespace-nowrap';
+/** A word with a short form for narrow tiles. */
+const Fit = ({ narrow, wide }) => <><span className="@[580px]:hidden">{narrow}</span><span className="hidden @[580px]:inline">{wide}</span></>;
 
 export default function Preseason({ coach, state, save, yearLabel, bank = 0, onPay = () => ({}) }) {
   const s = coach.season;
@@ -82,21 +89,24 @@ export default function Preseason({ coach, state, save, yearLabel, bank = 0, onP
   const camps = (s.campChoices || CAMP_CARDS.slice(0, 3).map(c => c.id)).map(id => byId(CAMP_CARDS, id)).filter(Boolean);
   const count = STEPS.filter(([k]) => made(picks, k)).length;
   const ready = count === STEPS.length;
-  const camp = byId(CAMP_CARDS, picks.camp);
-  const chosen = {
-    target: { accept: `Accept ${ordinal(s.projected)}`, promise: `Promise ${ordinal(promise)}`, patience: `Patience, ${ordinal(patience)}` }[picks.target],
-    perk: byId(PERKS, picks.perk)?.name,
-    camp: camp?.name,
-    system: byId(SYSTEMS, picks.system)?.name,
-    special: picks.pp && picks.pk ? `${byId(PP_SETUPS, picks.pp).name}, ${byId(PK_SETUPS, picks.pk).name}` : null
-  };
   // What each setup should give this roster, for its card.
   const stFor = (pp, pk) => specialTeams({ pp, pk, ratings: s.ratings, staff: coach.staff, tac: attrsOf(coach).tac });
-  // The camp's boosts ride on the tile's title line, so every tile keeps a
-  // title and one name and the titles line up across the four.
-  const boosts = camp && ATTRS.filter(a => camp.boost[a.id]).map(a => (
-    <span key={a.id} style={{ color: a.color }}>+{camp.boost[a.id]} {a.code}</span>
-  ));
+  // What each pick gives, as [number, unit, colour], two at most and never its
+  // name, so every tile keeps one size and the titles line up.
+  const effects = (chips) => tileEffects(chips).map(([n, unit, flaw]) => [n, boss(unit, s.league), flaw ? BAD : GOOD]);
+  const special = made(picks, 'special') && stFor(picks.pp, picks.pk);
+  const camp = byId(CAMP_CARDS, picks.camp);
+  const trust = TARGET[picks.target]?.owner;
+  const gives = {
+    target: () => [[ordinal({ promise, patience }[picks.target] ?? s.projected), ''], trust ? [trust > 0 ? `+${trust}` : `${trust}`, boss('OWNER', s.league), trust > 0 ? GOOD : BAD] : ['', `of ${s.size}`]],
+    perk: () => effects(perkChips(byId(PERKS, picks.perk))),
+    camp: () => ATTRS.filter(a => camp.boost[a.id]).sort((a, b) => camp.boost[b.id] - camp.boost[a.id]).slice(0, 2).map(a => [`+${camp.boost[a.id]}`, a.code, pillInk(a.color)]),
+    system: () => {
+      const e = effects(systemChips(byId(SYSTEMS, picks.system), s.ratings, coach.archetype));
+      return e.length ? e : [['0', 'TEAM']]; // a system that does nothing for this roster either way
+    },
+    special: () => [[`${special.pp}%`, 'PP', special.pp >= 20 ? GOOD : BAD], [`${special.pk}%`, 'PK', special.pk >= 80 ? GOOD : BAD]]
+  };
   // Which of the free ones follows from who he is, said on its card.
   const kind = byId(ARCHETYPES, coach.archetype)?.name;
   const suits = (c) => (c.boost[s.campSuits?.coach] ? ` · Suits a ${kind}` : c.boost[s.campSuits?.player] ? ' · Suits the player you were' : '');
@@ -113,35 +123,41 @@ export default function Preseason({ coach, state, save, yearLabel, bank = 0, onP
   const missing = STEPS.find(([k]) => !made(picks, k));
 
   return (
-    <section className="game-panel p-5 sm:p-8 flex flex-col gap-6 sm:gap-8">
+    <section className="game-panel px-3 py-5 sm:p-8 flex flex-col gap-6 sm:gap-8">
       <div>
         <span className={kickerClass('neutral')}>{yearLabel(s.year)} · {club}</span>
         <h2 className={`${TITLE_MD} mt-1`}>Preseason</h2>
         {!!s.left?.length && <p className="text-sm text-[#8c96a8] mt-2">Gone since last season: {s.left.join(', ')}.</p>}
       </div>
 
-      {/* The four calls, and what he picked in each. Any of them opens with a tap. */}
-      <ol className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-        {STEPS.map(([k, , short], i) => {
-          const now = i === step;
-          const done = made(picks, k);
-          const tone = now ? 'border-[#F59E0B] bg-[#F59E0B]/[0.12]' : done ? 'border-[#22E748]/50 bg-[#22E748]/[0.07]' : 'border-[rgba(255,255,255,0.06)] bg-[#0a0d12]';
-          return (
-            <li key={k} className="flex last:col-span-2 sm:last:col-span-1">
-              <button type="button" onClick={() => setStep(i)} aria-current={now ? 'step' : undefined}
-                      className={`flex-1 min-w-0 min-h-[56px] rounded-xl border px-3 py-2.5 text-left sm:text-center flex flex-col justify-start gap-1.5 cursor-pointer transition-colors ${tone}`}>
-                <span className={`flex flex-wrap sm:justify-center gap-x-2 gap-y-1 text-[10px] font-black uppercase tracking-[0.14em] leading-none ${now ? 'text-[#F59E0B]' : done ? 'text-[#22E748]' : 'text-[#8c96a8]'}`}>
-                  <span>{done ? '✓' : `${i + 1} ·`} {short}</span>
-                  {k === 'camp' && boosts}
-                </span>
-                <span className={`text-xs sm:text-[13px] font-bold leading-tight break-words ${done || now ? 'text-white' : 'text-[#8c96a8]'}`}>
-                  {done ? chosen[k] : now ? 'Pick one' : 'To come'}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+      {/* The five calls, and what each pick gives. Any of them opens with a tap.
+          Where the tiles are narrow, a phone, the longest words are shortened
+          and the text is small, so a number and its unit share one line. */}
+      <div className="@container">
+        <ol className="grid grid-cols-5 gap-1 @[440px]:gap-1.5 @[580px]:gap-2">
+          {STEPS.map(([k, , short], i) => {
+            const now = i === step;
+            const done = made(picks, k);
+            return (
+              <li key={k} className="flex">
+                <button type="button" onClick={() => setStep(i)} aria-current={now ? 'step' : undefined}
+                        className={`flex-1 min-w-0 min-h-[70px] @[580px]:min-h-[92px] rounded-xl pt-2.5 @[580px]:pt-3.5 pb-2 flex flex-col items-center text-center cursor-pointer transition-colors ${now ? 'bg-[#3F6CF5]/[0.28]' : 'bg-[#0a0d12]'}`}>
+                  <span className={`mb-1 @[580px]:mb-1.5 text-[11px] @max-[280px]:tracking-tighter @[580px]:text-xs leading-4 font-extrabold uppercase whitespace-nowrap ${now ? 'text-white' : done ? 'text-[#c3cbdb]' : 'text-[#8c96a8]'}`}>
+                    {k === 'special' ? <Fit narrow="PP & PK" wide={short} /> : short}
+                  </span>
+                  {done
+                    ? gives[k]().map(([n, unit, color], j) => (
+                      <span key={j} className={`${EFFECT} ${color ? '' : n ? 'text-white' : 'text-[#c3cbdb]'}`} style={color && { color }}>
+                        {n} {unit === 'OWNER' ? <Fit narrow="OWN" wide={unit} /> : unit}
+                      </span>
+                    ))
+                    : <span className={`${EFFECT} ${now ? 'text-white' : 'text-[#8c96a8]'}`}>{now ? 'Pick one' : 'To come'}</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
 
       <div className="flex flex-col gap-1 sm:items-center sm:text-center">
         <h3 className="text-xl sm:text-2xl font-black text-white sports-font uppercase tracking-tight leading-tight">{title}</h3>

@@ -95,7 +95,7 @@ export function PickCard({ label, tone = 'purple', title, flavor, perks, flaws, 
   return (
     <button type="button" data-play={play ? '' : undefined} aria-pressed={selected || undefined} onClick={onPick} {...attrs}
             style={selected ? { borderColor: hex, backgroundColor: `${hex}0f` } : undefined}
-            className={`bg-[#101319] border border-[rgba(255,255,255,0.065)] rounded-xl cursor-pointer transition-all min-w-0 flex flex-col ${wide ? `sm:grid sm:grid-cols-[minmax(0,1fr)_17rem] ${label ? 'sm:grid-rows-[auto_auto_1fr]' : 'sm:grid-rows-[auto_1fr]'} sm:gap-x-8 sm:items-start p-5` : 'sm:grid sm:grid-rows-subgrid sm:row-span-3 sm:gap-y-0 p-5 sm:p-6'} text-left ${hover} ${dim ? 'opacity-50 hover:opacity-100' : ''}`}>
+            className={`bg-[#101319] border border-[rgba(255,255,255,0.065)] rounded-xl cursor-pointer transition-all min-w-0 flex flex-col ${wide ? `sm:grid sm:grid-cols-[minmax(0,1fr)_min(17rem,45%)] ${label ? 'sm:grid-rows-[auto_auto_1fr]' : 'sm:grid-rows-[auto_1fr]'} sm:gap-x-8 sm:items-start p-5` : 'sm:grid sm:grid-rows-subgrid sm:row-span-3 sm:gap-y-0 p-5 sm:p-6'} text-left ${hover} ${dim ? 'opacity-50 hover:opacity-100' : ''}`}>
       <span className={`mb-3 flex flex-col items-start gap-1 ${wide ? 'sm:contents' : ''}`}>
         {label && (
           <span className={`flex items-center gap-2 w-full ${text} ${wide ? 'sm:col-start-1 sm:mb-1' : ''}`}>
