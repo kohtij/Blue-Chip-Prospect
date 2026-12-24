@@ -41,6 +41,8 @@ import { CoachMinigame } from './Minigames';
 import { GAME_TITLES } from './minigameLogic';
 import { addGains, diffChips, effectChips, teamMetric } from './labels';
 import TrophyImage from '../components/TrophyImage';
+import { againstUs, playShootout, shootersOf } from './shootout';
+import { ShootoutPick, ShootoutResult } from './ShootoutScreen';
 import { CupFrame, CupMatchup, CupVerdict, OfferCard, OfferGrid, PickCard, PickGrid, ScreenHead, StandingsTable } from './Cards';
 
 // THE COACHING CAREER, ONE SCREEN.
@@ -364,7 +366,7 @@ export default function CoachApp() {
   // screen's start button doesn't leave him at the bottom of the preseason,
   // and Continue under a long standings table lands him on the next card.
   const c0 = player?.coach;
-  const page = [c0?.phase, c0?.season?.view, c0?.season?.card, c0?.season?.playoffs?.view, c0?.season?.playoffs?.round].join('|');
+  const page = [c0?.phase, c0?.combine?.rows?.filter(r => r.result).length, c0?.season?.view, c0?.season?.card, c0?.season?.playoffs?.view, c0?.season?.playoffs?.round].join('|');
   useEffect(() => {
     try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }
     catch { window.scrollTo(0, 0); }
@@ -711,7 +713,9 @@ export default function CoachApp() {
     const def = card.kind === 'gripe' ? { id: card.reason, ...GRIPES[card.reason] } : card.kind === 'film' ? FILM_CALL : byId(card.kind === 'event' ? EVENTS : MOMENTS, card.id);
     const storyRec = def.story && coach.stories?.[def.story];
     // The man a story is about is in the cast too, so a call can reach him.
-    const cast = { ...(card.kind === 'gripe' ? { ...s.cast, who: card.id } : s.cast), ...(storyRec ? { story: storyRec.id } : {}) };
+    const cast = { ...(card.kind === 'gripe' ? { ...s.cast, who: card.id } : s.cast), ...(storyRec ? { story: storyRec.id } : {}),
+      // In a shootout it's the shooters themselves.
+      ...(def.id === 'shootout' ? Object.fromEntries((coach.men || []).map(m => [m.id, m.id])) : {}) };
     const rivalName = !s.sub && card.rival && withTeamArticle(getFullTeamName(card.rival, s.league), s.league);
     const fillCard = (t) => boss(fillText(t, { ...words, ...namesOf(coach.men, cast, storyRec) }));
     const kicker = rivalName ? `${yearLabel(s.year)} · Rivalry Night vs ${rivalName}` : yearLabel(s.year);
@@ -736,7 +740,7 @@ export default function CoachApp() {
         if (lastCall) return playStretch({ ...next, season: { ...next.season, ...patch, result: null } });
         return saveSeason({ ...patch, sub: 1, view: 'card', result: null }, next);
       }
-      saveSeason({ ...patch, view: 'result', result: { label, title: fillCard(def.title), setup: fillCard(def.text), text: fillCard(res.text), success: res.success, risky, diff: { ...diffOf(coach, next), gains } } }, next);
+      saveSeason({ ...patch, view: 'result', result: { label, title: fillCard(def.title), setup: fillCard(def.text), text: fillCard(res.text), success: res.success, risky, shootout: res.shootout, diff: { ...diffOf(coach, next), gains } } }, next);
     };
     if (s.view === 'card' && def.game) {
       body = (
@@ -750,6 +754,20 @@ export default function CoachApp() {
                          }} />
         </section>
       );
+    } else if (s.view === 'card' && def.id === 'shootout') {
+      const seed = s.year * 10 + s.card;
+      const six = shootersOf(coach.men, { seed, bonus: momentOdds(coach) });
+      const goals = 1 + seed % 4;
+      body = (
+        <ShootoutPick top={<Tracker steps={SEASON_STEPS} on={s.card} />} tone={rivalName ? '#F59E0B' : '#9FB4FF'} text={def.text}
+                      kicker={`${rivalName ? `Rivalry night vs ${rivalName}` : yearLabel(s.year)} · Tied ${goals}-${goals} after overtime`}
+                      six={six} order={s.shoot || []} stakes={optionChips({ win: 1, lose: -1 }, { names: {}, archetype: coach.archetype, rival: !!rivalName })}
+                      onOrder={(shoot) => saveSeason({ shoot })}
+                      onGo={() => {
+                        const r = playShootout({ six, order: s.shoot, theirs: againstUs(coach.men) });
+                        settle('Shootout', { success: r.won, effects: r.effects, text: r.text, shootout: r });
+                      }} />
+      );
     } else if (s.view === 'card') {
       body = (
         <CallCard kicker={kicker} kickerTone={rivalName ? 'amber' : 'neutral'} title={fillCard(def.title)} text={fillCard(def.text)}
@@ -760,16 +778,17 @@ export default function CoachApp() {
     } else if (s.view === 'result') {
       const second = !s.sub && extra;
       const playNext = () => playStretch(coach);
+      const Shown = s.result.shootout ? ShootoutResult : Outcome;
       body = (
         // The call's words as they were filled in when he made it: a story is
         // closed once it's settled, so its player's name isn't there to fill.
-        <Outcome kicker={kicker} kickerTone={rivalName ? 'amber' : 'neutral'} title={s.result.title || fillCard(def.title)} text={s.result.setup || fillCard(def.text)}
+        <Shown kicker={kicker} kickerTone={rivalName ? 'amber' : 'neutral'} title={s.result.title || fillCard(def.title)} text={s.result.setup || fillCard(def.text)}
                  top={<Tracker steps={SEASON_STEPS} on={s.card} />}
-                 label={s.result.label} result={s.result.text} success={s.result.risky === false ? null : s.result.success} chips={diffChips(s.result.diff)}>
+                 label={s.result.label} result={s.result.shootout || s.result.text} success={s.result.risky === false ? null : s.result.success} chips={diffChips(s.result.shootout ? { ...s.result.diff, trust: [] } : s.result.diff)}>
           {second
             ? <button data-play className={`${PRIMARY} self-start`} onClick={() => saveSeason({ sub: 1, view: 'card', result: null })}>Next Call</button>
             : <button data-play className={`${PRIMARY} self-start`} onClick={playNext}>Play the Next Stretch</button>}
-        </Outcome>
+        </Shown>
       );
     } else {
       const table = standings(s.sim);
@@ -825,7 +844,7 @@ export default function CoachApp() {
         const start = draw ? startRound(draw, s.team) : playoffStart(me.place, spots, rounds).round;
         if (draw && start > 0) draw = playRound(draw, 0, { strengths: s.sim.strengths, per, bestOf: rounds[0].bestOf });
         const qualified = table.slice(0, spots).map(r => r.id);
-        const po = { rounds, round: start, start, path: [], bye: start > 0, seed: draw?.seeds[s.team]?.seed ?? me.place, seedLabel: draw?.seeds[s.team]?.label || null, draw, qualified, beaten: [], view: 'prep', moment: drawMoment(Math.random, [byId(MOMENTS, s.cards[1].id).game, PREP_CALL.game]), decider: pick(DECIDERS).id, result: null, series: null, roundsWon: 0 };
+        const po = { rounds, round: start, start, path: [], bye: start > 0, seed: draw?.seeds[s.team]?.seed ?? me.place, seedLabel: draw?.seeds[s.team]?.label || null, draw, qualified, beaten: [], view: 'prep', moment: drawMoment(Math.random, [byId(MOMENTS, s.cards[1].id).game, PREP_CALL.game], true), decider: pick(DECIDERS).id, result: null, series: null, roundsWon: 0 };
         po.opponent = draw ? opponentIn(draw, start, s.team) : pickOpponent(po, s.sim.strengths, s.team);
         save({ ...coach, phase: 'playoffs', season: { ...s, playoffs: po } });
       };
@@ -1143,7 +1162,7 @@ export default function CoachApp() {
         // His round is over: the rest of it is played out, and the next
         // opponent is whoever won the series beside his.
         const draw = po.draw && playRound(po.draw, po.round, { strengths: s.sim.strengths, per, bestOf: round.bestOf, mine: { team: s.team, won: true, score: `${wins}-${losses}` } });
-        const moved = { ...po, draw, prep: 0, round: po.round + 1, path: path.filter(p => !p.bye), beaten: [...po.beaten, po.opponent], view: 'card', moment: drawMoment(Math.random, byId(MOMENTS, po.moment)?.game), decider: pick(DECIDERS).id, result: null, series: null, roundsWon: po.roundsWon + 1 };
+        const moved = { ...po, draw, prep: 0, round: po.round + 1, path: path.filter(p => !p.bye), beaten: [...po.beaten, po.opponent], view: 'card', moment: drawMoment(Math.random, byId(MOMENTS, po.moment)?.game, true), decider: pick(DECIDERS).id, result: null, series: null, roundsWon: po.roundsWon + 1 };
         moved.opponent = draw ? opponentIn(draw, moved.round, s.team) : pickOpponent(moved, s.sim.strengths, s.team);
         save({ ...coach, h2h: afterSeries(coach.h2h, theirBench.name, true), season: { ...s, playoffs: moved } });
       };

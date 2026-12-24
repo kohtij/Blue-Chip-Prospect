@@ -2,11 +2,10 @@
 //
 // One row for each decision his club makes (draft.js, intakeOf): a CHL draft
 // and the Import Draft, both USHL phases, the NTDP's camp, the NHL Draft or a
-// European academy. Each row shows its three kids on free agency's cards, with
+// European academy. Each row shows its three kids, one compact card each, with
 // their size, last season's line and the scouts' grades. He backs one, and the
-// result comes in under that row the way the player's own draft night reads
-// (screens/DraftScreen): the selection, then the picks around it. The season
-// starts once every row is settled.
+// result takes the cards' place, the way the player's own draft night reads
+// (screens/DraftScreen): the selection, the way on, then the picks around it.
 import TeamLogo from '../components/TeamLogo';
 import { chlLeagues, getOpponentPool, getTeamData, nationalities, readableAccent, teamAccent } from '../data/teams';
 import { getFullTeamName } from '../utils/appHelpers';
@@ -17,17 +16,6 @@ import { swapPicks, worldMan } from '../utils/world';
 import { DRAFTS, WILL, academyOf, draftPick, offerTender, transferBlocked } from './draft';
 import { PerksAndFlaws, Row, ScreenHead } from './Cards';
 
-// What became of each kid, on his card where the button was.
-const GREEN = 'text-[#22E748] border-[#22E748]/40 bg-[#22E748]/[0.08]';
-const AMBER = 'text-[#F59E0B] border-[#F59E0B]/40 bg-[#F59E0B]/[0.08]';
-const GREY = 'text-[#8c96a8] border-[rgba(255,255,255,0.08)]';
-const STATUS = {
-  drafted: ['DRAFTED', GREEN], signed: ['SIGNED A TENDER', GREEN], called: ['CALLED UP', GREEN], picked: ['IN THE PROGRAM', GREEN],
-  blocked: ['TRANSFER REFUSED', 'text-[#ef4444] border-[#ef4444]/40 bg-[#ef4444]/[0.08]'],
-  stayed: ['STAYING HOME', 'text-[#ef4444] border-[#ef4444]/40 bg-[#ef4444]/[0.08]'],
-  elsewhere: ['WENT ELSEWHERE', 'text-[#ef4444] border-[#ef4444]/40 bg-[#ef4444]/[0.08]'],
-  backed: ['YOU BACKED HIM', AMBER], passed: ['PASSED ON', GREY]
-};
 const WILL_TONE = { green: '#22E748', amber: '#F59E0B', red: '#ef4444' };
 const CEILING_TONE = { 'Star potential': '#F59E0B', 'Top-six potential': '#22E748', 'A regular one day': '#60a5fa', 'A long shot': '#94a3b8' };
 const POSITION = { C: 'Centre', LW: 'Left wing', RW: 'Right wing', LD: 'Defence', RD: 'Defence', G: 'Goaltender' };
@@ -57,103 +45,68 @@ function picksAround(player, row, chosen, team, league) {
   return [...(chosen ? [{ pick: row.pick, team, league, name: chosen.man.name, pos: chosen.man.pos, nat: chosen.man.nat, from: whereFrom(chosen.profile), mine: true }] : []), ...later];
 }
 
-function Tile({ label, value }) {
-  return (
-    <div className="rounded-lg bg-[#101319] border border-[rgba(255,255,255,0.065)] px-1 py-2 text-center">
-      <p className="number-font font-black text-white leading-none tabular-nums text-base sm:text-lg whitespace-nowrap">{value}</p>
-      <p className="mt-1 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.14em] text-[#8c96a8]">{label}</p>
-    </div>
-  );
-}
-
-function ProspectCard({ pr, team, league, status, onBack, onTender, tag, cta = 'BACK HIM' }) {
+function ProspectCard({ pr, team, league, onBack, onTender, tag, cta = 'BACK HIM' }) {
   const accent = teamAccent(getTeamData(team, league));
   const nat = flagOf(pr.man.nat);
   const p = pr.profile;
   const g = pr.man.pos === 'G';
-  const tiles = p && (g ? [['GP', p.line.gp], ['SV%', p.line.sv], ['GAA', p.line.gaa]] : [['GP', p.line.gp], ['G', p.line.g], ['A', p.line.a], ['PTS', p.line.pts]]);
-  const ceiling = CEILING_TONE[pr.ceiling] || '#94a3b8';
+  const line = p && (g ? [['GP', p.line.gp], ['SV%', p.line.sv], ['GAA', p.line.gaa]] : [['GP', p.line.gp], ['G', p.line.g], ['A', p.line.a], ['PTS', p.line.pts]]);
   return (
-    <div className={`bg-[#0a0d12] border rounded-xl relative overflow-hidden flex flex-col shadow-lg transition-opacity ${status === 'drafted' ? 'border-[#22E748]' : 'border-[rgba(255,255,255,0.065)]'} ${status === 'passed' ? 'opacity-50' : ''}`}>
-      <div className="absolute inset-x-0 top-0 h-24 z-0 pointer-events-none opacity-[0.14]" style={{ background: `radial-gradient(120% 100% at 50% 0%, ${accent} 0%, transparent 70%)` }} />
-      <div className="p-4 sm:p-5 flex flex-col flex-1 relative z-10">
-        {/* The ceiling, once, on the card's top line. */}
-        <div className="h-4 mb-2 flex items-center">
-          <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.18em] leading-none" style={{ color: ceiling }}>{pr.ceiling}</span>
-        </div>
-        <div className="flex items-center gap-3 mb-4 min-h-[48px]">
-          {nat?.img ? <img src={nat.img} alt={nat.name} title={nat.name} className="w-10 h-7 object-cover rounded-sm shrink-0" /> : <span className="w-10 h-7 shrink-0" />}
+    <article className="bg-[#0a0d12] border border-[rgba(255,255,255,0.065)] rounded-xl p-4 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_17rem] gap-x-6 gap-y-3">
+      <div className="min-w-0 flex flex-col gap-2.5">
+        <div className="flex items-center gap-3">
+          <div className="w-11 shrink-0 text-center">
+            <p className="text-3xl font-black text-white sports-font tracking-tighter leading-none">{pr.man.ovr}</p>
+            <p className="mt-1 text-[9px] font-black uppercase tracking-[0.14em] text-[#8c96a8]">OVR</p>
+          </div>
           <div className="min-w-0 flex-1">
-            <h3 className="text-sm sm:text-base font-black text-white sports-font leading-tight uppercase tracking-wide break-words">{pr.man.name}</h3>
-            <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest block mt-1 break-words" style={{ color: readableAccent(accent) }}>
+            <p className="text-[10px] font-black uppercase tracking-[0.18em] leading-none" style={{ color: CEILING_TONE[pr.ceiling] || '#94a3b8' }}>{pr.ceiling}</p>
+            <h3 className="mt-1 flex items-center gap-2 text-base font-black text-white sports-font leading-tight uppercase tracking-wide">
+              {nat?.img && <img src={nat.img} alt={nat.name} title={nat.name} className="w-6 h-[17px] object-cover rounded-sm shrink-0" />}
+              <span className="min-w-0 break-words">{pr.man.name}</span>
+            </h3>
+            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-widest break-words" style={{ color: readableAccent(accent) }}>
               {[POSITION[pr.man.pos], g ? null : pr.man.archetype].filter(Boolean).join(' · ')}
-            </span>
+            </p>
           </div>
         </div>
-        <div className="flex flex-col mb-4">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-3xl sm:text-4xl font-black text-white sports-font tracking-tighter">{pr.man.ovr}</span>
-            <span className="text-[10px] sm:text-[11px] font-black text-[#8c96a8] uppercase tracking-widest">OVR today</span>
-          </div>
-          <span className="text-[10px] sm:text-xs font-bold text-[#8c96a8] uppercase tracking-widest mt-1">
-            {[`Age ${pr.man.age}`, p?.height, p?.weight, p?.hand].filter(Boolean).join(' · ')}
-          </span>
-        </div>
+        <p className="text-xs font-semibold text-[#aab4c8] leading-snug">{[`Age ${pr.man.age}`, p?.height, p?.weight, p?.hand].filter(Boolean).join(' · ')}</p>
         {p && (
-          <>
-            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-[#8c96a8] mb-1.5">
-              {p.clubId && <TeamLogo teamId={p.clubId} league={p.clubLeague} size="tiny" />}
-              <span className="min-w-0 break-words">Last season · {whereFrom(p)}</span>
-            </div>
-            <div className={`grid ${tiles.length === 3 ? 'grid-cols-3' : 'grid-cols-4'} gap-1 mb-4`}>
-              {tiles.map(([label, value]) => <Tile key={label} label={label} value={value} />)}
-            </div>
-            <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#8c96a8] mb-1.5">Scouts' grades</p>
-            <div className="flex flex-col gap-1.5 mb-4">
+          <div className="flex items-start gap-1.5 text-xs font-semibold text-[#aab4c8] leading-snug">
+            {p.clubId && <TeamLogo teamId={p.clubId} league={p.clubLeague} size="tiny" />}
+            <span className="min-w-0">{whereFrom(p)}: {line.map(([label, value], i) => <span key={label} className="whitespace-nowrap">{i > 0 && ', '}<span className="font-black text-white tabular-nums">{value}</span> {label}</span>)}</span>
+          </div>
+        )}
+        {/* Another league's club holding his rights, and whether he wants to come. */}
+        {pr.rights?.map(r => (
+          <div key={r.league} className="flex items-start gap-1.5 text-xs text-slate-300 leading-snug">
+            {r.team && <TeamLogo teamId={r.team} league={r.league} size="tiny" />}
+            <span className="min-w-0"><span className="font-black text-white">{getFullTeamName(r.team, r.league)}</span> hold his {r.league} rights. <span className="text-[#8c96a8]">{r.label}.</span></span>
+          </div>
+        ))}
+        {pr.will && <p className="text-xs text-slate-300 leading-snug"><span className="font-black" style={{ color: WILL_TONE[WILL[pr.will.level].tone] }}>{WILL[pr.will.level].label}.</span> {pr.will.reason}</p>}
+      </div>
+      <div className="min-w-0 flex flex-col gap-2.5">
+        {p
+          ? (
+            <dl className="grid grid-cols-5 gap-1" aria-label="Scouts' grades">
               {p.grades.map(x => (
-                <div key={x.name} className="flex items-center gap-2 text-[11px] sm:text-xs">
-                  <span className="w-[5.25rem] shrink-0 text-slate-300 font-semibold">{x.name}</span>
-                  <span className="flex-1 h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
-                    <span className="block h-full rounded-full" style={{ width: `${x.value}%`, backgroundColor: gradeTone(x.value) }} />
-                  </span>
-                  <span className="w-6 text-right number-font font-black text-white">{x.value}</span>
+                <div key={x.name} className="rounded-lg bg-[#101319] py-1.5 text-center flex flex-col-reverse">
+                  <dt className="mt-1 text-[10px] font-bold leading-none text-[#aab4c8]">{x.name.replace('Hockey IQ', 'IQ')}</dt>
+                  <dd className="m-0 number-font text-base font-black leading-none tabular-nums" style={{ color: gradeTone(x.value) }}>{x.value}</dd>
                 </div>
               ))}
-            </div>
-          </>
-        )}
-        {!p && <div className="mb-4 flex flex-col gap-1.5 text-[11px] sm:text-xs"><Row label="Plays" value={g ? 'Goaltender' : pr.man.archetype} /></div>}
-        {(pr.rights?.length > 0 || pr.will) && (
-          <div className="mb-4 flex flex-col gap-1.5 text-[11px] sm:text-xs">
-            {/* Another league's club holding his rights, and whether he wants to come. */}
-            {pr.rights?.map(r => (
-              <div key={r.league} className="flex items-start gap-2">
-                <span className="shrink-0 w-7 h-7 flex items-center justify-center">{r.team && <TeamLogo teamId={r.team} league={r.league} size="row" />}</span>
-                <span className="min-w-0 text-slate-300 leading-snug"><span className="font-black text-white">{getFullTeamName(r.team, r.league)}</span> hold his {r.league} rights. <span className="text-[#8c96a8]">{r.label}.</span></span>
-              </div>
-            ))}
-            {pr.will && (
-              <div className="rounded-lg bg-white/[0.03] px-2.5 py-2">
-                <span className="block text-[10px] font-black uppercase tracking-[0.14em]" style={{ color: WILL_TONE[WILL[pr.will.level].tone] }}>{WILL[pr.will.level].label}</span>
-                <span className="block mt-1 text-slate-300 leading-snug">{pr.will.reason}</span>
-              </div>
-            )}
-          </div>
-        )}
-        <div className="mb-5"><PerksAndFlaws perks={(pr.perks || []).map(name => ({ name }))} flaws={(pr.flaws || []).map(name => ({ name }))} /></div>
-        {/* Before the pick, the button. After it, where he went, in the same
-            place, so the card keeps its size. */}
-        {tag && <p className="mb-3 text-[11px] font-black uppercase tracking-widest text-[#ef4444]">{tag}</p>}
-        {status
-          ? <p className={`mt-auto w-full py-3 rounded-xl text-center sports-font tracking-widest text-sm sm:text-base border ${STATUS[status][1]}`}>{STATUS[status][0]}</p>
-          : (
-            <div className="mt-auto flex flex-col gap-2">
-              <button type="button" data-play onClick={onBack} className="w-full py-3 rounded-xl cursor-pointer sports-font tracking-widest text-sm sm:text-base active:scale-[0.98] btn-primary">{cta}</button>
-              {onTender && <button type="button" onClick={onTender} className="w-full py-2.5 rounded-xl cursor-pointer sports-font tracking-widest text-xs sm:text-sm btn-secondary">OFFER A TENDER</button>}
-            </div>
-          )}
+            </dl>
+          )
+          : <Row label="Plays" value={g ? 'Goaltender' : pr.man.archetype} />}
+        <PerksAndFlaws lines perks={(pr.perks || []).map(name => ({ name }))} flaws={(pr.flaws || []).map(name => ({ name }))} />
+        {tag && <p className="text-[11px] font-black uppercase tracking-widest text-[#f87171]">{tag}</p>}
+        <div className="mt-auto flex gap-2">
+          <button type="button" data-play onClick={onBack} className="flex-1 min-h-11 rounded-xl cursor-pointer sports-font tracking-widest text-sm active:scale-[0.98] btn-primary">{cta}</button>
+          {onTender && <button type="button" onClick={onTender} className="flex-1 min-h-11 px-2 rounded-xl cursor-pointer sports-font tracking-widest text-xs btn-secondary">OFFER A TENDER</button>}
+        </div>
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -193,17 +146,18 @@ function resultLine(row, r, club) {
   return r.follows ? `He was the kid you backed, and the GM listened. ${when}` : `You backed ${row.prospects[r.backed].man.name}, but the GM went his own way. ${when}`;
 }
 
-function Result({ row, r, team, league, club }) {
+function Result({ row, r, team, league, club, children }) {
   const accent = readableAccent(teamAccent(getTeamData(team, league)));
   const chosen = row.prospects.find(pr => pr.man.id === r.id);
   const label = r.refused ? 'He said no' : r.blocked ? 'The transfer fell through' : r.tender ? `${withTeamArticle(club, row.league, true)} sign` : row.key === 'ACADEMY' ? 'Called up to the first team' : row.key === 'NTDP' ? 'Into the program' : `${withTeamArticle(club, row.league, true)} select`;
   return (
-    <div className="mt-6 flex flex-col items-center text-center">
+    <div className="flex flex-col items-center text-center">
       {!r.blocked && !r.refused && <div className="mb-4"><TeamLogo teamId={team} league={league} size="hero" /></div>}
       <p className="text-[11px] sm:text-xs font-black uppercase tracking-[0.18em]" style={{ color: r.blocked || r.refused ? '#ef4444' : accent }}>{label}</p>
       {chosen && <h3 className="text-2xl sm:text-3xl font-black text-white sports-font uppercase tracking-wide mt-1">{chosen.man.name}</h3>}
       {chosen && <p className="mt-1 text-[11px] font-black uppercase tracking-widest text-slate-400">{[chosen.man.nat, chosen.man.pos, whereFrom(chosen.profile)].filter(Boolean).join(' · ')}</p>}
       <p className="mt-3 text-slate-300 max-w-xl leading-relaxed">{resultLine(row, r, club)}</p>
+      {children}
       {r.around?.length > 0 && (
         <div className="w-full max-w-xl mt-5 text-left">
           <p className={`${kickerClass('neutral')} mb-2 px-1`}>Around Your Pick</p>
@@ -267,52 +221,42 @@ export default function Combine({ player, coach, save, onStart, yearLabel }) {
     if (!t.signs) return setRow(k, { tender: false, declined: t.chosen.man.id });
     setRow(k, { tender: false, result: { tender: true, backed: i, follows: true, id: t.chosen.man.id, name: t.chosen.man.name, year: c.year, arrives: t.entry.arrives, bridge: t.bridge, around: [] } }, t.entry);
   };
-  const statusOf = (row, pr, i) => {
-    const r = row.result;
-    if (!r) return null;
-    if (pr.man.id === r.id) return r.refused ? (row.key === 'IMPORT' ? 'stayed' : 'elsewhere') : r.blocked ? 'blocked' : r.tender ? 'signed' : row.key === 'ACADEMY' ? 'called' : row.key === 'NTDP' ? 'picked' : 'drafted';
-    return i === r.backed ? 'backed' : 'passed';
-  };
+  // The way on, right under what happened and above the picks around it.
+  const start = <button type="button" data-play onClick={onStart} className="self-center mt-5 btn-primary px-10 py-4 rounded-xl text-base sm:text-lg sports-font tracking-widest cursor-pointer">START THE SEASON</button>;
 
   return (
-    <section className="game-panel p-6 sm:p-10 flex flex-col gap-6">
+    <section className="game-panel p-6 sm:p-10 flex flex-col gap-1 sm:gap-2">
       <ScreenHead kicker={`${yearLabel(c.year)} · ${club}`} title={rows.length === 1 ? headOf(rows[0], { league }).title : 'Draft Week'}
-                  line={rows.length === 1
-                    ? [rows[0].key === 'ACADEMY' || rows[0].key === 'NTDP' ? null : "The GM doesn't need you for every pick, but he wants you on this one.", headOf(rows[0], { league }).line].filter(Boolean).join(' ')
-                    : null} />
+                  line={rows.length === 1 && !done ? headOf(rows[0], { league }).line : null} />
       {rows.map((row, k) => {
         const head = headOf(row, { league });
         const family = familyLine(player, row.prospects.map(p => p.man), { thisYear: c.year });
         return (
           <section key={row.key} aria-label={head.title} className="flex flex-col gap-4">
-            <div className="empty:hidden">
+            {!row.result && <div className="empty:hidden">
               {rows.length > 1 && <h3 className="text-lg sm:text-xl font-black text-white sports-font uppercase tracking-wide">{head.title}</h3>}
               {rows.length > 1 && head.line && <p className="text-slate-400 mt-1">{head.line}</p>}
               {row.lottery && <p className="text-sm text-[#F59E0B] mt-1.5">{row.lottery}</p>}
               {row.ntdp && <p className="text-sm text-[#8c96a8] mt-1.5">{row.ntdp}, the best sixteen-year-old you saw, is going to the US National Team Development Program. By agreement, no club drafts him.</p>}
               {row.tender && !row.result && <p className="text-sm text-[#8c96a8] mt-1.5">Before the draft you can offer one of them a tender. If he signs, he's yours, and {row.key === 'USHL1' ? 'your first two picks in Phase I go' : 'it takes the place of your first-round pick'}.</p>}
-            </div>
-            {!row.passed && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
+            </div>}
+            {!row.passed && !row.result && (
+              <div className="grid grid-cols-1 gap-3 w-full">
                 {row.prospects.map((pr, i) => (
-                  <ProspectCard key={pr.man.id || i} pr={pr} team={team} league={league} status={statusOf(row, pr, i)}
+                  <ProspectCard key={pr.man.id || i} pr={pr} team={team} league={league}
                                 cta={row.key === 'ACADEMY' ? 'CALL HIM UP' : 'BACK HIM'}
                                 tag={row.declined === pr.man.id ? 'Turned down your tender' : null}
                                 onBack={() => back(k, i)}
-                                onTender={row.tender && !row.result ? () => tender(k, i) : null} />
+                                onTender={row.tender ? () => tender(k, i) : null} />
                 ))}
               </div>
             )}
-            {family && <p className="text-sm text-[#8c96a8]">{family}</p>}
-            {row.result && <Result row={row} r={row.result} team={team} league={league} club={club} />}
+            {family && !row.result && <p className="text-sm text-[#8c96a8]">{family}</p>}
+            {row.result && <Result row={row} r={row.result} team={team} league={league} club={club}>{done && k === rows.length - 1 && start}</Result>}
           </section>
         );
       })}
-      <div className="flex flex-col items-center gap-2">
-        <button type="button" data-play={done ? '' : undefined} disabled={!done} onClick={onStart}
-                className={`btn-primary px-10 py-4 rounded-xl text-base sm:text-lg sports-font tracking-widest ${done ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'}`}>START THE SEASON</button>
-        {!done && <p className="text-sm text-[#8c96a8]">Pick one first.</p>}
-      </div>
+      {done && !rows.at(-1).result && start}
     </section>
   );
 }

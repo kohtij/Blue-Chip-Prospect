@@ -487,11 +487,12 @@ export function raiseAttrs(coach, gains = {}) {
 /** Which attribute a minigame win raises. */
 /**
  * A game moment's card. Six in ten are one of the minigames, never one named
- * in avoid, so a season and its playoffs don't repeat a game.
+ * in avoid, so a season and its playoffs don't repeat a game. spring leaves out
+ * what only the regular season has.
  */
-export function drawMoment(rand = Math.random, avoid = []) {
+export function drawMoment(rand = Math.random, avoid = [], spring = false) {
   const games = MOMENTS.filter(m => m.game && ![].concat(avoid).includes(m.game));
-  return pick(rand() < 0.6 ? games : MOMENTS.filter(m => !m.game), rand).id;
+  return pick(rand() < 0.6 ? games : MOMENTS.filter(m => !m.game && !(spring && m.regular)), rand).id;
 }
 
 export const MINIGAME_ATTR = { film: 'tac', prep: 'sco', challenge: 'game', whiteboard: 'tac', linechange: 'game', pullgoalie: 'game', matchups: 'tac' };

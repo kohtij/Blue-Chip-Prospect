@@ -901,7 +901,7 @@ export const MOMENTS = [
     options: []
   },
   {
-    id: 'overtime', title: 'Three-on-Three Overtime',
+    id: 'overtime', title: 'Three-on-Three Overtime', regular: true,
     text: 'Five minutes of three-on-three. Who goes out first?',
     options: [
       { label: 'Your three best scorers', odds: 0.5, win: 2, lose: -1, winText: 'A one-timer forty seconds in, and everyone went home happy.', loseText: 'They caught your scorers changing and went in alone.' },
@@ -909,12 +909,11 @@ export const MOMENTS = [
     ]
   },
   {
-    id: 'shootout', title: 'Shootout',
-    text: 'It\'s going to a shootout. Who shoots first?',
-    options: [
-      { label: 'Your best shooter', odds: 0.5, win: 1, lose: -1, winText: 'He scored, and your goalie did the rest.', loseText: 'He hit the post, and nobody else scored either.' },
-      { label: 'The kid with the quick hands', odds: 0.4, win: 2, lose: -1, winText: 'A move nobody had seen in a game before. It\'ll be on the highlights all week.', loseText: 'He lost the puck at the blue line.' }
-    ]
+    // He names three shooters (shootout.js). Neither this nor three-on-three
+    // happens in the playoffs.
+    id: 'shootout', title: 'Shootout', regular: true,
+    text: "It's going to a shootout. Tap your three, in the order you want them.",
+    options: []
   },
   {
     id: 'score-call', title: 'Up One in the Third',

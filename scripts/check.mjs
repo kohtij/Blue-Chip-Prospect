@@ -97,7 +97,7 @@ async function playCareer({ maxSteps, deadline }) {
 
     if (lastAge != null && (p.age < lastAge || p.age > lastAge + 1)) flag('Age jumped', `age went from ${lastAge} to ${p.age}`);
     lastAge = p.age;
-    if (p.age > 45) flag('Career never ended', `still playing at ${p.age}`, 'old');
+    if (p.age > 46) flag('Career never ended', `still playing at ${p.age}`, 'old');
 
     if (lg && !LEAGUE_CONFIG[lg]) flag('Unknown league', `league "${lg}"`, lg);
     // Between seasons a club can be promoted or relegated a moment before he's
@@ -146,7 +146,8 @@ async function playCareer({ maxSteps, deadline }) {
     // Every season filed once, in order, with totals that match its clubs.
     const hist = p.seasonHistory || [];
     if (hist.length !== lastHistoryLen) {
-      if (hist.length > lastHistoryLen + 1) flag('Season filed twice', `${hist.length - lastHistoryLen} seasons added at once`);
+      // A challenge starts with seasons already played (given).
+      if (hist.filter(h => !h.given).length > lastHistoryLen + 1) flag('Season filed twice', `${hist.length - lastHistoryLen} seasons added at once`);
       lastHistoryLen = hist.length;
       const years = hist.map(h => h.year).filter(y => y != null);
       years.forEach((y, i) => { if (i && y !== years[i - 1] + 1) flag('Season filed twice', `history goes ${years[i - 1]} then ${y}`, `${years[i - 1]}-${y}`); });

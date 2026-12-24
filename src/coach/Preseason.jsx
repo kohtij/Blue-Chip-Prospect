@@ -129,7 +129,7 @@ export default function Preseason({ coach, state, save, yearLabel, bank = 0, onP
           return (
             <li key={k} className="flex last:col-span-2 sm:last:col-span-1">
               <button type="button" onClick={() => setStep(i)} aria-current={now ? 'step' : undefined}
-                      className={`flex-1 min-h-[56px] rounded-xl border px-3 py-2.5 text-left sm:text-center flex flex-col justify-start gap-1.5 cursor-pointer transition-colors ${tone}`}>
+                      className={`flex-1 min-w-0 min-h-[56px] rounded-xl border px-3 py-2.5 text-left sm:text-center flex flex-col justify-start gap-1.5 cursor-pointer transition-colors ${tone}`}>
                 <span className={`flex flex-wrap sm:justify-center gap-x-2 gap-y-1 text-[10px] font-black uppercase tracking-[0.14em] leading-none ${now ? 'text-[#F59E0B]' : done ? 'text-[#22E748]' : 'text-[#8c96a8]'}`}>
                   <span>{done ? '✓' : `${i + 1} ·`} {short}</span>
                   {k === 'camp' && boosts}

@@ -2,6 +2,7 @@ import  { useState, useEffect, useCallback, useRef } from 'react';
 
 import { nhlTeams, ohlTeams, whlTeams, qmjhlTeams, ushlTeams, shlTeams, liigaTeams, j20Teams, u20Teams, ncaaTeams, nationalities, juniorLeagues, euroLeagues, getTeamData, teamAccent, getOpponentPool, setClubMoves } from './data/teams';
 import { skaterTrainingPool, goalieTrainingPool } from './data/economy';
+import { suitsPlayer } from './data/archetypes';
 import { isDefence } from './utils/production';
 import {
   elcYears, getFanTier, recomputeOvr, statBucketOf
@@ -514,6 +515,18 @@ function App() {
       while (hand.length < 3) {
         const fallbackCard = commons[Math.floor(Math.random() * commons.length)];
         if (!hand.find(c => c.id === fallbackCard.id)) hand.push(fallbackCard);
+      }
+      // One of the three always suits the kind of player he is. When luck
+      // didn't deal one, a card makes way for one of its own rarity.
+      if (!hand.some(c => suitsPlayer(c, contextPlayer))) {
+        for (const [i, out] of [...hand.entries()].sort(() => Math.random() - 0.5)) {
+          const main = (c) => Object.keys(c.effect)[0];
+          const fits = activePool.filter(c => c.rarity === out.rarity && suitsPlayer(c, contextPlayer)
+            && !hand.some(h => h !== out && main(h) === main(c)));
+          if (!fits.length) continue;
+          hand[i] = fits[Math.floor(Math.random() * fits.length)];
+          break;
+        }
       }
       return hand;
     });

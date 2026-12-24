@@ -189,6 +189,19 @@ export function archetypeTraits(archetype, pos) {
   return card ? { ...DEFAULTS, ...card } : { ...DEFAULTS, archetype: null };
 }
 
+/**
+ * Whether a training card suits the kind of player he is: it raises a rating
+ * his archetype is built on or, for an all-rounder, the lowest one he has.
+ */
+export function suitsPlayer(card, player) {
+  const { boost } = archetypeTraits(player?.archetype, player?.pos);
+  if (!boost) return false;
+  const rating = (k) => player[k] ?? 50;
+  const keys = Object.keys(boost);
+  const his = boost === ALL_THREE ? keys.filter(k => keys.every(o => rating(k) <= rating(o))) : keys.filter(k => boost[k] >= 4);
+  return his.some(k => card?.effect?.[k]);
+}
+
 /** How much higher a minigame counts his rating for, given what kind of player he is. */
 export function momentEdge(player, gameType) {
   return archetypeTraits(player?.archetype, player?.pos).moments.includes(gameType) ? MOMENT_EDGE : 0;

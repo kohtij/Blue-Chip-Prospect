@@ -5,7 +5,7 @@ import { cap, recomputeOvr, withTeamArticle } from '../utils/gameHelpers';
 import { statPillClass } from '../utils/statColors';
 import { CHOICE_ROW, kickerClass, TITLE_MD, TITLE_SM } from '../utils/ui';
 import { shuffleArray } from '../utils/luck';
-import { archetypeCards } from '../data/archetypes';
+import { archetypeCards, suitsPlayer } from '../data/archetypes';
 import { withClub } from '../utils/clubs';
 
 // WHAT KIND OF PLAYER HE IS, PICKED BEFORE HIS FIRST GAME.
@@ -223,7 +223,7 @@ export default function PreseasonScreen() {
                                   'text-[#22E748] opacity-80'
                                 }`}>
                                   <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] leading-none">
-                                    {t.rarity}
+                                    {t.rarity}{!isArchetypeChoice && suitsPlayer(t, player) ? ' · Suits you' : ''}
                                   </span>
                                   <div className="flex-1 h-px bg-current opacity-30"></div>
                                 </div>
