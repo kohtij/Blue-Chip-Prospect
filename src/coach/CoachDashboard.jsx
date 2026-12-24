@@ -246,7 +246,8 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
   const coach = player?.coach;
   if (!coach) return null;
 
-  const job = coach.job;
+  // Fired and not hired again yet, he has no club.
+  const job = coach.review?.fired && ['offers', 'tv'].includes(coach.phase) ? null : coach.job;
   const s = coach.season;
   const year = coach.since + coach.seasons;
   const teamObj = job ? getTeamData(job.team, job.league) : null;
@@ -423,7 +424,7 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
             <div className="grid grid-cols-3 bg-[#101319] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden divide-x divide-[rgba(255,255,255,0.05)] text-center shadow-lg">
               <Cell value={formatMoney(player.stats?.earnings || 0)} label="In the bank" tone="text-amber-300" />
               <Cell value={job ? formatMoney(job.salary) : '--'} label={job ? 'Salary / yr' : 'No deal'} tone={job ? 'text-white' : 'text-[#7f899b]'} />
-              <Cell value={job ? Math.max(0, job.years) : '--'} label={job?.years === 1 ? 'Year left' : 'Years left'} tone={job?.years <= 1 ? 'text-[#F59E0B]' : 'text-white'} />
+              <Cell value={job?.own ? 'Yours' : job ? Math.max(0, job.years) : '--'} label={job?.own ? 'The club' : job?.years === 1 ? 'Year left' : 'Years left'} tone={job?.years <= 1 ? 'text-[#F59E0B]' : 'text-white'} />
             </div>
             {byId(OFFER_TRAITS, job?.trait) && (
               <p className="mt-2 px-1 text-[10px] font-bold leading-snug text-slate-300">{boss(`${byId(OFFER_TRAITS, job.trait).name}: ${byId(OFFER_TRAITS, job.trait).line}`, job.league)}</p>

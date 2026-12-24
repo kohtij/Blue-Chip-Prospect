@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { callStands,
+import { callStands, exitCall, jobRank, outgrown,
   OFFER_TRAITS, momentOdds, ATTRS, CAMP_CARDS, attrsOf, coachOvr, drawCamps, raiseAttrs, startingAttrs, systemFit, OVR_CAP, drawExtraEvent, driftTrust, gmFollows, gripeFor, leaversOf, lineupOf, rosterStrength, summerOwner, drawLateEvent, eventFits, ownerTarget, storiesAfter, applyEffects, castOf, salaryFor, startingBars, coachBonus, coachOfYear, drawCards, fillText, jobOffers, leaguesFor, namesOf,
   drawMoment, newSeason, playDecider, playSegment, playSeries, playoffStart, repTier, resolveOption, reviewSeason, standings, targetFor, teamRatings, firingAfter, callUpChance, parentOfferChance
 } from './engine.js';
@@ -226,6 +226,7 @@ test('every offer comes with one upside or catch, and the money follows it', () 
   for (let n = 0; n < 20; n++) {
     for (const o of jobOffers({ reputation: 20, ovr: 50, clubsByLeague, rand: seeded(n) })) {
       const t = OFFER_TRAITS.find(x => x.id === o.trait);
+      assert.notEqual(o.trait, 'own', 'only his own club comes with that');
       assert.ok(t, o.trait);
       assert.equal(o.salary, Math.round(salaryFor(o.league, 50) * (t.pay || 1) / 5000) * 5000);
     }
@@ -706,4 +707,37 @@ test("a complaint doesn't outlive the man who had it", () => {
   assert.equal(callStands({ kind: 'gripe', id: 'traded' }, men), false);
   assert.equal(callStands({ kind: 'event', id: 'traded' }, men), true);
   assert.equal(callStands(null, men), false);
+});
+
+test('the end comes by age: nobody is told before 65, everybody at 71, and winning buys time', () => {
+  assert.equal(exitCall({ age: 64, rand: () => 0 }), false);
+  assert.equal(exitCall({ age: 71, rand: () => 0.999 }), true);
+  assert.equal(exitCall({ age: 80, safe: true, rand: () => 0.999 }), true, 'a coach already past it is told too');
+  assert.equal(exitCall({ age: 69, rand: () => 0.2 }), true);
+  assert.equal(exitCall({ age: 69, good: true, rand: () => 0.2 }), false);
+  assert.equal(exitCall({ age: 69, safe: true, rand: () => 0 }), false, 'his own club only has the calendar');
+});
+
+test('at his own club he keeps the job, and a bad year costs double', () => {
+  const bad = { coach: { ovr: 50, reputation: 300, owner: 20, press: 50, room: 50, archetype: 'tactician' }, target: 3, place: 12, expectation: 'par', roundsWon: 0, champion: false, league: 'OHL', jobSeasons: 3 };
+  const hired = reviewSeason(bad), own = reviewSeason({ ...bad, own: true });
+  assert.equal(hired.fired, true);
+  assert.equal(own.fired, false);
+  assert.equal(own.repGain, hired.repGain * 2);
+});
+
+test('people who know him are worth something from day one', () => {
+  const plain = startingBars('deeppockets', 'tactician', 'OHL');
+  const known = startingBars('deeppockets', 'tactician', 'OHL', { old: true, gm: { name: 'A' } });
+  assert.deepEqual([known.press - plain.press, known.owner - plain.owner, known.room - plain.room], [10, 10, 0]);
+});
+
+test('bigger clubs call once his name has grown past the league, never before', () => {
+  assert.equal(outgrown('AHL', 100), false, 'a Hall of Famer handed an AHL bench has nothing bigger calling');
+  assert.equal(outgrown('ECHL', 260), true);
+  assert.equal(outgrown('ALLSV', 120), false);
+  assert.equal(outgrown('ALLSV', 260), true);
+  assert.equal(outgrown('AHL', 750), true);
+  assert.equal(outgrown('NHL', 1000), false);
+  assert.ok(jobRank('NHL') > jobRank('AHL') && jobRank('AHL') > jobRank('OHL') && jobRank('OHL') > jobRank('ALLSV'));
 });

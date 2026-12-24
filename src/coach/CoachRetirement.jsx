@@ -4,7 +4,8 @@ import { getPlayoffRounds, getTeamData, nationalities, teamAccent } from '../dat
 import LeagueLogo from '../components/LeagueLogo';
 import { Honour, Section, YearHonours } from '../screens/RetirementScreen';
 import { getFullTeamName } from '../utils/appHelpers';
-import { computeCareerScore } from '../utils/careerScore';
+import HallPlaque from '../components/HallPlaque';
+import { computeCareerScore, hallOfFame } from '../utils/careerScore';
 import { formatMoney, ordinal, withTeamArticle } from '../utils/format';
 import { leagueLabel } from '../utils/peers';
 import { leagueHue } from '../utils/statColors';
@@ -40,7 +41,7 @@ const BOWMAN = { games: 2141, wins: 1244, cups: 9 };
 
 const SEND_OFF = {
   'Coaching Legend': 'Few coaches anywhere have won more.',
-  'Hall of Famer': "The Hall of Fame will call. It's only a matter of when.",
+  'Hall of Famer': 'The Hall of Fame has a place for what you did behind a bench.',
   'Proven Winner': 'You won wherever they gave you a bench.',
   'Respected Bench Boss': 'Players wanted to play for you, and owners kept hiring you.',
   Journeyman: "Not every bench came with a chance, but you made the most of the ones that did."
@@ -78,6 +79,8 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
   const stripe = /^#[0-9a-f]{6}$/i.test(homeData?.color || '') && homeData.color.toLowerCase() !== banner.toLowerCase() ? homeData.color : '#ffffff';
   // Where the career lands on the ladder, as the player's does.
   const tierIdx = COACH_TIERS.findIndex(t => t.name === tier.name);
+  const inHall = !!h.length && tierIdx >= COACH_TIERS.findIndex(t => t.name === 'Hall of Famer');
+  const asPlayer = !coach.direct && hallOfFame(playing, null)?.inducted;
   const nextTier = COACH_TIERS[tierIdx + 1];
   const ladderAt = ((tierIdx + (nextTier ? Math.min(1, Math.max(0, (tier.score - COACH_TIERS[tierIdx].from) / (nextTier.from - COACH_TIERS[tierIdx].from))) : 1)) / COACH_TIERS.length) * 100;
   // Each season's points %, for the chart.
@@ -180,7 +183,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
           {[
             { label: 'Coach OVR at the end', value: coach.ovr, color: tier.hex },
             { label: sum.titles === 1 ? 'Championship' : 'Championships', value: sum.titles, color: sum.titles ? '#F59E0B' : '#64748b' },
-            { label: sum.awards === 1 ? 'Coach of the year' : 'Coach of the year awards', value: sum.awards, color: sum.awards ? '#ffffff' : '#64748b' },
+            { label: 'Awards and medals', value: sum.awards, color: sum.awards ? '#ffffff' : '#64748b' },
             { label: 'Wins', value: sum.w, color: '#22E748' }
           ].map((x, i) => (
             <div key={x.label} className={`min-w-0 px-5 sm:px-6 py-4 sm:py-5 ${i % 2 ? 'border-l' : ''} ${i === 2 ? 'sm:border-l' : ''} ${i > 1 ? 'border-t sm:border-t-0' : ''} border-white/10`}>
@@ -191,6 +194,19 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
           ))}
         </div>
       </section>
+
+      {/* THE HALL OF FAME, as a builder, which is how coaches go in. The two top
+          rungs of the ladder are in, four years after his last season as a
+          player's are. */}
+      {inHall && (
+        <HallPlaque name={player.name} inducted={`Inducted ${h.at(-1).year + 4}, Builder Category`}>
+          Head coach, {span.replace('-', ' to ')}. {sum.w.toLocaleString('en-US')} wins in {sum.seasons} seasons
+          {sum.titles > 0 ? `, ${sum.titles} ${sum.titles === 1 ? 'championship' : 'championships'}` : ''}
+          {sum.awards > 0 ? `, ${sum.awards} ${sum.awards === 1 ? 'award or medal' : 'awards and medals'}` : ''}.
+          <span className="block mt-1">You made your name behind the bench with {withTeamArticle(getFullTeamName(homeTeam, homeLeague), homeLeague)}.</span>
+          {asPlayer && <span className="block mt-1">Your plaque as a player hangs in the same room.</span>}
+        </HallPlaque>
+      )}
 
       {/* WHERE THE CAREER LANDS: the coaching ladder, as the player's. */}
       <Section title="Your Coaching Career">
@@ -426,11 +442,11 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
         </button>
       </div>
       ) : (
-      <div className="pt-2 pb-6 grid gap-3 sm:grid-cols-2">
-        <button onClick={onKeepCoaching}
+      <div className={`pt-2 pb-6 grid gap-3 ${onKeepCoaching ? 'sm:grid-cols-2' : ''}`}>
+        {onKeepCoaching && <button onClick={onKeepCoaching}
                 className="btn-secondary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase !border-[#3F6CF5]/60 !text-[#9FB4FF] hover:!bg-[#3F6CF5]/10 shadow-[0_0_18px_rgba(63,108,245,0.18)]">
           📋 Keep coaching
-        </button>
+        </button>}
         <button data-play onClick={onNewCareer} className="btn-primary w-full py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest uppercase">
           Start a new career
         </button>

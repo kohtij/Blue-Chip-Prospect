@@ -33,8 +33,12 @@ export const MARKET = {
 // director does what an owner and a GM do. Coach chips have no league of their own:
 // shortcut: CoachApp sets it each render, pass the league in if chips render elsewhere.
 let bossLeague = null;
-export const setBossLeague = (league) => { bossLeague = league; };
-export const boss = (t, league = bossLeague) => league !== 'NCAA' || typeof t !== 'string' ? t
+// At the junior club he owns himself, the man to answer to is the co-owner.
+let bossOwn = false;
+export const setBossLeague = (league, own = false) => { bossLeague = league; bossOwn = own; };
+export const boss = (t, league = bossLeague) => typeof t !== 'string' ? t
+  : bossOwn ? t.replace(/\b(a|A)n owner\b/g, '$1 co-owner').replace(/(?<!co-)\bowner\b/g, 'co-owner').replace(/\bOwner\b/g, 'Co-Owner')
+  : league !== 'NCAA' ? t
   : t.replace(/\bowner\b/g, 'athletic director').replace(/\bOwner\b/g, 'Athletic Director').replace(/\bOWNER\b/g, 'AD').replace(/\bGM\b/g, 'athletic director');
 
 export function leagueWords(league) {
@@ -945,5 +949,23 @@ export const OFFER_TRAITS = [
   { id: 'loyalroom', name: 'The Players Want You', line: 'The leadership group asked for you by name.', kind: 'good', room: 10,
     perks: [{ name: 'Dressing room, from day one', effect: '+10 ROOM' }] },
   { id: 'meddler', name: 'A Meddling Owner', line: 'He likes to pick the power play himself.', kind: 'bad', owner: -5, strength: -0.01,
-    flaws: [{ name: 'Team rating, every season', effect: '-0.5 TEAM' }, { name: 'Owner, from day one', effect: '-5 OWNER' }] }
+    flaws: [{ name: 'Team rating, every season', effect: '-0.5 TEAM' }, { name: 'Owner, from day one', effect: '-5 OWNER' }] },
+  // The junior club he owns (ties.js). Never drawn for anybody else's.
+  { id: 'own', name: 'You Own the Club', line: 'You gave yourself the job, and the papers bring it up every week.', kind: 'mixed', press: -15, repScale: 0.7,
+    flaws: [{ name: 'Press & fans, from day one', effect: '-15 PRESS' }, { name: 'Reputation from winning', effect: '-30% REP' }] }
+];
+
+// A YEAR ON TV, after a firing: a little Reputation back, and one night a
+// year when somebody asks him about the club that let him go. {club} is it.
+export const TV_REP = 15;
+export const TV_NIGHTS = [
+  { id: 'tape', text: "Halfway through the season the panel has {club} on, down three after one period. The host turns to you. \"You know that room. What's wrong with them?\"",
+    say: 'Tell them what you see', works: 'You drew it up on the screen in forty seconds, and three coaches texted you that night. People in the game remembered how much you know.', fails: "It sounded like a man settling a score, and the clip was everywhere by morning.",
+    pass: 'Say they need more time', calm: 'You talked about injuries and a hard schedule. Nobody remembered it, and nobody held it against you.' },
+  { id: 'coach', text: "{club} have lost six in a row, and the host wants to know if their new coach should be worried. Everybody at the desk is looking at you.",
+    say: 'Say what you would change', works: 'Two changes, both of them clear. Their coach made one of them the next week, and won.', fails: "He heard about it, and so did every general manager who might hire you.",
+    pass: 'Wish him luck', calm: "You said it's a hard job and he's a good man. The host moved on." },
+  { id: 'trade', text: "Deadline day, nine hours live. {club} trade their best player, and the host asks if you'd have done it.",
+    say: 'Call it a bad trade', works: 'By April everyone agreed with you, and the network played the clip twice.', fails: "By April the kid they got back had twenty goals, and the network played the clip twice.",
+    pass: 'Say it depends on the return', calm: "It does depend on the return. You went to the break." }
 ];

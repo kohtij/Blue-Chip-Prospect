@@ -68,16 +68,37 @@ export const leaguesFor = (reputation) => {
   return [...new Set(reached.slice(-2).flatMap(([, lgs]) => lgs))];
 };
 
+// The leagues that only call a man from there: his country's own, on the rung
+// they'd be on. The rest are on the first.
+const HOME_RUNG = { CZECH: 1, SLOVAK: 1, KHL: 2 };
+const firstRung = (league) => { const i = LADDER.findIndex(([, lgs]) => lgs.includes(league)); return i < 0 ? HOME_RUNG[league] || 0 : i; };
+const lastRung = (league) => Math.max(firstRung(league), LADDER.findLastIndex(([, lgs]) => lgs.includes(league)));
+/** How big a league's jobs are, for saying which of two is the step up. */
+export const jobRank = (league) => firstRung(league);
+/** Whether his name has grown past the league he's in, so bigger clubs call. */
+export function outgrown(league, reputation) {
+  // The lowest rung that still calls him, as leaguesFor has it.
+  const top = LADDER.findLastIndex(([min]) => reputation >= min);
+  return lastRung(league) < (top === LADDER.length - 1 ? top : Math.max(0, top - 1));
+}
+
 const PAY = { NHL: 2500000, AHL: 350000, SHL: 300000, LIIGA: 280000, SWISS: 320000, DEL: 260000, NCAA: 300000, OHL: 160000, WHL: 160000, QMJHL: 150000, USHL: 140000, ICEHL: 150000, ECHL: 110000, SPHL: 70000 };
 export const salaryFor = (league, ovr) => Math.round((PAY[league] || 150000) * (1 + (ovr - 50) / 50) / 5000) * 5000;
 
+/** One club's offer, with what comes with the job. traitId is set for a job that always comes with the same thing. */
+export function offerFrom({ team, league, ovr, traitId = null, rand = Math.random }) {
+  const trait = OFFER_TRAITS.find(t => t.id === traitId) || pick(traitsFor(league, team), rand);
+  return { team, league, years: rand() < 0.5 ? 2 : 3, trait: trait.id, salary: Math.round(salaryFor(league, ovr) * (trait.pay || 1) / 5000) * 5000 };
+}
+
 /**
  * Three clubs that want him. Openings come up at bad clubs more than good
- * ones, so each pick is the weaker of two.
+ * ones, so each pick is the weaker of two. known are the offers from people
+ * who know him (ties.js), which come first and count toward the three.
  */
-export function jobOffers({ reputation, ovr, clubsByLeague, exclude = null, rand = Math.random }) {
-  const leagues = leaguesFor(reputation).filter(lg => clubsByLeague[lg]?.length);
-  const offers = [];
+export function jobOffers({ reputation, ovr, clubsByLeague, exclude = null, known = [], leagues: heard = leaguesFor(reputation), rand = Math.random }) {
+  const leagues = heard.filter(lg => clubsByLeague[lg]?.length);
+  const offers = known.slice(0, 3);
   for (let tries = 0; offers.length < 3 && tries < 60; tries++) {
     let league = pick(leagues, rand);
     // Thirty-two NHL benches open up less often than the leagues below them.
@@ -86,8 +107,7 @@ export function jobOffers({ reputation, ovr, clubsByLeague, exclude = null, rand
     if (!pool.length) continue;
     const a = pick(pool, rand), b = pick(pool, rand);
     const club = a.p <= b.p ? a : b;
-    const trait = pick(traitsFor(league, club.id), rand);
-    offers.push({ team: club.id, league, years: rand() < 0.5 ? 2 : 3, trait: trait.id, salary: Math.round(salaryFor(league, ovr) * (trait.pay || 1) / 5000) * 5000 });
+    offers.push(offerFrom({ team: club.id, league, ovr, rand }));
   }
   return offers;
 }
@@ -97,16 +117,22 @@ export function jobOffers({ reputation, ovr, clubsByLeague, exclude = null, rand
 const BIG_MARKETS = ['TOR', 'MTL', 'NYR', 'BOS', 'CHI', 'PHI', 'DET', 'VAN', 'EDM'];
 const SMALL_MARKETS = ['CBJ', 'NSH', 'ANA', 'UTA', 'SJS', 'CAR'];
 const traitsFor = (league, team) => OFFER_TRAITS.filter(t =>
-  t.id === 'bigmarket' ? league === 'NHL' && BIG_MARKETS.includes(team)
+  // Only the club he owns comes with this one.
+  t.id === 'own' ? false : t.id === 'bigmarket' ? league === 'NHL' && BIG_MARKETS.includes(team)
     : t.id === 'smallmarket' ? league === 'NHL' && SMALL_MARKETS.includes(team)
       // Everyone in junior and college is young.
       : t.id === 'youngcore' ? !AMATEUR.includes(league)
         : true);
 
-/** Where the bars start at a new club, after what comes with the job. */
-export function startingBars(traitId, archetype, league) {
+// Fans who cheered for him as a player start on his side, and so does an
+// owner whose general manager played with him.
+export const OLD_CLUB_PRESS = 10;
+export const FRIEND_OWNER = 10;
+
+/** Where the bars start at a new club, after what comes with the job. old and gm say who knows him there. */
+export function startingBars(traitId, archetype, league, { old = false, gm = null } = {}) {
   const t = OFFER_TRAITS.find(x => x.id === traitId) || {};
-  return { owner: bar((league === 'NHL' ? 50 : 60) + (t.owner || 0)), room: bar((archetype === 'players' ? 65 : 55) + (t.room || 0)), press: bar(50 + (t.press || 0)) };
+  return { owner: bar((league === 'NHL' ? 50 : 60) + (t.owner || 0) + (gm ? FRIEND_OWNER : 0)), room: bar((archetype === 'players' ? 65 : 55) + (t.room || 0)), press: bar(50 + (t.press || 0) + (old ? OLD_CLUB_PRESS : 0)) };
 }
 
 /**
@@ -481,7 +507,7 @@ export function drawCamps(n = 3, rand = Math.random) {
   return out;
 }
 
-export function reviewSeason({ coach, target, place, expectation, roundsWon, champion, league, growth = 0, youngRoster = false, jobSeasons = 1, repScale = 1, madePlayoffs = false, droughtYears = 0 }) {
+export function reviewSeason({ coach, target, place, expectation, roundsWon, champion, league, growth = 0, youngRoster = false, jobSeasons = 1, repScale = 1, madePlayoffs = false, droughtYears = 0, own = false }) {
   const delta = target - place;
   const good = delta >= 0 || champion;
   // Which attributes this season raised, and why, one line each.
@@ -515,11 +541,25 @@ export function reviewSeason({ coach, target, place, expectation, roundsWon, cha
     - (droughtYears >= 3 ? 8 * (droughtYears - 2) : 0));
   const press = bar(coach.press + delta * 3 + roundsWon * 3 + (champion ? 10 : 0) - (madePlayoffs ? 0 : 3));
   // A name is made by results, not by years on the job.
-  const repGain = Math.max(-30, Math.round((delta * 8 + (madePlayoffs ? 10 : 0) + roundsWon * 12 + (champion ? 50 : 0)) * (WEIGHT[league] || 1) * repScale));
+  const made = Math.max(-30, Math.round((delta * 8 + (madePlayoffs ? 10 : 0) + roundsWon * 12 + (champion ? 50 : 0)) * (WEIGHT[league] || 1) * repScale));
+  // At his own club a bad year costs double: he gave himself the job.
+  const repGain = own && made < 0 ? made * 2 : made;
   const reputation = clamp(coach.reputation + repGain, 0, 1000);
   // An owner gives a new coach a year unless it's a disaster. NHL owners have less patience.
-  const fired = owner < (nhl ? 40 : 25) && (jobSeasons >= 1 || owner < 15);
+  const fired = !own && owner < (nhl ? 40 : 25) && (jobSeasons >= 1 || owner < 15);
   return { ovr, attrs, attrGains, ovrGain: ovr - coach.ovr, owner, press, reputation, repGain, delta, fired };
+}
+
+// THE END. From 65 each summer brings a growing chance that a club wants
+// somebody younger, less of one after a season that beat the target. He's
+// told a year ahead, so there's always a last season, and nobody coaches past
+// 72: at 71 the call comes for certain.
+const EXIT_CHANCE = { 65: 0.08, 66: 0.12, 67: 0.16, 68: 0.22, 69: 0.3, 70: 0.4 };
+export const LAST_AGE = 72;
+/** Whether this is the summer they tell him, at the age he is now. safe is a man at his own club, who only has the calendar against him. */
+export function exitCall({ age, good = false, safe = false, rand = Math.random }) {
+  if (age >= LAST_AGE - 1) return true;
+  return !safe && rand() < (EXIT_CHANCE[age] || 0) * (good ? 0.5 : 1);
 }
 
 // What each league calls its coach of the year. The rest just call it that.

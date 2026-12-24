@@ -63,7 +63,7 @@ function verdictOf(r) {
   return ['Well Short', 'That was not the season we talked about in the summer.'];
 }
 
-export default function Review({ coach, yearLabel, outgrown, onNext, onOffers }) {
+export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, onEnd }) {
   const r = coach.review;
   const club = getFullTeamName(r.team, r.league);
   const contractUp = coach.job.years <= 0;
@@ -240,16 +240,18 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
           </RecapRow>
         )}
 
-        {r.fired && !r.firedMidSeason && <RecapRow accent="#f87171" label="🚪 Your job"><p>{b('The owner')} has let you go.</p></RecapRow>}
-        {!r.fired && contractUp && <RecapRow accent="#F59E0B" label="📝 Your contract"><p>Your contract is up.</p></RecapRow>}
-        {!r.fired && !contractUp && outgrown && <RecapRow accent="#60a5fa" label="📞 The phone"><p>Bigger clubs have started calling.</p></RecapRow>}
+        {r.last && <RecapRow accent="#F59E0B" label="⏳ Your Last Season"><p>That was the last one. The players stayed on the ice until every one of them had shaken your hand.</p></RecapRow>}
+        {!r.last && r.fired && !r.firedMidSeason && <RecapRow accent="#f87171" label="🚪 Your job"><p>{b('The owner')} has let you go.</p></RecapRow>}
+        {!r.last && !r.fired && contractUp && <RecapRow accent="#F59E0B" label="📝 Your contract"><p>Your contract is up.</p></RecapRow>}
+        {!r.last && !r.fired && !contractUp && outgrown && <RecapRow accent="#60a5fa" label="📞 The phone"><p>Bigger clubs have started calling.</p></RecapRow>}
       </RecapList>
 
       <div className="w-full mt-5 flex flex-col sm:flex-row gap-4">
-        {r.fired && <button type="button" data-play onClick={() => onOffers()} className="btn-primary flex-1 py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest">SEE JOB OFFERS</button>}
-        {!r.fired && contractUp && <button type="button" data-play onClick={() => onOffers({ resign: coach.owner >= 50 })} className="btn-primary flex-1 py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest">SEE JOB OFFERS</button>}
-        {!r.fired && !contractUp && <button type="button" data-play onClick={onNext} className="btn-primary flex-1 py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest">START NEXT SEASON</button>}
-        {!r.fired && !contractUp && outgrown && <button type="button" onClick={() => onOffers()} className="btn-secondary sm:w-auto px-6 py-4 rounded-xl text-base cursor-pointer sports-font tracking-widest">HEAR OTHER OFFERS</button>}
+        {r.last && <button type="button" data-play onClick={onEnd} className="btn-primary flex-1 py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest">SEE YOUR SEND-OFF</button>}
+        {!r.last && r.fired && <button type="button" data-play onClick={() => onOffers()} className="btn-primary flex-1 py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest">SEE JOB OFFERS</button>}
+        {!r.last && !r.fired && contractUp && <button type="button" data-play onClick={() => onOffers({ resign: coach.owner >= 50 })} className="btn-primary flex-1 py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest">SEE JOB OFFERS</button>}
+        {!r.last && !r.fired && !contractUp && <button type="button" data-play onClick={onNext} className="btn-primary flex-1 py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest">START NEXT SEASON</button>}
+        {!r.last && !r.fired && !contractUp && (outgrown || coach.job.own) && <button type="button" onClick={() => onOffers()} className="btn-secondary sm:w-auto px-6 py-4 rounded-xl text-base cursor-pointer sports-font tracking-widest">HEAR OTHER OFFERS</button>}
       </div>
     </section>
     {/* The same ask for feedback as under the player's season recap. */}
