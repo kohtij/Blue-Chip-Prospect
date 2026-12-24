@@ -1,12 +1,13 @@
 // WHO KNOWS HIM.
 //
 // A coach is the same man who played, so the phone rings for that too: clubs
-// he played for, old teammates who run clubs now, his own country, and, for a
-// Hall of Famer, one good bench straight away. These offers come before the
+// he played for, old teammates and old coaches who run or own clubs now, his
+// own country, and, for a Hall of Famer, one good bench straight away. These offers come before the
 // ones anybody could get (jobOffers in engine.js) and count toward the three.
 import { isAmateurLeague } from '../data/teams';
 import { hasPlayedFor } from '../utils/clubs';
 import { oldTeammates, worldMan } from '../utils/world';
+import { oldCoachesOf } from '../utils/roster';
 import { leaguesFor, offerFrom, salaryFor } from './engine';
 
 const pick = (list, rand) => list[Math.floor(rand() * list.length)];
@@ -35,19 +36,36 @@ export const retiredFriends = (player) => [...oldTeammates(player)]
   .map(([, m]) => ({ name: m.name, trust: m.trust ?? 50, with: m.with }))
   .slice(0, 12);
 
+/** The men who coached him. One whose NHL years weren't with him has no NHL club to run. */
+export const coachFriends = (player) => oldCoachesOf(player).slice(-10).map(c => ({ ...c, coach: true }));
+
+// Where a retired NHL player can afford to buy a club, and is let. The NHL
+// costs too much, colleges have no owner, and the members own most of the
+// others.
+const CAN_OWN = ['OHL', 'WHL', 'QMJHL', 'USHL', 'ECHL', 'SPHL', 'LIIGA', 'MESTIS'];
+
 export const gmKey = (league, team) => `${league}:${team}`;
 // How an old teammate remembers him is how the room felt about him then.
 const FRIENDLY = 50;
 
-/** One retired teammate gets a general manager's job at one of these clubs. Returns the list of them with him on it. */
+/** What he is to him, and what he does there now. */
+export const friendWas = (g) => (g.coach ? 'Your old coach' : 'Your old teammate');
+export const friendRole = (g, league) => (g.owns ? 'owner' : league === 'NCAA' ? 'AD' : 'GM');
+
+/** One old teammate or coach gets a general manager's job at one of these clubs, or buys it. Returns the list of them with him on it. */
 export function hireFriend({ gms = {}, friends, clubsByLeague, exclude = null, rand = Math.random }) {
   const men = friends.filter(f => !Object.values(gms).some(g => g.name === f.name));
   const clubs = Object.entries(clubsByLeague).flatMap(([league, list]) => list.map(c => ({ league, team: c.id })))
     .filter(c => c.team !== exclude && !gms[gmKey(c.league, c.team)]);
   if (!men.length || !clubs.length) return { gms, hired: null };
-  const league = pick([...new Set(clubs.map(c => c.league))], rand);
-  const club = pick(clubs.filter(c => c.league === league), rand);
-  const man = pick(men, rand);
+  const chosen = pick(men, rand);
+  const open = clubs.filter(c => c.league !== 'NHL' || !chosen.coach || chosen.with.league === 'NHL');
+  if (!open.length) return { gms, hired: null };
+  const league = pick([...new Set(open.map(c => c.league))], rand);
+  const club = pick(open.filter(c => c.league === league), rand);
+  // The NTDP belongs to USA Hockey (utils/juniorClub).
+  const owns = !chosen.coach && chosen.with.league === 'NHL' && CAN_OWN.includes(league) && club.team !== 'NTDP' && rand() < 0.5;
+  const man = owns ? { ...chosen, owns } : chosen;
   return { gms: { ...gms, [gmKey(club.league, club.team)]: man }, hired: { ...man, ...club } };
 }
 
@@ -63,7 +81,7 @@ export function tiesFor({ player, coach, clubsOf, legend = false, rand = Math.ra
   const gms = coach.gms || {};
   const skip = (lg, id) => id === coach.job?.team || (player.club?.team === id && player.club.league === lg);
   const foe = Object.entries(gms).find(([k, g]) => g.trust < FRIENDLY && heard.includes(k.split(':')[0]));
-  const cold = foe ? { name: foe[1].name, league: foe[0].split(':')[0], team: foe[0].split(':')[1] } : null;
+  const cold = foe ? { ...foe[1], league: foe[0].split(':')[0], team: foe[0].split(':')[1] } : null;
   const clubsByLeague = Object.fromEntries(heard.map(lg => [lg, clubsOf(lg).filter(c => !skip(lg, c.id) && !(gms[gmKey(lg, c.id)]?.trust < FRIENDLY))]));
   const known = [];
   const add = (league, team, extra = {}) => {
@@ -87,7 +105,7 @@ export function tiesFor({ player, coach, clubsOf, legend = false, rand = Math.ra
   return { known, leagues: heard, clubsByLeague, cold };
 }
 
-/** What each offer's club is to him: he played there, or an old teammate runs it. */
+/** What each offer's club is to him: he played there, or an old friend runs it. */
 export const withTies = (player, coach, offers) => offers.map(o => {
   const gm = (coach.gms || {})[gmKey(o.league, o.team)];
   return { ...o, ...(hasPlayedFor(player, o.team, o.league) ? { old: true } : {}), ...(gm?.trust >= FRIENDLY ? { gm } : {}) };

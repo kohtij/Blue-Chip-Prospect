@@ -182,7 +182,8 @@ async function playCareer({ maxSteps, deadline }) {
     if (!B) { await sleep(100); continue; }
     const p = B.player;
     const scr = B.screen;
-    if (scr === 'retirement') {
+    // A coaching challenge opens behind a bench, which check:coach plays.
+    if (scr === 'retirement' || scr === 'coach') {
       await sleep(300);
       check();
       return { problems, seasons: (p.seasonHistory || []).length, age: p.age, steps: step, finished: true };

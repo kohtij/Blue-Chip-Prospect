@@ -76,6 +76,21 @@ export const START_ATTRS = {
   benchboss: { tac: 50, mot: 48, dev: 46, game: 58, sco: 48 }
 };
 
+// What a player like him brings behind a bench: his first summers of coaching
+// teach him more of what he already knew.
+const PLAYED = {
+  tac: ['Playmaker', 'Two-Way', 'Puck-Mover', 'Powerplay QB', 'Shutdown', 'Technician', 'Puck Handler', 'Rebound Control'],
+  mot: ['Power Forward', 'Grinder', 'Enforcer', 'Shot Blocker', 'Workhorse'],
+  dev: ['Speedster', 'Dangler', 'Offensive Dynamo', 'Butterfly'],
+  game: ['Sniper', 'Point Bomber', 'Hybrid', 'Puck Tracker', 'Reflex']
+};
+export const playedAttr = (archetype) => Object.keys(PLAYED).find(k => PLAYED[k].includes(archetype)) || null;
+/** The attribute each kind of coach is built on. */
+export const mainAttr = (archetype) => {
+  const start = START_ATTRS[archetype];
+  return start ? Object.keys(start).sort((a, b) => start[b] - start[a])[0] : null;
+};
+
 // The preseason camp: three cards dealt each summer, each raising an
 // attribute or two. Rarer cards raise more.
 export const CAMP_CARDS = [
@@ -130,23 +145,23 @@ export const SYSTEMS = [
   { id: 'trap', name: 'Neutral Zone Trap', line: 'Clog the middle and wait for mistakes.', leans: ['defence', 'goaltending'], risk: ['forwards'] },
   { id: 'forecheck', name: 'Aggressive Forecheck', line: 'Two men in on the puck, every shift.', leans: ['forwards'], risk: ['defence'] },
   { id: 'rungun', name: 'Run and Gun', line: 'Score more than they do and hope the goalie holds.', leans: ['forwards'], risk: ['goaltending'] },
-  { id: 'possession', name: 'Puck Possession', line: 'Keep the puck and make them chase it.', leans: ['forwards', 'defence'], risk: [], start: -0.02 },
+  { id: 'possession', name: 'Puck Possession', line: 'Keep the puck and make them chase it.', leans: ['forwards', 'defence'], risk: [], start: -0.02, later: 0.012 },
   { id: 'counter', name: 'Counterattack', line: 'Sit back, then go the other way fast.', leans: ['goaltending', 'forwards'], risk: ['defence'] },
   { id: 'heavy', name: 'Heavy Hockey', line: 'Grind them down along the boards.', leans: ['defence'], risk: ['forwards'], playoffs: 0.015 },
   { id: 'activate', name: 'Activate the Defence', line: 'The defencemen join every rush.', leans: ['defence', 'forwards'], risk: ['goaltending'] },
   { id: 'collapse', name: 'Collapse and Block', line: 'Five men in front of the net and a lot of blocked shots.', leans: ['goaltending'], risk: ['forwards'] },
   { id: 'fourlines', name: 'Roll Four Lines', line: 'Everybody plays, nobody gets tired.', leans: [], risk: [], room: 6 },
-  { id: 'stars', name: 'Ride the Stars', line: 'The best players get the ice time.', leans: ['forwards'], risk: [], room: -6 }
+  { id: 'stars', name: 'Ride the Stars', line: 'The best players get the ice time.', leans: ['forwards'], risk: [], strength: 0.008, room: -6 }
 ];
 
 export const PERKS = [
-  { id: 'video', name: 'Video Coach', line: 'Every opponent broken down, shift by shift.', moments: 0.08 },
+  { id: 'video', name: 'Video Coach', line: 'Every opponent broken down, shift by shift.', moments: 0.12 },
   { id: 'strength', name: 'Strength Coach', line: 'The legs are still there in March.', strength: 0.012 },
   { id: 'veteran', name: 'Veteran Assistant', line: 'An old pro the players go to first.', room: 10 },
-  { id: 'powerplay', name: 'Power-Play Specialist', line: 'A few more goals with the man advantage.', strength: 0.015 },
+  { id: 'powerplay', name: 'Power-Play Specialist', line: 'A few more goals with the man advantage.', strength: 0.012 },
   { id: 'goalie', name: 'Goalie Coach', line: 'Somebody who only works with the goalies.', strength: 0.012 },
   { id: 'dinner', name: 'Dinner With the Owner', line: 'He likes you before a game is played.', owner: 12 },
-  { id: 'writer', name: 'A Friendly Beat Writer', line: 'The paper gives you the benefit of the doubt.', press: 12 },
+  { id: 'writer', name: 'A Friendly Beat Writer', line: 'The paper gives you the benefit of the doubt.', press: 20 },
   { id: 'clinic', name: 'Summer Coaching Clinic', line: 'A week in Sweden learning from the best.', growth: 1 },
   // Paid out of his own pocket, a share of his salary (paid): never in the
   // draw, offered every preseason as a fourth choice.

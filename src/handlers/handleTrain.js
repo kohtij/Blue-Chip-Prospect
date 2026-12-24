@@ -5,7 +5,7 @@ import { getFullTeamName, getRole } from '../utils/appHelpers';
 import { priceOf, payRate, majorCount, agentMultiOf, leagueMinimumFor, nhlMarketValue, offerSheetCompLong } from '../utils/contracts';
 import { getOpponentPool, inIihfEvents, isAmateurLeague, LEAGUE_CONFIG, chlLeagues, nhlAndAhl, nhlTeams, tradeMarketOf } from '../data/teams';
 import { rollInjury, injuryLine, injuryEvent } from '../utils/injuries';
-import { coachFor, coachOpening, ensureClub, playerArchetype, recordSeason, roomFor, roomTrust } from '../utils/roster';
+import { coachFor, coachOpening, ensureClub, fileCoach, oldCoachesOf, playerArchetype, recordSeason, roomFor, roomTrust } from '../utils/roster';
 import { teamStrengthOf } from '../utils/leagueState';
 import { shootsOf, teammatesFrom } from '../utils/peers';
 import { offSideEvent, offSideMove } from '../utils/offSide';
@@ -1259,6 +1259,8 @@ export function handleTrain(ctx, t) {
           updatedPlayer.relationships = { ...(updatedPlayer.relationships || {}), teammates: avg };
       }
   }
+  updatedPlayer.oldCoaches = fileCoach(oldCoachesOf(player), coachFor(updatedPlayer.coaches || club?.coaches, playedForClub, playedLg),
+    updatedPlayer.relationships?.coach, { team: playedForClub, league: playedLg });
 
   if (season?.satOut) recap.holdout = `You held out all season. December 1 passed without a deal, so you didn't play, and the ${getFullTeamName(player.team, player.league)} still hold your rights.`;
   else if (player.holdoutMissed) recap.holdout = `You held out into the season and signed after missing ${player.holdoutMissed} games.`;

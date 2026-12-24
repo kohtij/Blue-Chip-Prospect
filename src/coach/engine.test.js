@@ -4,7 +4,8 @@ import { callStands, exitCall, jobRank, outgrown,
   OFFER_TRAITS, momentOdds, ATTRS, CAMP_CARDS, attrsOf, coachOvr, drawCamps, raiseAttrs, startingAttrs, systemFit, OVR_CAP, drawExtraEvent, driftTrust, gmFollows, gripeFor, leaversOf, lineupOf, rosterStrength, summerOwner, drawLateEvent, eventFits, ownerTarget, storiesAfter, applyEffects, castOf, salaryFor, startingBars, coachBonus, coachOfYear, drawCards, fillText, jobOffers, leaguesFor, namesOf,
   drawMoment, newSeason, playDecider, playSegment, playSeries, playoffStart, repTier, resolveOption, reviewSeason, standings, targetFor, teamRatings, firingAfter, callUpChance, parentOfferChance
 } from './engine.js';
-import { DECIDERS, EVENTS, GRIPES, MOMENTS, SYSTEMS } from './data.js';
+import { DECIDERS, EVENTS, GRIPES, MOMENTS, SYSTEMS, mainAttr, playedAttr } from './data.js';
+import { archetypeCards } from '../data/archetypes.js';
 
 // The same numbers every run, so a failure can be replayed.
 const seeded = (n) => () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -623,6 +624,10 @@ test('camp cards raise attributes by what their rarity says, and three different
     const dealt = drawCamps(3, seeded(n));
     assert.equal(new Set(dealt).size, 3);
     assert.ok(dealt.every(id => !paid.has(id)));
+    // One for the kind of coach he is, and one for the player he was.
+    const his = drawCamps(3, seeded(n), ['tac', 'mot']).map(id => CAMP_CARDS.find(c => c.id === id));
+    assert.equal(new Set(his).size, 3);
+    assert.ok(his.some(c => c.boost.tac) && his.some(c => c.boost.mot));
   }
 });
 
@@ -740,4 +745,11 @@ test('bigger clubs call once his name has grown past the league, never before', 
   assert.equal(outgrown('AHL', 750), true);
   assert.equal(outgrown('NHL', 1000), false);
   assert.ok(jobRank('NHL') > jobRank('AHL') && jobRank('AHL') > jobRank('OHL') && jobRank('OHL') > jobRank('ALLSV'));
+});
+
+test('every kind of player and coach has an attribute to learn, and riding the stars needs stars', () => {
+  for (const pos of ['C', 'LD', 'G']) for (const c of archetypeCards(pos)) assert.ok(playedAttr(c.archetype), c.archetype);
+  assert.deepEqual(['tactician', 'players', 'taskmaster', 'developer', 'benchboss'].map(mainAttr), ['tac', 'mot', 'tac', 'dev', 'game']);
+  const fit = (forwards) => systemFit('stars', { forwards, defence: 70, goaltending: 70 });
+  assert.ok(fit(80) > fit(70) && fit(70) > fit(60));
 });

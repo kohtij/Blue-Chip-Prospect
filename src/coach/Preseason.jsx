@@ -12,7 +12,7 @@ import { formatMoney, ordinal, withTeamArticle } from '../utils/format';
 import { TITLE_MD, kickerClass } from '../utils/ui';
 import { LEAGUE_CONFIG, getOpponentPool } from '../data/teams';
 import { clubRecord } from '../utils/leagueState';
-import { ATTRS, CAMP_CARDS, PERKS, SYSTEMS, boss } from './data';
+import { ARCHETYPES, ATTRS, CAMP_CARDS, PERKS, SYSTEMS, boss } from './data';
 import { applyEffects, attrsOf, newSeason, raiseAttrs, targetFor } from './engine';
 import { PK_SETUPS, PP_SETUPS, specialTeams } from './extras';
 import { perkChips, systemChips, targetChips } from './labels';
@@ -97,6 +97,9 @@ export default function Preseason({ coach, state, save, yearLabel, bank = 0, onP
   const boosts = camp && ATTRS.filter(a => camp.boost[a.id]).map(a => (
     <span key={a.id} style={{ color: a.color }}>+{camp.boost[a.id]} {a.code}</span>
   ));
+  // Which of the free ones follows from who he is, said on its card.
+  const kind = byId(ARCHETYPES, coach.archetype)?.name;
+  const suits = (c) => (c.boost[s.campSuits?.coach] ? ` · Suits a ${kind}` : c.boost[s.campSuits?.player] ? ' · Suits the player you were' : '');
   const [key, stepTitle] = STEPS[step];
   const title = boss(stepTitle, s.league);
   const last = step === STEPS.length - 1;
@@ -164,7 +167,7 @@ export default function Preseason({ coach, state, save, yearLabel, bank = 0, onP
           return <PickCard wide key={p.id} label={cost ? paidLabel(cost) : label} tone={cost ? 'paid' : tone} title={p.name} flavor={`${p.line}${bankLine(cost, 'perk')}`} perks={perks} {...card('perk', p.id, cost)} />;
         })}
         {key === 'camp' && [...camps, ...(s.paidCamp ? [byId(CAMP_CARDS, s.paidCamp)] : [])].filter(Boolean).map(c => (
-          <PickCard wide key={c.id} label={c.paid ? paidLabel(costOf(c)) : c.rarity} tone={RARITY_TONE[c.rarity]} title={c.name} flavor={`${c.line}${bankLine(costOf(c), 'camp')}`}
+          <PickCard wide key={c.id} label={c.paid ? paidLabel(costOf(c)) : `${c.rarity}${suits(c)}`} tone={RARITY_TONE[c.rarity]} title={c.name} flavor={`${c.line}${bankLine(costOf(c), 'camp')}`}
                     pills={ATTRS.filter(a => c.boost[a.id]).map(a => ({ text: `+${c.boost[a.id]} ${a.code}`, color: a.color }))}
                     {...card('camp', c.id, costOf(c))} />
         ))}

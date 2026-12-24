@@ -553,7 +553,8 @@ export function coachedYear({ next }, { league, team, lift, out }) {
   next.men = next.men.map(m => {
     if (out.has(m.id)) return { ...m, now: { league, team: other(league, team) } };
     if (!lift || m.age > 23 || m.now?.team !== team || m.now.league !== league) return m;
-    const grown = { ...m, peak: Math.min(99, m.peak + lift) };
+    // A lift of 0.6 is a point for six men in ten.
+    const grown = { ...m, peak: Math.min(99, m.peak + Math.floor(lift + Math.random())) };
     return { ...grown, ovr: ovrAt(grown) };
   });
 }

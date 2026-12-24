@@ -16,15 +16,16 @@ import { formatMoney, formatMoney3 as money, ordinal, withTeamArticle } from '..
 import { bracketFormat } from '../utils/playoffBracket';
 import { drawBracket, fieldOf, opponentIn, playRound, startRound } from './bracket';
 import { TAG, TAG_AMBER, TAG_GREEN, TAG_RED, TITLE_MD, kickerClass } from '../utils/ui';
-import { ARCHETYPES, CAMP_CARDS, DECIDERS, EVENTS, FILM_CALL, GRIPES, MARKET, MOMENTS, OFFER_TRAITS, PERKS, PREP_CALL, SYSTEMS, TV_NIGHTS, TV_REP, boss, leagueWords, setBossLeague } from './data';
+import { ARCHETYPES, CAMP_CARDS, DECIDERS, EVENTS, FILM_CALL, GRIPES, MARKET, MOMENTS, OFFER_TRAITS, PERKS, PREP_CALL, SYSTEMS, TV_NIGHTS, TV_REP, boss, leagueWords, mainAttr, playedAttr, setBossLeague } from './data';
 import {
-  MINIGAME_ATTR, attrsOf, drawCamps, raiseAttrs, startingAttrs, applyEffects, castOf, coachBonus, coachOfYear, drawCards, drawMoment, drawExtraEvent, drawLateEvent, driftTrust, fillText, callStands, gripeFor, jobOffers, offerFrom, jobRank, outgrown, exitCall, OLD_CLUB_PRESS, FRIEND_OWNER,
+  MINIGAME_ATTR, attrsOf, drawCamps, raiseAttrs, startingAttrs, applyEffects, castOf, coachBonus, coachOfYear, drawCards, drawMoment, drawExtraEvent, drawLateEvent, driftTrust, fillText, callStands, gripeFor, jobOffers, offerFrom, jobRank, outgrown, exitCall, OLD_CLUB_PRESS, friendOwner,
   momentOdds, namesOf, ownerTarget, playDecider, playSegment, playSeries, playoffStart, resolveOption, reviewSeason, rosterStrength, scaleOf,
   salaryFor, standings, startingBars, storiesAfter, summerOwner, callUpChance, firingAfter, newSeason, parentOfferChance
 } from './engine';
 import { academyKid, callUpKid, deadlineDeal, endCoachedYear, roomForSeason } from './roster';
 import { leagueToWin } from '../utils/challenges';
-import { gmKey, hireFriend, ownBench, retiredFriends, tiesFor, withTies } from './ties';
+import { playerArchetype } from '../utils/roster';
+import { coachFriends, friendRole, friendWas, gmKey, hireFriend, ownBench, retiredFriends, tiesFor, withTies } from './ties';
 import { legacyLine, legacySummer } from '../utils/legacyBuys';
 import { parentOf } from '../utils/rosterMoves';
 import { FEDERATION, PRESS, TOURNEY, afterSeries, benchOf, celebration, cupRun, fireBench, intlOffer, playIntl, pressAfter, specialTeamsSeason, staffBill, staffEffects } from './extras';
@@ -116,23 +117,24 @@ const hearOffers = (player, coach, state, opts) => {
 const tvPay = (coach) => Math.round((150000 + coach.reputation * 800) / 5000) * 5000;
 
 /**
- * A summer among his old teammates: now and then one who has retired gets a
- * general manager's job, and now and then one loses it. In the NHL the club's
+ * A summer among his old teammates and coaches: now and then one gets a
+ * general manager's job or buys a club, and now and then one is out of it. In the NHL the club's
  * front office says the same. Returns { gms, office, news }.
  */
-function friendsSummer(player, coach, state, { office, changes = [], odds = 0.3 }) {
+function friendsSummer(player, coach, state, { office, changes = [], odds = 0.4 }) {
   const gone = new Set(changes.map(ch => gmKey('NHL', ch.teamId)));
   let gms = Object.fromEntries(Object.entries(coach.gms || {}).filter(([k]) => !gone.has(k) && (k.startsWith('NHL:') || !chance(0.1))));
-  if (Object.keys(gms).length >= 4 || !chance(odds)) return { gms, office, news: [] };
+  if (Object.keys(gms).length >= 5 || !chance(odds)) return { gms, office, news: [] };
   const { clubsByLeague } = tiesFor({ player, coach: { ...coach, gms }, clubsOf: (lg) => clubsOf(state, lg) });
-  const made = hireFriend({ gms, friends: retiredFriends(player), clubsByLeague, exclude: coach.job?.team });
+  const made = hireFriend({ gms, friends: [...retiredFriends(player), ...coachFriends(player)], clubsByLeague, exclude: coach.job?.team });
   gms = made.gms;
   const h = made.hired;
   if (!h) return { gms, office, news: [] };
   const o = h.league === 'NHL' && office?.[h.team];
+  const club = (c) => withTeamArticle(getFullTeamName(c.team, c.league), c.league);
   return {
     gms, office: o ? { ...office, [h.team]: { ...o, gm: { ...o.gm, name: h.name, since: coach.since + coach.seasons } } } : office,
-    news: [`${h.name}, who played with you for ${withTeamArticle(getFullTeamName(h.with.team, h.with.league), h.with.league)}, is the new ${h.league === 'NCAA' ? 'athletic director' : 'general manager'} of ${withTeamArticle(getFullTeamName(h.team, h.league), h.league)}.`]
+    news: [`${h.name}, who ${h.coach ? 'coached you' : 'played'} with ${h.coach ? '' : 'you for '}${club(h.with)}, ${h.owns ? `has bought ${club(h)}` : `is the new ${h.league === 'NCAA' ? 'athletic director' : 'general manager'} of ${club(h)}`}.`]
   };
 }
 
@@ -249,6 +251,9 @@ function startSeason(player, coach, state) {
   if (grad) stories.academy = { id: grad.in.id, name: grad.in.name, year };
   // When each man joined him and what he was then, for the room's arcs.
   room.men = room.men.map(m => ({ ...m, since: m.since ?? year, firstOvr: m.firstOvr ?? m.ovr }));
+  // One summer camp always suits the kind of coach he is and, in his first
+  // three summers, one the player he was.
+  const suits = { coach: mainAttr(coach.archetype), ...(coach.seasons < 3 ? { player: playedAttr(playerArchetype(player)) } : {}) };
   const cast = castOf(room.men);
   const ctx = { men: room.men, cast, coach, stories, year, league };
   const cards = drawCards(coach.seen, year, Math.random, ctx);
@@ -270,7 +275,7 @@ function startSeason(player, coach, state) {
     owner: coach.job.seasons > 0 ? summerOwner(coach.owner, league) : coach.owner, phase: 'preseason', offers: [], review: null,
     season: {
       year, team, league, size: clubs.length, projected, target: projected, expectation: null,
-      perkChoices: deal(PERKS.filter(p => !p.paid), 3), campChoices: drawCamps(3), paidCamp: pick(CAMP_CARDS.filter(c => c.paid)).id, systemChoices: deal(SYSTEMS, 3), perk: null, camp: null, system: null,
+      perkChoices: deal(PERKS.filter(p => !p.paid), 3), campSuits: suits, campChoices: drawCamps(3, Math.random, Object.values(suits).filter(Boolean)), paidCamp: pick(CAMP_CARDS.filter(c => c.paid)).id, systemChoices: deal(SYSTEMS, 3), perk: null, camp: null, system: null,
       ratings: rs, base: rs.p, clubAge: room.men.reduce((a, m) => a + m.age, 0) / room.men.length, clubSeasons: coach.job.seasons,
       help: trait.strength || 0, edge: 0, cards, card: 0, sub: 0, extras: [first, null, null], called: [], ovrStart: coach.ovr, mgGains: {},
       view: 'card', result: null, sim: null, playoffs: null, cast, left
@@ -624,7 +629,7 @@ export default function CoachApp() {
     // What people who know him there are worth, on top of what comes with the job.
     const tiePerks = (o) => [
       ...(o.old ? [{ name: 'Your old fans, from day one', effect: `+${OLD_CLUB_PRESS} PRESS` }] : []),
-      ...(o.gm ? [{ name: 'Owner, from day one', effect: `+${FRIEND_OWNER} OWNER` }] : [])
+      ...(o.gm ? [{ name: o.gm.owns ? 'A friend who owns the club' : 'A friend in the front office', effect: `+${friendOwner(o.gm)} OWNER` }] : [])
     ];
     body = (
       <section className="game-panel p-6 sm:p-10">
@@ -647,7 +652,7 @@ export default function CoachApp() {
             const from = coach.job && leagueLabel(coach.job.league);
             return (
               <OfferCard key={`${o.league}:${o.team}`} team={o.team} league={o.league}
-                         tag={o.resign ? 'Extension' : o.parent ? 'Your NHL parent club' : o.own ? 'Your own club' : o.wanted ? 'For your challenge' : o.hall ? 'For a Hall of Famer' : o.old ? 'Your old club' : o.gm ? 'An old teammate' : move > 0 ? 'A step up' : move < 0 ? 'A step down' : null}
+                         tag={o.resign ? 'Extension' : o.parent ? 'Your NHL parent club' : o.own ? 'Your own club' : o.wanted ? 'For your challenge' : o.hall ? 'For a Hall of Famer' : o.old ? 'Your old club' : o.gm ? (o.gm.coach ? 'An old coach' : 'An old teammate') : move > 0 ? 'A step up' : move < 0 ? 'A step down' : null}
                          tagTone={o.resign || o.parent ? 'text-[#22E748]' : o.hall ? 'text-[#F59E0B]' : o.own || o.wanted || o.old || o.gm ? 'text-[#9FB4FF]' : move > 0 ? 'text-[#60a5fa]' : 'text-slate-400'}
                          money={money(o.salary)} term={o.own ? 'For as long as you like' : `${o.years}-year contract`}
                          rows={[
@@ -655,7 +660,7 @@ export default function CoachApp() {
                            ...(move ? [{ label: 'Level', value: `${leagueLabel(o.league)}, ${move > 0 ? 'above' : 'below'} the ${from}` }] : []),
                            { label: 'Projected finish', value: `#${projected} of ${clubs.length}` },
                            ...(trait ? [{ label: 'Situation', value: boss(trait.name, o.league), tone: TRAIT_TONE[trait.kind] }] : []),
-                           ...(o.gm ? [{ label: 'Your old teammate', value: `${o.gm.name}, ${o.league === 'NCAA' ? 'AD' : 'GM'}` }] : []),
+                           ...(o.gm ? [{ label: friendWas(o.gm), value: `${o.gm.name}, ${friendRole(o.gm, o.league)}` }] : []),
                            ...(o.own ? [{ label: 'Job security', value: "You can't be fired", tone: 'text-[#22E748]' }, { label: 'A bad season', value: 'Double the REP lost', tone: 'text-[#f87171]' }] : [])
                          ]}
                          perks={[...tiePerks(o), ...(trait?.perks || [])]} flaws={trait?.flaws}
@@ -670,7 +675,7 @@ export default function CoachApp() {
                        cta="TAKE THE YEAR" onTake={() => save({ ...coach, phase: 'tv', tv: { night: pick(TV_NIGHTS).id } })} />
           )}
         </OfferGrid>
-        {cold && <p className="mt-5 text-sm text-slate-400 text-center max-w-2xl mx-auto">{cold.name} runs {withTeamArticle(getFullTeamName(cold.team, cold.league), cold.league)} now. The two of you never got on when you played together, and he isn't calling.</p>}
+        {cold && <p className="mt-5 text-sm text-slate-400 text-center max-w-2xl mx-auto">{cold.name} {cold.owns ? 'owns' : 'runs'} {withTeamArticle(getFullTeamName(cold.team, cold.league), cold.league)} now. The two of you never got on when {cold.coach ? 'he coached you' : 'you played together'}, and he isn't calling.</p>}
       </section>
     );
   } else if (coach.phase === 'tv') {

@@ -49,6 +49,7 @@ export function systemChips(sys, ratings, archetype) {
   const perks = [
     ...(round > 0 ? [{ name: 'Team rating with this roster', effect: teamMetric(fit) }] : []),
     ...(sys.room > 0 ? [{ name: 'Dressing room, straight away', effect: `${sign(sys.room)} ROOM` }] : []),
+    ...(sys.later ? [{ name: 'Team rating once they know it', effect: teamMetric(sys.later) }] : []),
     ...(sys.playoffs ? [{ name: 'Team rating in the playoffs', effect: teamMetric(sys.playoffs) }] : [])
   ];
   const flaws = [

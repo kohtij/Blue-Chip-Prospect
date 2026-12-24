@@ -2,7 +2,7 @@ import { staffFor } from './staffNames';
 import { drawName, surnameOf } from '../data/names';
 import { gaussianNoise, isDefence } from './production';
 import { juniorLeagues, EXTRA_LEAGUES, LEAGUE_COUNTRY } from '../data/teams';
-import { clubKey, clubOf } from './clubs';
+import { clubKey, clubOf, hasPlayedFor } from './clubs';
 import { archetypeTraits, archetypesFor } from '../data/archetypes';
 
 // HOW OLD A ROOM CAN BE.
@@ -400,6 +400,25 @@ export const coachFor = (coaches, teamId, league = null) => {
   const coach = (coaches || {})[clubKey(teamId, league)] || null;
   return coach && coach.league && coach.league !== league ? null : coach;
 };
+
+/**
+ * The men who coached him, newest last, each with how the two of them stood at
+ * the end of their last season together. A coach's calls come from here once
+ * he's behind a bench himself (coach/ties.js).
+ */
+export function fileCoach(filed, coach, trust, club) {
+  if (!coach?.name) return filed || [];
+  return [...(filed || []).filter(c => c.name !== coach.name), { name: coach.name, trust: trust ?? 50, with: club }];
+}
+
+/** The same list, or for a career from before it was kept, the coaches he met at camp, all of them neutral but his last. */
+export function oldCoachesOf(player) {
+  if (player?.oldCoaches) return player.oldCoaches;
+  const last = coachFor(player?.coaches, player?.team, player?.league)?.name;
+  return (player?.storylines?.metCoaches || []).map(k => String(k).split(':'))
+    .filter(([league, team, name]) => name && name !== 'undefined' && hasPlayedFor(player, team, league))
+    .reduce((out, [league, team, name]) => fileCoach(out, { name }, name === last ? player.relationships?.coach : 50, { team, league }), []);
+}
 
 /**
  * Where he sits among his own club at his own position: how many men in the

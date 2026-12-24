@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 
 // The club lists need Vite to load.
 const vite = await createServer({ logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true } });
-const [T, E, D, W] = await Promise.all(['/src/coach/ties.js', '/src/coach/engine.js', '/src/data/teams.js', '/src/utils/world.js'].map(f => vite.ssrLoadModule(f)));
+const [T, E, D, W, R] = await Promise.all(['/src/coach/ties.js', '/src/coach/engine.js', '/src/data/teams.js', '/src/utils/world.js', '/src/utils/roster.js'].map(f => vite.ssrLoadModule(f)));
 test.after(() => vite.close());
 
 const clubsOf = (lg) => D.getOpponentPool(lg).map((t, i) => ({ id: t.id, p: i / 40 }));
@@ -57,7 +57,7 @@ test('an old teammate who runs a club calls, and one he never got on with does n
     const { offers, cold } = call(man(), { ...fresh, gms });
     assert.equal(offers.find(o => o.team === a && o.league === 'ECHL')?.gm?.name, 'Friend');
     assert.ok(!offers.some(o => o.team === b && o.league === 'ECHL'));
-    assert.deepEqual(cold, { name: 'Foe', league: 'ECHL', team: b });
+    assert.deepEqual([cold.name, cold.league, cold.team], ['Foe', 'ECHL', b]);
   }
   const { gms: more, hired } = T.hireFriend({ gms, friends: [{ name: 'Friend', trust: 60, with: {} }, { name: 'New', trust: 55, with: {} }], clubsByLeague: { ECHL: clubsOf('ECHL') } });
   assert.equal(hired.name, 'New', 'nobody runs two clubs');
@@ -70,4 +70,20 @@ test('the junior club he owns has a bench for him, and is never a surprise offer
   assert.equal(T.ownBench(owner, { ...fresh, job: { own: true } }), null);
   assert.equal(T.ownBench(man(), fresh), null);
   for (let i = 0; i < 30; i++) assert.ok(!call(owner, { ...fresh, reputation: 130 }).offers.some(o => o.team === 'LDN' && o.league === 'OHL'));
+});
+
+test('an old coach can run a club too, and an old NHL teammate can buy one', () => {
+  const p = man({ teamsPlayedFor: ['OHL:LDN', 'NHL:BOS'], storylines: { metCoaches: ['OHL:LDN:Junior Coach', 'NHL:BOS:Pro Coach', 'NHL:TOR:Never His'] } });
+  // A career from before they were kept: the coaches he met at clubs he played for.
+  assert.deepEqual(T.coachFriends(p).map(c => c.name), ['Junior Coach', 'Pro Coach']);
+  const filed = R.fileCoach(R.fileCoach([], { name: 'A' }, 70, { team: 'BOS', league: 'NHL' }), { name: 'A' }, 30, { team: 'BOS', league: 'NHL' });
+  assert.deepEqual(filed.map(c => c.trust), [30], 'how they stood at the end is what counts');
+  assert.deepEqual(T.coachFriends({ ...p, oldCoaches: filed }).map(c => c.name), ['A']);
+  const lists = { NHL: clubsOf('NHL'), OHL: clubsOf('OHL'), NCAA: clubsOf('NCAA') };
+  const mate = { name: 'Mate', trust: 60, with: { team: 'BOS', league: 'NHL' } };
+  const hires = (f) => Array.from({ length: 200 }, () => T.hireFriend({ friends: [f], clubsByLeague: lists }).hired);
+  assert.ok(hires(T.coachFriends(p)[0]).every(h => h.league !== 'NHL' && !h.owns), 'his junior coach never lands in the NHL');
+  const mates = hires(mate);
+  assert.ok(mates.some(h => h.owns) && mates.every(h => !h.owns || h.league === 'OHL'));
+  assert.equal(E.startingBars('patient', 'tactician', 'OHL', { gm: { owns: true } }).owner - E.startingBars('patient', 'tactician', 'OHL').owner, 20);
 });

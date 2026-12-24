@@ -177,14 +177,14 @@ export function roomForSeason(player, coach, { league, team, year }) {
  * The season is over: the world plays its own (playSeason, for nextSummer),
  * and what he did for his men goes with them. dev is his Development with his
  * staff's: a man of 23 or under gets a little more ceiling each summer under a
- * coach above 50, a point at 65 and two at 95.
+ * coach above 50, a point on average at 75 and two at 100.
  */
 export function endCoachedYear(player, coach, { league, team, dev, peers }) {
   const men = settleRoom(player, coach.men || [], { league, team });
   const unhappy = leaversOf(men);
   const out = new Set(men.filter(m => m.gone || unhappy.includes(m.id)).map(m => m.worldId));
   const played = playSeason(player);
-  coachedYear(played, { league, team, lift: Math.max(0, Math.round((dev - 50) / 30)), out });
+  coachedYear(played, { league, team, lift: Math.max(0, (dev - 50) / 25), out });
   const others = getOpponentPool(league).filter(t => t.id !== team);
   return {
     men, played,

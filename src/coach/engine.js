@@ -125,14 +125,15 @@ const traitsFor = (league, team) => OFFER_TRAITS.filter(t =>
         : true);
 
 // Fans who cheered for him as a player start on his side, and so does an
-// owner whose general manager played with him.
+// owner whose general manager is an old friend. One who owns the club himself
+// is worth more.
 export const OLD_CLUB_PRESS = 10;
-export const FRIEND_OWNER = 10;
+export const friendOwner = (gm) => (gm ? (gm.owns ? 20 : 10) : 0);
 
 /** Where the bars start at a new club, after what comes with the job. old and gm say who knows him there. */
 export function startingBars(traitId, archetype, league, { old = false, gm = null } = {}) {
   const t = OFFER_TRAITS.find(x => x.id === traitId) || {};
-  return { owner: bar((league === 'NHL' ? 50 : 60) + (t.owner || 0) + (gm ? FRIEND_OWNER : 0)), room: bar((archetype === 'players' ? 65 : 55) + (t.room || 0)), press: bar(50 + (t.press || 0) + (old ? OLD_CLUB_PRESS : 0)) };
+  return { owner: bar((league === 'NHL' ? 50 : 60) + (t.owner || 0) + friendOwner(gm)), room: bar((archetype === 'players' ? 65 : 55) + (t.room || 0)), press: bar(50 + (t.press || 0) + (old ? OLD_CLUB_PRESS : 0)) };
 }
 
 /**
@@ -276,8 +277,9 @@ export function systemFit(systemId, ratings) {
   const s = systemOf(systemId);
   if (!s || !ratings) return 0;
   const lean = avg((s.leans.length ? s.leans : ['forwards', 'defence', 'goaltending']).map(k => ratings[k]));
-  const risk = s.risk.length ? avg(s.risk.map(k => ratings[k])) : lean;
-  return 0.01 + (lean - risk) / 100 * 0.25;
+  // One that leaves nothing exposed is measured against the whole roster.
+  const risk = avg((s.risk.length ? s.risk : ['forwards', 'defence', 'goaltending']).map(k => ratings[k]));
+  return 0.01 + (s.strength || 0) + (lean - risk) / 100 * 0.25;
 }
 
 /**
@@ -296,7 +298,8 @@ export function coachBonus(coach, { playoffs = false } = {}) {
   // Tactics scales what the system adds: half again at 100, as it is at 50.
   b += fit * (arch === 'tactician' ? 1.5 : arch === 'players' ? 0.6 : 1) * (0.5 + at.tac / 100);
   const sys = systemOf(s.system);
-  if (sys?.start && s.segment === 0 && !playoffs) b += sys.start;
+  // One that takes learning costs him the first stretch and pays after it.
+  if (sys?.start) b += s.segment === 0 && !playoffs ? sys.start : sys.later;
   const perk = perkOf(s.perk);
   b += perk?.strength || 0;
   if (playoffs) b += (perk?.playoffs || 0) + (sys?.playoffs || 0) + (arch === 'benchboss' ? 0.02 : 0);
@@ -493,17 +496,21 @@ export function drawMoment(rand = Math.random, avoid = []) {
 
 export const MINIGAME_ATTR = { film: 'tac', prep: 'sco', challenge: 'game', whiteboard: 'tac', linechange: 'game', pullgoalie: 'game', matchups: 'tac' };
 
-/** Three different camp cards: mostly Common, sometimes Rare, now and then Epic. */
-export function drawCamps(n = 3, rand = Math.random) {
+/** Three different camp cards: mostly Common, sometimes Rare, now and then Epic. suits are the attributes one of them has to raise. */
+export function drawCamps(n = 3, rand = Math.random, suits = []) {
   const weight = { Common: 70, Rare: 25, Epic: 5 };
   const left = CAMP_CARDS.filter(c => !c.paid);
   const out = [];
-  while (out.length < n && left.length) {
-    const total = left.reduce((t, c) => t + weight[c.rarity], 0);
+  const draw = (list) => {
+    const total = list.reduce((t, c) => t + weight[c.rarity], 0);
     let r = rand() * total;
-    const i = left.findIndex(c => (r -= weight[c.rarity]) < 0);
-    out.push(left.splice(i < 0 ? 0 : i, 1)[0].id);
-  }
+    const card = list.find(c => (r -= weight[c.rarity]) < 0) || list[0];
+    left.splice(left.indexOf(card), 1);
+    out.push(card.id);
+  };
+  // One card for each attribute he leans on (suits), then anything.
+  for (const k of suits) if (!out.some(id => CAMP_CARDS.find(c => c.id === id).boost[k])) draw(left.filter(c => c.boost[k]));
+  while (out.length < n && left.length) draw(left);
   return out;
 }
 
