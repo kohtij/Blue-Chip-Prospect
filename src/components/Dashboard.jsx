@@ -776,7 +776,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
           <div>
             <button type="button" onClick={() => setShowMore(v => !v)} aria-expanded={showMore}
                     className="w-full flex items-center justify-between py-2 px-1 text-[10px] font-black uppercase tracking-[0.18em] text-[#8c96a8] hover:text-slate-300 cursor-pointer">
-              <span>{showMore ? 'Show less' : `The room, your career and your ${classWord(player)}`}</span>
+              <span>{showMore ? 'Show less' : <>The room<span className="2xl:hidden">, your career</span> and your {classWord(player)}</>}</span>
               <span aria-hidden="true" className={`transition-transform ${showMore ? 'rotate-180' : ''}`}>▾</span>
             </button>
             {showMore && (
@@ -843,6 +843,8 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
           )}
           {/* WHAT THE CAREER ADDS UP TO */}
           <div>
+            {/* On a wide screen these are on the right (see CareerPanel). */}
+            <div className="2xl:hidden">
             <Heading>{bName} career</Heading>
             <div
               className="grid bg-[#101319] border border-[rgba(255,255,255,0.08)] rounded-xl overflow-hidden divide-x divide-[rgba(255,255,255,0.05)] text-center shadow-lg"
@@ -872,6 +874,7 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
               ).concat([[trophies, 'Trophies', 'text-[#F59E0B]']]).map(([v, l, tone]) => (
                 <Cell key={l} value={v} label={l} tone={tone} />
               ))}
+            </div>
             </div>
 
             {/* THE BOARD, DRAWN AS A BOARD.

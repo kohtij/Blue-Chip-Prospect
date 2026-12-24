@@ -12,7 +12,7 @@ import { draftEntry, draftRights } from './summer/draft';
 import { freeAgency } from './summer/freeAgency';
 import { letters } from './summer/letters';
 import { campIntroduction, trainingCamp } from './summer/camp';
-import { ownersReport, summerBill } from './summer/staffing';
+import { clubOffer, ownersReport, summerBill } from './summer/staffing';
 import { relatives } from './summer/relatives';
 
 export function advanceToOffseason(ctx) {
@@ -246,6 +246,7 @@ export function advanceToOffseason(ctx) {
   // The season's fees and how he spends the summer, then the club he owns.
   if (!summerBill({ done, mark, marks, player, setActiveEvent, setPlayer, setScreen, TRAINED })) return;
   if (!ownersReport({ done, mark, marks, player, setActiveEvent, setPlayer, setScreen, TRAINED })) return;
+  if (!clubOffer({ done, player, setActiveEvent, setPlayer, setScreen, TRAINED })) return;
 
   if (done < TRAINED) {
     enterStage(TRAINED);

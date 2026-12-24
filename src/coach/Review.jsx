@@ -1,32 +1,21 @@
 // THE SEASON REVIEW, LAID OUT AS THE PLAYER CAREER'S SEASON RECAP
-// (screens/RecapScreen): the season's label with the league's logo, a
-// headline for the kind of year it was and a line under it, the year in four
-// tiles, then one row per thing that happened, each with its own coloured
-// rule and label, and the big button at the bottom.
+// (screens/RecapScreen), with the same pieces (components/RecapRow): the
+// crest and a headline in the colour of how it went, the year in four tiles,
+// then one tile per thing that happened, and the big button at the bottom.
 import AdSlot from '../components/AdSlot';
 import ChampionBanner from '../components/ChampionBanner';
-import LeagueLogo from '../components/LeagueLogo';
+import { RecapHead, RecapList, RecapRow } from '../components/RecapRow';
 import TrophyImage from '../components/TrophyImage';
 import { championsOf, getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
 import { formatMoney, ordinal } from '../utils/format';
 import { leagueLabel } from '../utils/peers';
-import { pillInk, TAG, TITLE_MD } from '../utils/ui';
+import { pillInk, TAG } from '../utils/ui';
 import { ATTRS, CAMP_CARDS, boss } from './data';
 import { cupRun } from './extras';
 import { FIRST_PLACE } from './legacy';
 
 const byId = (list, id) => list.find(x => x.id === id);
 const sign = (n) => `${n > 0 ? '+' : ''}${n}`;
-
-// The recap's row: one heading style, one left border.
-function RecapRow({ accent, label, tint = false, children }) {
-  return (
-    <li className={`border-l-4 pl-4 pr-3 py-2.5 rounded-r-lg ${tint ? 'bg-white/[0.03]' : ''}`} style={{ borderLeftColor: accent }}>
-      {label && <strong className="block text-[10px] font-black tracking-widest uppercase mb-1.5 leading-none" style={{ color: accent }}>{label}</strong>}
-      {children}
-    </li>
-  );
-}
 
 // One small coloured tag, as the player recap draws them. Red for a loss.
 function Tag({ text, color }) {
@@ -105,28 +94,26 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
     : r.memCup === 'final' ? ' Then you lost the Memorial Cup final.'
       : r.memCup === 'semi' ? ' Then you went out in the Memorial Cup semi-final.' : '';
   const playoffs = r.champion ? { accent: '#F59E0B', text: `Champions. You won the ${r.finalRound}${run >= 2 ? `, your ${['', '', 'second', 'third', 'fourth', 'fifth'][run] || `${run}th`} in a row` : ''}.${mem}`, tint: true }
-    : r.madePlayoffs ? { accent: '#ef4444', text: `Out in the ${r.outIn}.` }
-      : r.firedMidSeason ? null : { accent: '#8c96a8', text: 'No playoffs this year.' };
+    : r.madePlayoffs ? { accent: '#f87171', text: `Out in the ${r.outIn}.` }
+      : r.firedMidSeason ? null : { accent: '#f87171', text: 'No playoffs this year.' };
 
   return (
     <>
-    <section className="game-panel p-6 sm:p-10">
-      <div className="flex items-center pb-4 mb-6">
-        <p className="text-[#8c96a8] font-black uppercase tracking-[0.18em] text-[10px] sm:text-xs">{yearLabel(r.year)} · {club}</p>
-        <span className="ml-auto pl-3 flex items-center"><LeagueLogo league={r.league} className="w-9 h-9 sm:w-10 sm:h-10" fallback={false} /></span>
-      </div>
-
-      {title && <ChampionBanner league={r.memCup === 'won' ? 'MEM' : r.league} kicker={`${yearLabel(r.year)} ${leagueLabel(r.league)}`} title={title[0]} text={title[1]} />}
-      <div className="w-full mb-8">
-        {!title && <h2 className={`${TITLE_MD} text-left m-0`}>{headline}</h2>}
-        <p className="text-base sm:text-lg text-slate-400 font-sans italic text-left mt-2">"{line}" <span className="not-italic text-[#8c96a8] text-sm">{b('The owner')}</span></p>
-      </div>
+    <section className="game-panel p-4 sm:p-7">
+      {title
+        ? <>
+          <ChampionBanner league={r.memCup === 'won' ? 'MEM' : r.league} kicker={`${yearLabel(r.year)} ${leagueLabel(r.league)}`} title={title[0]} text={title[1]} />
+          <p className="mb-5 text-sm sm:text-base text-slate-300">"{line}" <span className="text-[#aab4c8] text-sm">{b('The owner')}</span></p>
+        </>
+        : <RecapHead tone={r.fired || r.delta < 0 ? '#ef4444' : r.delta > 0 ? '#22E748' : '#3F6CF5'} team={r.team} league={r.league} kicker={`${yearLabel(r.year)} ${club}`} title={headline}>
+          "{line}" <span className="text-[#aab4c8] text-sm">{b('The owner')}</span>
+        </RecapHead>}
 
       {/* Label, value and the small line under it each sit on their own row
           of fixed height, so all four tiles line up. Beside the coach card, from lg to xl,
           they go two by two. The record is three
           numbers with W, L and OTL under them, which fits where 33-39-12 didn't. */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-1.5 sm:gap-2 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-1.5 sm:gap-2 mb-4">
         {tiles.map(([label, value, small]) => {
           const figure = 'h-7 sm:h-9 flex items-center justify-center number-font font-black text-white leading-none tabular-nums whitespace-nowrap';
           const size = 'text-2xl sm:text-3xl';
@@ -157,8 +144,8 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
         })}
       </div>
 
-      <ul className="space-y-3 sm:space-y-4 text-slate-300 text-sm sm:text-base font-sans text-left leading-relaxed">
-        <RecapRow accent="#3b82f6" label={b("🎯 The owner's target")}>
+      <RecapList>
+        <RecapRow accent="#60a5fa" label={b("🎯 The owner's target")}>
           {r.firedMidSeason
             ? <p>You were let go in {ordinal(r.place)} place, with {r.gamesLeft} games left and {b('the owner')} asking for {ordinal(r.target)}.</p>
             : <p>You finished {ordinal(r.place)} of {r.size}, {finish}.</p>}
@@ -222,7 +209,7 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
             : <p className="text-slate-400">{b("Nothing this year. Hit the owner's target, or win minigames, to grow.")}</p>}
         </RecapRow>
 
-        <RecapRow accent="#22E748" label="💰 Pay and standing">
+        <RecapRow accent="#F59E0B" label="💰 Pay and standing">
           <p>Paid {formatMoney(r.salary)} for the season{r.staffCost ? `, and ${formatMoney(r.staffCost)} of it went to your staff` : ''}. Reputation now {coach.reputation}.</p>
           {!!r.repGain && <p className="mt-1.5">{barTag(r.repGain, 'REP', '#22E748')}</p>}
         </RecapRow>
@@ -235,7 +222,7 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
         )}
 
         {r.news?.length > 0 && (
-          <RecapRow accent="#8c96a8" label="📰 Around the league">
+          <RecapRow accent="#9FB4FF" label="📰 Around the league">
             <div className="flex flex-col gap-1">{r.news.map(n => <p key={n}>{n}</p>)}</div>
           </RecapRow>
         )}
@@ -253,12 +240,12 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers })
           </RecapRow>
         )}
 
-        {r.fired && !r.firedMidSeason && <RecapRow accent="#ef4444" label="🚪 Your job"><p>{b('The owner')} has let you go.</p></RecapRow>}
+        {r.fired && !r.firedMidSeason && <RecapRow accent="#f87171" label="🚪 Your job"><p>{b('The owner')} has let you go.</p></RecapRow>}
         {!r.fired && contractUp && <RecapRow accent="#F59E0B" label="📝 Your contract"><p>Your contract is up.</p></RecapRow>}
         {!r.fired && !contractUp && outgrown && <RecapRow accent="#60a5fa" label="📞 The phone"><p>Bigger clubs have started calling.</p></RecapRow>}
-      </ul>
+      </RecapList>
 
-      <div className="w-full pt-6 mt-8 flex flex-col sm:flex-row gap-4">
+      <div className="w-full mt-5 flex flex-col sm:flex-row gap-4">
         {r.fired && <button type="button" data-play onClick={() => onOffers()} className="btn-primary flex-1 py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest">SEE JOB OFFERS</button>}
         {!r.fired && contractUp && <button type="button" data-play onClick={() => onOffers({ resign: coach.owner >= 50 })} className="btn-primary flex-1 py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest">SEE JOB OFFERS</button>}
         {!r.fired && !contractUp && <button type="button" data-play onClick={onNext} className="btn-primary flex-1 py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest">START NEXT SEASON</button>}

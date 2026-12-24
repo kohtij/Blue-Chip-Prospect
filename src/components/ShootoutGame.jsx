@@ -191,7 +191,7 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0, clubs
         <NetMouth hit={shot?.open ? [zone.x, zone.y, netGive(landed)] : null}>
           {inNet && puck}
           <g transform={mirror ? 'matrix(-1 0 0 1 100 0)' : undefined}>
-            <Goalie shift={drawShift} down={drawDown} reach={reach} beaten={status === 'scored' && called} wears={clubs?.theirs} mirrored={mirror} />
+            <Goalie shift={drawShift} down={drawDown} reach={reach} wears={clubs?.theirs} mirrored={mirror} />
           </g>
         </NetMouth>
 

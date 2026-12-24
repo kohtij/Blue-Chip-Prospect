@@ -199,17 +199,13 @@ export function NetMouth({ children, hit = null, depth = 72, bare = false }) {
 // has pushed to. `wears` is a real sweater (utils/kits) with its crest, in
 // place of the plain blue one, and `crest` is something else to put on the chest.
 // `mirrored` is for a caller that has flipped him, so the crest still reads.
-const GEAR = {
-  live: { gear: '#e8edf3', shade: '#b9c3d0', line: '#1b2533', sweater: '#34568c', stripe: '#e8edf3', pants: '#24324a', pantsLine: '#5d6d88', accent: '#34568c', cage: '#2a3342', skate: '#0f151d' },
-  beaten: { gear: '#6f7987', shade: '#5c6573', line: '#2a313b', sweater: '#4a5463', stripe: '#6f7987', pants: '#3a414c', pantsLine: '#4f5764', accent: '#4a5463', cage: '#333a44', skate: '#1f242b' }
-};
+const GEAR = { gear: '#e8edf3', shade: '#b9c3d0', line: '#1b2533', sweater: '#34568c', stripe: '#e8edf3', pants: '#24324a', pantsLine: '#5d6d88', accent: '#34568c', cage: '#2a3342', skate: '#0f151d' };
 
-export function Goalie({ shift = 0, down = false, beaten = false, reach = null, wears = null, crest = wears?.crests?.length ? <Crest of={wears} at={[0, 0]} size={0.95} /> : null, mirrored = false }) {
+export function Goalie({ shift = 0, down = false, reach = null, wears = null, crest = wears?.crests?.length ? <Crest of={wears} at={[0, 0]} size={0.95} /> : null, mirrored = false }) {
   const d = Number(down);
   const cx = 50 + shift * 17;
-  const c = beaten ? GEAR.beaten : wears ? { ...GEAR.live, line: '#3b4a60', sweater: wears.body, stripe: wears.trim, accent: wears.mark, pants: wears.pants } : GEAR.live;
+  const c = wears ? { ...GEAR, line: '#3b4a60', sweater: wears.body, stripe: wears.trim, accent: wears.mark, pants: wears.pants } : GEAR;
   const ice = MOUTH.yBot;
-  const op = beaten ? 0.75 : 1;
 
   // Everything hangs off the hips, since they move least between the two
   // stances.
@@ -256,7 +252,7 @@ export function Goalie({ shift = 0, down = false, beaten = false, reach = null, 
   const [bx, by] = hand(1);
 
   return (
-    <g opacity={op}>
+    <g>
       {/* his shadow on the ice */}
       <ellipse cx={cx} cy={ice + 0.4} rx={mix(12, 24, d)} ry="1.5" fill="rgba(0,0,0,0.45)" />
 
@@ -282,7 +278,7 @@ export function Goalie({ shift = 0, down = false, beaten = false, reach = null, 
       <path d={`M ${cx - sw + 2.2} ${shoulderY + 1.6} Q ${cx} ${shoulderY + 3.4} ${cx + sw - 2.2} ${shoulderY + 1.6}`}
             fill="none" stroke={c.stripe} strokeWidth="0.7" />
 
-      {crest && <g transform={`translate(${cx} ${shoulderY + 6.3}) scale(${mirrored ? -1 : 1} 1)`} opacity={beaten ? 0.45 : 1}>{crest}</g>}
+      {crest && <g transform={`translate(${cx} ${shoulderY + 6.3}) scale(${mirrored ? -1 : 1} 1)`}>{crest}</g>}
 
       {/* Mask: the shell, the cage over the face, and the throat guard. */}
       <path d={`M ${cx - 2.6} ${headY + 4.4} Q ${cx} ${headY + 7.2} ${cx + 2.6} ${headY + 4.4} L ${cx + 2.2} ${headY + 3.6} L ${cx - 2.2} ${headY + 3.6} Z`}

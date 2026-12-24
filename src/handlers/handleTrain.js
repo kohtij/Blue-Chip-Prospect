@@ -1139,6 +1139,8 @@ export function handleTrain(ctx, t) {
   // 3. Commit State and Push to History
   const historyEntry = {
       year: seasonYear(player),
+      // How good he was this season, for the career panel.
+      ovr: player.ovr,
       team: playedTeam,
       league: playedLg,
       games: recap.games,

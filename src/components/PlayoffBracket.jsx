@@ -6,7 +6,8 @@ import TrophyImage from './TrophyImage';
 // THE BRACKET UNDER THE CARDS.
 //
 // The whole bracket in the width of the panel, the West on the left and the
-// East on the right where a league has them, and his run a blue line. His
+// East on the right where a league has them, and his run a blue line with his
+// own club on a blue bar in every round he reaches. His
 // rivals get their name in orange and nothing more, so the blue stays the
 // strongest thing in it.
 //
@@ -18,7 +19,6 @@ import TrophyImage from './TrophyImage';
 // scales with the panel. Crests sit over the drawing as ordinary images, so
 // they keep the game's fallback for a crest that fails to load.
 const LINE = '#4F82FF';
-const MINE = '#8FAEFF';
 const RIVAL = '#FF7A45';
 const WHITE = '#f1f5f9';
 const GREY = '#8c96a8';
@@ -72,6 +72,7 @@ function Drawing({ phone, marks, tree, now, over, single, needs, lg, me, rival }
   const words = [];
   const crests = [];
   const discs = [];
+  const mineAt = [];
   const line = (key, points, team, on) => lines.push({
     key, points: points.map(p => p.join(',')).join(' '),
     stroke: on && team?.id === me ? LINE : on ? '#55617a' : '#262e3d',
@@ -101,21 +102,29 @@ function Drawing({ phone, marks, tree, now, over, single, needs, lg, me, rival }
         const winner = seriesWinner(match, need);
         const out = !!winner && winner.id !== t.id;
         const mine = t.id === me;
-        const tone = out ? OUT : mine ? MINE : t.id === rival ? RIVAL : WHITE;
+        const tone = out && !mine ? OUT : mine ? '#fff' : t.id === rival ? RIVAL : WHITE;
         const weight = mine || t.id === rival ? 900 : 800;
         const seed = seedMark(t.seedLabel, t.seed);
-        const logo = (x, top) => crests.push({ key, x: s ? W - x - c : x, y: top, size: c, out, src: getTeamData(t.id, lg)?.logo });
+        // His own club sits on a blue bar, the way his row does in every table.
+        if (mine) {
+          const stacked = L.kind[k] === 'stack';
+          const pad = phone ? 3 : 6;
+          const h = stacked ? c + L.font + (marks ? L.seedFont + 1 : 0) + (phone ? 7 : 12) : Math.max(c, L.font) + (phone ? 5 : 9);
+          const w = L.width[k] + pad + (stacked ? pad : single(k) || k === m ? pad / 2 : L.wins + (phone ? 2 + L.air / 2 : 5));
+          mineAt.push({ key, x: s ? W - (X[k] - pad) - w : X[k] - pad, y: y - h / 2, w, h, out });
+        }
+        const logo = (x, top) => crests.push({ key, x: s ? W - x - c : x, y: top, size: c, out: out && !mine, src: getTeamData(t.id, lg)?.logo });
         if (L.kind[k] === 'stack') {
           const seedW = seed && !marks ? (seed.length * L.seedFont * 0.62) + (phone ? 2 : 4) : 0;
           const left = mid - (seedW + c) / 2;
           const top = y - (c + L.font + 2 + (marks ? L.seedFont + 1 : 0)) / 2;
-          if (seed && marks) word(`${key}s`, fx(mid), top + c + L.font + 2 + L.seedFont / 2, seed, GREY, L.seedFont, 700, 'middle');
-          else if (seed) word(`${key}s`, fx(left), top + c / 2, seed, GREY, L.seedFont, 700, start);
+          if (seed && marks) word(`${key}s`, fx(mid), top + c + L.font + 2 + L.seedFont / 2, seed, mine ? '#D5DCEA' : GREY, L.seedFont, 700, 'middle');
+          else if (seed) word(`${key}s`, fx(left), top + c / 2, seed, mine ? '#D5DCEA' : GREY, L.seedFont, 700, start);
           logo(left + seedW, top);
           word(key, fx(mid), top + c + 1 + L.font / 2, label(t), tone, L.font, weight, 'middle');
         } else {
           const name = X[k] + L.seedW + (L.kind[k] === 'row' ? L.seedGap + c + L.crestGap : L.textGap);
-          if (seed) word(`${key}s`, fx(X[k] + L.seedW), y, seed, GREY, L.seedFont, 700, end);
+          if (seed) word(`${key}s`, fx(X[k] + L.seedW), y, seed, mine ? '#D5DCEA' : GREY, L.seedFont, 700, end);
           if (L.kind[k] === 'row') logo(X[k] + L.seedW + L.seedGap, y - c / 2);
           word(key, fx(name), y, label(t), tone, L.font, weight, start);
         }
@@ -125,7 +134,7 @@ function Drawing({ phone, marks, tree, now, over, single, needs, lg, me, rival }
         if (k < m && match && (k <= now || over) && !single(k) && (match.team1?.id === t.id || match.team2?.id === t.id)) {
           const stacked = L.kind[k] === 'stack';
           const x = X[k] + L.width[k] + L.wins / 2 + (stacked ? 1.5 + L.spread / 4 : phone ? 2 + L.air / 2 : 4);
-          word(`${key}w`, fx(x), stacked ? y + (i % 2 ? 9 : -8) : y, winsOf(match, t.id), winner && !out ? GREEN : out ? GREY : mine ? MINE : WHITE, L.font, 900, 'middle');
+          word(`${key}w`, fx(x), stacked ? y + (i % 2 ? 9 : -8) : y, winsOf(match, t.id), winner && !out ? GREEN : out ? GREY : WHITE, L.font, 900, 'middle');
         }
       });
 
@@ -156,6 +165,7 @@ function Drawing({ phone, marks, tree, now, over, single, needs, lg, me, rival }
   return (
     <div className="relative w-full" style={{ aspectRatio: `${W} / ${H}` }}>
       <svg viewBox={`0 0 ${W} ${H}`} className="block w-full h-full overflow-visible tabular-nums" fill="none" strokeLinejoin="round">
+        {mineAt.map(b => <rect key={b.key} x={b.x} y={b.y} width={b.w} height={b.h} rx={phone ? 5 : 8} fill="#3F6CF5" fillOpacity={b.out ? 0.3 : 0.55} />)}
         {lines.sort((a, b) => a.width - b.width).map(l => <polyline key={l.key} points={l.points} stroke={l.stroke} strokeWidth={l.width} />)}
         {discs.map(d => <circle key={d.key} cx={d.at[0]} cy={d.at[1]} r={d.r} fill="#1b2230" />)}
         {words}

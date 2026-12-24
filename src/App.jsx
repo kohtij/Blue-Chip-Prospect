@@ -19,6 +19,7 @@ import {
 } from './utils/appHelpers';
 
 import TeamLogo from './components/TeamLogo';
+import CareerPanel from './components/CareerPanel';
 import Dashboard from './components/Dashboard';
 import { juniorDraftHistory } from './utils/juniorDrafts';
 import { AppContext } from './AppContext';
@@ -67,7 +68,6 @@ import { lazyScreen, preloadScreens } from './utils/lazyScreen';
 // Loaded when first needed, and in the background before that. See
 // utils/lazyScreen.js.
 const PressScreen = lazyScreen(() => import('./screens/PressScreen'));
-const PressResultScreen = lazyScreen(() => import('./screens/PressResultScreen'));
 const CombineScreen = lazyScreen(() => import('./screens/CombineScreen'));
 const DraftScreen = lazyScreen(() => import('./screens/DraftScreen'));
 const PreseasonScreen = lazyScreen(() => import('./screens/PreseasonScreen'));
@@ -937,7 +937,7 @@ function App() {
           index.css: a strip across the top and a faint wash under it, so a
           season with one club looks like that club, and a trade or a call-up
           changes the room you're standing in. */}
-      <div className={`w-full mx-auto pb-10 flex-1 ${showPlayerCard ? `max-w-7xl ${coaching ? '2xl:max-w-[1600px]' : ''} flex flex-col lg:flex-row gap-2 lg:gap-6 items-stretch` : 'max-w-5xl'}`}
+      <div className={`w-full mx-auto pb-10 flex-1 ${showPlayerCard ? `max-w-7xl 2xl:max-w-[1600px] flex flex-col lg:flex-row gap-2 lg:gap-6 items-stretch` : 'max-w-5xl'}`}
            style={player?.team ? { '--club': teamAccent(getTeamData(player.team, player.league)) } : undefined}>
         {showPlayerCard && (
           <aside aria-label={coaching ? 'Your coach' : 'Your player'} className="w-full lg:w-[440px] shrink-0 z-40 flex flex-col lg:sticky lg:top-6 lg:self-start">
@@ -973,8 +973,8 @@ function App() {
               <PastCareer past={pastCareer} onBack={() => setScreen('creation')} />
             </AppContext.Provider>
             )}
-            {screen === 'press' && <PressScreen />}
-            {screen === 'press-result' && <PressResultScreen />}
+            {/* A save from before 3.26 can still say press-result. */}
+            {(screen === 'press' || screen === 'press-result') && <PressScreen />}
             {screen === 'combine' && <CombineScreen />}
             {screen === 'draft' && <DraftScreen />}
             {screen === 'preseason' && <PreseasonScreen />}
@@ -993,10 +993,10 @@ function App() {
           </ErrorBoundary>
         </main>
 
-        {/* On a wide screen the coaching career sits on its own on the right. */}
-        {showPlayerCard && coaching && (
-          <aside aria-label="Your coaching career" className="hidden 2xl:flex w-[320px] shrink-0 flex-col self-start mt-1 lg:mt-2">
-            <CoachCareerCard />
+        {/* On a wide screen the career, played or coached, sits on its own on the right. */}
+        {showPlayerCard && (
+          <aside aria-label={coaching ? 'Your coaching career' : 'Your career'} className="hidden 2xl:flex w-[320px] shrink-0 flex-col self-start mt-1 lg:mt-2">
+            {coaching ? <CoachCareerCard /> : <CareerPanel />}
           </aside>
         )}
       </div> 

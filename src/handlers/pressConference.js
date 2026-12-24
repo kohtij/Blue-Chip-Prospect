@@ -6,16 +6,16 @@
 // the handler itself.
 import { applyOvrDelta, fanGain, recomputeOvr } from '../utils/gameHelpers';
 
+/** How many of his answers were the kind each reporter came for. */
+export const pressHits = (press) => press.answers.filter((ans, i) => ans === press.journalists?.[i]?.id).length;
+
 export const handlePressAnswer = ({
-  activePress, setActivePress, setScreen
+  activePress, setActivePress
 }) => (vibeId) => {
-  const newAnswers = [...activePress.answers, vibeId];
-  if (newAnswers.length === 3) {
-    setActivePress({ ...activePress, answers: newAnswers });
-    setScreen('press-result');
-  } else {
-    setActivePress({ ...activePress, answers: newAnswers, currentQ: activePress.currentQ + 1 });
-  }
+  const answers = [...activePress.answers, vibeId];
+  // After the third answer the last question stays up and the verdict comes
+  // up over it (see PressScreen).
+  setActivePress({ ...activePress, answers, currentQ: Math.min(answers.length, 2) });
 };
 
 export const handleEndPress = ({
@@ -23,8 +23,7 @@ export const handleEndPress = ({
   setPlayer, setSeasonEvents, unlockAchievement
 }) => () => {
   const player = playerRef.current; // the live player, see setPlayer
-  const journalists = activePress.journalists || [];
-  const hits = activePress.answers.filter((ans, i) => ans === journalists[i]?.id).length;
+  const hits = pressHits(activePress);
   
   if (hits === 3) unlockAchievement('press_master');
   if (hits === 0) unlockAchievement('press_disaster');

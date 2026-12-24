@@ -174,7 +174,7 @@ export default function AllStarSaveStreak({ onComplete, strategy }) {
           <Surface view={MOUTH_FAR_VIEW}>
             <AllStarIce hit={give ? [...hole, give] : null}>
               {inNet}
-              <Goalie shift={shift} down={down} reach={reach} beaten={phase === 'beaten' && t > 250 && t < 560}
+              <Goalie shift={shift} down={down} reach={reach}
                       wears={ALL_STARS.mine} crest={<Star size={0.85} fill="#fde68a" stroke="#7c2d12" strokeWidth="0.5" />} />
             </AllStarIce>
 

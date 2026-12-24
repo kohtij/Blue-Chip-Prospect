@@ -219,7 +219,7 @@ export default function CreaseGame({ player, onComplete, difficulty = 0, six = n
       <Surface view={MOUTH_FAR_VIEW}>
         <NetMouth hit={hit} depth={80}>
           {inNet}
-          <Goalie shift={shift} down={down} beaten={status === 'beaten' && since(move.at) > 300} wears={clubs?.mine}
+          <Goalie shift={shift} down={down} wears={clubs?.mine}
                   reach={reach > 0.02 ? [aim.x - (short ? Math.sign(aim.x - 50) * 4 : 0), aim.y + (short ? 8 : 1), reach] : null} />
         </NetMouth>
 

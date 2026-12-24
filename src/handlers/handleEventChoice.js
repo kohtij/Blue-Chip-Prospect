@@ -6,7 +6,7 @@ import { elcBonuses, salaryParts, veteranBonuses } from '../utils/bonuses';
 import { elcSalaryFor, leagueMinimumFor, seasonYear } from '../utils/season';
 import { clubKey, withClub } from '../utils/clubs';
 import { hire, joinSummerGroup } from '../utils/staff';
-import { ownerPush, PLANS, sellClub } from '../utils/juniorClub';
+import { buyClub, ownerPush, PLANS, sellClub } from '../utils/juniorClub';
 import { brotherJoins, helpBrother } from './summer/relatives';
 import { moveMan, worldMan } from '../utils/world';
 
@@ -354,6 +354,9 @@ export function handleEventChoice(ctx, choice) {
       updated.club = { ...updated.club, plan, planPaid: PLANS[plan].cost };
       updated.leagueState = ownerPush(updated.leagueState, updated.club);
     }
+  } else if (actionStr === 'CLUB_BUY') {
+    updated = buyClub(updated, choice.actionData.team, choice.actionData.league);
+    unlockAchievement('luxury_buyer');
   } else if (actionStr === 'CLUB_SELL') {
     updated = sellClub(updated);
   } else if (actionStr === 'HOLDOUT_WAIT') {

@@ -15,8 +15,9 @@ import LeagueLogo from '../components/LeagueLogo';
 import TrophyImage from '../components/TrophyImage';
 import TeamLogo from '../components/TeamLogo';
 import { awardsFor } from '../data/leagueAwards';
-import { TAG, TITLE_MD } from '../utils/ui';
+import { TAG } from '../utils/ui';
 import AdSlot from '../components/AdSlot';
+import { RecapHead, RecapList, RecapRow } from '../components/RecapRow';
 import { FIRST_SEASON, seasonYear } from '../utils/season';
 
 // Which club a league's best man plays for, or that he's from the same draft class.
@@ -25,35 +26,14 @@ const whose = (m, league) => (m.classmate ? ', from your draft class,' : m.team 
 // Leagues that don't count toward a player's pro season number.
 const AMATEUR_LEAGUES = amateurLeagues;
 
+// The number his position is judged by, in the colour the card gives it.
+const NUMBER_TONES = { Points: 'text-[#22E748]', 'SV%': 'text-[#22E748]', Blocks: 'text-[#c084fc]', SO: 'text-[#F59E0B]', Goals: 'text-[#F59E0B]' };
+
 // Minutes as a clock, which is how ice time is read everywhere in hockey.
 const clock = (mins) => {
   const v = mins || 0;
   return `${Math.floor(v)}:${Math.round((v % 1) * 60).toString().padStart(2, '0')}`;
 };
-
-// One line of the season recap.
-//
-// Every row is drawn the same way: one heading style, one left border. Text is
-// text and pills are their own row underneath, so they line up instead of
-// sitting halfway up a wrapped paragraph.
-function RecapRow({ accent, label, tint = false, children }) {
-  return (
-    <li
-      className={`border-l-4 pl-4 pr-3 py-2.5 rounded-r-lg ${tint ? 'bg-white/[0.03]' : ''}`}
-      style={{ borderLeftColor: accent }}
-    >
-      {label && (
-        <strong
-          className="block text-[10px] font-black tracking-widest uppercase mb-1.5 leading-none"
-          style={{ color: accent }}
-        >
-          {label}
-        </strong>
-      )}
-      {children}
-    </li>
-  );
-}
 
 // Everything a single event paid out, on one wrapping row of its own.
 function PillRow({ effect, perks, flaws, isGoalie }) {
@@ -162,6 +142,7 @@ export default function RecapScreen() {
   // "draft class" once he's been drafted with his year, "draft year" before.
   const cw = classWord(player);
   const [showAllMoments, setShowAllMoments] = useState(false);
+  const [allRanked, setAllRanked] = useState(false);
   
   return (() => {
           // The league the title was won in is the one the playoffs were played
@@ -315,8 +296,13 @@ export default function RecapScreen() {
               }
           }
 
+          // Red for a year that ended badly, amber for a playoff exit, blue for
+          // a long run.
+          const resultTone = !madePlayoffsForNarrative || pw === 0 ? '#ef4444' : pw >= maxWins / 2 ? '#3F6CF5' : '#F59E0B';
+          const lastYear = player.seasonHistory?.[player.seasonHistory.length - 1];
+
           return (
-            <div className="game-panel p-6 sm:p-10 mt-2">
+            <div className="game-panel p-4 sm:p-7 mt-2">
               <style>{`
                 @keyframes subtleFadeUp {
                   0% { opacity: 0; transform: translateY(12px); }
@@ -329,21 +315,8 @@ export default function RecapScreen() {
                   opacity: 0;
                   animation: subtleFadeUp 0.5s ease-out forwards;
                 }
-                ${Array.from({length: 25}).map((_, i) => `.recap-list > li:nth-child(${i + 1}) { animation-delay: ${(i * 0.15) + 0.1}s; }`).join('\n')}
+                ${Array.from({length: 25}).map((_, i) => `.recap-list > li:nth-child(${i + 1}) { animation-delay: ${(i * 0.06) + 0.15}s; }`).join('\n')}
               `}</style>
-
-              <div className="flex items-center pb-4 mb-6">
-                <p className="text-[#8c96a8] font-black uppercase tracking-[0.18em] text-[10px] sm:text-xs">
-                  {/* The SHL and Liiga are professional leagues, so they count
-                      as pro seasons, and the label shares one list with the
-                      season counter. */}
-                  {AMATEUR_LEAGUES.includes(player.league) ? 'AMATEUR CAMPAIGN' : `PRO SEASON ${proSeasonNumber}`}
-                </p>
-                {/* The league the season was played in, by its logo. */}
-                <span className="ml-auto pl-3 flex items-center">
-                  <LeagueLogo league={seasonRecap?.league || player.league} className="w-9 h-9 sm:w-10 sm:h-10" fallback={false} />
-                </span>
-              </div>
 
               {/* A championship gets its own banner, with the playoff line that won it. */}
               {seasonRecap?.titleWon === 1 ? (() => {
@@ -363,14 +336,11 @@ export default function RecapScreen() {
                                   tiles={(yr.playoffGames || 0) > 0 ? poTiles : []} />
                 );
               })() : (
-              <div className="w-full mb-8">
-                <div className="flex flex-wrap items-center gap-3 sm:gap-4 mb-2">
-                  <h2 className={`${TITLE_MD} text-left m-0`}>
-                    {narrativeTitle}
-                  </h2>
-                </div>
-                <p className="text-base sm:text-lg text-slate-400 font-sans italic text-left m-0">"{narrative}"</p>
-              </div>
+              <RecapHead tone={resultTone} team={lastYear?.team || player.team} league={lastYear?.league || player.league} title={narrativeTitle}
+                         kicker={/* The SHL and Liiga are professional leagues, so they count as pro seasons, and the label shares one list with the season counter. */
+                           AMATEUR_LEAGUES.includes(player.league) ? 'Amateur Campaign' : `Pro Season ${proSeasonNumber}`}>
+                {narrative}
+              </RecapHead>
               )}
 
               {/* THE YEAR IN NUMBERS. The numbers are tiles, the way the rest
@@ -430,7 +400,7 @@ export default function RecapScreen() {
                 };
 
                 return (
-                  <div className="mb-6 space-y-4">
+                  <div className="mb-4 space-y-4">
                     {groups.map(({ club, r }) => {
                       const { main, extra } = tilesFor(r);
                       return (
@@ -443,10 +413,10 @@ export default function RecapScreen() {
                           )}
                           <div className={`grid ${main.length === 4 ? 'grid-cols-4' : 'grid-cols-5'} gap-1.5 sm:gap-2`}>
                             {main.map(([label, value]) => (
-                              <div key={label} className="rounded-lg bg-[#0a0d12] border border-[rgba(255,255,255,0.065)] px-1 sm:px-1.5 py-2.5 sm:py-3 text-center">
+                              <div key={label} className="rounded-lg bg-[#0a0d12] border border-[rgba(255,255,255,0.065)] px-1 sm:px-1.5 py-2.5 text-center">
                                 {/* A long value (a goalie's 38-20-6) is set smaller rather
                                     than broken across two lines. */}
-                                <p className={`number-font font-black text-white leading-none tabular-nums whitespace-nowrap ${
+                                <p className={`number-font font-black ${NUMBER_TONES[label] || 'text-white'} leading-none tabular-nums whitespace-nowrap ${
                                   String(value).length > 5 ? 'text-[15px] sm:text-2xl' : String(value).length === 5 ? 'text-[15px] sm:text-3xl' : 'text-xl sm:text-3xl'}`}>{value}</p>
                                 <p className="mt-1.5 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] text-[#8c96a8]">{label}</p>
                               </div>
@@ -466,8 +436,8 @@ export default function RecapScreen() {
                 );
               })()}
 
-              <ul className="recap-list space-y-3 sm:space-y-4 text-slate-300 text-sm sm:text-base font-sans text-left leading-relaxed">
-                <li className="border-l-4 border-[#3b82f6] pl-4 pr-3 py-2.5 rounded-r-lg">
+              <RecapList>
+                <RecapRow accent="#60a5fa">
                   {(() => {
                      const currentHistory = player.seasonHistory?.[player.seasonHistory.length - 1];
                      // A three-team deadline deal says so, and names the club in
@@ -529,7 +499,7 @@ export default function RecapScreen() {
                        }</>
                      );
                   })()}
-                </li>
+                </RecapRow>
                 
                 {/* Performance bonuses the year reached, if the deal had any. */}
                 {seasonRecap?.bonusLines?.length > 0 && (() => {
@@ -537,7 +507,7 @@ export default function RecapScreen() {
                   const list = names.length === 1 ? names[0]
                     : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
                   return (
-                    <li className="border-l-4 border-[#F59E0B] pl-4 pr-3 py-2.5 rounded-r-lg">💰 Your bonuses paid out: {list}, worth <strong className="text-[#F59E0B]">{formatMoney(seasonRecap.bonusTotal)}</strong> on top of your salary.</li>
+                    <RecapRow accent="#F59E0B">💰 Your bonuses paid out: {list}, worth <strong className="text-[#F59E0B]">{formatMoney(seasonRecap.bonusTotal)}</strong> on top of your salary.</RecapRow>
                   );
                 })()}
 
@@ -545,9 +515,10 @@ export default function RecapScreen() {
                   <>
                     {/* How the NCAA tournament let him in. */}
                     {ncaaInLine && (
-                      <li className="border-l-4 border-[#3b82f6] pl-4 pr-3 py-2.5 rounded-r-lg">{ncaaInLine}</li>
+                      <RecapRow accent="#60a5fa">{ncaaInLine}</RecapRow>
                     )}
-                    <li className={`border-l-4 pl-4 pr-3 py-2.5 rounded-r-lg ${seasonRecap?.titleWon === 1 ? 'border-[#F59E0B] text-[#F59E0B] font-bold bg-[#F59E0B]/[0.06]' : 'border-[#ef4444]'}`}>
+                    <RecapRow accent={seasonRecap?.titleWon === 1 || seasonRecap?.confTitleWon ? '#F59E0B' : '#f87171'} tint={seasonRecap?.titleWon === 1}>
+                      <span className={seasonRecap?.titleWon === 1 ? 'text-[#F59E0B] font-bold' : ''}>
                       {seasonRecap?.titleWon === 1 
                         ? <><TrophyImage league={titleLg} className="inline-block w-5 h-5 mr-1.5 align-[-0.3em] object-contain" />Won the {titles?.cupName || 'Championship'}!</>
                         : seasonRecap?.confTitleWon
@@ -567,53 +538,43 @@ export default function RecapScreen() {
                                   : '🧹 Swept in the first round.')
                               : seasonRecap?.eliminatedByName
                                 ? `Eliminated by ${withTeamArticle(seasonRecap.eliminatedByName, titleLg)} in the ${seasonRecap.eliminatedRound} after ${seasonRecap?.playoffWins || 0} playoff win${seasonRecap?.playoffWins === 1 ? '' : 's'}.`
-                                : `Eliminated after ${seasonRecap?.playoffWins || 0} playoff win${seasonRecap?.playoffWins === 1 ? '' : 's'}.`}
-                    </li>
+                                : `Eliminated after ${seasonRecap?.playoffWins || 0} playoff win${seasonRecap?.playoffWins === 1 ? '' : 's'}.`}</span>
+                    </RecapRow>
                     {/* The game the two beaten semifinalists play for bronze. */}
                     {seasonRecap?.bronzeGame && (
-                       <li className={`border-l-4 pl-4 pr-3 py-2.5 rounded-r-lg ${seasonRecap.bronzeGame.won ? 'border-[#D08A4F] bg-[#D08A4F]/[0.06] text-[#D08A4F] font-bold' : 'border-slate-600'}`}>
+                       <RecapRow accent={seasonRecap.bronzeGame.won ? '#D08A4F' : '#f87171'} tint={seasonRecap.bronzeGame.won}>
                          {seasonRecap.bronzeGame.won
                            ? `🥉 Won the bronze medal game${seasonRecap.bronzeGame.oppName ? ` against ${seasonRecap.bronzeGame.oppName}` : ''}.`
                            : `Lost the bronze medal game${seasonRecap.bronzeGame.oppName ? ` to ${seasonRecap.bronzeGame.oppName}` : ''}, and finished fourth.`}
-                       </li>
+                       </RecapRow>
                     )}
                     {seasonRecap?.beatRivalRound && !seasonRecap?.lostToRival && (
-                       <li className="border-l-4 border-[#F59E0B] pl-4 pr-3 py-2.5 rounded-r-lg bg-[#F59E0B]/[0.06] text-[#F59E0B] font-bold">
-                         ⚔️ Put your arch-rivals, {withTeamArticle(seasonRecap.beatRivalName, titleLg)}, out in the {seasonRecap.beatRivalRound}.
-                       </li>
+                       <RecapRow accent="#F59E0B" tint><span className="text-[#F59E0B] font-bold">⚔️ Put your arch-rivals, {withTeamArticle(seasonRecap.beatRivalName, titleLg)}, out in the {seasonRecap.beatRivalRound}.</span></RecapRow>
                     )}
                     {seasonRecap?.memCupStatus === 'won' && (
-                       <li className="border-l-4 border-[#F59E0B] pl-4 pr-3 py-2.5 rounded-r-lg bg-[#F59E0B]/[0.06] text-[#F59E0B] font-bold">
-                         <TrophyImage league="MEM" className="inline-block w-5 h-5 mr-1.5 align-[-0.3em] object-contain" />Won the Memorial Cup!
-                       </li>
+                       <RecapRow accent="#F59E0B" tint><span className="text-[#F59E0B] font-bold"><TrophyImage league="MEM" className="inline-block w-5 h-5 mr-1.5 align-[-0.3em] object-contain" />Won the Memorial Cup!</span></RecapRow>
                     )}
                   </>
                 ) : (
-                  <li className="border-l-4 border-slate-600 pl-4 pr-3 py-2.5 rounded-r-lg">{ncaaMissLine || '⛳ Missed the playoffs.'}</li>
+                  <RecapRow accent="#f87171">{ncaaMissLine || '⛳ Missed the playoffs.'}</RecapRow>
                 )}
 
                 {player.league === 'NHL' && seasonRecap?.g >= 92 && (
-                  <li className="border-l-4 border-[#F59E0B] pl-4 pr-3 py-2.5 rounded-r-lg bg-[#F59E0B]/[0.06] text-[#F59E0B] font-bold">
-                    👑 BROKE GRETZKY'S SINGLE-SEASON GOAL RECORD (92)!
-                  </li>
+                  <RecapRow accent="#F59E0B" tint><span className="text-[#F59E0B] font-bold">👑 BROKE GRETZKY'S SINGLE-SEASON GOAL RECORD (92)!</span></RecapRow>
                 )}
                 {player.league === 'NHL' && (seasonRecap?.g + seasonRecap?.a) >= 215 && (
-                  <li className="border-l-4 border-[#F59E0B] pl-4 pr-3 py-2.5 rounded-r-lg bg-[#F59E0B]/[0.06] text-[#F59E0B] font-bold">
-                    👑 BROKE GRETZKY'S SINGLE-SEASON POINTS RECORD (215)!
-                  </li>
+                  <RecapRow accent="#F59E0B" tint><span className="text-[#F59E0B] font-bold">👑 BROKE GRETZKY'S SINGLE-SEASON POINTS RECORD (215)!</span></RecapRow>
                 )}
                 {player.league === 'NHL' && player.pos === 'G' && seasonRecap?.sho >= 15 && (
-                  <li className="border-l-4 border-[#F59E0B] pl-4 pr-3 py-2.5 rounded-r-lg bg-[#F59E0B]/[0.06] text-[#F59E0B] font-bold">
-                    👑 BROKE TONY ESPOSITO'S SINGLE-SEASON SHUTOUT RECORD (15)!
-                  </li>
+                  <RecapRow accent="#F59E0B" tint><span className="text-[#F59E0B] font-bold">👑 BROKE TONY ESPOSITO'S SINGLE-SEASON SHUTOUT RECORD (15)!</span></RecapRow>
                 )}
 
                 {seasonRecap?.wasWaived && (
-                  <li className="border-l-4 border-[#F59E0B] pl-4 pr-3 py-2.5 rounded-r-lg">✈️ Claimed off waivers mid-season.</li>
+                  <RecapRow accent="#F59E0B">✈️ Claimed off waivers mid-season.</RecapRow>
                 )}
                 
                 {seasonRecap?.awards && seasonRecap.awards.length > 0 && (
-                  <RecapRow accent="#F59E0B" label="🏆 Hardware secured" tint>
+                  <RecapRow accent="#F59E0B" label="🏆 Hardware secured" tint wide>
                     {/* One line per trophy, with what won it under the name. */}
                     <ul className="space-y-2">
                       {Array.from(new Set(seasonRecap.awards)).filter(aw => !/1st team all-star/i.test(String(aw))).map(aw => {
@@ -640,7 +601,7 @@ export default function RecapScreen() {
                   const more = w.pts - (rr.mine || 0);
                   const lead = `He led every rookie with ${w.pts} points in ${w.gp} games`;
                   return (
-                    <RecapRow accent="#8c96a8" label={`🌱 The ${rr.trophy}`}>
+                    <RecapRow accent="#9FB4FF" label={`🌱 The ${rr.trophy}`}>
                       {w.classmate
                         ? `It went to ${w.name}, from your draft class${club ? `, now with the ${club}` : ''}. ${lead}.`
                         : `It went to ${w.name}${club ? ` of the ${club}` : ''}. ${lead}.`}
@@ -668,7 +629,7 @@ export default function RecapScreen() {
                   const lg = bar.league || seasonRecap.league;
                   const where = leagueWithArticle(lg);
                   return (
-                    <RecapRow accent={won ? '#22E748' : '#8c96a8'}
+                    <RecapRow accent={won ? '#22E748' : '#9FB4FF'}
                               label={won ? `🥇 You led ${formatLeagueName(lg)} in scoring` : `📊 The ${formatLeagueName(lg)} scoring race`}
                               tint={won}>
                       {won
@@ -692,7 +653,7 @@ export default function RecapScreen() {
                   // His was better, over too few games to count.
                   if (isG && (mine == null || pct(mine) >= pct(top.sv))) return null;
                   return (
-                    <RecapRow accent="#8c96a8" label={isG ? `📊 The best goalie in ${leagueWithArticle(top.league)}` : `📊 The best defenceman in ${leagueWithArticle(top.league)}`}>
+                    <RecapRow accent="#9FB4FF" label={isG ? `📊 The best goalie in ${leagueWithArticle(top.league)}` : `📊 The best defenceman in ${leagueWithArticle(top.league)}`}>
                       {isG
                         ? `${top.name}${whose(top, top.league)} led ${leagueWithArticle(top.league)} with a ${pct(top.sv)} save percentage. You finished at ${pct(mine)}.`
                         : `${top.name}${whose(top, top.league)} ${/Trophy|Award|Cup/.test(trophy) ? 'won the' : 'was named'} ${trophy.split(' (')[0]}.`}
@@ -719,7 +680,7 @@ export default function RecapScreen() {
                     : yrs === 1 ? ' It was your first season together.'
                       : ` It was your ${ordinal(yrs)} season together${isD ? '' : ` with ${names[0]}`}.`;
                   return (
-                    <RecapRow accent="#8c96a8" label={isG ? '🛡️ In front of you' : isD ? '🤝 Your defence partner' : '🤝 Your line'}>
+                    <RecapRow accent="#2dd4bf" label={isG ? '🛡️ In front of you' : isD ? '🤝 Your defence partner' : '🤝 Your line'}>
                       {line + together}
                     </RecapRow>
                   );
@@ -743,8 +704,8 @@ export default function RecapScreen() {
                   const his = isG
                     ? `a ${fmt(hisSv)} save percentage in ${s2.gp || 0} games`
                     : isD
-                      ? `${hisPts} points and ${s2.blk || 0} blocked shots in ${s2.gp || 0} games`
-                      : `${hisPts} points in ${s2.gp || 0} games`;
+                      ? `${hisPts} ${hisPts === 1 ? 'point' : 'points'} and ${s2.blk || 0} blocked shots in ${s2.gp || 0} games`
+                      : `${hisPts} ${hisPts === 1 ? 'point' : 'points'} in ${s2.gp || 0} games`;
                   let mine = '';
                   let ahead = false;
                   if (isG && mySv != null) {
@@ -752,7 +713,7 @@ export default function RecapScreen() {
                     mine = ` Yours was ${fmt(mySv)}.`;
                   } else if (isD) {
                     ahead = myPts + (seasonRecap.blk || 0) * 0.25 >= hisPts + (s2.blk || 0) * 0.25;
-                    mine = ` You had ${myPts} points and ${seasonRecap.blk || 0} blocked shots.`;
+                    mine = ` You had ${myPts} ${myPts === 1 ? 'point' : 'points'} and ${seasonRecap.blk || 0} blocked shots.`;
                   } else if (!isG) {
                     ahead = myPts >= hisPts;
                     mine = myPts === hisPts ? ' You finished level with him.'
@@ -760,7 +721,7 @@ export default function RecapScreen() {
                         : ` You had ${myPts}, ${hisPts - myPts} fewer than him.`;
                   }
                   return (
-                    <RecapRow accent={ahead ? '#22E748' : '#8c96a8'} label={r.why ? '👀 Your new rival' : '👀 Your rival'} tint={ahead && sameLg}>
+                    <RecapRow accent={ahead ? '#22E748' : '#FF7A45'} label={r.why ? '👀 Your new rival' : '👀 Your rival'} tint={ahead && sameLg}>
                       {r.why && <span className="block mb-1.5">{`${r.name}. ${r.why}`}</span>}
                       {`${r.why ? 'This year he' : r.name} had ${his} in ${where}.${mine}`}
                     </RecapRow>
@@ -775,8 +736,8 @@ export default function RecapScreen() {
                   const moved = player.prevScoutRank ? player.prevScoutRank - b.myRank : 0;
                   const ahead = b.ahead;
                   return (
-                    <RecapRow accent="#38bdf8" label="🔭 Central Scouting rankings" tint={b.myRank <= 5}>
-                      <p className="text-slate-300 leading-relaxed mb-3">
+                    <RecapRow accent="#38bdf8" label="🔭 Central Scouting rankings" tint={b.myRank <= 5} wide>
+                      <p className="mb-2.5">
                         NHL Central Scouting ranks you <span className="font-black text-white">{ordinal(b.myRank)}</span> among {b.list}
                         {moved > 0
                           ? `, up ${moved} place${moved === 1 ? '' : 's'} from last winter.`
@@ -792,78 +753,47 @@ export default function RecapScreen() {
                           ? ` That projects to the ${ordinal(Math.ceil(b.projectedPick / 32))} round, around pick ${b.projectedPick}.`
                           : ' As things stand, that is outside the seven rounds.'}
                       </p>
-                      <div className="rounded-lg border border-[rgba(255,255,255,0.065)] overflow-hidden">
-                        {/* Named once up here, so the L or R in each row reads as a hand. */}
-                        <div className="flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-3 pt-1.5 pb-1 border-b border-[rgba(255,255,255,0.04)] text-[8.5px] font-black uppercase tracking-[0.12em] text-[#7f899b]">
-                          <span className="w-5 shrink-0 text-right">#</span>
-                          <span className="shrink-0 w-[22px]" />
-                          <span className="min-w-0 flex-1">Player</span>
-                          <span className="shrink-0 w-6 sm:w-8 text-right">Pos</span>
-                          <span className="shrink-0 w-7 sm:w-8 text-center">{b.goalie ? 'Catch' : 'Shot'}</span>
-                          <span className="hidden sm:block shrink-0 w-7 text-right">GP</span>
-                          {b.goalie
-                            ? <span className="hidden sm:block shrink-0 w-10 text-right">SV%</span>
-                            : ['G', 'A', 'Pts'].map(k => <span key={k} className="hidden sm:block shrink-0 w-7 text-right">{k}</span>)}
-                          <span className="shrink-0 w-[44px] sm:w-16 sm:ml-1">League</span>
-                        </div>
-                        {b.rows.map((r, i) => (
-                          <div key={r.id}
-                               className={`flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-3 py-1.5 border-b border-[rgba(255,255,255,0.04)] last:border-0 ${
-                                 r.me ? 'bg-[rgba(63,108,245,0.32)]' : ''} ${i > 0 && r.rank > b.rows[i - 1].rank + 1 ? 'border-t-2 border-t-[rgba(255,255,255,0.12)]' : ''}`}>
-                            <span className={`w-5 shrink-0 text-right text-[11px] font-black number-font ${
-                              r.me ? 'text-[#9FB4FF]' : 'text-[#7f899b]'}`}>{r.rank}</span>
-                            <span className="shrink-0 w-[22px] flex items-center justify-center">
-                              {r.flag
-                                ? <img src={r.flag} alt="" className="w-[18px] h-[13px] object-cover rounded-[1px]" />
-                                : <span className="w-[18px] h-[13px] rounded-[1px] bg-[#151a22]" />}
-                            </span>
-                            {/* You, not your own name, the same as every
-                                other board in the game. */}
-                            <span className={`min-w-0 flex-1 break-words text-[12.5px] sm:text-[13px] ${
-                              r.me ? 'text-white font-black' : 'text-slate-300 font-medium'}`}>
-                              {r.me ? 'You' : r.name}
-                              <span className={`block text-[10px] sm:text-[11px] font-bold leading-snug tabular-nums ${r.me ? 'text-slate-300' : 'text-[#8c96a8]'}`}>
-                                {getFullTeamName(r.team, r.league)}
-                                {/* A phone has no room for four more columns,
-                                    so his season goes under his club. */}
-                                {r.line && <span className="sm:hidden block">{r.line.gp} GP, {b.goalie ? `${r.line.sv} SV%` : `${r.line.pts} PTS`}</span>}
-                              </span>
-                            </span>
-                            {/* The position is the first thing to go on a
-                                phone. A name truncated to "Con..." is not a
-                                name, and the whole point of this list is that
-                                he comes to know who these people are. */}
-                            <span className={`shrink-0 text-[10px] font-black uppercase tracking-widest w-6 sm:w-8 text-right ${r.me ? 'text-slate-300' : 'text-[#8c96a8]'}`}>{r.pos}</span>
-                            <span className={`shrink-0 text-[10px] font-black uppercase tracking-widest w-7 sm:w-8 text-center ${r.me ? 'text-slate-300' : 'text-[#7f899b]'}`}>{r.shoots}</span>
-                            <span className={`hidden sm:block shrink-0 w-7 text-right text-[11px] tabular-nums ${r.me ? 'text-slate-300' : 'text-[#8c96a8]'}`}>{r.line?.gp ?? ''}</span>
-                            {b.goalie
-                              ? <span className="hidden sm:block shrink-0 w-10 text-right text-[11px] font-bold tabular-nums text-white">{r.line?.sv ?? ''}</span>
-                              : ['g', 'a', 'pts'].map(k => (
-                                <span key={k} className={`hidden sm:block shrink-0 w-7 text-right text-[11px] tabular-nums ${k === 'pts' ? 'font-bold text-white' : r.me ? 'text-slate-300' : 'text-[#8c96a8]'}`}>{r.line?.[k] ?? ''}</span>
-                              ))}
-                            {/* Left-aligned, so the flags make a column.
-                                Aligning this cell to its right edge lined up
-                                the end of the text instead, and because the
-                                codes run from three letters to five the flags
-                                came out ragged: the one thing in the cell that
-                                is the same width on every row was the one
-                                thing not in a straight line.
-
-                                Fifty-eight rather than fifty-two on a phone
-                                because QMJHL is thirty-nine pixels wide and
-                                fifty-two left it thirty-five after the flag
-                                and the gap, so the longest code in the game
-                                was rendering as QMJ with a dot after it. The
-                                six come off the name, which truncates anyway
-                                and has the whole middle of the row to do it
-                                in. */}
-                            <span className="flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#7f899b] w-[44px] sm:w-16 sm:ml-1">
-                              <LeagueLogo league={r.league} className="w-[22px] h-[22px]" />
-                            </span>
-                          </div>
-                        ))}
+                      {/* The top five and him. The rest of the ten are one tap away. */}
+                      <div className="flex items-center gap-1.5 sm:gap-2.5 pb-1 text-[11px] font-bold text-[#8c96a8]">
+                        <span className="w-4 sm:w-5 shrink-0 text-right">#</span>
+                        <span className="w-[18px] shrink-0" />
+                        <span className="min-w-0 flex-1">Player</span>
+                        <span className="w-6 sm:w-7 shrink-0 text-center">Pos</span>
+                        <span className="w-8 sm:w-9 shrink-0 text-center">{b.goalie ? 'Catch' : 'Shot'}</span>
+                        <span className="hidden sm:block w-7 shrink-0 text-right">GP</span>
+                        {!b.goalie && ['G', 'A'].map(k => <span key={k} className="hidden sm:block w-7 shrink-0 text-right">{k}</span>)}
+                        <span className="w-8 shrink-0 text-right">{b.goalie ? 'SV%' : 'Pts'}</span>
+                        <span className="w-6 shrink-0" />
                       </div>
-                      {b.family && <p className="mt-2 text-xs text-[#8c96a8] leading-relaxed">{b.family}</p>}
+                      {b.rows.filter(r => allRanked || r.rank <= 5 || r.me).map(r => {
+                        const quiet = r.me ? 'text-white' : 'text-[#aab4c8]';
+                        return (
+                          <div key={r.id} className={`flex items-center gap-1.5 sm:gap-2.5 py-1.5 text-xs font-bold tabular-nums ${quiet} ${r.me ? '-mx-2 px-2 rounded-lg bg-[rgba(63,108,245,0.45)]' : ''}`}>
+                            <span className="w-4 sm:w-5 shrink-0 text-right font-black">{r.rank}</span>
+                            {r.flag
+                              ? <img src={r.flag} alt="" className="w-[18px] h-[13px] shrink-0 object-cover rounded-[1px]" />
+                              : <span className="w-[18px] h-[13px] shrink-0 rounded-[1px] bg-white/10" />}
+                            {/* You, not your own name, the same as every other board in the game. */}
+                            <span className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-baseline sm:gap-x-2 sm:flex-wrap leading-tight">
+                              <span className={`break-words text-[13px] ${r.me ? 'font-black' : 'text-white font-semibold'}`}>{r.me ? 'You' : r.name}</span>
+                              <span className="break-words text-[11px]">{getFullTeamName(r.team, r.league)}</span>
+                            </span>
+                            <span className="w-6 sm:w-7 shrink-0 text-center">{r.pos}</span>
+                            <span className="w-8 sm:w-9 shrink-0 text-center">{r.shoots}</span>
+                            <span className="hidden sm:block w-7 shrink-0 text-right">{r.line?.gp ?? ''}</span>
+                            {!b.goalie && ['g', 'a'].map(k => <span key={k} className="hidden sm:block w-7 shrink-0 text-right">{r.line?.[k] ?? ''}</span>)}
+                            <span className="w-8 shrink-0 text-right text-white font-black">{(b.goalie ? r.line?.sv : r.line?.pts) ?? ''}</span>
+                            <LeagueLogo league={r.league} className="w-6 h-[22px] shrink-0" />
+                          </div>
+                        );
+                      })}
+                      {b.rows.some(r => r.rank > 5 && !r.me) && (
+                        <button type="button" onClick={() => setAllRanked(v => !v)} aria-expanded={allRanked}
+                                className="mt-1 py-1.5 text-xs font-bold text-[#38bdf8] hover:text-white transition-colors cursor-pointer">
+                          {allRanked ? 'Show the top five' : 'Show the top ten'} <span aria-hidden="true" className={`inline-block transition-transform ${allRanked ? 'rotate-180' : ''}`}>▾</span>
+                        </button>
+                      )}
+                      {b.family && <p className="mt-1.5 text-xs text-slate-400 leading-snug">{b.family}</p>}
                     </RecapRow>
                   );
                 })()}
@@ -877,7 +807,7 @@ export default function RecapScreen() {
                   </RecapRow>
                 )}
                 {seasonRecap?.injury && (
-                  <RecapRow accent="#ef4444" label="🏥 The treatment room">
+                  <RecapRow accent="#f87171" label="🏥 The treatment room">
                     {seasonRecap.injury}
                   </RecapRow>
                 )}
@@ -921,10 +851,10 @@ export default function RecapScreen() {
                     Above the milestones, because a hundredth goal is a lovely
                     night and a club record is the wall of the building. */}
                 {(seasonRecap.recordsBroken || []).filter(r => r.report).length > 0 && (
-                  <RecapRow accent="#F59E0B" label="📖 The record book">
+                  <RecapRow accent="#F59E0B" label="📖 The record book" wide>
                     <ul className="space-y-1.5">
                       {seasonRecap.recordsBroken.filter(r => r.report).map((r, i) => (
-                        <li key={`rec-${i}`} className="text-slate-300 leading-relaxed">
+                        <li key={`rec-${i}`} className="leading-snug">
                           <span className={`${TAG} mr-2 align-middle ${r.scope === 'league' ? 'text-[#F59E0B]' : 'text-slate-400'}`}>
                             {r.scope === 'league' ? r.league : 'Club'}
                           </span>
@@ -944,67 +874,53 @@ export default function RecapScreen() {
                   <RecapRow accent="#F59E0B" label="🏅 Milestones">
                     <ul className="space-y-1">
                       {seasonRecap.milestones.map((m, i) => (
-                        <li key={`ms-${i}`} className="text-slate-300 leading-relaxed">{m}</li>
+                        <li key={`ms-${i}`} className="leading-snug">{m}</li>
                       ))}
                     </ul>
                   </RecapRow>
                 )}
 
-              </ul>
+                {/* THE MOMENTS OF THE SEASON.
+                    The smaller things that happened along the way: a minigame,
+                    an endorsement, a night against a rival. They aren't the
+                    story of the season, so they sit behind one press and open
+                    inside their own tile, in the order they happened. */}
+                {(() => {
+                  // News about a dressing room (who left it over the summer, who
+                  // passed you in it) only belongs here if this season was played
+                  // in that room, so a player who moved clubs in the summer isn't
+                  // told about his old team's departures in his new team's recap.
+                  const playedFor = new Set([lastYear?.team, lastYear?.tradedTo, ...((lastYear?.stints || []).map(st => st?.team))].filter(Boolean));
+                  const list = seasonEvents.filter(ev => ev && ev.feedback && (!ev.club || !playedFor.size || playedFor.has(ev.club)));
+                  if (!list.length) return null;
+                  return (
+                    <RecapRow accent="#c084fc" wide>
+                      <button type="button" onClick={() => setShowAllMoments(v => !v)} aria-expanded={showAllMoments} aria-controls="recap-moments"
+                              className="-mx-4 -my-3 px-4 py-3 w-[calc(100%+2rem)] rounded-xl flex items-center gap-3 text-left hover:bg-white/[0.06] transition-colors cursor-pointer">
+                        <span className="min-w-0 flex-1">
+                          <strong className="block text-[11px] font-black tracking-widest uppercase mb-1 leading-tight text-[#c084fc]">📰 Moments of the Season</strong>
+                          {`${list.length} ${list.length === 1 ? 'moment' : 'moments'} from the year`}
+                        </span>
+                        <span aria-hidden="true" className={`text-lg leading-none text-[#c084fc] transition-transform ${showAllMoments ? 'rotate-180' : ''}`}>▾</span>
+                      </button>
+                      {showAllMoments && (
+                        <ul id="recap-moments" className="moments-in mt-5 grid @xl:grid-cols-2 gap-x-7 gap-y-5">
+                          {list.map((ev, i) => (
+                            <li key={i} className="min-w-0">
+                              <strong className="block mb-1 text-[13px] font-extrabold leading-tight text-white">{[ev.title || '📰 In the news', ev.stakes].filter(Boolean).join(' · ')}</strong>
+                              {ev.setup && <p className="mb-1 text-xs text-slate-400">{ev.setup}</p>}
+                              <p>{ev.feedback}</p>
+                              <PillRow effect={ev.effect} perks={ev.perks} flaws={ev.flaws} isGoalie={player.pos === 'G'} />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </RecapRow>
+                  );
+                })()}
+              </RecapList>
 
-              {/* THE MOMENTS OF THE SEASON.
-                  The smaller things that happened along the way: a minigame,
-                  an endorsement, a night against a rival. They aren't the
-                  story of the season, which the summary above tells, so they
-                  sit behind one button and open underneath it, in the order
-                  they happened. Nothing above the button moves when it opens. */}
-              {(() => {
-                // News about a dressing room (who left it over the summer, who
-                // passed you in it) only belongs here if this season was played
-                // in that room, so a player who moved clubs in the summer isn't
-                // told about his old team's departures in his new team's recap.
-                const thisYear = player.seasonHistory?.[player.seasonHistory.length - 1];
-                const playedFor = new Set([thisYear?.team, thisYear?.tradedTo, ...((thisYear?.stints || []).map(st => st?.team))].filter(Boolean));
-                const list = seasonEvents.map((ev, i) => ({ ev, i }))
-                  .filter(({ ev }) => ev && ev.feedback && (!ev.club || !playedFor.size || playedFor.has(ev.club)));
-                if (!list.length) return null;
-                const listCls = 'space-y-3 sm:space-y-4 text-slate-300 text-sm sm:text-base font-sans text-left leading-relaxed';
-                return (
-                  <section className="mt-3 sm:mt-4" aria-label="Moments of the season">
-                    {/* Laid out like every other line of the report, with its
-                        own coloured rule and label, so it reads as part of the
-                        list. */}
-                    <ul className={listCls}>
-                      <RecapRow accent="#c084fc" label="📰 Moments of the Season">
-                        <button type="button" onClick={() => setShowAllMoments(v => !v)} aria-expanded={showAllMoments}
-                                aria-controls="recap-moments"
-                                className="inline-flex items-center gap-1.5 text-left text-slate-300 hover:text-white cursor-pointer">
-                          {showAllMoments
-                            ? 'Hide them'
-                            : `${list.length} ${list.length === 1 ? 'moment' : 'moments'} from the year`}
-                          <span aria-hidden="true" className={`text-[#c084fc] transition-transform ${showAllMoments ? 'rotate-180' : ''}`}>▾</span>
-                        </button>
-                      </RecapRow>
-                    </ul>
-                    {showAllMoments && (
-                      <ul id="recap-moments" className={`${listCls} mt-4 moments-in`}>
-                        {list.map(({ ev, i }) => (
-                          <RecapRow key={`event-${i}`} accent="#c084fc"
-                                    label={[ev.title || '📰 In the news', ev.stakes].filter(Boolean).join(' · ')}>
-                            {ev.setup && (
-                              <p className="text-[#8c96a8] text-[11px] sm:text-xs leading-relaxed mb-1.5">{ev.setup}</p>
-                            )}
-                            <p className="text-slate-300 leading-relaxed">{ev.feedback}</p>
-                            <PillRow effect={ev.effect} perks={ev.perks} flaws={ev.flaws} isGoalie={player.pos === 'G'} />
-                          </RecapRow>
-                        ))}
-                      </ul>
-                    )}
-                  </section>
-                );
-              })()}
-
-              <div className="w-full pt-6 mt-8 flex flex-col sm:flex-row gap-4">
+              <div className="w-full mt-5 flex flex-col sm:flex-row gap-4">
                 <button onClick={() => advanceToOffseason()} className="btn-primary flex-1 py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest">
                   PROCEED TO OFFSEASON
                 </button>

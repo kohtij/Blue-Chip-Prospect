@@ -194,10 +194,9 @@ body::before {
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
   position: relative;
   overflow: hidden;
-  /* A new panel rises into place. Most of the move is over in a tenth of a
-     second, so it can be read and pressed at once, and the rest is a soft
-     landing. */
-  animation: bcp-panel-in .42s cubic-bezier(.16,1,.3,1) backwards;
+  /* A new panel rises into place, slowly enough to be seen: with a quicker
+     start most of the move was over in a tenth of a second. */
+  animation: bcp-panel-in .55s cubic-bezier(.25,.7,.3,1) backwards;
 }
 
 .stat-box {
@@ -403,7 +402,10 @@ input:focus-visible { outline-offset: 4px; }
 
 /* Entry animations */
 @keyframes bcp-panel-in {
-  0%   { opacity: 0; transform: translateY(14px); }
+  0%   { opacity: 0; transform: translateY(28px) scale(.985); }
+}
+@keyframes bcp-panel-fade {
+  0%   { opacity: 0; }
 }
 @keyframes bcp-fade-up {
   0%   { opacity: 0; transform: translateY(10px); }
@@ -568,7 +570,8 @@ input:focus-visible { outline-offset: 4px; }
    ============================================================ */
 
 @media (prefers-reduced-motion: reduce) {
-  .game-panel,
+  /* A computer set to less motion still gets the change of screen, as a fade. */
+  .game-panel { animation: bcp-panel-fade .35s ease-out backwards; }
   .fade-up, .pop-in, .heartbeat, .level-up, .ceremony-drop,
   .stat-up, .stat-down, .breaking-news, .bar-fill,
   .card-golden, .card-icon, .dice-roll {
@@ -668,7 +671,10 @@ main h2.sports-font { text-shadow: 0 0 25px rgba(63,108,245,.35), 0 0 60px rgba(
 /* Soft tiles, no borders, no boxes in boxes */
 :is(.bg-\[\#101319\], .bg-\[\#0a0d12\], .bg-\[\#0d1016\], .bg-\[\#0c0f14\], .bg-\[\#0d1015\], .stat-box):is([class*="rounded"]):not(.game-panel):not(.rounded-full):not(.achievement-toast) { background-color: rgba(255,255,255,.045); border-color: transparent; box-shadow: none; }
 .rounded-xl:has(> .grid.divide-x) { background: transparent; box-shadow: none; overflow: visible; }
-button:is(.bg-\[\#101319\], .bg-\[\#0a0d12\], .bg-\[\#151a22\]):not(:disabled):hover { background-color: rgba(255,255,255,.09); border-color: transparent; }
+/* Under the pointer a choice turns blue with a ring around it. Only where there is a pointer: on a phone a hover sticks after the tap. */
+@media (hover: hover) {
+  :is(button, a, label, [role="button"], .cursor-pointer):is(.bg-\[\#101319\], .bg-\[\#0a0d12\], .bg-\[\#0d1016\], .bg-\[\#0c0f14\]):is([class*="rounded"]):not(.game-panel):not(.rounded-full):not(.achievement-toast):not(:disabled):hover { background-color: rgba(63,108,245,.2); box-shadow: inset 0 0 0 2px rgba(127,160,255,.6); }
+}
 .bg-\[\#151a22\] { background-color: rgba(63,108,245,.22); }
 button.bg-\[\#151a22\]:not(:disabled):hover { background-color: rgba(63,108,245,.34); }
 [class*="border-[rgba(255,255,255"], .border-white\/10, .border-slate-700:not(img) { border-color: transparent; }
@@ -679,10 +685,8 @@ button.bg-\[\#151a22\]:not(:disabled):hover { background-color: rgba(63,108,245,
 /* Two rows in one block keep a gap between them without moving anything */
 .grid.divide-x:has(+ .grid.divide-x) > * { clip-path: inset(0 0 3px 0 round 10px); }
 .grid.divide-x + .grid.divide-x > * { clip-path: inset(2px 0 0 0 round 10px); }
-/* No thin lines, no stripe down the side */
+/* No thin lines */
 .h-px.bg-current { opacity: 0; }
-main .border-l-4 { border-left-color: transparent !important; border-radius: 12px; }
-main .border-l-4:not([class*="bg-"]) { background: rgba(255,255,255,.045); }
 .shadow-lg { --tw-shadow: 0 0 transparent; box-shadow: none; }
 
 /* Buttons */

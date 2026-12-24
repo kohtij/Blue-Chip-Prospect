@@ -184,6 +184,8 @@ function CardHead({ title, line }) {
   );
 }
 
+const QUICK = 'border border-[#F59E0B]/40 bg-[#F59E0B]/10 hover:bg-[#F59E0B]/20 transition-colors text-[#F5A524]';
+
 const Home = ({ onClick, className = '' }) => (
   <button type="button" onClick={onClick} className={`${BUTTON} shrink-0 bg-[#3F6CF5]/[0.22] text-[#C4D1FF] hover:bg-[#3F6CF5]/[0.34] transition-colors ${className}`}>Back to Your Career</button>
 );
@@ -336,6 +338,8 @@ export default function CreationScreen() {
   const [turned, setTurned] = useState(false);
   const [allNations, setAllNations] = useState(false);
   const [quick, setQuick] = useState(false);
+  // Quick Start pressed: the two buttons give way to the six positions.
+  const [quickPos, setQuickPos] = useState(false);
   const front = useRef(null);
   const back = useRef(null);
   // The Hall of Records turned over, and the bests on its back. They're read
@@ -402,11 +406,12 @@ export default function CreationScreen() {
     handleStart();
   };
 
-  // Everything picked at random, and straight into the career. handleStart
+  // Everything picked at random but the position, if he picked one, and
+  // straight into the career. handleStart
   // reads the player it was drawn with, so it waits for the picks to land.
-  const quickStart = () => {
+  const quickStart = (picked) => {
     const nat = weightedPick(NATION_WEIGHTS);
-    const { id: pos, num: number } = oneOf(SPOTS);
+    const { id: pos, num: number } = picked || oneOf(SPOTS);
     setPlayer(p => ({ ...p, nat, pos, number, shoots: undefined, startLeague: weightedPick(startsFor(nat)) }));
     if (coaching) startCoaching(oneOf(COACH_TYPES).id);
     else setQuick(true);
@@ -452,10 +457,17 @@ export default function CreationScreen() {
                      className="block w-full max-w-[400px] mx-auto bg-transparent border-b-2 border-[#46536e] focus:border-white outline-none transition-colors pt-1 pb-2.5 text-center text-white placeholder:text-[#8c96a8] text-[23px] sm:text-[28px] font-black uppercase tracking-[-0.02em]" />
 
               <div className="flex items-center gap-2.5 min-h-[58px]" data-nosnippet>
-                {named ? (
+                {named && quickPos && !coaching ? (
+                  <div role="group" aria-label="Quick Start, pick a position" className="fade-up flex-1 min-w-0 flex gap-1 sm:gap-1.5">
+                    <button type="button" autoFocus onClick={() => setQuickPos(false)} aria-label="Back" className={`h-11 w-8 sm:w-11 shrink-0 rounded-[10px] text-lg font-black cursor-pointer hover:text-white transition-colors ${SOFT}`}>←</button>
+                    {[...SPOTS.map(s => ({ s, label: s.id, name: s.name })), { s: undefined, label: '🎲', name: 'Any position' }].map(({ s, label, name }) => (
+                      <button key={label} type="button" onClick={() => quickStart(s)} aria-label={name} title={name} className={`${QUICK} h-11 flex-1 min-w-0 rounded-[10px] text-sm font-extrabold cursor-pointer`}>{label}</button>
+                    ))}
+                  </div>
+                ) : named ? (
                   <>
-                    <button type="button" onClick={quickStart} aria-label="Quick Start, everything picked at random"
-                            className={`${BUTTON} flex-1 !text-xs sm:!text-sm border border-[#F59E0B]/40 bg-[#F59E0B]/10 hover:bg-[#F59E0B]/20 transition-colors text-[#F5A524]`}><span aria-hidden="true">🎲 </span>Quick Start</button>
+                    <button type="button" onClick={() => (coaching ? quickStart() : setQuickPos(true))}
+                            className={`${BUTTON} ${QUICK} flex-1 !text-xs sm:!text-sm`}><span aria-hidden="true">🎲 </span>Quick Start</button>
                     <button type="button" onClick={() => turn(true)} className={`${BUTTON} btn-primary flex-[2]`}>Turn It Over</button>
                   </>
                 ) : <p className={`flex-1 text-center text-[15px] font-semibold ${SOFT}`}>Type a name to go on.</p>}

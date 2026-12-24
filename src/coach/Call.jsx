@@ -87,12 +87,12 @@ export function CallCard({ kicker, kickerTone, title, text, top, options, onPick
  * it didn't, and blue for a call with no gamble in it.
  */
 export function Outcome({ kicker, kickerTone, title, text, top, label, result, success, chips, children }) {
-  const accent = success === true ? '#22E748' : success === false ? '#ef4444' : '#3b82f6';
+  const accent = success === true ? '#22E748' : success === false ? '#f87171' : '#60a5fa';
   const verdict = success === true ? 'It worked' : success === false ? "It didn't work" : 'Your call';
   return (
     <section className="game-panel p-5 sm:p-10 flex flex-col gap-6">
       <Head kicker={kicker} kickerTone={kickerTone} title={title} text={text} top={top} quiet />
-      <div className="border-l-4 pl-4 sm:pl-5 pr-3 py-3 rounded-r-lg bg-white/[0.03]" style={{ borderLeftColor: accent }}>
+      <div className="rounded-xl px-4 sm:px-5 py-4" style={{ background: `color-mix(in srgb, ${accent} 14%, transparent)` }}>
         <p className="text-[10px] font-black tracking-widest uppercase leading-none" style={{ color: accent }}>{verdict}</p>
         <p className="mt-2 text-sm text-slate-400">{label}</p>
         <p className="mt-1.5 text-base sm:text-lg text-white leading-relaxed">{result}</p>

@@ -12,7 +12,7 @@
 // stake's value follows the club's strength, and it can be sold in any summer.
 // Each season he owns it counts as community work in the city and brings a
 // few fans. It never touches his own ratings. One club at a time.
-import { getOpponentPool } from '../data/teams';
+import { getOpponentPool, isAmateurLeague } from '../data/teams';
 import { clubKey, clubOf } from './clubs';
 import { clubRecord } from './leagueState';
 import { seasonYear } from './season';
@@ -70,6 +70,16 @@ export function clubsForSale(p) {
     if (c && !list.some(x => x.team === c.team && x.league === c.league)) list.push(c);
   }
   return list.map(c => ({ ...c, name: getFullTeamName(c.team, c.league), price: stakePrice(p, c.team, c.league), mine: own.some(o => o.team === c.team && o.league === c.league) }));
+}
+
+/**
+ * The club an owner rings him about, once, from 32 on: one he can pay for,
+ * with his own old clubs first. Null when there's nothing to offer.
+ */
+export function clubOnOffer(p) {
+  if ((p?.age || 0) < 32 || p.club || p.clubOffered || p.pastClubs?.length || isAmateurLeague(p.league)) return null;
+  const bank = p.stats?.earnings || 0;
+  return clubsForSale(p).find(c => c.price <= bank) || null;
 }
 
 export function buyClub(p, team, league) {

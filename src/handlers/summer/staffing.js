@@ -10,9 +10,9 @@
 import {
   availability, chargeSummer, DRAFT_COVER, feeOf, hasStaff, isPro, itemOf, joinSummerGroup, SUMMER_GROUPS
 } from '../../utils/staff';
-import { clubSummer, PLANS } from '../../utils/juniorClub';
+import { clubOnOffer, clubSummer, PLANS } from '../../utils/juniorClub';
 import { owns } from '../../utils/legacyBuys';
-import { formatMoney, ordinal } from '../../utils/gameHelpers';
+import { formatMoney, ordinal, withTeamArticle } from '../../utils/gameHelpers';
 
 // What a choice costs, as a chip on the card the way the commercials show
 // their fee, never in brackets in the label.
@@ -166,6 +166,36 @@ export function ownersReport({ done, mark, marks, player, setActiveEvent, setPla
       label: 'Sell your stake', subLabel: 'Take the money and step away.', isRisky: false,
       perks: [{ name: 'Sale', effect: `+${formatMoney(r.value)}` }], flaws: [{ name: 'Fans', effect: '-10' }],
       feedback: `You sold your stake in ${r.name}.`, effect: { fanStatus: -10, ovr: 0 }, action: 'CLUB_SELL'
+    }],
+    isOffseasonEvent: true
+  });
+  setScreen('event');
+  return;
+}
+
+// AN OWNER CALLS.
+//
+// Once, late in a career, somebody offers him a junior club: his old one if he
+// can pay for it, another one if not. Saying no loses nothing, since the store
+// sells them too.
+export function clubOffer({ done, player, setActiveEvent, setPlayer, setScreen, TRAINED }) {
+  const club = done < TRAINED && clubOnOffer(player);
+  if (!club) return true;
+  setPlayer(p => ({ ...p, clubOffered: true }));
+  const name = withTeamArticle(club.name, club.league);
+  setActiveEvent({
+    title: '🏟️ A CLUB FOR SALE',
+    desc: `${club.mine
+      ? `The owner of ${name} called. He's selling, and since you played there he wanted to ask you before anybody else.`
+      : `The owner of ${name} is selling, and he'd like it to go to somebody who has played the game. Your agent gave him your number.`} He wants ${formatMoney(club.price)} for 51% of the club, and you have ${formatMoney(player.stats?.earnings || 0)} in the bank.`,
+    choices: [{
+      label: 'Buy it', subLabel: 'You keep playing. Every summer you hear how the club did and decide how to run it.', isRisky: false,
+      ...costs('Price', club.price),
+      feedback: `You signed the papers. You own ${name} now.`,
+      effect: { fanStatus: 0, ovr: 0 }, action: 'CLUB_BUY', actionData: { team: club.team, league: club.league }
+    }, {
+      label: 'Say no', subLabel: 'If you change your mind, the store has clubs for sale too.', isRisky: false,
+      feedback: 'You thanked him for asking and told him to find someone else.', effect: { fanStatus: 0, ovr: 0 }
     }],
     isOffseasonEvent: true
   });

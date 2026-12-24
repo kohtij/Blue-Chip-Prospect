@@ -145,7 +145,7 @@ export default function ScreenedShotGame({ player, onComplete, difficulty = 0, c
       <Surface view={MOUTH_VIEW}>
         <NetMouth hit={give ? [x, HIGH, give] : null}>
           {inNet}
-          <Goalie shift={shift} down={down} reach={reach} beaten={over && !saved && t > 420}
+          <Goalie shift={shift} down={down} reach={reach}
                   wears={clubs.mine} />
         </NetMouth>
         <SkaterFront of={clubs.theirs} transform={`translate(${37 + push * 0.8} 64) rotate(${push * 1.1}) scale(0.9)`} />
