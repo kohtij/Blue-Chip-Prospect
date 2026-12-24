@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAppContext } from '../AppContext';
 import { getFullTeamName } from '../utils/appHelpers';
+import { keptByClub } from '../utils/challenges';
 import { isDefence } from '../utils/production';
 import { LEAGUE_CONFIG, LEAGUE_LEVEL, getOpponentPool, getTeamData, juniorLeagues, nhlTeams, readableAccent, teamAccent, tradeMarketOf } from '../data/teams';
 import { handleTradeRequest as _handleTradeRequest } from '../handlers/handleTradeRequest';
@@ -87,6 +88,7 @@ export default function TradeDeadlineScreen() {
           const askedOut = isExpiring && ask?.team === res.currentTeam && ask.salary === (player.contract?.salary || 0);
           const tradeChance = (res.currentTeam === 'NTDP' || !market) ? 0
             : askedOut ? 0.85
+            : keptByClub(player) ? 0
             : (isExpiring && isSelling && isElite) ? 0.40
             : (isExpiring && isSelling) ? 0.18
             : (isSelling && isElite) ? 0.10

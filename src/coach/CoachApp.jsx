@@ -18,11 +18,12 @@ import { drawBracket, fieldOf, opponentIn, playRound, startRound } from './brack
 import { TAG, TAG_AMBER, TAG_GREEN, TAG_RED, TITLE_MD, kickerClass } from '../utils/ui';
 import { ARCHETYPES, CAMP_CARDS, DECIDERS, EVENTS, FILM_CALL, GRIPES, MARKET, MOMENTS, OFFER_TRAITS, PERKS, PREP_CALL, SYSTEMS, TV_NIGHTS, TV_REP, boss, leagueWords, setBossLeague } from './data';
 import {
-  MINIGAME_ATTR, attrsOf, drawCamps, raiseAttrs, startingAttrs, applyEffects, castOf, coachBonus, coachOfYear, drawCards, drawMoment, drawExtraEvent, drawLateEvent, driftTrust, fillText, callStands, gripeFor, jobOffers, jobRank, outgrown, exitCall, OLD_CLUB_PRESS, FRIEND_OWNER,
+  MINIGAME_ATTR, attrsOf, drawCamps, raiseAttrs, startingAttrs, applyEffects, castOf, coachBonus, coachOfYear, drawCards, drawMoment, drawExtraEvent, drawLateEvent, driftTrust, fillText, callStands, gripeFor, jobOffers, offerFrom, jobRank, outgrown, exitCall, OLD_CLUB_PRESS, FRIEND_OWNER,
   momentOdds, namesOf, ownerTarget, playDecider, playSegment, playSeries, playoffStart, resolveOption, reviewSeason, rosterStrength, scaleOf,
   salaryFor, standings, startingBars, storiesAfter, summerOwner, callUpChance, firingAfter, newSeason, parentOfferChance
 } from './engine';
 import { academyKid, callUpKid, deadlineDeal, endCoachedYear, roomForSeason } from './roster';
+import { leagueToWin } from '../utils/challenges';
 import { gmKey, hireFriend, ownBench, retiredFriends, tiesFor, withTies } from './ties';
 import { legacyLine, legacySummer } from '../utils/legacyBuys';
 import { parentOf } from '../utils/rosterMoves';
@@ -85,6 +86,12 @@ function offersFor(player, coach, state, { resign = false } = {}) {
   const parent = coach.job?.league === 'AHL' && last?.league === 'AHL' ? parentOf(coach.job.team) : null;
   if (parent && Math.random() < parentOfferChance({ reputation: coach.reputation, place: last.place, target: last.target, champion: last.champion })) {
     offers.unshift({ team: parent.id, league: 'NHL', years: 3, trait: 'patient', salary: salaryFor('NHL', coach.ovr), parent: true });
+  }
+  const wanted = leagueToWin({ ...player, coach });
+  if (wanted && !offers.some(o => o.league === wanted)) {
+    // Two clubs ask, and the better one gets through.
+    const [a, b] = [0, 1].map(() => pick(clubsOf(state, wanted).filter(c => c.id !== coach.job?.team)));
+    offers[offers.length < 3 ? offers.length : 2] = { ...offerFrom({ team: (a.p >= b.p ? a : b).id, league: wanted, ovr: coach.ovr }), wanted: true };
   }
   // The junior club he owns has a bench for him to start on, or to land on.
   const own = (!coach.job || coach.review?.fired) && ownBench(player, coach);
@@ -429,9 +436,9 @@ export default function CoachApp() {
 
   const takeJob = (offer) => {
     const kept = offer.resign && coach.job;
-    const job = { team: offer.team, league: offer.league, years: offer.years, salary: offer.salary, trait: offer.trait, seasons: kept ? coach.job.seasons : 0, ...(offer.own ? { own: true } : {}) };
+    const job = { team: offer.team, league: offer.league, years: offer.years, salary: offer.salary, trait: offer.trait, seasons: kept ? coach.job.seasons : 0, ...(offer.own ? { own: true } : {}), ...(offer.promised ? { promised: true } : {}) };
     const fresh = kept ? {} : startingBars(offer.trait, coach.archetype, offer.league, offer);
-    save(toNextSeason(player, { ...coach, ...fresh, job }, state), { team: offer.team, league: offer.league });
+    save(toNextSeason(player, { ...coach, ...fresh, job, start: null }, state), { team: offer.team, league: offer.league });
   };
 
   // THE WORLD'S YEAR. It plays its season as it does in the player career:
@@ -513,7 +520,7 @@ export default function CoachApp() {
       growth: byId(PERKS, ss.perk)?.growth || 0, youngRoster: ss.clubAge < 26.5, jobSeasons: base.job.seasons,
       repScale: byId(OFFER_TRAITS, base.job.trait)?.repScale || 1, madePlayoffs: !!ss.playoffs, own: base.job.own
     });
-    const fired = r.fired || firedMidSeason;
+    const fired = !base.job.promised && (r.fired || firedMidSeason);
     const award = firedMidSeason ? null : coachOfYear({ delta: r.delta, champion, league: ss.league });
     // Nobody signs a contract with himself, so his own club's never runs down.
     const job = { ...base.job, years: base.job.years - (base.job.own ? 0 : 1), seasons: base.job.seasons + 1 };
@@ -561,7 +568,7 @@ export default function CoachApp() {
     const { after, news, report, pr } = aroundTheWorld(next, { year: ss.year, played, peers, mine: { league: ss.league, team: ss.team, place, champion } });
     // What he built with his own money, a year on (utils/legacyBuys).
     const built = legacySummer({ built: player.built, legacy: player.legacy }, ss.year, { coach: true });
-    next.reputation += built.rep;
+    next.reputation = Math.min(1000, next.reputation + built.rep);
     const grad = base.stories?.academy?.year === ss.year ? base.stories.academy.name : null;
     next.review.news = [...(ss.deal ? [ss.deal] : []), ...news, ...changed];
     next.review.built = [...(grad ? [`${grad}, from your academy, played his first season for you.`] : []), ...built.lines];
@@ -588,7 +595,8 @@ export default function CoachApp() {
       const f = friendsSummer(player, c, state, { office: player.frontOffice, odds: 1 });
       save(hearOffers(player, { ...c, gms: f.gms }, state), { frontOffice: f.office });
     };
-    body = coach.archetype ? <Settled onSettle={() => settle(coach.archetype)} /> : (
+    // A challenge starts him in a job he already has (utils/challenges).
+    body = coach.start ? <Settled onSettle={() => takeJob(coach.start)} /> : coach.archetype ? <Settled onSettle={() => settle(coach.archetype)} /> : (
       <Panel title="What Kind of Coach Are You?">
         <p className="text-slate-400 -mt-2">You pick this once, and it stays with you for the whole coaching career.</p>
         <PickGrid>
@@ -611,7 +619,7 @@ export default function CoachApp() {
       : fired ? `${Here} let you go. These clubs still want to talk.`
         : contractUp && extension ? `Your contract with ${here} is up, and they want you back. Other clubs have called too.`
           : contractUp ? `Your contract with ${here} is up, and they didn't offer you a new deal. You're on the open market.`
-            : `You have ${coach.job.years} ${coach.job.years === 1 ? 'year' : 'years'} left with ${here}. Bigger clubs have started calling.`;
+            : `You have ${coach.job.years} ${coach.job.years === 1 ? 'year' : 'years'} left with ${here}. ${outgrown(coach.job.league, coach.reputation) ? 'Bigger' : 'Other'} clubs have started calling.`;
     const cold = coach.cold;
     // What people who know him there are worth, on top of what comes with the job.
     const tiePerks = (o) => [
@@ -639,8 +647,8 @@ export default function CoachApp() {
             const from = coach.job && leagueLabel(coach.job.league);
             return (
               <OfferCard key={`${o.league}:${o.team}`} team={o.team} league={o.league}
-                         tag={o.resign ? 'Extension' : o.parent ? 'Your NHL parent club' : o.own ? 'Your own club' : o.hall ? 'For a Hall of Famer' : o.old ? 'Your old club' : o.gm ? 'An old teammate' : move > 0 ? 'A step up' : move < 0 ? 'A step down' : null}
-                         tagTone={o.resign || o.parent ? 'text-[#22E748]' : o.hall ? 'text-[#F59E0B]' : o.own || o.old || o.gm ? 'text-[#9FB4FF]' : move > 0 ? 'text-[#60a5fa]' : 'text-slate-400'}
+                         tag={o.resign ? 'Extension' : o.parent ? 'Your NHL parent club' : o.own ? 'Your own club' : o.wanted ? 'For your challenge' : o.hall ? 'For a Hall of Famer' : o.old ? 'Your old club' : o.gm ? 'An old teammate' : move > 0 ? 'A step up' : move < 0 ? 'A step down' : null}
+                         tagTone={o.resign || o.parent ? 'text-[#22E748]' : o.hall ? 'text-[#F59E0B]' : o.own || o.wanted || o.old || o.gm ? 'text-[#9FB4FF]' : move > 0 ? 'text-[#60a5fa]' : 'text-slate-400'}
                          money={money(o.salary)} term={o.own ? 'For as long as you like' : `${o.years}-year contract`}
                          rows={[
                            { label: 'Role', value: 'Head coach' },
@@ -802,7 +810,7 @@ export default function CoachApp() {
         }
         save({ ...coach, ...roster, seen, season: { ...s, cards, extras, card, sub: 0, view: 'card', result: null, ...(deal ? { deal } : {}) } });
       };
-      const firedNow = s.sim.segment === 2 && coach.owner < 20 && me.place > s.target + 3 && (coach.job.seasons >= 1 || coach.owner < 12);
+      const firedNow = !coach.job.promised && s.sim.segment === 2 && coach.owner < 20 && me.place > s.target + 3 && (coach.job.seasons >= 1 || coach.owner < 12);
       const toPlayoffs = () => {
         const rounds = getPlayoffRounds(s.league).map(r => ({ name: r.name, bestOf: r.gamesPerMatchup || 7, teams: r.teams }));
         // The bracket off the final table: his opponent is whoever the draw
@@ -1298,11 +1306,11 @@ export default function CoachApp() {
                       const played = playIntl({ nat: rv.intl.nat, ovr: coach.ovr });
                       const event = rv.intl.kind === 'wjc' ? 'World Juniors' : 'World Championship';
                       const medal = played.medal ? { year: rv.year, name: `${event} ${played.medal}`, league: 'INTL' } : null;
-                      save({ ...coach, reputation: coach.reputation + played.rep, awards: medal ? [...(coach.awards || []), medal] : coach.awards, intl: [...(coach.intl || []), { year: rv.year, kind: rv.intl.kind, nat: rv.intl.nat, medal: played.medal }], review: { ...rv, intlResult: played } });
+                      save({ ...coach, reputation: Math.min(1000, coach.reputation + played.rep), awards: medal ? [...(coach.awards || []), medal] : coach.awards, intl: [...(coach.intl || []), { year: rv.year, kind: rv.intl.kind, nat: rv.intl.nat, medal: played.medal }], review: { ...rv, intlResult: played } });
                     }} />
         );
     } else
-    body = <Review coach={coach} yearLabel={yearLabel} outgrown={outgrown(coach.review.league, coach.reputation)}
+    body = <Review coach={coach} yearLabel={yearLabel} outgrown={outgrown(coach.review.league, coach.reputation)} wanted={!!leagueToWin({ ...player, coach })}
                    onNext={() => leave({})} onEnd={() => save({ ...coach, phase: 'retired', ended: true })}
                    onOffers={(opts) => leave({ offers: true, opts })} />;
   } else if (coach.phase === 'retired') {

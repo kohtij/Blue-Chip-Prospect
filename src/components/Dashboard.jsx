@@ -12,6 +12,7 @@ import { howYouKnow, relativeRow } from '../utils/family';
 import { CAPTAIN_TASTE_LINE, COACH_SYSTEMS, captainTaste, coachFor, depthAhead, goaliePartner, lineFor, roomFor } from '../utils/roster';
 import { STAT_TEXT, leagueHue, statCode } from '../utils/statColors';
 import TeamLogo from './TeamLogo';
+import ChallengeStrip from './ChallengeStrip';
 import LeagueTag from './LeagueTag';
 import { isElc, seasonYear } from '../utils/season';
 import { TAG } from '../utils/ui';
@@ -432,6 +433,8 @@ const Dashboard = ({ player, tier, statChanges, isAHL, onOpenShop, onRetire, set
               </span>
             </div>
           </div>
+
+          <ChallengeStrip player={player} />
 
           {/* WHAT YOU ARE MADE OF */}
           <div className="bcp-attrs">

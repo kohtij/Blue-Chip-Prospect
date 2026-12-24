@@ -1,5 +1,7 @@
 import CareerCard from '../components/CareerCard';
 import TeamLogo from '../components/TeamLogo';
+import { fitName } from '../utils/ui';
+import { ChallengeResult } from '../components/ChallengeStrip';
 import { getPlayoffRounds, getTeamData, nationalities, teamAccent } from '../data/teams';
 import LeagueLogo from '../components/LeagueLogo';
 import { Honour, Section, YearHonours } from '../screens/RetirementScreen';
@@ -163,7 +165,9 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
             </div>
           )}
           <p className="text-[11px] sm:text-sm font-black" style={{ color: tier.hex }}>{tier.name}</p>
-          <h1 className="mt-1 text-[2.1rem] sm:text-6xl font-black sports-font uppercase leading-[0.92] text-white break-words tracking-tight">{player.name}</h1>
+          <div className="@container mt-1">
+            <h1 className="[--big:2.1rem] sm:[--big:3.75rem] font-black sports-font uppercase leading-[0.92] text-white break-words tracking-tight" style={{ fontSize: fitName(player.name) }}>{player.name}</h1>
+          </div>
           <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] sm:text-sm font-bold text-slate-300">
             <span>Head coach</span>
             {natObj && <>{natObj.img && <img src={natObj.img} alt="" className="w-4 h-3 object-cover rounded-[2px]" />}<span>{natObj.name}</span></>}
@@ -194,6 +198,8 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
           ))}
         </div>
       </section>
+
+      <ChallengeResult player={player} past={!!past} />
 
       {/* THE HALL OF FAME, as a builder, which is how coaches go in. The two top
           rungs of the ladder are in, four years after his last season as a

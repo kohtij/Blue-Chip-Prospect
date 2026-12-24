@@ -10,6 +10,7 @@ import { veteranBonuses } from '../utils/bonuses';
 import { elcSalaryFor } from '../utils/season';
 import { playedInLeagues } from '../utils/clubs';
 import { capFit } from '../utils/capSheets';
+import { keptByClub } from '../utils/challenges';
 import { rateSeason } from '../utils/production';
 
 // A club's projected finish, read out of one table for the whole league.
@@ -31,6 +32,7 @@ const standingFromStrength = (leagueState, teamId) => {
 // had to, and ask what he's worth (see capFit).
 export function clubVerdict(player, { isRFA, coachTrust, room = null, ask = 0 }) {
   if (coachTrust < 30 && player.ovr < 88 && Math.random() < 0.75) return 'room';
+  if (keptByClub(player)) return !isRFA && room !== null && ask > room ? 'cap' : null;
   // A restricted player is kept anyway, on less (see generateOffers).
   if (!isRFA && room !== null && ask > room && Math.random() < 0.85) return 'cap';
   // A club qualifies the restricted players it means to keep. One who

@@ -4,10 +4,13 @@ import { useAppContext } from '../AppContext';
 import { MASTER_ACHIEVEMENTS, getFullTeamName } from '../utils/appHelpers';
 import TeamLogo from '../components/TeamLogo';
 import CardPack, { TwoSided } from '../components/CardPack';
+import { ChallengeIcon } from '../components/ChallengeStrip';
+import { CHALLENGES, doneChallenges } from '../utils/challenges';
 import { leagueNation, usualHand } from '../utils/peers';
 import { formatMoney, leagueWithArticle } from '../utils/format';
 import { personalBests } from '../utils/personalBests';
 import { COACH_TYPES } from '../coach/record';
+import { STAT_PILL } from '../utils/statColors';
 import { TAG, TAG_AMBER } from '../utils/ui';
 
 // Every part of the name starts with a capital, whatever was typed: "connor
@@ -263,6 +266,82 @@ function HowToPlay({ onBack }) {
   );
 }
 
+// THE TEN CHALLENGES. Pick a symbol and the rest of the card is that one: who
+// you'd be, where he stands and what he has to do.
+const RATED = {
+  skater: [['Shooting', 'SHT'], ['Skating', 'SKT'], ['Power', 'POW'], ['Hockey IQ', 'IQ'], ['Stamina', 'STM']],
+  goalie: [['Reflexes', 'REF'], ['Position', 'POS'], ['Agility', 'AGI'], ['Hockey IQ', 'IQ'], ['Stamina', 'STM']],
+  // The coach's five, as ATTRS in coach/data.js has them, which isn't loaded this early.
+  coach: [['Tactics', 'TAC', 'text-[#60a5fa]'], ['Motivation', 'MOT', 'text-[#22E748]'], ['Development', 'DEV', 'text-[#F59E0B]'], ['Game Mgmt', 'GAME', 'text-[#c084fc]'], ['Scouting', 'SCO', 'text-[#38bdf8]']]
+};
+
+function Challenges({ saved, onBack, onStart }) {
+  const [done] = useState(doneChallenges);
+  const [id, setId] = useState(() => (CHALLENGES.find(c => !done[c.id]) || CHALLENGES[0]).id);
+  const c = CHALLENGES.find(x => x.id === id);
+  const rated = c.coach ? 'coach' : c.pos === 'G' ? 'goalie' : 'skater';
+  const big = 'font-black leading-none tracking-[-0.04em]';
+  return (
+    <section className={FACE} data-nosnippet>
+      <CardHead title="Challenges" line={`${Object.keys(done).length} of ${CHALLENGES.length} done`} />
+      <div role="group" aria-label="Challenges" className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 sm:gap-2">
+        {CHALLENGES.map(x => {
+          const on = x.id === id;
+          const got = !!done[x.id];
+          return (
+            <button key={x.id} type="button" onClick={() => setId(x.id)} aria-pressed={on} aria-label={got ? `${x.name}, done` : x.name}
+                    className={`min-w-0 h-11 sm:h-[88px] rounded-xl cursor-pointer transition-colors flex sm:flex-col items-center sm:justify-center gap-2.5 sm:gap-2 px-3 sm:px-1.5 text-left sm:text-center ${on ? `text-white ${got ? 'bg-[#3F6CF5]/20' : 'bg-[#3F6CF5]/[0.34]'}` : got ? 'bg-black/40 text-[#8c96a8] hover:bg-black/25' : 'bg-white/[0.055] text-[#c3cbdb] hover:bg-white/[0.09]'}`}>
+              <span className="relative flex shrink-0">
+                <ChallengeIcon d={x.icon} className={`w-6 h-6 sm:w-8 sm:h-8 ${got ? 'opacity-30' : ''}`} />
+                {got && <svg viewBox="0 0 20 20" aria-hidden="true" className="absolute -inset-1 sm:-inset-1.5"><path d="M3.5 10.5L8.3 15.4L16.8 5.2" fill="none" stroke="#22E748" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+              </span>
+              <span className="text-xs font-extrabold leading-tight">{x.name}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex-1 flex flex-col justify-between sm:justify-evenly gap-2.5 sm:gap-4">
+        <div className="flex items-center gap-3.5 min-h-[52px] sm:min-h-[76px]">
+          <span className="shrink-0 w-[52px] h-[52px] sm:w-[76px] sm:h-[76px] flex items-center justify-center"><TeamLogo key={c.team} teamId={c.team} league={c.league} isAHL={c.league === 'AHL'} className="!w-full !h-full" /></span>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-[21px] sm:text-[30px] font-black leading-[1.05] tracking-[-0.03em]">{c.name}</h3>
+            <p className="mt-1 text-sm font-bold leading-snug">{getFullTeamName(c.team, c.league)}{['NHL', 'DENU18'].includes(c.league) ? '' : `, ${c.league}`}</p>
+            <p className={`text-[13px] font-medium leading-snug ${SOFT}`}>{c.who}</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-[1.15fr_repeat(5,minmax(0,1fr))] sm:grid-cols-[1.3fr_repeat(5,minmax(0,1fr))] items-end rounded-xl bg-white/[0.045] px-1 py-2 sm:px-2.5 sm:py-3.5 text-center">
+          <div>
+            <p className={`text-[30px] sm:text-[40px] ${big}`}>{c.ovr}</p>
+            <p className={`mt-1 text-[11px] font-bold leading-tight ${SOFT}`}>{c.coach ? <><span className="hidden sm:inline">Coach </span>OVR</> : 'OVR'}</p>
+          </div>
+          {RATED[rated].map(([label, code, hue = STAT_PILL[code]], i) => (
+            <div key={label} className="min-w-0">
+              <p className={`text-[19px] sm:text-2xl ${big}`}>{c.ratings[i]}</p>
+              <p className={`mt-1 text-[11px] font-bold leading-tight ${hue}`}><span className="sm:hidden">{code}</span><span className="hidden sm:inline">{label}</span></p>
+            </div>
+          ))}
+        </div>
+
+        <p className="text-sm sm:text-base font-medium leading-[1.45] text-[#D5DCEA] min-h-[61px] sm:min-h-[46px]">{c.story}</p>
+        <div>
+          <p className="flex items-baseline justify-between gap-3 text-[13px] font-bold text-[#9FB4FF]">Your goal{done[c.id] && <span className="min-w-0 text-right text-xs text-[#22E748] break-words">Done by {done[c.id]}</span>}</p>
+          <p className="mt-1 text-lg sm:text-[22px] font-black leading-[1.15] tracking-[-0.03em] min-h-[42px] sm:min-h-[51px]">{c.goal}</p>
+        </div>
+      </div>
+
+      <div>
+        {saved && <p className={`mb-2 text-center text-xs font-medium leading-snug ${SOFT}`}>This replaces your saved career, {saved.name || 'Unnamed'}.</p>}
+        <div className="flex gap-2.5">
+          <button type="button" onClick={onBack} className={`${BUTTON} btn-secondary flex-1`}>Back</button>
+          <button type="button" onClick={() => onStart(id)} className={`${BUTTON} btn-primary flex-[2]`}>Take It On</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Achievements({ unlocked }) {
   return (
     <ul className="grid sm:grid-cols-2 gap-x-5 gap-y-4">
@@ -329,7 +408,7 @@ function Records({ careers, whole, onOpen }) {
 }
 
 export default function CreationScreen() {
-  const { continueCareer, openPastCareer, handleStart, player, safeNationalities, savedCareer, setPlayer, startCoaching, unlockedAchievements } = useAppContext();
+  const { continueCareer, openPastCareer, handleStart, player, safeNationalities, savedCareer, setPlayer, startChallenge, startCoaching, unlockedAchievements } = useAppContext();
   // A career saved in this browser, if there is one to pick back up.
   const saved = savedCareer?.state?.player;
 
@@ -353,6 +432,7 @@ export default function CreationScreen() {
     try { return JSON.parse(localStorage.getItem('hockey_career_history') || '[]'); }
     catch { return []; }
   });
+  const [challengesDone] = useState(() => Object.keys(doneChallenges()).length);
   // The careers kept whole, which can be opened. Ones from before 3.7 only
   // left their line in the list.
   const [whole, setWhole] = useState(() => new Set());
@@ -551,6 +631,10 @@ export default function CreationScreen() {
             </section>
           )} />
       )
+    },
+    {
+      id: 'challenges', name: 'Challenges', said: `${challengesDone} of ${CHALLENGES.length}`,
+      face: (bring) => <Challenges saved={saved} onBack={(e) => bring(0, e)} onStart={startChallenge} />
     },
     {
       id: 'achievements', name: 'Career Achievements', said: `${unlockedAchievements.length} of ${MASTER_ACHIEVEMENTS.length}`,

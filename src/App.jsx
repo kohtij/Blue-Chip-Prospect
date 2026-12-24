@@ -55,6 +55,7 @@ import {
 import { proceedToNextScreen as _proceedToNextScreen } from './handlers/proceedToNextScreen';
 import { elcSalaryFor, seasonYear } from './utils/season';
 import { clearSave, readSave, writeSave } from './utils/save';
+import { challengeProgress, challengeStart, fileChallenge } from './utils/challenges';
 import { openWhole } from './utils/store';
 import { withClub } from './utils/clubs';
 import { VERSION } from './version';
@@ -320,23 +321,39 @@ function App() {
     if (player.age > 38 && player.league === 'NHL') unlockAchievement('veteran_retirement');
   }, [player.age, player.league, player.stats, player.seasonHistory, screen, unlockAchievement]);
 
+  // HIS CHALLENGE, if this career is one. Looked at after every change, so
+  // whatever finishes it, the career knows.
+  const challengeAt = screen === 'creation' || screen === 'past-career' ? null
+    : challengeProgress(player, screen === 'retirement' || player.coach?.phase === 'retired')?.state;
+  useEffect(() => {
+    const c = playerRef.current.challenge;
+    if (!challengeAt || !c || c.state === 'done' || c.state === challengeAt) return;
+    setPlayer(p => ({ ...p, challenge: { ...c, state: challengeAt } }));
+    if (challengeAt !== 'done') return;
+    const { id, name, goal } = challengeProgress(playerRef.current);
+    fileChallenge(id, playerRef.current.name);
+    setAchievementToast({ label: 'Challenge done', icon: '🏅', name, desc: goal });
+    setTimeout(() => setAchievementToast(null), 4000);
+  }, [challengeAt, setPlayer]);
+
   useEffect(() => {
     if (screen === 'playoffs') document.title = "Blue Chip Prospect | Playoffs";
     else if (screen === 'transfer') document.title = "Blue Chip Prospect | Free Agency";
     else document.title = "Blue Chip Prospect";
   }, [screen]);
 
-  const handleNewGame = () => {
+  const newCareer = (who, first) => {
     clearSave();
     setSavedCareer(null);
-    setPlayer(makeInitialPlayer());
+    setPlayer(who);
     setSeasonRecap(null);
     setActiveEvent(null);
     setPendingPlayoffs(null);
     setSeasonEvents([]);
     setScreenProgress(null);
-    setScreen('creation');
+    setScreen(first);
   };
+  const handleNewGame = () => newCareer(makeInitialPlayer(), 'creation');
 
   const safeJuniorLeagues = juniorLeagues || [];
   const safeEuroLeagues = euroLeagues || [];
@@ -587,6 +604,14 @@ function App() {
     } else setScreen('preseason');
   }, [generateTraining, player, setPlayer]);
 
+  // One of the ten challenges (utils/challenges): a career that's already
+  // under way, or a coach with a job. He keeps the name that was typed in.
+  const startChallenge = (id) => {
+    const who = challengeStart(id, player.name);
+    newCareer(who, who.coach ? 'coach' : 'preseason');
+    if (!who.coach) generateTraining(who.pos, who);
+  };
+
   // Straight to the bench at 30, without a playing career in the game. He's an
   // ex-player nobody remembers, so he starts with no head start on reputation,
   // and nobody from a draft year of his own to follow. CoachApp makes him his
@@ -827,7 +852,7 @@ function App() {
     handleDraftChoice, handleDraftDay, handleEndMemCup,
     handleEndPress, handleEventChoice, handleGridClick, handleInteractiveResult,
     handleMinigameChoice, handleNewGame, handlePressAnswer,
-    handleStart, startCoaching, handleTrain, hasDemandedTrade, savedCareer, continueCareer, openPastCareer,
+    handleStart, startChallenge, startCoaching, handleTrain, hasDemandedTrade, savedCareer, continueCareer, openPastCareer,
     isJunior, memCup, minigameContext, minigameStarted,
     negotiation, pendingSeasonResult, player, playoffs,
     pressAnswerKeys, proceedFromPlayoffs, proceedToNextScreen, runPostSeasonFlow,
@@ -896,7 +921,7 @@ function App() {
       {/* The toast is visual and slides away on its own, so a screen reader is
           told about it here instead, in a region that is always present. */}
       <div role="status" aria-live="polite" className="sr-only">
-        {achievementToast ? `Achievement unlocked: ${achievementToast.name}. ${achievementToast.desc || ''}` : ''}
+        {achievementToast ? `${achievementToast.label || 'Achievement unlocked'}: ${achievementToast.name}. ${achievementToast.desc || ''}` : ''}
       </div>
       <a href="#main"
          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-lg focus:bg-[#3F6CF5] focus:px-4 focus:py-2 focus:text-sm focus:font-black focus:text-white">
@@ -919,7 +944,7 @@ function App() {
           `}</style>
           <span className="text-3xl sm:text-4xl shrink-0">{achievementToast.icon}</span>
           <div className="text-left">
-            <p className="text-[9px] font-bold text-[#F59E0B] uppercase tracking-widest font-sans">Achievement unlocked</p>
+            <p className="text-[9px] font-bold text-[#F59E0B] uppercase tracking-widest font-sans">{achievementToast.label || 'Achievement unlocked'}</p>
             <h4 className="text-sm sm:text-base font-black text-white sports-font uppercase">{achievementToast.name}</h4>
             <p className="text-[10px] text-slate-300 font-sans">{achievementToast.desc}</p>
           </div>

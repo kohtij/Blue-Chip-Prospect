@@ -63,7 +63,7 @@ function verdictOf(r) {
   return ['Well Short', 'That was not the season we talked about in the summer.'];
 }
 
-export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, onEnd }) {
+export default function Review({ coach, yearLabel, outgrown, wanted, onNext, onOffers, onEnd }) {
   const r = coach.review;
   const club = getFullTeamName(r.team, r.league);
   const contractUp = coach.job.years <= 0;
@@ -251,7 +251,7 @@ export default function Review({ coach, yearLabel, outgrown, onNext, onOffers, o
         {!r.last && r.fired && <button type="button" data-play onClick={() => onOffers()} className="btn-primary flex-1 py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest">SEE JOB OFFERS</button>}
         {!r.last && !r.fired && contractUp && <button type="button" data-play onClick={() => onOffers({ resign: coach.owner >= 50 })} className="btn-primary flex-1 py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest">SEE JOB OFFERS</button>}
         {!r.last && !r.fired && !contractUp && <button type="button" data-play onClick={onNext} className="btn-primary flex-1 py-4 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-widest">START NEXT SEASON</button>}
-        {!r.last && !r.fired && !contractUp && (outgrown || coach.job.own) && <button type="button" onClick={() => onOffers()} className="btn-secondary sm:w-auto px-6 py-4 rounded-xl text-base cursor-pointer sports-font tracking-widest">HEAR OTHER OFFERS</button>}
+        {!r.last && !r.fired && !contractUp && (outgrown || wanted || coach.job.own) && <button type="button" onClick={() => onOffers()} className="btn-secondary sm:w-auto px-6 py-4 rounded-xl text-base cursor-pointer sports-font tracking-widest">HEAR OTHER OFFERS</button>}
       </div>
     </section>
     {/* The same ask for feedback as under the player's season recap. */}

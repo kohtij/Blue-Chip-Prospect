@@ -20,6 +20,8 @@ export default function PreseasonScreen() {
   const [rosterMoveNotice, setRosterMoveNotice] = useState(null);
   const hasChecked = useRef(false);
 
+  // A challenge can start with a man who has known for years (utils/challenges).
+  const [asked] = useState(!player.archetypeChosen);
   // Drawn once, so the cards don't change if the screen draws again.
   const [randomizedArchetypes] = useState(() => {
     const cards = archetypeCards(player.pos);
@@ -107,7 +109,7 @@ export default function PreseasonScreen() {
     if (next) carryOn(next);
   };
 
-  const isArchetypeChoice = currentYear === 2026;
+  const isArchetypeChoice = currentYear === 2026 && asked;
   const trainingOptions = isArchetypeChoice ? randomizedArchetypes : activeTrainings;
   // What the club can actually offer this year, so the quality of the cards on
   // the table is legible instead of looking like a silent dice roll.

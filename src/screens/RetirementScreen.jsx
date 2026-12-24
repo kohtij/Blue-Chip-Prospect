@@ -15,12 +15,13 @@ import { leagueHue } from '../utils/statColors';
 import { getAwardImage } from '../data/awards';
 import { getTeamData, isAmateurLeague, minorProLeagues, teamAccent } from '../data/teams';
 import TeamLogo from '../components/TeamLogo';
+import { ChallengeResult } from '../components/ChallengeStrip';
 import LeagueLogo from '../components/LeagueLogo';
 import TrophyImage from '../components/TrophyImage';
 import { isDefence } from '../utils/production';
 import { seasonYear } from '../utils/season';
 import { canCoach, makeCoachRecord } from '../coach/record';
-import { TAG, TAG_AMBER } from '../utils/ui';
+import { TAG, TAG_AMBER, fitName } from '../utils/ui';
 
 // THE END OF A CAREER, ON ONE PAGE.
 //
@@ -710,9 +711,11 @@ export default function RetirementScreen({ past = null }) {
               <p className="text-[11px] sm:text-sm font-black" style={{ color: tierHex }}>
                 {score.tier}
               </p>
-              <h1 className="mt-1 text-[2.1rem] sm:text-6xl font-black sports-font uppercase leading-[0.92] text-white break-words tracking-tight">
-                {player.name}
-              </h1>
+              <div className="@container mt-1">
+                <h1 className="[--big:2.1rem] sm:[--big:3.75rem] font-black sports-font uppercase leading-[0.92] text-white break-words tracking-tight" style={{ fontSize: fitName(player.name) }}>
+                  {player.name}
+                </h1>
+              </div>
               <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] sm:text-sm font-bold text-slate-300">
                 <span>{POS_NAME[player.pos] || player.pos}</span>
                 <span className="text-[#7f899b]">/</span>
@@ -760,6 +763,8 @@ export default function RetirementScreen({ past = null }) {
             ))}
           </div>
         </section>
+
+        <ChallengeResult player={player} past={!!past} />
 
         {/* THE HALL OF FAME.
             It sat inside the banner as a purple badge, under the closing line,

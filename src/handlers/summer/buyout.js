@@ -6,6 +6,7 @@ import { formatMoney } from '../../utils/gameHelpers';
 import { getFullTeamName } from '../../utils/appHelpers';
 import { isElc, seasonYear } from '../../utils/season';
 import { majorCount, payRate, priceOf } from '../../utils/contracts';
+import { keptByClub } from '../../utils/challenges';
 
 // THE BUYOUT.
 //
@@ -24,7 +25,7 @@ export function buyout({
     const c = player.contract || {};
     const yearsLeft = c.years || 0;
     const year = seasonYear(player);
-    const eligible = player.league === 'NHL' && yearsLeft >= 1 && (c.salary || 0) >= 2500000
+    const eligible = player.league === 'NHL' && !keptByClub(player) && yearsLeft >= 1 && (c.salary || 0) >= 2500000
       && !isElc(c) && !c.isScholarship && (player.age || 0) >= 28
       // Not a deal that has only just started. See midSeasonTermination.
       && !(c.startSeason != null && (player.stats?.seasonsPlayed || 0) + 1 - c.startSeason < 2)

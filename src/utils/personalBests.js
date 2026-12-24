@@ -25,6 +25,8 @@ export function personalBests(careers) {
     const total = { points: 0, games: 0, cups: 0 };
     const clubs = {};
     for (const s of player?.seasonHistory || []) {
+      // The seasons a challenge hands him were never played (utils/challenges).
+      if (s.given) continue;
       const n = nhlLine(s);
       const year = s.year;
       total.points += n.g + n.a; total.games += n.games;

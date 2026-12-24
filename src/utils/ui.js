@@ -26,6 +26,10 @@ export const KICKER_TONES = {
   red: 'text-[#ef4444]',
   blue: 'text-[#60a5fa]'
 };
+// A name at its full size (--big), or smaller if its longest word wouldn't fit
+// the column, which has to be a @container. A letter is about 0.72 of the size.
+export const fitName = (name) => `min(var(--big), ${(139 / Math.max(1, ...String(name || '').split(/[\s-]+/).map(w => w.length + 1))).toFixed(1)}cqw)`;
+
 export const kickerClass = (tone = 'neutral') =>
   `block text-[11px] sm:text-xs font-black uppercase tracking-[0.18em] ${KICKER_TONES[tone] || KICKER_TONES.neutral}`;
 

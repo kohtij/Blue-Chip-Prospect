@@ -3,6 +3,7 @@ import { useAppContext } from '../AppContext';
 import { Bar, Cell, Heading, Strip } from '../components/Dashboard';
 import CareerList from '../components/CareerList';
 import TeamLogo from '../components/TeamLogo';
+import ChallengeStrip from '../components/ChallengeStrip';
 import { getTeamData, nationalities } from '../data/teams';
 import { getFullTeamName } from '../utils/appHelpers';
 import { howYouKnow } from '../utils/family';
@@ -338,6 +339,8 @@ export default function CoachDashboard({ compact = false, onToggleCompact = null
               <span className="text-[9px] font-black uppercase tracking-widest text-[#8c96a8] number-font leading-none whitespace-nowrap">{yearLabel(year)}</span>
             </div>
           </div>
+
+          <ChallengeStrip player={player} />
 
           {/* WHAT HE IS MADE OF: five attributes, Coach OVR their average,
               each value in white and its name in its own colour, as the
