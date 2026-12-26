@@ -25,7 +25,6 @@ export const makeInitialPlayer = () => ({
   // Storyline & generational trackers
   isGenerational: false,
   archetype: '',
-  nemesisName: null,
   duoName: null,
   storylines: { mediaNemesis: 0, franchiseDuo: 0, lockerRoom: 0, hometown: 0, injury: 0 }
 });
@@ -66,13 +65,13 @@ export function getRole(salary, player) {
     return 'Backup Goalie';
   }
   if (isDefence(pos)) {
-    if (salary >= 7000000 || ovr >= 86) return 'Franchise Defenseman';
-    if (salary >= 4000000 || ovr >= 81) return 'Top 4 Defenseman';
+    if (salary >= 7000000 || ovr >= 86) return 'Franchise Defenceman';
+    if (salary >= 4000000 || ovr >= 81) return 'Top 4 Defenceman';
     return 'Bottom Pair / Depth';
   }
   
   // Forwards (NHL)
-  if (salary >= 8000000 || ovr >= 87) return 'Franchise Centerpiece';
+  if (salary >= 8000000 || ovr >= 87) return 'Franchise Centrepiece';
   if (salary >= 5000000 || ovr >= 83) return 'Top 6 Forward';
   if (salary >= 2000000 || ovr >= 79) return 'Middle Six Forward';
   return 'Bottom Six Grinder';
@@ -122,10 +121,10 @@ export const getTrainingQuality = (p) => {
 };
 
 export const getTrainingTierLabel = (q) => {
-  if (q >= 0.72) return { tier: 'ELITE PROGRAMME', note: 'The club has opened up its full development budget for you.' };
-  if (q >= 0.48) return { tier: 'FULL PROGRAMME', note: 'The staff have built a proper off-season plan around you.' };
-  if (q >= 0.26) return { tier: 'STANDARD PROGRAMME', note: 'You get the regular club programme. Pick your focus.' };
-  return { tier: 'LIMITED PROGRAMME', note: 'Short budget, shared ice time. You work with what the club has.' };
+  if (q >= 0.72) return { tier: 'ELITE PROGRAM', note: 'The club has opened up its full development budget for you.' };
+  if (q >= 0.48) return { tier: 'FULL PROGRAM', note: 'The staff have built a proper off-season plan around you.' };
+  if (q >= 0.26) return { tier: 'STANDARD PROGRAM', note: 'You get the regular club program. Pick your focus.' };
+  return { tier: 'LIMITED PROGRAM', note: 'Short budget, shared ice time. You work with what the club has.' };
 };
 
 // Is this award a league championship? Every league's cup by name, so a
@@ -168,7 +167,7 @@ export const getPlayoffTitles = (league) => {
         DEL: 'Meisterpokal', ICEHL: 'Karl Nedwed Trophy', CZECH: 'Masaryk Cup',
         SLOVAK: 'Vladimír Dzurilla Trophy', SWISS: 'Swiss Championship',
         NCAA: 'National Championship',
-        J20: 'Swedish Junior Championship', U20: 'Finnish Junior Championship'
+        J20: 'Anton Cup', U20: 'Finnish Junior Championship'
       }[league];
       if (named) return { banner: `${league} PLAYOFFS`, final: `${named.toUpperCase()} FINAL`, trophy: '🏆', cupName: named };
       const extra = EXTRA_LEAGUES[league];
@@ -236,7 +235,7 @@ export const MASTER_ACHIEVEMENTS = [
   { id: 'franchise_legend', name: 'Statue Outside', desc: 'Reach the maximum Fan Status of 1000', icon: '🗽' },
   { id: 'one_club_man', name: 'One Club Legend', desc: 'Play 10+ seasons for a single franchise', icon: '🏛️' },
   { id: 'return_home', name: 'Prodigal Son', desc: 'Return and sign with the team that originally drafted you', icon: '🏠' },
-  { id: 'local_hero', name: 'Hometown Favorite', desc: 'Reach "Loved" status with your team\'s fanbase', icon: '❤️' },
+  { id: 'local_hero', name: 'Hometown Favourite', desc: 'Reach "Loved" status with your team\'s fanbase', icon: '❤️' },
 
   // CONTRACTS & WEALTH
   { id: 'fifty_mil', name: 'Bag Secured', desc: 'Earn $50M in cumulative career earnings', icon: '💰' },
@@ -276,58 +275,8 @@ export const PRESS_VIBES = {
   cocky:        { label: 'Cocky',        icon: '😎', color: 'text-[#F59E0B]' }
 };
 
-export const PRESS_JOURNALISTS = [
-  // THE PROFESSIONALS
-  { id: 'professional', name: 'Pierre LeBrun', outlet: 'The Athletic', desc: 'Old-school and institutional. Wants MEASURED and FORMAL answers.', region: 'NHL' },
-  { id: 'professional', name: 'Darren Dreger', outlet: 'TSN', desc: 'Mainstream and neutral. Looks for SAFE, MEASURED answers.', region: 'NHL' },
-  { id: 'professional', name: 'Emily Kaplan', outlet: 'ESPN', desc: 'Highly respected national reporter. Prefers THOUGHTFUL, PROFESSIONAL answers.', region: 'NHL' },
-  { id: 'professional', name: 'Jari Kurri Jr.', outlet: 'Nordic Sports', desc: 'Respects the fundamental European game. Wants MEASURED answers.', region: 'EU' },
-  { id: 'professional', name: 'Sam Kennedy', outlet: 'Junior Hockey News', desc: 'Follows prospect development closely. Wants MEASURED answers.', region: 'JUNIOR' },
-
-  // THE PASSIONATE
-  { id: 'passionate', name: 'Steve Dangle', outlet: 'SDPN', desc: 'Wears his heart on his sleeve. Wants FIRE and PASSION for the city.', region: 'NHL' },
-  { id: 'passionate', name: 'Garnet Thorne', outlet: 'Local Beat', desc: 'Fiercely protective of the home team. Wants to see EMOTION and DRIVE.', region: 'ALL' },
-  { id: 'passionate', name: 'Lars Bergstrom', outlet: 'SHL Daily', desc: 'Fiercely protective of the local fans. Wants to see EMOTION and PASSION.', region: 'EU' },
-  { id: 'passionate', name: 'Tommy "T-Bone" Jenkins', outlet: 'Campus Radio', desc: 'A wild student broadcaster. Wants FIRE and PASSION.', region: ['JUNIOR', 'NCAA'] },
-
-  // THE HUMBLE
-  { id: 'humble', name: 'Sarah Lindqvist', outlet: 'EuroHockey Weekly', desc: 'Values team culture and locker room harmony. Looks for TEAM-FIRST, HUMBLE responses.', region: 'EU' },
-  { id: 'humble', name: 'Dom Luszczyszyn', outlet: 'The Athletic', desc: 'Analytics heavy and realistic. Appreciates SELF-AWARENESS and HUMILITY.', region: 'NHL' },
-  { id: 'humble', name: 'Coach Davis', outlet: 'Local Prep Times', desc: 'Old-school high school coach turned writer. Wants HUMILITY.', region: 'JUNIOR' },
-  { id: 'humble', name: 'Walter Keene', outlet: 'Alumni Quarterly', desc: 'Writes about programme culture and the players before you. Wants HUMILITY.', region: 'NCAA' },
-
-  // THE COCKY
-  { id: 'cocky', name: 'Larry Brooks', outlet: 'NY Post', desc: 'Looking for a controversial headline. Thrives on CONFIDENCE and ARROGANCE.', region: 'NHL' },
-  { id: 'cocky', name: 'Marcus Vance', outlet: 'Puck Digest', desc: 'Hot-take radio host. Wants BOLD PREDICTIONS and COCKY soundbites.', region: 'ALL' },
-  { id: 'cocky', name: 'Tomasz Novotny', outlet: 'EuroIce Tabloid', desc: 'Always searching for drama. Thrives on CONFIDENCE and ARROGANCE.', region: 'EU' },
-  { id: 'cocky', name: 'Buzz Carter', outlet: 'Prospect Watcher', desc: 'Loves hyping up elite prospects. Wants BOLD PREDICTIONS.', region: ['JUNIOR', 'NCAA'] },
-
-  // THE COLLEGE BEAT
-  { id: 'professional', name: 'Marie Caron', outlet: 'The Campus Rink', desc: 'Covers this conference and nothing else. Wants MEASURED answers.', region: 'NCAA' }
-];
-
-// Every league maps to its own press region, so a player in the KHL, the DEL,
-// the Swiss NL or either Extraliga gets a local reporter, and a varsity player
-// gets a college one. Regions may be a list, so a campus broadcaster can cover
-// both.
-const REGION_BY_LEAGUE = {
-  NCAA: 'NCAA',
-  OHL: 'JUNIOR', WHL: 'JUNIOR', QMJHL: 'JUNIOR', USHL: 'JUNIOR',
-  // The Nordic junior tiers are junior hockey, but covered from Europe.
-  J20: ['JUNIOR', 'EU'], U20: ['JUNIOR', 'EU'],
-  SHL: 'EU', LIIGA: 'EU', KHL: 'EU', SWISS: 'EU', DEL: 'EU', ICEHL: 'EU', CZECH: 'EU', SLOVAK: 'EU',
-  ...Object.fromEntries(Object.entries(EXTRA_LEAGUES).map(([id, l]) => [id, l.kind === 'pro' ? 'EU' : ['JUNIOR', 'EU']]))
-};
-
-export const getJournalistsForLeague = (league) => {
-   const region = REGION_BY_LEAGUE[league] || 'NHL';
-   const covers = (j) => (Array.isArray(j.region) ? j.region : [j.region]);
-   return PRESS_JOURNALISTS.filter(j => {
-      const r = covers(j);
-      return r.includes('ALL') || r.includes(region) || r.includes('NA');
-   });
-};
-
+// Who asks moved to src/data/reporters.js.
+//
 // Press questions moved to src/data/pressQuestions.js, where they gained a
 // league scope and finer position buckets. They were filtered on goalie versus
 // skater alone, so a college player was asked about the trade deadline and a

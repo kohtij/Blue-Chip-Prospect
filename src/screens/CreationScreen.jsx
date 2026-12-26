@@ -26,19 +26,19 @@ function capitalizeName(raw) {
 
 const SPLASH = [
   'Bar Down', 'Top Cheese', 'Wheel, Snipe, Celly',
-  'Generational', 'Franchise Savior', 'Dirty Dangles', 'Pucks in Deep',
+  'Generational', 'Franchise Saviour', 'Dirty Dangles', 'Pucks in Deep',
   'Light the Lamp', 'Tape to Tape', "Future HOF'er", 'Clutch', 'Ping!', 'Real Gud Pro',
-  'Game 7 Hero', 'Draft Steal', 'Forecheck, Backcheck, Paycheck', 'Toe Drag Release'
+  'Game 7 Hero', 'Draft Steal', 'Forecheck, Backcheck, Paycheque', 'Toe Drag Release'
 ];
 
 // Where each position stands on the ice, in the drawing's own units (130 by
 // 100), and the number he wears.
 const SPOTS = [
   { id: 'LW', name: 'Left Wing', men: 'left wings', num: 13, x: 38, y: 19 },
-  { id: 'C', name: 'Center', men: 'centers', num: 97, x: 65, y: 25 },
+  { id: 'C', name: 'Centre', men: 'centres', num: 97, x: 65, y: 25 },
   { id: 'RW', name: 'Right Wing', men: 'right wings', num: 88, x: 92, y: 19 },
-  { id: 'LD', name: 'Left Defense', men: 'left defensemen', num: 77, x: 50, y: 52 },
-  { id: 'RD', name: 'Right Defense', men: 'right defensemen', num: 8, x: 80, y: 52 },
+  { id: 'LD', name: 'Left Defence', men: 'left defencemen', num: 77, x: 50, y: 52 },
+  { id: 'RD', name: 'Right Defence', men: 'right defencemen', num: 8, x: 80, y: 52 },
   { id: 'G', name: 'Goaltender', men: 'goaltenders', num: 31, x: 65, y: 81 }
 ];
 const HANDS = [['L', 'Left'], ['R', 'Right']];

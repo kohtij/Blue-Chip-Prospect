@@ -18,6 +18,7 @@ import {
 } from '../utils/intlRun';
 import PlayCard from '../components/PlayCard';
 import { TAG, TAG_AMBER, TAG_GREEN, TAG_RED } from '../utils/ui';
+import { MEDAL_IMAGES } from '../data/awards';
 
 const GAME_TYPE_TO_KEY = {
   breakaway: 'breakaway', faceoff: 'faceoff', deflect: 'deflection', shootout: 'shootout',
@@ -26,9 +27,9 @@ const GAME_TYPE_TO_KEY = {
 };
 
 const MEDAL_STYLE = {
-  Gold:   { icon: '🥇', box: 'border-[#F59E0B]/60 bg-[#F59E0B]/10', text: 'text-[#F59E0B]' },
-  Silver: { icon: '🥈', box: 'border-slate-300/50 bg-slate-300/10',  text: 'text-slate-200' },
-  Bronze: { icon: '🥉', box: 'border-[#b45309]/60 bg-[#b45309]/10',  text: 'text-[#d97706]' }
+  Gold:   { box: 'border-[#F59E0B]/60 bg-[#F59E0B]/10', text: 'text-[#F59E0B]' },
+  Silver: { box: 'border-slate-300/50 bg-slate-300/10',  text: 'text-slate-200' },
+  Bronze: { box: 'border-[#b45309]/60 bg-[#b45309]/10',  text: 'text-[#d97706]' }
 };
 
 const WORD = ['no', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'];
@@ -526,7 +527,7 @@ export default function IntlTournamentScreen() {
           <div className={`rounded-2xl border-2 p-6 sm:p-8 ${
             done.medal ? MEDAL_STYLE[done.medal].box : 'border-[rgba(255,255,255,0.1)] bg-[#101319]'
           }`}>
-            {done.medal && <div className="text-5xl mb-3">{MEDAL_STYLE[done.medal].icon}</div>}
+            {done.medal && <img src={MEDAL_IMAGES[done.medal.toLowerCase()]} alt="" className="h-24 mx-auto mb-3" />}
             <h3 className={`text-2xl sm:text-4xl font-black sports-font uppercase tracking-tighter mb-3 ${
               done.medal ? MEDAL_STYLE[done.medal].text : 'text-white'
             }`}>

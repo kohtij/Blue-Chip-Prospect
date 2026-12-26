@@ -49,7 +49,7 @@ export const skaterTrainingPool = [
   { id: 'ts3', name: 'Weight Room', desc: '+3 PHY', effect: { physicality: 3 }, rarity: 'Common', tag: 'PHY', flavor: 'Eating heavy, lifting heavier. Building the muscle to win the boards.' },
   { id: 'ts4', name: 'Film Session', desc: '+3 IQ', effect: { hockeyIQ: 3 }, rarity: 'Common', tag: 'MIND', flavor: 'Studying goalie tendencies and defensive coverages late into the night.' },
   { id: 'ts5', name: 'Power Skating', desc: '+2 SKT, +1 STM', effect: { skating: 2, stamina: 1 }, rarity: 'Common', tag: 'TECH', flavor: 'Refining edge work to maximize stride efficiency.' },
-  { id: 'ts6', name: 'Net Front Drills', desc: '+2 SHT, +1 PHY', effect: { shooting: 2, physicality: 1 }, rarity: 'Common', tag: 'GRIT', flavor: 'Taking cross-checks while practicing deflections.' },
+  { id: 'ts6', name: 'Net Front Drills', desc: '+2 SHT, +1 PHY', effect: { shooting: 2, physicality: 1 }, rarity: 'Common', tag: 'GRIT', flavor: 'Taking cross-checks while practising deflections.' },
   { id: 'ts13', name: 'Bike Intervals', desc: '+3 STM', effect: { stamina: 3 }, rarity: 'Common', tag: 'STM', flavor: 'Thirty-second max efforts on the bike until the room tilts.' },
   { id: 'ts14', name: 'Battle Drills', desc: '+2 PHY, +1 SKT', effect: { physicality: 2, skating: 1 }, rarity: 'Common', tag: 'GRIT', flavor: 'One-on-one puck protection in the corners, no whistles.' },
   { id: 'ts15', name: 'Shooting off the Pass', desc: '+2 SHT, +1 IQ', effect: { shooting: 2, hockeyIQ: 1 }, rarity: 'Common', tag: 'TECH', flavor: 'Catching feeds in the slot and releasing before your feet settle.' },
@@ -129,7 +129,7 @@ export const eventDeck = [
     ]
   },
   {
-    title: 'Trade Rumors', tradesOnly: true,
+    title: 'Trade Rumours', tradesOnly: true,
     desc: 'Your name is popping up on the trade block. The GM wants to know where your head is at.',
     choices: [
       { label: 'Demand to stay', subLabel: "Tell the GM to his face that you aren't going anywhere.", isRisky: true, successChance: 0.6, successFeedback: 'The GM respected your loyalty. The fans adore you.', successEffect: { fanStatus: 30, ovr: 0, money: 0 }, failFeedback: "The GM told you it's a business. You haven't felt the same about the place since.", failEffect: { fanStatus: -15, ovr: -1, money: 0 } },

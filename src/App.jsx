@@ -16,7 +16,7 @@ import { careerAwardList } from './utils/awardList';
 import { withOfferPerks } from './data/offerPerks';
 import {
   makeInitialPlayer, getRole,
-  MASTER_ACHIEVEMENTS, getJournalistsForLeague, getTrainingQuality
+  MASTER_ACHIEVEMENTS, getTrainingQuality
 } from './utils/appHelpers';
 
 import TeamLogo from './components/TeamLogo';
@@ -224,7 +224,7 @@ function App() {
     if (awardsList.includes('Maurice Richard Trophy')) unlockAchievement('richard');
     if (awardsList.includes('Conn Smythe Trophy')) unlockAchievement('conn_smythe');
     if (awardsList.includes('Ted Lindsay Award')) unlockAchievement('ted_lindsay');
-    if (awardsList.some(x => String(x).includes('Selke'))) unlockAchievement('selke');
+    if (awardsList.includes('Frank J. Selke Trophy')) unlockAchievement('selke');
     if (awardsList.includes('Lady Byng Memorial Trophy')) unlockAchievement('lady_byng');
     if (awardsList.includes('William M. Jennings Trophy')) unlockAchievement('jennings');
     if (awardsList.includes('Bill Masterton Memorial Trophy')) unlockAchievement('masterton');
@@ -567,9 +567,6 @@ function App() {
     if (isDefence(player.pos)) { bPhy += 10; bSta += 5; bIq += 5; bSkt -= 5; bSht -= 15; }
     if (player.pos === 'G') { bSht += 5; bSkt += 5; bPhy += 0; bIq -= 10; bSta -= 20; }
 
-    const validReporters = getJournalistsForLeague(lg);
-    const randomReporter = validReporters[Math.floor(Math.random() * validReporters.length)];
-
     let arch = '';
     if (player.pos === 'G') arch = (bSkt > bPhy && bSkt > bSht) ? 'Butterfly' : (bSht > bSkt && bSht > bPhy) ? 'Reflex' : 'Hybrid';
     else if (isDefence(player.pos)) arch = (bPhy > bSkt && bPhy > bSht) ? 'Shutdown' : (bSkt > bPhy && bSkt > bSht) ? 'Puck-Mover' : 'Two-Way';
@@ -583,7 +580,6 @@ function App() {
         // Hidden. Tilts every risky choice a little, for the whole career.
         // See withLuck in gameHelpers.
         luck: Math.floor(Math.random() * 101),
-        nemesisName: isGen ? `${randomReporter.name} (${randomReporter.outlet})` : null,
         // The rest of your year group, created once, here, and aged alongside
         // you for the next twenty seasons. They are the other names on the
         // trophies and what a career is measured against.

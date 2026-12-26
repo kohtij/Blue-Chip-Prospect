@@ -11,6 +11,7 @@ import { computeCareerScore, hallOfFame } from '../utils/careerScore';
 import { formatMoney, ordinal, withTeamArticle } from '../utils/format';
 import { leagueLabel } from '../utils/peers';
 import { leagueHue } from '../utils/statColors';
+import { getAwardImage } from '../data/awards';
 import { COACH_TIERS, coachingRecords, coachingSummary, coachingTier, signatureClub, trophyCase } from './legacy';
 
 const tint = (hex, pct) => `color-mix(in srgb, ${hex} ${pct}%, transparent)`;
@@ -290,7 +291,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
       <Section title="Trophy Case" meta={trophies.length ? null : 'Empty'}>
         {trophies.length ? (
           <div className="grid sm:grid-cols-2 gap-2">
-            {trophies.map(t => <Honour key={t.name} name={t.name} kind={t.kind} league={t.league} years={t.years.map(seasonLabel)} count={t.years.length} />)}
+            {trophies.map(t => <Honour key={t.name} name={t.name} kind={t.kind} league={t.league} img={getAwardImage(t.name)} years={t.years.map(seasonLabel)} count={t.years.length} />)}
           </div>
         ) : (
           <p className="text-sm text-slate-400">No banners, but a lot of players who are better for having played for you.</p>

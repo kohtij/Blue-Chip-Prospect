@@ -39,7 +39,6 @@ export default function PressScreen() {
                       🎙️ {journalist?.name}
                       {journalist?.outlet && <span className={`${TAG} text-[#c084fc]`}>{journalist.outlet}</span>}
                     </p>
-                    <p className="text-xs sm:text-sm text-slate-400 italic">"{journalist?.desc}"</p>
                   </>
                 ) : player.hockeyIQ >= 60 ? (
                   <>
@@ -47,7 +46,7 @@ export default function PressScreen() {
                       🎙️ {journalist?.name}
                       {journalist?.outlet && <span className={`${TAG} text-[#c084fc]`}>{journalist.outlet}</span>}
                     </p>
-                    <p className="text-xs sm:text-sm text-[#8c96a8]">You aren't quite sure what angle they're going for...</p>
+                    <p className="text-xs sm:text-sm text-[#8c96a8]">You can't quite tell what they're after. The question itself might give it away.</p>
                   </>
                 ) : (
                   <>
@@ -62,7 +61,7 @@ export default function PressScreen() {
                   <span className="text-xl sm:text-3xl">🧠</span>
                   <div>
                     <p className="text-[#9FB4FF] text-[9px] sm:text-[10px] font-black tracking-widest uppercase mb-1">HIGH IQ INSIGHT</p>
-                    <p className="text-slate-300 text-[10px] sm:text-sm font-medium">Give this reporter a <span className="font-bold text-white uppercase">{journalist?.id}</span> answer.</p>
+                    <p className="text-slate-300 text-[10px] sm:text-sm font-medium">This one wants a <span className="font-bold text-white uppercase">{journalist?.id}</span> answer.</p>
                   </div>
                 </div>
               )}
@@ -117,7 +116,7 @@ export default function PressScreen() {
                           <span className="min-w-0">
                             <span className="block text-sm font-bold text-white break-words">{activePress.journalists?.[i]?.name || `Question ${i + 1}`}</span>
                             <span className="block mt-0.5 text-xs text-slate-300">
-                              {hit ? `Wanted ${wanted?.label}, and got it.` : `Wanted ${wanted?.label}, and got ${PRESS_VIBES[ans]?.label}.`}
+                              {hit ? `Called for ${wanted?.label}, got it.` : `Called for ${wanted?.label}, got ${PRESS_VIBES[ans]?.label}.`}
                             </span>
                           </span>
                           <span className={`text-sm font-black uppercase ${hit ? 'text-[#22E748]' : 'text-[#f87171]'}`}>{hit ? 'Match' : 'Miss'}</span>

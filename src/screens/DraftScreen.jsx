@@ -184,7 +184,7 @@ export default function DraftScreen() {
       {/* THE BOARD.
           A draft board is a broadcast graphic: whose pick it is, the flag, the
           name, and the club he is being taken out of. A Kitchener winger, a
-          Michigan freshman and a kid out of Farjestad's J20 programme are
+          Michigan freshman and a kid out of Farjestad's J20 program are
           three different prospects before anybody has seen them play. */}
       {/* What the scouts had him at, which he has been reading every winter
           since he was sixteen. Without this the board below is the first and

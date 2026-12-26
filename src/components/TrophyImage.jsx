@@ -3,12 +3,12 @@ import { getPlayoffTrophyImage } from '../data/awards';
 import { isImageRetry } from '../utils/images';
 import LeagueLogo from './LeagueLogo';
 
-// A league's championship trophy, from a photo of the real one. Where there's
-// no photo to use, it's the league's own logo, never an invented cup.
+// A league's championship trophy, drawn flat (see data/awards.js). The league's
+// logo stands in if the drawing can't load.
 const TrophyImage = ({ league, className = "w-24 h-24 sm:w-32 sm:h-32" }) => {
   const [failed, setFailed] = useState(null);
   const src = getPlayoffTrophyImage(league);
-  if (!src || failed === src) return <LeagueLogo league={league} className={className} />;
+  if (failed === src) return <LeagueLogo league={league} className={className} />;
 
   return (
     <img

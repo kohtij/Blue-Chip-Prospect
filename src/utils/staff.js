@@ -233,7 +233,7 @@ export const summerGroupTier = (p) => (owns(p, 'centre') ? 2 : p?.summerGroup?.s
 // The summer plan is a standing choice, made once and kept every summer until
 // he changes it in the store or can't pay for it. See summer/staffing.
 export const SUMMER_GROUPS = [
-  { tier: 0, label: 'At home', cost: 0, effect: "The club's programme and your own work." },
+  { tier: 0, label: 'At home', cost: 0, effect: "The club's program and your own work." },
   { tier: 1, label: 'Training group', cost: 25000, effect: 'One of your three preseason options is always one of the stronger ones.' },
   { tier: 2, label: 'Elite group', cost: 60000, effect: 'Two of your three preseason options are always among the stronger ones.' }
 ];

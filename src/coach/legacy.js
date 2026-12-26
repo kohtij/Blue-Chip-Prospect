@@ -66,7 +66,9 @@ export function fileCoachingCareer(coach, name, built = null, own = null) {
 // junior, college and the minors.
 export const FIRST_PLACE = {
   NHL: "Presidents' Trophy", AHL: 'Macgregor Kilpatrick Trophy', ECHL: 'Brabham Cup',
-  OHL: 'Hamilton Spectator Trophy', WHL: 'Scotty Munro Memorial Trophy', QMJHL: 'Jean Rougeau Trophy', USHL: 'Anderson Cup'
+  OHL: 'Hamilton Spectator Trophy', WHL: 'Scotty Munro Memorial Trophy', QMJHL: 'Jean Rougeau Trophy', USHL: 'Anderson Cup',
+  BCHL: 'Ron Boileau Memorial Trophy', SPHL: 'William B. Coffey Trophy', KHL: 'Continental Cup', LIIGA: 'Harry Lindblad Trophy',
+  CZECH: 'Jaroslav Pouzar Cup', AIHL: 'H Newman Reid Trophy'
 };
 const MINORS = ['AHL', 'ECHL', 'SPHL', 'OHL', 'WHL', 'QMJHL', 'USHL', 'NCAA'];
 const kindOf = (league) => (league === 'NHL' ? 'major' : MINORS.includes(league) ? 'minor' : 'pro');

@@ -905,7 +905,7 @@ export function handleTrain(ctx, t) {
             desc: `The front office fired the head coach after a bad first half. His replacement has called you into his office to talk about your role.`,
             choices: [
                 { label: 'Pledge to play a 200-foot defensive game', subLabel: 'Commit to a team-first, defensively responsible role.', isRisky: false, feedback: 'He likes that, and he tells you so.', effect: { fanStatus: 0, ovr: 0, rel: { coach: 30 } } },
-                { label: 'Demand the offense runs through you', subLabel: 'Push for the green light to be the focal point of the attack.', isRisky: true, successChance: (player.ovr >= 85 ? 0.7 : 0.3), successFeedback: 'He likes the confidence and gives you the green light.', successEffect: { fanStatus: 15, ovr: 1, rel: { coach: 20 } }, failFeedback: 'He hates your ego. You start the second half in his doghouse.', failEffect: { fanStatus: -15, ovr: -1, rel: { coach: -30 } } }
+                { label: 'Demand the offence runs through you', subLabel: 'Push for the green light to be the focal point of the attack.', isRisky: true, successChance: (player.ovr >= 85 ? 0.7 : 0.3), successFeedback: 'He likes the confidence and gives you the green light.', successEffect: { fanStatus: 15, ovr: 1, rel: { coach: 20 } }, failFeedback: 'He hates your ego. You start the second half in his doghouse.', failEffect: { fanStatus: -15, ovr: -1, rel: { coach: -30 } } }
             ],
             madePlayoffs: false,
             isMidSeasonEvent: true
@@ -1361,7 +1361,7 @@ export function handleTrain(ctx, t) {
      } else if (isWaiverClaim || (customWaiverEvent === 'WAIVERS' && wasNHLtoAHL && !isWaiverExempt)) {
          // WAIVER WIRE 24-HOUR INTERCEPT
          moveTitle = '⏳ THE WAIVER WIRE';
-         moveDesc = `The GM called you into the office. You have been placed on waivers. You now have 24 agonising hours to see if another NHL club claims your contract, or if you clear and report to the AHL.`;
+         moveDesc = `The GM called you into the office. You have been placed on waivers. You now have 24 agonizing hours to see if another NHL club claims your contract, or if you clear and report to the AHL.`;
          moveChoices = [
              { 
                  label: 'Wait for 2:00 PM', 

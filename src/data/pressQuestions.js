@@ -640,7 +640,7 @@ export const PRESS_QUESTIONS = [
         "Not for me to comment on, honestly."
       ],
       cocky: [
-        "If they need cap space they know what I'm worth. That's their maths, not mine.",
+        "If they need cap space they know what I'm worth. That's their math, not mine.",
         "Pay the right players and it works out. I'd start there.",
         "I'm worth every cent and I think everyone in the building knows it."
       ]
@@ -679,7 +679,7 @@ export const PRESS_QUESTIONS = [
     scope: ['minor'], forPos: 'all', tag: 'negative',
     answers: {
       professional: [
-        "Depth is a good problem for an organisation to have. I control my own game.",
+        "Depth is a good problem for an organization to have. I control my own game.",
         "Injuries happen, opportunities open. You stay ready and you take it.",
         "I can't play anybody else's games. Only mine."
       ],
@@ -721,7 +721,7 @@ export const PRESS_QUESTIONS = [
       ],
       cocky: [
         "Stop sending me down and the problem solves itself.",
-        "Every time I go up I produce. At some point the maths wins.",
+        "Every time I go up I produce. At some point the math wins.",
         "I'm the best player in both rooms. Make of that what you like."
       ]
     }
@@ -910,14 +910,14 @@ export const PRESS_QUESTIONS = [
         "There are guys in this room doing engineering. I've nothing to complain about."
       ],
       cocky: [
-        "It's not hard if you're organised. Most people just aren't.",
+        "It's not hard if you're organized. Most people just aren't.",
         "I manage. Some of us can do both.",
         "Class in the morning, best player on the ice at night. It's fine."
       ]
     }
   },
   {
-    q: "The portal's open and programmes are shopping. Have you thought about it?",
+    q: "The portal's open and programs are shopping. Have you thought about it?",
     scope: ['ncaa'], forPos: 'all', tag: 'negative',
     answers: {
       professional: [
@@ -927,7 +927,7 @@ export const PRESS_QUESTIONS = [
       ],
       passionate: [
         "I'm not going anywhere. These are my guys and this is my school.",
-        "I chose this programme and I'd choose it again. That's all I'll say.",
+        "I chose this program and I'd choose it again. That's all I'll say.",
         "People leave for the wrong reasons. I'd rather finish what I started."
       ],
       humble: [
@@ -949,7 +949,7 @@ export const PRESS_QUESTIONS = [
       professional: [
         "Everyone's ambitious, but the team comes first here. The staff make sure of that.",
         "You win here and the individual stuff follows. That's well understood.",
-        "No, honestly. The culture in this programme is better than that."
+        "No, honestly. The culture in this program is better than that."
       ],
       passionate: [
         "If anything it makes us harder to play against. Everyone's desperate.",
@@ -969,7 +969,7 @@ export const PRESS_QUESTIONS = [
     }
   },
   {
-    q: "This programme hasn't made the tournament in a while. What would it mean to change that?",
+    q: "This program hasn't made the tournament in a while. What would it mean to change that?",
     scope: ['ncaa'], forPos: 'all', tag: 'positive',
     answers: {
       professional: [

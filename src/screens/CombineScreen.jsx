@@ -45,7 +45,7 @@ const POSITION_QUESTIONS = {
     {
       text: "You're logging 25+ minutes a night and your partner makes a costly giveaway. How do you react?",
       answers: [
-        { text: "Grind it out and cover for him. Defensemen protect each other.", trait: "GRIT" },
+        { text: "Grind it out and cover for him. Defencemen protect each other.", trait: "GRIT" },
         { text: "Tap his pads on the bench and tell him we get the next one back.", trait: "TEAM" },
         { text: "Take over the next shift myself and carry the puck out of our zone.", trait: "STAR" }
       ]

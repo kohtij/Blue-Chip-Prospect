@@ -29,7 +29,7 @@ const elc = (pos) => ({ salary: elcSalaryFor(FIRST_SEASON), years: 3, nhl: true,
 // shutouts. draft is who took him and where.
 export const CHALLENGES = [
   {
-    id: 'last-run', name: 'One Last Run', who: 'Center, 35, one-year deal',
+    id: 'last-run', name: 'One Last Run', who: 'Centre, 35, one-year deal',
     story: "You've played more than a thousand games and never won it. A contender has offered you one more year.",
     goal: 'Win the Stanley Cup before you retire.',
     icon: 'M9 4H23 M9 28H23 M11 4C11 11 21 12 21 16C21 20 11 21 11 28 M21 4C21 11 11 12 11 16C11 20 21 21 21 28',
@@ -63,7 +63,7 @@ export const CHALLENGES = [
     past: [[2024, 'OHL', 'SAG', 62, 23, 27, 5], [2025, 'OHL', 'SAG', 65, 44, 41, 19]]
   },
   {
-    id: 'one-sweater', name: 'One Sweater', who: 'Center, 18, first overall pick',
+    id: 'one-sweater', name: 'One Sweater', who: 'Centre, 18, first overall pick',
     story: 'The worst club in the NHL took you first overall. Play for another NHL club and the challenge is over.',
     goal: 'Win the Stanley Cup with the club that drafted you.',
     icon: 'M11 5L4 9L6 16L9 15V27H23V15L26 16L28 9L21 5C20 8 12 8 11 5Z',
@@ -72,14 +72,14 @@ export const CHALLENGES = [
     past: [[2024, 'WHL', 'KEL', 64, 31, 46, 12], [2025, 'WHL', 'KEL', 66, 51, 74, 38]]
   },
   {
-    id: 'first-medal', name: 'The First Medal', who: 'Left defenseman, 16, from Denmark',
+    id: 'first-medal', name: 'The First Medal', who: 'Left defenceman, 16, from Denmark',
     story: "You're from Denmark, a country that has never won a medal in men's hockey. You could be the one who changes that.",
     goal: 'Win an Olympic or World Championship medal with Denmark.',
     icon: 'M10 3L16 13L22 3 M9 21A7 7 0 1 0 23 21A7 7 0 1 0 9 21 M16 18V24',
     team: 'HBF-DK18', league: 'DENU18', pos: 'LD', nat: 'DEN', age: 16, ovr: 59, ratings: [48, 60, 58, 62, 58]
   },
   {
-    id: 'triple-gold', name: 'Triple Gold', who: 'Right defenseman, 18, from Sweden',
+    id: 'triple-gold', name: 'Triple Gold', who: 'Right defenceman, 18, from Sweden',
     story: 'Only a few dozen players have ever won all three. You start as a top prospect from a country that can do it.',
     goal: 'Win the Stanley Cup, the Olympics and the World Championship.',
     icon: 'M16 4L19.5 12L28 12.7L21.5 18.2L23.5 26.5L16 22L8.5 26.5L10.5 18.2L4 12.7L12.5 12Z',

@@ -253,7 +253,7 @@ export function computeCareerScore(player) {
   // 4. MODIFIERS
   if (player.isGenerational) addPoints(250, 'Generational talent');
   if (teams.length >= 5) addPoints(150, 'Played for five or more clubs');
-  if (nhlSeasons >= 10 && teams.length <= 2) addPoints(150, 'Ten NHL seasons with one organisation');
+  if (nhlSeasons >= 10 && teams.length <= 2) addPoints(150, 'Ten NHL seasons with one organization');
   if (demotions > 0) addPoints(demotions * -25, demotions === 1 ? 'Sent down from the NHL' : `Sent down from the NHL ${demotions} times`);
 
   // 5. CALCULATE TIER

@@ -10,9 +10,10 @@
 
 import { upgradeOldShop } from './staff';
 import { clubKey } from './clubs';
+import { renameAwards } from '../data/leagueAwards';
 
 const KEY = 'hockey_career_save';
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 // One step per version: UPGRADES[n] turns a version-n save into version n+1,
 // taking the whole save and returning it changed.
@@ -43,7 +44,9 @@ const UPGRADES = {
   2: (save) => {
     if (save.state?.player) save.state.player = upgradeOldShop(save.state.player);
     return save;
-  }
+  },
+  // Version 4 gives the awards their real names.
+  3: renameAwards
 };
 
 /** Writes the career to the browser. Returns false if the browser refused. */

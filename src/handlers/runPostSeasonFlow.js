@@ -3,7 +3,8 @@
 import { getOpponentPool, getPrimaryRival, inIihfEvents, isAmateurLeague, LEAGUE_COUNTRY, nhlAndAhl, tradeMarketOf } from '../data/teams';
 import { lastTitle } from '../utils/titles';
 import { eventDeck } from '../data/economy';
-import { getJournalistsForLeague, getFullTeamName } from '../utils/appHelpers';
+import { getFullTeamName } from '../utils/appHelpers';
+import { NEMESIS, pressRoom } from '../data/reporters';
 import { selectPressQuestions } from '../data/pressQuestions';
 import { checkPlayoffs } from './checkPlayoffs';
 import { isDefence } from '../utils/production';
@@ -80,7 +81,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         setPlayer(p => ({ ...p, storylines: { ...p.storylines, mediaNemesis: 2 } }));
         setActiveEvent({
             title: '📰 THE HIT PIECE',
-            desc: `${player.nemesisName || 'A local columnist'}, the city's loudest shock-jock, has written a hit piece on you. He called you selfish, lazy and a cancer in the room, and everybody in town has read it.`,
+            desc: `${NEMESIS}, the city's loudest shock-jock, has written a hit piece on you. He called you selfish, lazy and a cancer in the room, and everybody in town has read it.`,
             choices: [
                 { label: 'Take the high road', subLabel: 'Stay quiet and let your play speak for itself.', isRisky: false, feedback: 'You didn\'t take the bait. Your coach liked that, and the fans wanted you to fight back.', effect: { fanStatus: -15, ovr: 1, rel: { coach: 15, media: 5 } } },
                 { label: 'Declare war', subLabel: 'Fire back publicly and make this personal.', isRisky: true, successChance: 0.5, successFeedback: 'You called him a hack in public and backed it up on the ice. The fans loved every minute.', successEffect: { fanStatus: 40, ovr: 1, rel: { media: -20, teammates: 10 } }, failFeedback: 'You sounded rattled and defensive, and he posted "I rest my case" before you had left the building.', failEffect: { fanStatus: -30, ovr: -1, rel: { media: -30 } } }
@@ -96,7 +97,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         setPlayer(p => ({ ...p, storylines: { ...p.storylines, mediaNemesis: 3 } }));
         setActiveEvent({
             title: '🎤 THE AMBUSH',
-            desc: `After a bad loss, ${player.nemesisName} pushes his way to your stall and asks you, on camera, whether you actually work hard.`,
+            desc: `After a bad loss, ${NEMESIS} pushes his way to your stall and asks you, on camera, whether you actually work hard.`,
             choices: [
                 { label: 'Walk away', subLabel: 'Avoid the confrontation, even if it looks bad on camera.', isRisky: false, feedback: 'You walked away mid-question. It looks bad on TV, but you avoided a fine.', effect: { fanStatus: -10, ovr: 0, rel: { media: -15 } } },
                 { label: 'Put him in his place', subLabel: 'Fire back on camera and risk a fine if it goes too far.', isRisky: true, successChance: (pOvr >= 85 ? 0.7 : 0.3), successFeedback: 'You took his hockey knowledge apart one question at a time, on live TV. The clip is still going round.', successEffect: { fanStatus: 50, ovr: 1, money: 10000, rel: { media: 20 } }, failFeedback: 'You lost your temper and swore at him on camera. The league fined you, and the clip ran for days.', failEffect: { fanStatus: -40, ovr: -1, money: -50000, rel: { media: -40 } } }
@@ -112,7 +113,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         setPlayer(p => ({ ...p, storylines: { ...p.storylines, mediaNemesis: 4 } })); // Ends arc
         setActiveEvent({
             title: '🏆 THE ULTIMATE VINDICATION',
-            desc: `You have just won the Cup. At the post-game press conference you spot ${player.nemesisName} at the back of the room, not writing anything.`,
+            desc: `You have just won the Cup. At the post-game press conference you spot ${NEMESIS} at the back of the room, not writing anything.`,
             choices: [
                 { label: 'Call him out publicly', isRisky: false, feedback: 'You looked straight at him and asked, "What are you going to write tomorrow?" The room laughed, and he left before the next question.', effect: { fanStatus: 100, ovr: 1, rel: { media: 30 } } }
             ],
@@ -344,7 +345,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
     if (hometownStage === 0 && currentLg === 'NHL' && pOvr >= 78 && !wonHere && realDrought && Math.random() < 0.12) {
         setPlayer(p => ({ ...p, storylines: { ...p.storylines, hometown: 1 } }));
         setActiveEvent({
-            title: '🏙️ THE SAVIOR ARRIVES',
+            title: '🏙️ THE SAVIOUR ARRIVES',
             desc: drought.never
               ? `The ${cityName} have never won a championship, and the city has stopped pretending it doesn't think about it. The media and the fans have decided you're the one who ends this streak. Their expectations are high, but they love you already.`
               : `The ${cityName} haven't won since ${drought.year}, ${drought.gap} years of it now, and the city wears every one of them. The media and the fans have decided you're the one who ends this streak. Their expectations are high, but they love you already.`,
@@ -490,7 +491,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
                     label: 'Take him under your wing',
                     subLabel: 'Mentor the kid, even though he might be your eventual replacement.',
                     isRisky: false,
-                    feedback: 'You spent the season looking after him on the ice and teaching him off it. The organisation noticed.',
+                    feedback: 'You spent the season looking after him on the ice and teaching him off it. The organization noticed.',
                     effect: { fanStatus: 20, ovr: 0, money: 25000, rel: { coach: 30, teammates: 15 } }
                 },
                 {
@@ -847,7 +848,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
           failEffect: { fanStatus: -10, ovr: 0, money: 0 }
         },
         {
-          label: say('Relentlessly Chirp Their Forwards', 'Relentlessly Chirp Their Forwards', 'Relentlessly Chirp Their Defense'),
+          label: say('Relentlessly Chirp Their Forwards', 'Relentlessly Chirp Their Forwards', 'Relentlessly Chirp Their Defence'),
           subLabel: 'Talk your way into their heads.',
           isRisky: true,
           successChance: 0.50,
@@ -950,9 +951,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         // question in front of a college player who cannot be traded.
         const shuffledQ = selectPressQuestions(player, currentLg);
 
-        const validReporters = getJournalistsForLeague(currentLg);
-        const shuffledJ = [...validReporters].sort(() => 0.5 - Math.random()).slice(0, 3);
-        setActivePress({ journalists: shuffledJ, questions: shuffledQ, currentQ: 0, answers: [] });
+        setActivePress({ journalists: pressRoom(currentLg, shuffledQ), questions: shuffledQ, currentQ: 0, answers: [] });
         setScreen('press');
     } else if (eventRoll < 0.65) { 
         triggerMinigame('season');

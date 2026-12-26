@@ -672,7 +672,7 @@ export function handleEventChoice(ctx, choice) {
                      isRisky: true, successChance: 0.3, 
                      successFeedback: isPro 
                          ? 'The owner stepped in and fired the GM. You won, and the room is yours now.' 
-                         : 'Ownership sided with you. The GM backed off, and nobody in the organisation is going to cross you again.', 
+                         : 'Ownership sided with you. The GM backed off, and nobody in the organization is going to cross you again.', 
                      successEffect: { fanStatus: 15, ovr: 0, rel: { coach: 20 } }, 
                      failFeedback: finalPlayer.league === 'NHL' 
                          ? 'You were suspended, waived, and banished to the AHL for conduct detrimental to the team.' 

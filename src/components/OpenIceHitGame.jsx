@@ -240,7 +240,7 @@ export default function OpenIceHitGame({ player, onComplete, difficulty = 0 }) {
 
           {live && (
             <text x={him[0] + beside} y={beside ? him[1] + 1.2 : him[1] > 14 ? him[1] - 8.6 : him[1] + 13}
-                  textAnchor={beside < 0 ? 'end' : beside ? 'start' : 'middle'} fontSize="3.4" fontWeight="900" letterSpacing="0.3"
+                  textAnchor={beside < 0 ? 'end' : beside ? 'start' : 'middle'} fontSize="3.4" fontWeight="900" textRendering="geometricPrecision"
                   fill={headUp ? '#f87171' : '#22E748'} style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
               {headUp ? 'HEAD UP' : 'HEAD DOWN'}
             </text>

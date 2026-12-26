@@ -83,9 +83,9 @@ export const SUBTITLE = {
   // The national program picks its players and keeps them. Nobody here is
   // getting a phone call, so the screen should not offer one.
   program: [
-    'Nobody gets traded out of a national programme. You\'re here until the staff say otherwise.',
-    'The deadline belongs to the pros. The programme doesn\'t deal its players.',
-    'No calls today. The programme runs on its own schedule.',
+    'Nobody gets traded out of a national program. You\'re here until the staff say otherwise.',
+    'The deadline belongs to the pros. The program doesn\'t deal its players.',
+    'No calls today. The program runs on its own schedule.',
     'Clubs across the league are buying and selling. Here it\'s a normal training day.',
     'There\'s no market for you to be on. The next game is still Friday.'
   ]
@@ -148,7 +148,7 @@ export const SEASON = {
   steady: [
     'A few games left, and today decides who you play them for.',
     'A solid run so far. Where it goes is up to you.',
-    'Nothing spectacular, nothing to apologise for.',
+    'Nothing spectacular, nothing to apologize for.',
     'You have done your job this year.',
     'Steady work, no headlines. The staff have noticed even if nobody else has.'
   ],
@@ -172,12 +172,12 @@ export const SEASON_AMATEUR = {
     'Numbers like these are how a name ends up on an NHL scouting list.',
     'You have played well enough that coaches elsewhere have written your name down.',
     'The numbers are good, and March is when the scouts travel.',
-    'You have given this programme something to build around.'
+    'You have given this program something to build around.'
   ],
   steady: [
     'There are games left. Where you play them is still open.',
     'A solid run so far. Where it goes is up to you.',
-    'Nothing spectacular, nothing to apologise for.',
+    'Nothing spectacular, nothing to apologize for.',
     'You have done your job this season.',
     'Steady work, no headlines. Coaches notice that.'
   ],
@@ -233,7 +233,7 @@ export const RUMOUR = {
     { label: 'YOUR NAME IS EVERYWHERE', note: 'Every insider has you at the top of the rental board.' },
     { label: 'TOP OF THE BOARD', note: "You're the first name every contender brings up when they call." },
     { label: 'THE PRIZE OF THE DEADLINE', note: "Every panel on television has spent the week arguing about where you land." },
-    { label: 'ALL ANYONE IS ASKING', note: "Your agent has stopped answering numbers he doesn't recognise." },
+    { label: 'ALL ANYONE IS ASKING', note: "Your agent has stopped answering numbers he doesn't recognize." },
     { label: 'FIRST NAME ON THE LIST', note: 'Three clubs are said to have put something on the table already.' }
   ],
   warm: [

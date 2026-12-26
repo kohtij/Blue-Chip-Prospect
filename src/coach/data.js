@@ -180,7 +180,7 @@ export const EVENTS = [
     text: 'Your captain walks into the morning skate twenty minutes late, coffee in hand. The whole room is watching to see what you do.',
     options: [
       { label: 'Sit him for a period', effects: { room: 6, edge: -0.5 }, story: { key: 'captainGrudge', role: 'captain' }, result: 'He watched the first period from the end of the bench. The young guys noticed, and nobody has been late since.' },
-      { label: 'Have a quiet word', effects: { room: -4, press: 2 }, result: 'He apologised and played well. A couple of the veterans now wonder if the rules are the same for everyone.' }
+      { label: 'Have a quiet word', effects: { room: -4, press: 2 }, result: 'He apologized and played well. A couple of the veterans now wonder if the rules are the same for everyone.' }
     ]
   },
   {

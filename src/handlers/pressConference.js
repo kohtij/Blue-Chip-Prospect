@@ -6,7 +6,7 @@
 // the handler itself.
 import { applyOvrDelta, fanGain, recomputeOvr } from '../utils/gameHelpers';
 
-/** How many of his answers were the kind each reporter came for. */
+/** How many of his answers were the kind each question was after. */
 export const pressHits = (press) => press.answers.filter((ans, i) => ans === press.journalists?.[i]?.id).length;
 
 export const handlePressAnswer = ({

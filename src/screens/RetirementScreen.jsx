@@ -12,7 +12,7 @@ import HallPlaque from '../components/HallPlaque';
 import { computeCareerScore, hallOfFame, peerCareerScore } from '../utils/careerScore';
 import { buyoutOwed } from '../utils/bonuses';
 import { leagueHue } from '../utils/statColors';
-import { getAwardImage } from '../data/awards';
+import { MEDAL_IMAGES, getAwardImage } from '../data/awards';
 import { getTeamData, isAmateurLeague, minorProLeagues, teamAccent } from '../data/teams';
 import TeamLogo from '../components/TeamLogo';
 import { ChallengeResult } from '../components/ChallengeStrip';
@@ -99,11 +99,6 @@ const KINDS = {
   minor:   { shelf: 'Junior, College and Minors', hex: '#2dd4bf' }
 };
 const METAL_HEX = { gold: '#F5C542', silver: '#CBD5E1', bronze: '#D08A4F' };
-const METAL = {
-  gold:   'radial-gradient(circle at 35% 30%, #fff3c4, #f5c542 45%, #a86f08)',
-  silver: 'radial-gradient(circle at 35% 30%, #ffffff, #c9d1da 45%, #6b7682)',
-  bronze: 'radial-gradient(circle at 35% 30%, #ffd9b0, #c27c3e 45%, #6e3c14)'
-};
 
 // Award names as they're written on the trophy, in title case. Short joining
 // words stay lower case, and anything already capitalised (NHL, 1st) is left
@@ -126,11 +121,7 @@ export function Honour({ name, count, years, img, league, kind = 'major', metal 
         {kind === 'cup'
           ? <TrophyImage league={league || 'NHL'} className="w-9 h-9 object-contain" />
           : metal
-            ? (
-              <span className="relative w-7 h-7 rounded-full shadow-[0_2px_6px_rgba(0,0,0,0.5)]" style={{ background: METAL[metal] }}>
-                <span className="absolute inset-[5px] rounded-full border border-black/20" />
-              </span>
-            )
+            ? <img src={MEDAL_IMAGES[metal]} alt="" className="w-9 h-9 object-contain" />
             : img
               ? <img src={img} alt="" className="w-9 h-9 object-contain" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
               : kind === 'allstar'
@@ -187,7 +178,7 @@ export function YearHonours({ season }) {
         return (
           <span key={i} className={TAG} style={{ color: hex || '#cbd5e1' }}>
             {metal
-              ? <span className="w-2.5 h-2.5 rounded-full" style={{ background: METAL[metal] }} />
+              ? <img src={MEDAL_IMAGES[metal]} alt="" className="w-3 h-3 object-contain" />
               : a.img && <img src={a.img} alt="" className="w-3 h-3 object-contain" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
             {a.text}
           </span>

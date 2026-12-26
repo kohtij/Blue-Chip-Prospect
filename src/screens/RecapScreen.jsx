@@ -15,6 +15,7 @@ import LeagueLogo from '../components/LeagueLogo';
 import TrophyImage from '../components/TrophyImage';
 import TeamLogo from '../components/TeamLogo';
 import { awardsFor } from '../data/leagueAwards';
+import { getAwardImage } from '../data/awards';
 import { TAG } from '../utils/ui';
 import AdSlot from '../components/AdSlot';
 import { RecapHead, RecapList, RecapRow } from '../components/RecapRow';
@@ -576,15 +577,21 @@ export default function RecapScreen() {
                 {seasonRecap?.awards && seasonRecap.awards.length > 0 && (
                   <RecapRow accent="#F59E0B" label="🏆 Hardware secured" tint wide>
                     {/* One line per trophy, with what won it under the name. */}
-                    <ul className="space-y-2">
+                    <ul className="space-y-3">
                       {Array.from(new Set(seasonRecap.awards)).filter(aw => !/1st team all-star/i.test(String(aw))).map(aw => {
                         const thisYear = player.seasonHistory?.[player.seasonHistory.length - 1];
                         const why = awardReason(aw, seasonRecap, player,
                           [...new Set([thisYear?.league, (thisYear?.stints || []).at(-1)?.league, player.league].filter(Boolean))]);
+                        // What it's for is in brackets in the name, and the line under it says so already.
+                        const pic = getAwardImage(aw);
+                        const [, name, purpose] = pic ? String(aw).match(/^(.*?)(?: \((.*)\))?$/) : [null, aw];
                         return (
-                          <li key={aw}>
-                            <span className="block text-[#F59E0B] font-bold leading-snug">{aw}</span>
-                            {why && <span className="block text-slate-300 text-sm leading-snug mt-0.5">{why}</span>}
+                          <li key={aw} className="flex items-start gap-3">
+                            {pic && <img src={pic} alt="" className="w-9 h-11 object-contain shrink-0" />}
+                            <span className="min-w-0">
+                              <span className="block text-[#F59E0B] font-bold leading-snug">{name}</span>
+                              {(why || purpose) && <span className="block text-slate-300 text-sm leading-snug mt-0.5">{why || purpose}</span>}
+                            </span>
                           </li>
                         );
                       })}
@@ -983,7 +990,7 @@ export default function RecapScreen() {
 
                        setActiveEvent({
                            title: 'TRANSFER PORTAL OFFERS',
-                           desc: `You entered the transfer portal. The fans you're leaving are furious (Fan Status -15), and several programmes called the same day with scholarship and NIL offers.`,
+                           desc: `You entered the transfer portal. The fans you're leaving are furious (Fan Status -15), and several programs called the same day with scholarship and NIL offers.`,
                            choices: choices,
                            isPortalEvent: true
                        });

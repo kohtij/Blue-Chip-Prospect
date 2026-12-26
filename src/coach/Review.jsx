@@ -6,6 +6,7 @@ import AdSlot from '../components/AdSlot';
 import ChampionBanner from '../components/ChampionBanner';
 import { RecapHead, RecapList, RecapRow } from '../components/RecapRow';
 import TrophyImage from '../components/TrophyImage';
+import { getAwardImage } from '../data/awards';
 import { championsOf, getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
 import { formatMoney, ordinal } from '../utils/format';
 import { leagueLabel } from '../utils/peers';
@@ -162,7 +163,7 @@ export default function Review({ coach, yearLabel, outgrown, wanted, onNext, onO
 
         {first && (
           <RecapRow accent="#F59E0B" label="🥇 First Overall" tint>
-            <p className="text-white font-bold">{first}</p>
+            <p className="flex items-center gap-2 text-white font-bold"><img src={getAwardImage(first)} alt="" className="w-7 h-8 object-contain shrink-0" />{first}</p>
             <p className="text-sm text-slate-400">The best record in the {leagueLabel(r.league)} this season.</p>
           </RecapRow>
         )}
@@ -185,7 +186,7 @@ export default function Review({ coach, yearLabel, outgrown, wanted, onNext, onO
 
         {r.award && (
           <RecapRow accent="#F59E0B" label="🏅 Hardware" tint>
-            <p className="text-white font-bold">{r.award === 'Coach of the Year' ? `${leagueLabel(r.league)} Coach of the Year` : r.award}</p>
+            <p className="flex items-center gap-2 text-white font-bold"><img src={getAwardImage(r.award)} alt="" className="w-7 h-8 object-contain shrink-0" />{r.award === 'Coach of the Year' ? `${leagueLabel(r.league)} Coach of the Year` : r.award}</p>
             <p className="text-sm text-slate-400">
               {r.award === 'Coach of the Year'
                 ? `Voted the best coach in the ${leagueLabel(r.league)} this season.`

@@ -847,7 +847,7 @@ export function playerArchetype(player) {
  * these players into the fight for the last spot, and by the national team,
  * which doesn't scratch them.
  */
-const TOP_ROLES = ['Franchise Centerpiece', 'Top 6 Forward', 'Franchise Defenseman', 'Top 4 Defenseman',
+const TOP_ROLES = ['Franchise Centrepiece', 'Top 6 Forward', 'Franchise Defenceman', 'Top 4 Defenceman',
   'Franchise Starter', '1A/1B Starter', 'Top Line Star', 'Top Pair Prospect', 'Top 4 Defender',
   'Top Pair Anchor', 'Starting Goalie', 'Elite Starter', 'Elite Prospect'];
 export function inTopOfLineup(player, roleOf = null) {

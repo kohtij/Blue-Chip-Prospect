@@ -7,6 +7,8 @@
 // break the game: a browser that refuses (private windows, a full disk) gets
 // null back, and the caller carries on without.
 
+import { renameAwards } from '../data/leagueAwards';
+
 const zip = async (body, Stream) => new Response(new Blob([body]).stream().pipeThrough(new Stream('gzip'))).arrayBuffer();
 
 let opening = null;
@@ -73,5 +75,5 @@ export async function openWhole(id) {
     try { return buf && JSON.parse(new TextDecoder().decode(buf)); } catch { return null; }
   };
   const [player, coach] = await Promise.all([read('career'), read('coach')]);
-  return player || coach ? { player, coach } : null;
+  return player || coach ? renameAwards({ player, coach }) : null;
 }
