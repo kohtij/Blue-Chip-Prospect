@@ -650,7 +650,7 @@ export default function CoachApp() {
     const RISK = { win: TV_REP + 20, lose: -10 };
     const chip = (n) => ({ [n > 0 ? 'perks' : 'flaws']: [{ name: 'Reputation', effect: `${n > 0 ? '+' : ''}${n} REP` }] });
     body = (
-      <CallPage {...home} big={false} team={null} steps={TV_STEPS} at={1} title="Live on the Panel" text={text}
+      <CallPage {...home} team={null} steps={TV_STEPS} at={1} title="Live on the Panel" text={text}
                 options={[{ label: night.say, risky: true, chance: 0.5, works: chip(RISK.win), fails: chip(RISK.lose) }, { label: night.pass, works: chip(TV_REP) }]}
                 onPick={(o) => {
                   const ok = o.risky ? chance(0.5) : null;
@@ -1148,7 +1148,7 @@ export default function CoachApp() {
       const then = rv.clubThen;
       const res = rv.intlResult;
       body = (
-        <CallPage look={nationLook(rv.intl.nat, flagFor(rv.intl.nat))} team={null} big={false} title="A Call From Home" before={<Flag nat={rv.intl.nat} className="mb-5 w-[92px] h-[62px] web:w-[190px] web:h-[128px]" />}
+        <CallPage look={nationLook(rv.intl.nat, flagFor(rv.intl.nat))} team={null} title="A Call From Home" before={<Flag nat={rv.intl.nat} className="mb-5 w-[92px] h-[62px] web:w-[190px] web:h-[128px]" />}
                   text={`${FEDERATION[rv.intl.nat]} wants you behind the bench at ${TOURNEY[rv.intl.kind]} this summer. It's a short tournament, and a medal does a lot for a coach's name.`}
                   options={[{ label: 'Take it', key: 'take' }, { label: 'Pass', key: 'pass' }]}
                   onPick={({ key }) => {

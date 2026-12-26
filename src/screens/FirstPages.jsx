@@ -27,7 +27,7 @@ export function Challenges({ saved, onBack }) {
   const look = clubLook(c.team, c.league);
   return (
     <Page alone data-nosnippet>
-      <div className="web:flex web:max-w-[1280px] web:mx-auto web:min-h-[700px]">
+      <div className="web:flex web:max-w-[1280px] web:mx-auto web:w-full web:flex-1">
         <section className="bleed-left web:w-[520px] web:shrink-0 px-4 py-5 web:px-10 web:py-11 text-white" style={{ '--ground': BLUE.bg, background: BLUE.bg }}>
           <Title size={62}>Challenges</Title>
           <p className="mt-2 web:mt-3 text-[16px] web:text-[20px] font-medium">A fixed start and one goal. {Object.keys(done).length} of {CHALLENGES.length} done.</p>
@@ -219,9 +219,9 @@ export function HowToPlay({ onBack }) {
         <div><Title size={76}>How to Play</Title><p className="mt-2 web:mt-3 text-[16px] web:text-[22px] font-medium">One career, from junior to retirement.</p></div>
         <Go onClick={onBack} className="max-web:hidden web:!w-[540px]">Lace Up the Skates</Go>
       </Band>
-      <ol className="web:flex web:max-w-[1280px] web:mx-auto web:min-h-[430px] list-none p-0">
+      <ol className="web:flex web:max-w-[1280px] web:mx-auto web:w-full web:flex-1 list-none p-0">
         {STEPS.map((s, i) => (
-          <li key={s.name} className={`flex-1 max-web:flex max-web:gap-4 px-4 py-4 web:px-6 web:py-8 ${COLUMNS[i]}`}>
+          <li key={s.name} className={`flex-1 max-web:flex max-web:gap-4 px-4 py-4 web:px-6 web:py-8 ${COLUMNS[i]} ${i === 0 ? 'web:bleed-left web:!pl-10' : i === STEPS.length - 1 ? 'web:bleed-right web:!pr-10' : ''}`} style={{ '--ground': i ? '#0E318F' : '#fff' }}>
             <svg viewBox="0 0 32 32" aria-hidden="true" className="w-12 h-12 web:w-[92px] web:h-[92px] shrink-0"><path d={s.icon} fill="none" stroke="currentColor" strokeWidth="2.6" /></svg>
             <div>
               <h2 className="wide text-[19px] web:text-[27px] leading-[1.05] web:mt-9">{i + 1}. {s.name}</h2>

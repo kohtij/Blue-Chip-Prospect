@@ -97,7 +97,7 @@ export default function PlayCard({ play, state = 'open', onPick, myLabel = '', v
   const tag = TAGS[state];
   return (
     <button type="button" data-choice onClick={() => onPick?.(play)} title={play.blurb} className="press group relative h-full w-full flex flex-col web:flex-row !p-0 items-stretch text-left">
-      <span className="block shrink-0 bg-white web:w-[56%]"><span className={`block ${seen ? 'opacity-45' : ''}`}>
+      <span className="block shrink-0 bg-white web:w-[50%]"><span className={`block ${seen ? 'opacity-45' : ''}`}>
         {play.save
           ? <SaveRink save={play.save} tone={tone} wears={wears} />
           : <Rink diagram={play.diagram} tone={tone} myLabel={myLabel} view={view} />}

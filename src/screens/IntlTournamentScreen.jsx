@@ -343,9 +343,9 @@ export default function IntlTournamentScreen() {
     const all = [...cells, { v: signed(done.fanDelta) || 0, l: 'Fans', bad: done.fanDelta < 0 }, done.ovrDelta > 0 && { v: `+${done.ovrDelta}`, l: 'OVR' }].filter(Boolean);
     return (
       <Page alone>
-        <div ref={doneRef} className="web:flex web:justify-center">
+        <div ref={doneRef} className="web:flex-1 web:flex web:justify-center">
           <div className="web:flex web:w-full web:max-w-[1280px] web:min-h-[560px]">
-            <section className="bleed-left bg-white shrink-0 web:w-[500px] flex justify-center overflow-hidden" style={{ '--ground': '#fff' }}>
+            <section className="bleed-left bg-white shrink-0 web:w-[520px] flex justify-center overflow-hidden" style={{ '--ground': '#fff' }}>
               {done.medal
                 ? <Art svg={medal} className="w-[215px] h-[280px] web:w-[408px] web:h-[530px]" style={{ ...MEDAL[done.medal], '--a': look.bg, '--b': look.deep.bg }} />
                 : <span className="py-9 web:self-center"><Flag nation={nat} className="w-[230px] h-[154px] web:w-[380px] web:h-[254px] shadow-[0_0_0_1px_#D5DFEE]" /></span>}
@@ -384,13 +384,14 @@ export default function IntlTournamentScreen() {
     : [[line.g || 0, 'Goals'], [line.a || 0, 'Assists'], [line.pm ? signed(line.pm) : 0, '+/-'], [line.sog || 0, 'Shots'], ...(isDefence(player.pos) ? [[line.blk || 0, 'Blocks']] : [])];
   const roleLine = [`${TITLE[minigameContext] || 'World Championship'}, ${run.year}`, depthTag].filter(Boolean).join(', ');
   const heading = titled(/^(group|game)/i.test(round?.label || '') ? round.label : `The ${String(round?.label || '').replace(/^the /i, '')}`);
+  // The board and how a game went stand on a page of the same height, so the strip stays where it is from one to the other.
   return (
-    <Page>
-      <div className="web:flex web:justify-center w-full">
-        <div ref={matchupRef} className="scroll-mt-3 w-full web:max-w-[1280px] web:grid web:grid-cols-[404px_minmax(0,1fr)] web:grid-rows-[auto_1fr]">
-          <header className="px-4 py-5 web:pl-9 web:pr-10 web:pt-8 web:pb-0 web:col-start-2 max-web:bg-blue max-web:text-white flex flex-col-reverse web:flex-row web:items-start web:justify-between gap-4">
+    <Page className="web:!min-h-[800px]">
+      <div className="web:flex-1 web:flex web:justify-center w-full">
+        <div ref={matchupRef} className="scroll-mt-3 w-full web:max-w-[1280px] web:grid web:grid-cols-[520px_minmax(0,1fr)] web:grid-rows-[auto_1fr]">
+          <header className="px-4 py-5 web:px-10 web:pt-8 web:pb-0 web:col-start-2 max-web:bg-blue max-web:text-white flex flex-col-reverse web:flex-row web:items-start web:justify-between gap-4">
             <div className="min-w-0 web:flex-1">
-              <Title size={44} phone={34} className="whitespace-nowrap">{heading}</Title>
+              <Title size={40} phone={34} className="max-web:whitespace-nowrap">{heading}</Title>
               <p className="head mt-1.5 web:mt-2.5 text-[17px] web:text-[19px] leading-[1.2]">{roleLine}</p>
             </div>
             <div className="flex items-center gap-3 web:gap-[18px] shrink-0">
@@ -399,7 +400,7 @@ export default function IntlTournamentScreen() {
             </div>
           </header>
 
-          <div className="web:col-start-2 px-4 py-4 web:pl-9 web:pr-10 web:pt-5 web:pb-8 min-w-0">
+          <div className="web:col-start-2 px-4 py-4 web:px-10 web:pt-5 web:pb-9 min-w-0 web:flex web:flex-col">
             {live ? (
               <>
                 <div className="flex flex-col-reverse web:flex-row web:items-start web:justify-between gap-3 web:gap-8">
@@ -430,7 +431,7 @@ export default function IntlTournamentScreen() {
                 </div>
               </>
             ) : (
-              <div className="bg-white px-4 py-6 web:px-10 web:py-10 web:min-h-[520px] flex flex-col justify-between gap-7" role="status">
+              <div className="bg-white px-4 py-6 web:px-10 web:py-10 web:flex-1 flex flex-col justify-between gap-7" role="status">
                 <div>
                   {outcome ? (
                     <p className="flex items-center gap-4 web:gap-6">
@@ -447,7 +448,7 @@ export default function IntlTournamentScreen() {
             )}
           </div>
 
-          <aside className="bleed-left bg-blue text-white px-4 py-6 web:pl-10 web:pr-8 web:py-8 web:col-start-1 web:row-start-1 web:row-span-2" style={{ '--ground': BLUE.bg }}>
+          <aside className="bleed-left bg-blue text-white px-4 py-6 web:px-10 web:py-9 web:col-start-1 web:row-start-1 web:row-span-2" style={{ '--ground': BLUE.bg }}>
             {run.group && <GroupTable run={run} nations={safeNationalities} />}
             <Road run={run} book={book} goalie={isG} next={!!outcome} ahead={outcome ? nextRound : round} />
             <h2 className="head text-[21px] web:text-[24px] leading-[1.1] mb-2">How It Works</h2>

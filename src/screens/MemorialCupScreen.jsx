@@ -4,7 +4,7 @@ import TrophyImage from '../components/TrophyImage';
 import { getPlayoffTrophyImage } from '../data/awards';
 import { ohlTeams, qmjhlTeams, whlTeams } from '../data/teams';
 import Champions from '../home/Champions';
-import { Crest, Go, Lead, Page, Split, Steps, Title } from '../home/kit';
+import { Crest, Go, Lead, Onward, Page, Split, Steps, Title } from '../home/kit';
 import { ground, useLook } from '../home/look';
 import { playoffLine } from '../home/stats';
 import { say } from '../home/words';
@@ -96,10 +96,10 @@ export default function MemorialCupScreen() {
             <ul className="list-none p-0 flex flex-col gap-0.5">{row(final)}{fourth && row(fourth)}</ul>
           </>
         )}
-        <div className="mt-5 web:mt-7">
+        <Onward>
           {lost ? <Go onClick={handleEndMemCup}>Season Review</Go>
             : <Go onClick={() => { if (memCup.status === 'semi_won') setMemCup({ round: 1, status: 'playing' }); triggerMinigame('memcup'); }}>Play the {isFinal ? 'Final' : 'Semi-Final'}</Go>}
-        </div>
+        </Onward>
       </Split>
     </Page>
   );

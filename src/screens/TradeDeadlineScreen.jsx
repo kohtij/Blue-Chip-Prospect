@@ -413,7 +413,7 @@ export default function TradeDeadlineScreen() {
                   <Go onClick={handleSkip}>{calm(pickFlavor(ACTION[isProgram ? 'program' : outlookKey], seed, 'action'))}</Go>
                 </div>
               )} story={(
-                <Story big={res.currentLg === 'NHL'} look={look} team={res.currentTeam} league={res.currentLg} size={64}
+                <Story look={look} team={res.currentTeam} league={res.currentLg} size={64}
                        title={isProgram ? 'The Stretch Run' : isFees ? 'Transfer Deadline' : 'Trade Deadline'}
                        after={res.partial && (
                          <div className="mt-4 web:mt-6 flex justify-between gap-2">{seasonStats.map(b => <Bit key={b.l} {...b} />)}</div>
@@ -423,7 +423,7 @@ export default function TradeDeadlineScreen() {
                 </Story>
               )}>
                 {tiles.map(({ heat, ...t }, i) => (
-                  <Tile key={t.label} look={look} {...t} className={`web:min-h-[200px] ${tiles.length % 2 && i === tiles.length - 1 ? 'web:col-span-2' : ''}`}>
+                  <Tile key={t.label} look={look} {...t} className={`web:min-h-[200px] ${tiles.length % 2 && i === tiles.length - 1 ? 'web:col-span-2' : ''} ${i % 2 || i === tiles.length - 1 ? 'web:bleed-right web:!pr-10' : ''}`}>
                     {/* How loud it is: the screen knows the odds. */}
                     {heat && <div role="img" aria-label={`${Math.round(tradeChance * 100)}% chance of being moved`} className="mt-3 flex gap-[3px]">{[1, 2, 3, 4].map(n => <span key={n} className={`h-3 web:h-4 flex-1 ${n <= heat ? 'bg-picked' : 'bg-current/25'}`} />)}</div>}
                   </Tile>

@@ -40,7 +40,7 @@ export default function Champions({ league, team, year, word, story, trophy, fir
   const front = word || titleWord(league);
   return (
     <Page alone>
-      <Band look={look} inner="pt-6 pb-6 web:pt-8 web:pb-0 web:h-[560px] web:flex web:flex-col web:justify-end">
+      <Band look={look} className="web:flex-1 web:flex" inner="pt-6 pb-6 web:pt-8 web:pb-0 web:min-h-[560px] web:flex web:flex-col web:justify-end">
         <h1 tabIndex={-1} className="contents">
           <span className="sr-only">{front} Champions</span>
         </h1>

@@ -324,7 +324,7 @@ export default function PlayoffsScreen() {
   };
 
   const half = (teamId, look, n, flip) => (
-    <div className={`flex-1 min-w-0 flex items-center justify-center gap-3 web:gap-11 h-[128px] web:h-[206px] ${flip ? 'flex-row-reverse' : ''}`} style={{ ...ground(look), boxShadow: `${flip ? '' : '-'}100vmax 0 0 ${flip ? '' : '-'}0px ${look.bg}` }}>
+    <div className={`flex-1 min-w-0 flex items-center justify-center gap-3 web:gap-11 h-[128px] web:h-[206px] ${flip ? 'bleed-right flex-row-reverse' : 'bleed-left'}`} style={ground(look)}>
       <Crest team={teamId} league={lg} on={look} className="w-[72px] h-[62px] web:w-[170px] web:h-[136px]" />
       {n != null && <span className="worn text-[84px] web:text-[200px] leading-[.8] min-w-[52px] web:min-w-[130px] text-center" style={{ '--worn': 'clamp(8px, 1.25vw, 16px)', '--edge': look.edge }}>{n}</span>}
     </div>

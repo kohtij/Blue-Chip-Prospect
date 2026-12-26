@@ -4,6 +4,10 @@
 // pale ice with what you press. On a phone they stack, with room they stand
 // side by side. Under them on the web, and over them on a phone, is the player
 // strip (home/Strip.jsx), which App puts there unless the page is alone.
+//
+// On the web every screen stands in the same frame: the story is 520 px wide,
+// the page is at least 620 px high and runs down to the strip, and the button
+// that carries you on is at the bottom right (Onward).
 import { useLayoutEffect, useRef } from 'react';
 import { crestOn } from '../utils/clubLook';
 import { getFullTeamName } from '../utils/appHelpers';
@@ -22,7 +26,7 @@ export const Tick = ({ className = 'w-5 h-5' }) => (
 
 /** The page. alone leaves the player strip off it. */
 export function Page({ alone, className = '', children, ...rest }) {
-  return <div className={`home w-full overflow-x-clip ${alone ? 'alone' : ''} ${className}`} {...rest}>{children}</div>;
+  return <div className={`home w-full overflow-x-clip web:flex-1 web:flex web:flex-col ${alone ? 'alone' : 'web:min-h-[620px]'} ${className}`} {...rest}>{children}</div>;
 }
 
 /** A band across the page in one colour, with the page's own margins inside it. */
@@ -35,16 +39,19 @@ export function Band({ look, className = '', inner = '', style, children, as: Ta
 }
 
 /** The story on the left in the club's colour and what you do about it on the right. */
-export function Split({ look, story, storyClass = '', width = 'web:w-[560px]', className = '', children }) {
+export function Split({ look, story, storyClass = '', width = 'web:w-[520px]', className = '', children }) {
   return (
-    <div className="web:flex web:justify-center web:min-h-[560px] w-full">
+    <div className="web:flex-1 web:flex web:justify-center w-full">
       <div className="web:flex web:w-full web:max-w-[1280px]">
-        <section className={`relative overflow-hidden web:overflow-visible bleed-left shrink-0 px-4 py-5 web:px-10 web:py-11 ${width} ${storyClass}`} style={ground(look)}>{story}</section>
-        <section className={`flex-1 min-w-0 px-4 py-4 web:px-10 web:py-11 ${className}`}>{children}</section>
+        <section className={`relative overflow-hidden web:overflow-visible bleed-left shrink-0 px-4 py-5 web:px-10 web:py-9 ${width} ${storyClass}`} style={ground(look)}>{story}</section>
+        <section className={`flex-1 min-w-0 px-4 py-4 web:px-10 web:py-9 web:flex web:flex-col ${className}`}>{children}</section>
       </div>
     </div>
   );
 }
+
+/** Where the way on goes in a Split: under the rest on a phone, at the bottom of the page with room. */
+export const Onward = ({ children, className = '' }) => <div className={`mt-4 web:mt-auto web:pt-5 ${className}`}>{children}</div>;
 
 /** A screen's title. size is for the web, by how long the words are. A word too long for the room brings the size down with it. */
 export function Title({ children, size = 88, phone = 36, className = '', as: Tag = 'h1' }) {
@@ -66,11 +73,14 @@ export function Title({ children, size = 88, phone = 36, className = '', as: Tag
 
 export const Lead = ({ children, className = '' }) => <p className={`mt-3 web:mt-6 text-[17px] web:text-[21px] leading-[1.45] font-medium ${className}`}>{say(children)}</p>;
 
-/** The button that carries you on: one to a screen, with the round end. */
+/** A button there's nothing to press for yet. */
+export const OFF = '!bg-[#C9D3DE] !text-[#46505C]';
+
+/** The button that carries you on: one to a screen, with the round end. disabled keeps its place until there's something to carry on with. */
 export function Go({ children, onClick, className = '', big = false, light = false, ...rest }) {
   return (
-    <button type="button" data-play onClick={onClick}
-            className={`press wide w-full flex items-center justify-between gap-4 rounded-r-full pl-[22px] pr-6 web:pl-[34px] web:pr-8 min-h-[66px] ${big ? 'web:min-h-[104px]' : 'web:min-h-[88px]'} text-[22px] web:text-[30px] leading-[1.05] ${light ? 'web:!bg-white web:!text-ink web:hover:!bg-picked' : ''} ${className}`} {...rest}>
+    <button type="button" data-play={rest.disabled ? undefined : ''} onClick={onClick}
+            className={`press ${rest.disabled ? OFF : ''} wide w-full flex items-center justify-between gap-4 rounded-r-full pl-[22px] pr-6 web:pl-[34px] web:pr-8 min-h-[66px] ${big ? 'web:min-h-[104px]' : 'web:min-h-[80px]'} text-[22px] web:text-[30px] leading-[1.05] ${light ? 'web:!bg-white web:!text-ink web:hover:!bg-picked' : ''} ${className}`} {...rest}>
       <span className="min-w-0">{children}</span><Arrow className="web:w-[30px] web:h-[30px]" />
     </button>
   );
@@ -100,7 +110,7 @@ export function Outs({ outs, className = '' }) {
   return (
     <span className={`flex web:flex-col web:shrink-0 ${many ? 'web:w-[232px]' : 'web:w-[212px]'} text-white max-web:flex-wrap ${className}`}>
       {outs.map((o, i) => (
-        <span key={i} className={`flex-1 max-web:min-w-[46%] flex px-3.5 py-2 web:px-5 ${o.first || many ? `items-center justify-between gap-2 ${many ? 'max-web:!px-3 web:!px-3.5 web:py-1.5' : ''}` : 'items-baseline gap-2 web:flex-col web:items-start web:justify-center web:gap-1'}`}
+        <span key={i} className={`flex-1 max-web:!basis-[46%] flex px-3.5 py-2 web:px-5 ${o.first || many ? `items-center justify-between gap-2 ${many ? 'max-web:!px-3 web:!px-3.5 web:!py-1' : ''}` : 'items-baseline gap-2 web:flex-col web:items-start web:justify-center web:gap-1'}`}
               style={{ background: o.bg || (o.bad ? '#C2122B' : '#0A7A3D') }}>
           {o.first && <span className={`head leading-[1.1] ${many ? 'text-[16px] web:text-[17px]' : 'text-[16px] web:text-[21px]'}`}>{say(o.first)}</span>}
           <b className={`wide leading-none whitespace-nowrap ${many ? 'text-[19px] web:text-[21px]' : 'text-[21px] web:text-[30px]'}`}>{o.v}</b>
@@ -115,13 +125,13 @@ export function Outs({ outs, className = '' }) {
 export function Choice({ title, line, outs = [], risk, tag, picked, className = '', lead, club, ...rest }) {
   return (
     <button type="button" data-choice aria-pressed={picked}
-            className={`press w-full ${club ? 'flex' : 'block web:flex'} web:items-stretch web:min-h-[104px] ${className}`} {...rest}>
+            className={`press w-full ${club ? 'flex' : 'block web:flex'} web:items-stretch ${lead ? '' : 'web:max-h-[210px]'} ${className}`} {...rest}>
       {club && <Crest {...club} on="dark" className="self-center w-[58px] h-[52px] ml-4 web:w-[92px] web:h-[80px] web:ml-6" alt="" />}
-      <span className="flex-1 min-w-0 px-4 py-[15px] web:px-6 web:py-5 flex flex-col justify-center">
+      <span className={`flex-1 min-w-0 px-4 py-[15px] web:px-6 web:min-h-[104px] flex flex-col justify-center ${tag ? 'web:py-3' : 'web:py-4'}`}>
         {risk != null && <Risky {...(typeof risk === 'number' ? { chance: risk } : { word: risk })} />}
         {tag}
-        <span className={`head leading-[1.14] ${line ? 'text-[20px] web:text-[25px]' : 'text-[18px] web:text-[22px]'}`}>{titled(title)}</span>
-        {line && <span className="mt-[5px] web:mt-2 text-[16px] web:text-[17px] leading-[1.35] font-medium">{say(line)}</span>}
+        <span className={`head leading-[1.14] ${line ? `text-[20px] ${tag ? 'web:text-[23px]' : 'web:text-[25px]'}` : 'text-[18px] web:text-[22px]'}`}>{titled(title)}</span>
+        {line && <span className={`lines mt-[5px] text-[16px] web:text-[17px] leading-[1.35] font-medium ${tag ? '' : 'web:mt-2'}`}>{say(line)}</span>}
         {lead}
       </span>
       {outs.length > 0 && <Outs outs={outs} />}
@@ -129,8 +139,9 @@ export function Choice({ title, line, outs = [], risk, tag, picked, className = 
   );
 }
 
+/** The answers, sharing the height of the page between them on the web. */
 export const Choices = ({ children, picking, className = '' }) => (
-  <div className={`flex flex-col gap-2 web:gap-3.5 ${picking ? 'picking' : ''} ${className}`}>{children}</div>
+  <div className={`flex flex-col gap-2 web:gap-3.5 web:flex-1 web:[&>[data-choice]]:flex-1 ${picking ? 'picking' : ''} ${className}`}>{children}</div>
 );
 
 /** A number and what it is. */
@@ -199,7 +210,7 @@ export const BigCrest = ({ team, league, look, off }) => (
 export function Moment({ look, art, title, lettered, size = 76, children, before, note, gains, go, choices, picking, band = {}, inner = '', behind, text = 'web:max-w-[650px]' }) {
   return (
     <Page alone>
-      <Band look={look} inner={`py-5 web:py-0 web:h-[560px] flex flex-col web:flex-row-reverse web:items-center web:justify-between gap-4 web:gap-8 ${inner}`} {...band}>
+      <Band look={look} className="web:flex-1 web:flex" inner={`py-5 web:py-0 web:min-h-[560px] flex flex-col web:flex-row-reverse web:items-center web:justify-between gap-4 web:gap-8 ${inner}`} {...band}>
         {behind}
         <div className="relative shrink-0 flex justify-center web:justify-end max-web:min-h-[150px] max-web:items-center">{art}</div>
         <div className={`relative min-w-0 web:flex-1 ${text}`}>
@@ -220,35 +231,24 @@ export function Moment({ look, art, title, lettered, size = 76, children, before
   );
 }
 
-/**
- * The story panel of a Split: a crest, a title and what happened. big is the
- * crest running off the corner, vs the two clubs of a game.
- */
-export function Story({ look, team, league, vs, big, title, size = 88, children, before, after }) {
-  if (big) return (
-    <div>
-      {/* Cut off by the corner, and always clear of the title. */}
-      <div aria-hidden="true" className="max-web:hidden relative h-[262px] -mt-11 mb-6"><Crest team={team} league={league} on={look} className="absolute -left-[110px] bottom-0 !w-[520px] !h-[400px] !max-w-none" /></div>
-      <div className="relative flex items-center justify-between gap-3">
-        <div className="min-w-0 flex-1">{before}<Title size={size}>{title}</Title></div>
-        <Crest team={team} league={league} on={look} className="web:hidden w-[118px] h-[88px]" />
-      </div>
-      <Lead className="relative">{children}</Lead>
-      {after}
-    </div>
-  );
+/** How long a text is, whatever it's wrapped in. */
+const lengthOf = (n) => (Array.isArray(n) ? n.reduce((t, x) => t + lengthOf(x), 0) : typeof n === 'string' ? n.length : n?.props ? lengthOf(n.props.children) : 0);
+
+/** The story panel of a Split: a crest, a title and what happened. vs is the other club of a game. A long text is set smaller, to stay on the page. */
+export function Story({ look, team, league, vs, title, size = 80, children, before, after }) {
+  const long = lengthOf(children) > 250;
   return (
     <>
       {vs ? (
         <div className="flex items-center gap-4 web:gap-[22px]">
-          <Crest team={team} league={league} on={look} className="w-14 h-14 web:w-[115px] web:h-[115px]" /><b className="head text-[17px] web:text-[26px]">vs.</b><Crest {...vs} on={look} className="w-14 h-14 web:w-[115px] web:h-[115px]" />
+          <Crest team={team} league={league} on={look} className="w-14 h-14 web:w-[104px] web:h-[104px]" /><b className="head text-[17px] web:text-[26px]">vs.</b><Crest {...vs} on={look} className="w-14 h-14 web:w-[104px] web:h-[104px]" />
         </div>
-      ) : team && <Crest team={team} league={league} on={look} className="max-web:hidden w-[115px] h-[115px]" />}
-      <div className={`flex items-center justify-between gap-3 ${vs ? 'mt-3.5' : ''} ${vs || team ? 'web:mt-11' : ''}`}>
-        <div className="min-w-0 flex-1">{before}<Title size={size}>{title}</Title></div>
+      ) : team && <Crest team={team} league={league} on={look} className="max-web:hidden w-[104px] h-[104px]" />}
+      <div className={`flex items-center justify-between gap-3 ${vs ? 'mt-3.5' : ''} ${vs || team ? 'web:mt-8' : ''}`}>
+        <div className="min-w-0 flex-1">{before}<Title size={long ? Math.min(size, 52) : size}>{title}</Title></div>
         {!vs && team && <Crest team={team} league={league} on={look} className="web:hidden w-[84px] h-[84px]" />}
       </div>
-      <Lead>{children}</Lead>
+      <Lead className={long ? 'web:!mt-4 web:!text-[19px] web:!leading-[1.42]' : 'web:!mt-5'}>{children}</Lead>
       {after}
     </>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useAppContext } from '../AppContext';
 import { getFullTeamName, getTrainingQuality, getTrainingTierLabel } from '../utils/appHelpers';
 import { cap, recomputeOvr, withTeamArticle } from '../utils/gameHelpers';
@@ -13,8 +13,7 @@ import bag from '../art/bag.svg?raw';
 
 // WHAT KIND OF PLAYER HE IS, PICKED BEFORE HIS FIRST GAME.
 //
-// Three cards for his position (data/archetypes.js), applied the moment he
-// picks one: two specialists drawn from the seven, and the all-rounder, always
+// Three cards for his position (data/archetypes.js): two specialists drawn from the seven, and the all-rounder, always
 // on the right.
 
 export default function PreseasonScreen() {
@@ -119,17 +118,12 @@ export default function PreseasonScreen() {
   // the table is legible instead of looking like a silent dice roll.
   const note = getTrainingTierLabel(getTrainingQuality(player)).note;
 
-  // Camp pays out now, not next spring: the card is on him from the moment he
-  // picks it, and the season reads the raised rating straight off the player.
-  // The strip shows it for a moment first, on him as he'll be. He only becomes
-  // that when camp ends, so a page closed in between can't pick twice, and
-  // it's worked out again then, on whoever he is by that time: the shop is a
-  // tap away while he waits.
+  // Camp pays out now, not next spring: the season reads the raised rating
+  // straight off the player. A pick only shows what it would do, on the strip,
+  // and he can change his mind until he goes on. That's when it's worked out for
+  // good, on whoever he is by then: the shop is a tap away in the meantime.
   const [picked, setPicked] = useState(null);
-  const live = useRef(player);
-  useEffect(() => { live.current = player; });
-  const wait = useRef(null);
-  useEffect(() => () => clearTimeout(wait.current), []);
+  const onward = useRef(null);
   const afterCamp = (who, t) => {
     const eff = t.effect || {};
     const trained = {
@@ -145,16 +139,30 @@ export default function PreseasonScreen() {
     };
     return { ...trained, ovr: recomputeOvr(trained) };
   };
+  const card = picked && trainingOptions.find(t => t.id === picked);
+  // What the strip shows follows the pick, and the shop.
+  const show = useEffectEvent(() => {
+    if (!card || rosterMoveNotice) { setStatChanges(null); return; }
+    const next = afterCamp(player, card);
+    setStatChanges({ ...card.effect, ovr: next.ovr - player.ovr, coach: next.relationships.coach - (player.relationships?.coach ?? 50), next });
+  });
+  useEffect(() => { show(); }, [picked, player, rosterMoveNotice]);
+  useEffect(() => () => setStatChanges(null), [setStatChanges]);
   const pick = (t) => {
-    if (picked) return;
-    const next = afterCamp(player, t);
     setPicked(t.id);
-    setStatChanges({ ...t.effect, ovr: next.ovr - player.ovr, coach: next.relationships.coach - (player.relationships?.coach ?? 50), next });
-    if (window.matchMedia('(max-width: 1199px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' });
-    // Mid-offseason the camp battle follows, now that the training is banked.
-    // The very first pre-season of a career has no offseason behind it, so
-    // that one starts the season. Either way the cuts are made first.
-    wait.current = setTimeout(() => { const applied = afterCamp(live.current, t); setStatChanges(null); setPlayer(applied); leaveCamp(applied); window.scrollTo(0, 0); }, 1600);
+    // On a phone the way on can be under the cards, off the screen.
+    onward.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  };
+  // Mid-offseason the camp battle follows, now that the training is banked. The
+  // very first pre-season of a career has no offseason behind it, so that one
+  // starts the season. Either way the cuts are made first.
+  const go = () => {
+    const applied = afterCamp(player, card);
+    setPicked(null);
+    setStatChanges(null);
+    setPlayer(applied);
+    leaveCamp(applied);
+    window.scrollTo(0, 0);
   };
 
   if (rosterMoveNotice) {
@@ -177,21 +185,22 @@ export default function PreseasonScreen() {
   return (
     <Page>
       <Split look={look} story={(
-        <Story big={!isArchetypeChoice || player.league === 'NHL'} look={look} team={player.team} league={player.league} size={isArchetypeChoice ? 64 : 72} title={isArchetypeChoice ? 'What Kind of Player Are You?' : 'Pre-Season'}>
+        <Story look={look} team={player.team} league={player.league} size={isArchetypeChoice ? 64 : 58} title={isArchetypeChoice ? 'What Kind of Player Are You?' : 'Pre-Season'}>
           {isArchetypeChoice ? 'Your choice shapes how your career develops from here.' : `${note}${/Pick/.test(note) ? '' : ' Pick one.'}`}
         </Story>
       )}>
-        <Choices picking={!!picked}>
+        <Choices>
           {trainingOptions.map(t => {
             const outs = RATINGS.filter(r => t.effect?.[r.key]).map(r => ({ first: r.name(player.pos === 'G'), v: `+${t.effect[r.key]}`, bg: r.hue }));
             return (
-              <Choice key={t.id} title={t.name} line={t.flavor} outs={outs} picked={picked ? picked === t.id : undefined} onClick={() => pick(t)} className="web:!min-h-[166px]"
+              <Choice key={t.id} title={t.name} line={t.flavor} outs={outs} picked={picked === t.id} onClick={() => pick(t)}
                       tag={t.rarity && !isArchetypeChoice && (
                         <span className="flex gap-1.5 mb-[9px]"><Tag bg={{ Epic: '#6D3BD1', Rare: '#1F5FD0' }[t.rarity] || '#46505C'}>{t.rarity}</Tag>{suitsPlayer(t, player) && <Tag bg="#fff" fg="#14120E">Suits You</Tag>}</span>
                       )} />
             );
           })}
         </Choices>
+        <div ref={onward} className="mt-3 web:mt-5"><Go disabled={!card} onClick={go}>{player.offseason ? 'Go to Camp' : 'Start the Season'}</Go></div>
       </Split>
     </Page>
   );

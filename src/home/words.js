@@ -10,7 +10,7 @@ export const titled = (s) => (typeof s !== 'string' ? s : say(s).replace(/[^\s]+
 }));
 
 /** A label written in capitals, as a title. */
-export const calm = (s) => titled(String(s || '').toLowerCase()).replace(/\b(nhl|ahl|ohl|whl|qmjhl|ushl|echl|sphl|ncaa|khl|shl|chl|gm|elc|ovr|mvp|nil|ntdp|tv)\b/gi, w => w.toUpperCase());
+export const calm = (s) => titled(String(s || '').toLowerCase()).replace(/\b(nhl|ahl|ohl|whl|qmjhl|ushl|echl|sphl|ncaa|khl|shl|chl|gm|elc|ovr|mvp|nil|ntdp|tv|sm)\b/gi, w => w.toUpperCase());
 
 /** How likely something is, as a word. The contract talks use the same scale. */
 export const oddsWord = (p) => (p >= 0.75 ? 'Very Likely' : p >= 0.55 ? 'Likely' : p >= 0.4 ? 'Coin Flip' : p >= 0.2 ? 'Unlikely' : 'Long Shot');

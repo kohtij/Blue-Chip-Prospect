@@ -21,7 +21,7 @@ export function PickCard({ tags = [], title, line, outs = [], picked, short, pla
       <span className="flex-1 w-full px-4 pt-3.5 pb-3 web:px-[22px] web:pt-[22px] web:pb-[18px]">
         {tags.length > 0 && <span className="flex flex-wrap gap-1.5 mb-2 web:mb-3.5">{tags.map(t => <Tag key={t.text} bg={HUE[t.kind]}>{t.text}</Tag>)}</span>}
         <span className="head block text-[19px] web:text-[24px] leading-[1.06]">{say(titled(title))}</span>
-        {line && <span className="block mt-1.5 web:mt-[11px] text-[16px] web:text-[17px] leading-[1.38] font-medium">{say(line)}</span>}
+        {line && <span className="lines block mt-1.5 web:mt-[11px] text-[16px] web:text-[17px] leading-[1.38] font-medium">{say(line)}</span>}
       </span>
       <span className="w-full flex flex-wrap web:flex-col">
         {outs.map((o, i) => (
@@ -46,13 +46,12 @@ export function PickPage({ look, team, league, title, line, steps, at, onStep, c
         <div className={`relative min-w-0 ${team ? 'web:max-w-[830px] max-web:pr-[96px]' : ''}`}><Title size={64} phone={34}>{title}</Title><p className="mt-2 web:mt-3 text-[16px] web:text-[20px] leading-[1.45] font-medium">{say(line)}</p></div>
       </Band>
       {steps && <StepBar steps={steps} at={at} look={look} onStep={onStep} />}
-      <Band inner="py-4 web:py-7">
+      <Band className="web:flex-1 web:flex" inner="py-4 web:pt-7 web:pb-9 web:flex web:flex-col">
         {children}
         {next && (
-          <div className="mt-3.5 web:mt-[18px] flex gap-2 web:gap-2.5 web:justify-end">
+          <div className="mt-3.5 web:mt-auto web:pt-[18px] flex gap-2 web:gap-2.5 web:justify-end">
             {back && <Press onClick={back} className="web:!px-7 web:min-h-[88px]">Back</Press>}
-            {next.ready ? <Go onClick={next.onClick} className="flex-1 web:flex-none web:!w-auto web:min-w-[440px] web:!text-[26px]">{next.label}</Go>
-              : <p className="head flex-1 web:flex-none web:min-w-[440px] min-h-[66px] web:min-h-[88px] flex items-center px-4 web:px-0 text-[17px] web:text-[21px]">{next.wait}</p>}
+            <Go disabled={!next.ready} onClick={next.onClick} className="flex-1 web:flex-none web:!w-auto web:min-w-[440px] web:!text-[26px]">{next.ready ? next.label : next.wait || next.label}</Go>
           </div>
         )}
         {note && <p className="mt-3 text-[15px] web:text-[17px] leading-[1.4] font-medium">{say(note)}</p>}
@@ -135,7 +134,7 @@ export function StandingsTable({ rows, team, league, spots, field, look, target 
 function Half({ club, note, n, flip }) {
   const look = clubLook(club.team, club.league);
   return (
-    <div className={`flex-1 min-w-0 h-[124px] web:h-[214px] px-2.5 web:px-10 flex items-center justify-between gap-2 web:gap-3 ${flip ? 'flex-row-reverse text-right' : ''}`} style={{ ...ground(look), boxShadow: `${flip ? '' : '-'}100vmax 0 0 0 ${look.bg}`, clipPath: `inset(0 ${flip ? '-100vmax' : '0'} 0 ${flip ? '0' : '-100vmax'})` }}>
+    <div className={`flex-1 min-w-0 h-[124px] web:h-[214px] px-2.5 web:px-10 flex items-center justify-between gap-2 web:gap-3 ${flip ? 'bleed-right flex-row-reverse text-right' : 'bleed-left'}`} style={ground(look)}>
       <div className="min-w-0 max-w-[86px] web:max-w-none">
         <Crest team={club.team} league={club.league} on={look} className={`w-[62px] h-[54px] web:w-[136px] web:h-[114px] ${flip ? 'ml-auto' : ''}`} />
         {note && <p className="mt-1.5 text-[13.5px] web:text-[17px] leading-[1.2] font-bold">{note}</p>}
@@ -173,7 +172,7 @@ export function SeriesPage({ mine, theirs, score, games = [], bestOf, now, round
           </ol>
         </div>
       )}
-      <Split look={look} width="web:w-[520px]" className="web:flex web:flex-col web:justify-center" story={(
+      <Split look={look} story={(
         <>
           {before && <p className="mb-1.5 web:mb-2 text-[16px] web:text-[19px] leading-[1.25] font-bold">{say(before)}</p>}
           <Title size={size} phone={31}>{title}</Title>
@@ -193,9 +192,9 @@ export function Standings({ look, team, league, steps, at, title, me, size, targ
   return (
     <Page>
       <Steps steps={steps} at={at} look={look} />
-      <Split look={look} width="web:w-[400px]" storyClass="web:!pr-8" className="web:!py-7 flex flex-col gap-4 web:gap-[18px]" story={(
+      <Split look={look} width="web:w-[400px]" storyClass="web:!pr-8" className="flex flex-col gap-4 web:gap-[18px]" story={(
         <>
-          <div aria-hidden="true" className="max-web:hidden relative h-[210px] -mt-11 mb-7"><Crest team={team} league={league} on={look} className="absolute -left-[70px] bottom-0 !w-[380px] !h-[300px] !max-w-none" /></div>
+          <Crest team={team} league={league} on={look} className="max-web:hidden w-[104px] h-[104px] mb-8" alt="" />
           <div className="flex items-center justify-between gap-3"><Title size={47} phone={32} className="min-w-0 flex-1">{title}</Title><Crest team={team} league={league} on={look} className="web:hidden w-[92px] h-[76px]" alt="" /></div>
           <div className="mt-3 web:mt-[26px] flex items-end gap-4 web:gap-6">
             <span className={`worn text-[62px] leading-[.8] ${me.place > 9 ? 'web:text-[74px]' : 'web:text-[96px]'}`} style={{ '--worn': 'clamp(6px, .8vw, 8px)', '--edge': look.edge }}>{ordinal(me.place)}</span>

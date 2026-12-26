@@ -94,7 +94,7 @@ export default function Preseason({ coach, state, save, bank = 0, onPay = () => 
   const [key, stepTitle] = STEPS[step];
   const last = step === STEPS.length - 1;
   const lines = {
-    target: `${s.league === 'NCAA' ? 'The athletic director at' : 'The owner of'} ${withTeamArticle(club, s.league)} expects a ${ordinal(s.projected)}-place finish out of ${s.size}.`,
+    target: `${s.league === 'NCAA' ? 'The athletic director at' : 'The owner of'} ${withTeamArticle(club, s.league)} expects ${[8, 11, 18].includes(s.projected) ? 'an' : 'a'} ${ordinal(s.projected)}-place finish out of ${s.size}.`,
     perk: 'Help for this season only.',
     camp: 'Where you spend the summer, and what it teaches you.',
     system: 'How the team plays, set to this roster.',
@@ -109,8 +109,8 @@ export default function Preseason({ coach, state, save, bank = 0, onPay = () => 
     <PickPage look={look} team={s.team} league={s.league} title={titled(boss(stepTitle, s.league))} line={`${lines[key]}${step === 0 && s.left?.length ? ` Gone since last season: ${s.left.join(', ')}.` : ''}`}
               at={step} onStep={setStep} steps={STEPS.map(([k, , name], i) => ({ name, short: k === 'special' ? 'Units' : null, shortSub: k === 'system' && made(picks, k) ? 'Picked' : null, done: made(picks, k), sub: made(picks, k) ? say(gives[k]()) : i === step ? (k === 'special' ? 'Pick two' : 'Pick one') : i === (made(picks, key) ? next : step + 1) ? 'Next' : 'Later' }))}
               back={step > 0 ? () => setStep(step - 1) : null}
-              next={last ? { ready, label: 'Start the Season', wait: missing && missing[0] !== key ? `${missing[2]} Still Needs a Pick` : 'Pick One of Each', onClick: () => save(startWith(coach, picks, state), spent() ? onPay(spent()) : {}) }
-                : { ready: made(picks, key), label: `Next, ${{ perk: 'Your Perk', camp: 'the Camp', system: 'System', special: 'Special Teams' }[STEPS[step + 1][0]]}`, wait: 'Pick One', onClick: () => setStep(step + 1) }}>
+              next={last ? { ready, label: 'Start the Season', wait: missing && missing[0] !== key ? `${missing[2]} Still Needs a Pick` : null, onClick: () => save(startWith(coach, picks, state), spent() ? onPay(spent()) : {}) }
+                : { ready: made(picks, key), label: `Next, ${{ perk: 'Your Perk', camp: 'the Camp', system: 'System', special: 'Special Teams' }[STEPS[step + 1][0]]}`, onClick: () => setStep(step + 1) }}>
       {key === 'special' ? <SpecialTeams us={look.bg} pp={PP_SETUPS.map(x => ({ ...x, pct: stFor(x.id, null).pp }))} pk={PK_SETUPS.map(x => ({ ...x, pct: stFor(null, x.id).pk }))} card={card} /> : (
         <PickCards>
           {key === 'target' && <>

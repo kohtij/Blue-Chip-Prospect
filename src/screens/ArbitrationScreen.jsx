@@ -122,7 +122,7 @@ export default function ArbitrationScreen() {
   ].filter(a => a.key === 'hardball' || !usedArgs.includes(a.key));
   return (
     <Page>
-      <Split look={look} width="web:w-[520px]" storyClass="web:!py-10" story={(
+      <Split look={look} story={(
         <>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1"><Title size={62} phone={38}>The Hearing</Title><p className="head mt-2 text-[16px] web:text-[20px]">Binding Arbitration</p></div>

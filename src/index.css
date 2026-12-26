@@ -21,6 +21,10 @@ html, body, #root {
   background: var(--ice);
 }
 
+/* The scrollbar's room is always there on the web, so a long screen after a
+   short one doesn't push everything to the left. */
+@media (width >= 1200px) { html { overflow-y: scroll; } }
+
 /* A paragraph never ends with one word on a line of its own. Firefox has no
    pretty yet, and gets the same from utils/widows.js. */
 p, li { text-wrap: pretty; }

@@ -9,7 +9,8 @@ import { ENDINGS, endingArt } from '../home/endings';
 import { FeedbackNote } from '../home/Bits';
 import Moments from '../home/Moments';
 import { playoffLine } from '../home/stats';
-import { AroundTheLeague, Board, YearTile } from '../home/Tiles';
+import { ground } from '../home/look';
+import { AroundTheLeague, Board, YearTiles } from '../home/Tiles';
 import { say } from '../home/words';
 import { getFullTeamName } from '../utils/appHelpers';
 import { clubLook, crestOn } from '../utils/clubLook';
@@ -178,10 +179,10 @@ export default function RecapScreen() {
   const art = story.ending === 'missed' && !amateur ? golf : endingArt[story.ending];
   return (
     <Page className="no-foot-write">
-      <Board look={look} width={420} story={(
+      <Board look={look} story={(
         <div className="flex items-center web:h-full web:flex web:flex-col web:items-stretch gap-4">
           <div className="max-web:order-2 shrink-0 web:flex-1 flex items-center justify-center" aria-hidden="true">
-            {art ? <span className="block [&>svg]:block w-[118px] h-[150px] web:w-[262px] web:h-[338px] [&>svg]:w-full [&>svg]:h-full" style={{ '--club': look.bg }} dangerouslySetInnerHTML={{ __html: art.replaceAll('__CREST__', crestOn(team, league, look.fg === '#FFFFFF' && story.ending === 'swept') || '') }} />
+            {art ? <span className="block [&>svg]:block w-[118px] h-[150px] web:w-[262px] web:h-[338px] [&>svg]:w-full [&>svg]:h-full [&>svg]:overflow-visible" style={{ '--club': look.bg }} dangerouslySetInnerHTML={{ __html: art.replaceAll('__CREST__', crestOn(team, league, look.fg === '#FFFFFF' && story.ending === 'swept') || '') }} />
               : r.titleWon === 1 || story.ending === 'short' ? <img src={getPlayoffTrophyImage(story.titleLg)} alt="" className="h-[150px] max-w-[110px] web:h-[330px] web:max-w-[280px] object-contain" />
                 : <Crest team={team} league={league} on={look} className="w-[100px] h-[100px] web:w-[230px] web:h-[230px]" />}
           </div>
@@ -201,7 +202,7 @@ export default function RecapScreen() {
         </div>
       )}>
         <div className="web:col-span-full flex flex-col min-w-0">
-          <div className="bg-white px-4 py-4 web:px-10 web:py-0 web:min-h-[122px] flex flex-wrap items-center gap-y-3">
+          <div className="web:bleed-right px-4 py-4 web:px-10 web:py-0 web:min-h-[122px] flex flex-wrap items-center gap-y-3" style={ground({ bg: '#FFFFFF', fg: '#14120E' })}>
             {most && <p className="w-full web:pt-5 flex items-center gap-2 text-[15px] web:text-[17px] font-medium"><Crest team={most.team} league={most.league} className="w-7 h-7" />{`With ${withTeamArticle(getFullTeamName(most.team, most.league), most.league)}`}</p>}
             <dl className={`w-full flex justify-between gap-2 ${most ? 'web:pb-5' : ''}`}>
               {row.map(s => (
@@ -209,11 +210,11 @@ export default function RecapScreen() {
               ))}
             </dl>
           </div>
-          <ul className="list-none flex-1 flex flex-col web:flex-row web:flex-wrap">{tiles.map(({ key, ...t }, n) => <YearTile key={key} n={n} look={look} {...t} />)}</ul>
+          <YearTiles tiles={tiles} look={look} />
         </div>
       </Board>
       {open && <Moments id="moments" list={moments} goalie={player.pos === 'G'} />}
-      {r.scoutBoard?.myRank && <div className="bleed" style={{ '--ground': '#fff' }}><div className="max-w-[1280px] mx-auto"><Scouting b={r.scoutBoard} before={player.prevScoutRank} /></div></div>}
+      {r.scoutBoard?.myRank && <div className="bleed bg-white" style={{ '--ground': '#fff' }}><div className="max-w-[1280px] mx-auto"><Scouting b={r.scoutBoard} before={player.prevScoutRank} /></div></div>}
       <AroundTheLeague list={roundTheLeague(player, r)} />
       <FeedbackNote />
     </Page>

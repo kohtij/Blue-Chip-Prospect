@@ -5,7 +5,7 @@ import bike from '../art/bike.svg?raw';
 import { projectDraftPick } from '../utils/draftScouting';
 import { isPress } from '../utils/a11y';
 import { isDefence } from '../utils/production';
-import { Arrow, Art, Choice, Choices, Go, Lead, Page, Split, Stat, Steps, Title, Verdict } from '../home/kit';
+import { Arrow, Art, Choice, Choices, Go, Lead, Onward, Page, Split, Stat, Steps, Title, Verdict } from '../home/kit';
 import { BLUE } from '../home/look';
 import { say } from '../home/words';
 
@@ -393,7 +393,7 @@ export default function CombineScreen() {
   if (combinePhase === 2 && interviewData) return (
     <Page alone>
       {top}
-      <Split look={BLUE} width="web:w-[500px]" story={(
+      <Split look={BLUE} story={(
         <>
           <p className="head text-[17px] web:text-[20px] leading-[1.2] mb-2">Across the Table</p>
           <Title size={62} phone={36}>{`The ${interviewData.scout.name}`}</Title>
@@ -422,16 +422,16 @@ export default function CombineScreen() {
   return (
     <Page alone>
       {top}
-      <Split look={BLUE} width="web:w-[500px]" story={(
+      <Split look={BLUE} story={(
         <>
           <Title size={63} phone={38}>{moved === 0 ? 'Right Where You Were' : `${COUNT[spots] || spots} ${spots === 1 ? 'Spot' : 'Spots'} ${moved > 0 ? 'Higher' : 'Lower'}`}</Title>
           <Lead>{verdict}</Lead>
         </>
       )}>
         <div className="flex items-center justify-around pb-5 web:pb-8 text-center">
-          <div><b className="wide block text-[72px] web:text-[140px] leading-[.85] text-[#5E6E7E]">{pick(before)}</b><span className="label block mt-3 text-[15px] web:text-[19px]">Before the Combine</span></div>
+          <div><b className="wide block text-[72px] web:text-[118px] leading-[.85] text-[#5E6E7E]">{pick(before)}</b><span className="label block mt-3 text-[15px] web:text-[19px]">Before the Combine</span></div>
           <Arrow className="!w-10 !h-10 web:!w-16 web:!h-16" />
-          <div><b className="wide block text-[72px] web:text-[140px] leading-[.85]">{pick(projected)}</b><span className="label block mt-3 text-[15px] web:text-[19px]">{projected.pick > 224 ? 'Undrafted, Projected' : `Round ${projected.round}, Projected`}</span></div>
+          <div><b className="wide block text-[72px] web:text-[118px] leading-[.85]">{pick(projected)}</b><span className="label block mt-3 text-[15px] web:text-[19px]">{projected.pick > 224 ? 'Undrafted, Projected' : `Round ${projected.round}, Projected`}</span></div>
         </div>
         <div className="flex flex-col gap-2 web:gap-3">
           {testResult && <Verdict title={testName} line={`${testResult.finalScore} ${testResult.unit}`} word={testResult.pts > 0 ? 'Strong' : testResult.pts < 0 ? 'Weak' : 'Average'} good={testResult.pts > 0 ? true : testResult.pts < 0 ? false : null} />}
@@ -440,7 +440,7 @@ export default function CombineScreen() {
                      line={interviewResult.answer.about && (interviewResult.isMatch ? `You talked about ${interviewResult.answer.about}, and it was what he wanted to hear.` : `You talked about ${interviewResult.answer.about}. He wanted ${interviewData.scout.wants}.`)} />
           )}
         </div>
-        <Go className="mt-4 web:mt-6" onClick={() => { setScreenProgress(null); handleDraftDay(combineScore); setCombinePhase(1); setCombineScore(0); }}>On to the Draft</Go>
+        <Onward><Go onClick={() => { setScreenProgress(null); handleDraftDay(combineScore); setCombinePhase(1); setCombineScore(0); }}>On to the Draft</Go></Onward>
       </Split>
     </Page>
   );

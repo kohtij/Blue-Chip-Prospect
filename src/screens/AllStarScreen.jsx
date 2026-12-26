@@ -10,7 +10,7 @@ import { ALL_STARS } from '../utils/kits';
 import AllStarHardestShot from '../components/AllStarHardestShot';
 import AllStarFastestSkater from '../components/AllStarFastestSkater';
 import AllStarSaveStreak from '../components/AllStarSaveStreak';
-import { Choice, Choices, Gains, Go, Lead, Page, Press, Split, Steps, Tag, Title } from '../home/kit';
+import { Choice, Choices, Gains, Go, Lead, Onward, Page, Press, Split, Steps, Tag, Title } from '../home/kit';
 import { BLUE } from '../home/look';
 import { signed } from '../home/words';
 
@@ -197,9 +197,9 @@ export default function AllStarScreen() {
   if (phase === 'declined') {
     return (
       <Page>
-        <Split look={BLUE} className="web:flex web:flex-col web:justify-center" story={<><Title size={66}>Invitation Declined</Title><Lead>You skipped the All-Star Weekend to rest. The league suspends you for one game for that, and the media wonder how much you care.</Lead></>}>
+        <Split look={BLUE} story={<><Title size={66}>Invitation Declined</Title><Lead>You skipped the All-Star Weekend to rest. The league suspends you for one game for that, and the media wonder how much you care.</Lead></>}>
           <Gains items={[{ v: '+1', l: 'Stamina' }, { v: '-5', l: 'Fans', bad: true }, { v: '-15', l: 'Media', bad: true }]} />
-          <Go className="mt-4 web:mt-6" onClick={() => finishSeason(player)}>Back to the Season</Go>
+          <Onward><Go onClick={() => finishSeason(player)}>Back to the Season</Go></Onward>
         </Split>
       </Page>
     );
@@ -218,7 +218,7 @@ export default function AllStarScreen() {
     return (
       <Page>
         {steps}
-        <Split look={BLUE} className="web:flex web:flex-col web:justify-center" story={(
+        <Split look={BLUE} story={(
           <>
             {stars}
             <Title size={skillsFeedback.simmed ? 60 : 54}>{skillsFeedback.simmed ? 'Your Weekend' : skillsFeedback.eventName}</Title>
@@ -229,7 +229,7 @@ export default function AllStarScreen() {
             <p>{carpetFeedback.msg}</p><p>{skillsFeedback.msg}</p>
           </div>
           <Gains items={gains} className="mt-2 web:mt-3" />
-          <Go className="mt-4 web:mt-6" onClick={finishAllStar}>Back to the Season</Go>
+          <Onward><Go onClick={finishAllStar}>Back to the Season</Go></Onward>
         </Split>
       </Page>
     );

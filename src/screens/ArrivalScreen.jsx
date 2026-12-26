@@ -128,7 +128,7 @@ export function SignedScreen({ player, next, onDone }) {
   const title = college ? `Off to Play for the ${city}` : s.matched ? `${city} Matched It` : s.traded ? `Traded to ${city}` : s.isNew ? `Signed in ${city}` : `Staying in ${city}`;
   return (
     <Page alone>
-      <Band look={look} className="overflow-hidden" inner="web:h-[580px] pt-5 pb-7 web:py-9 web:flex web:flex-col web:items-end web:justify-end">
+      <Band look={look} className="overflow-hidden web:flex-1 web:flex" inner="web:min-h-[580px] pt-5 pb-7 web:py-9 web:flex web:flex-col web:items-end web:justify-end">
         <div aria-hidden="true" className="relative h-[290px] web:static web:h-auto">
           <Crest team={team} league={league} on={look} className="absolute max-w-none -left-20 -top-4 w-[380px] h-[270px] web:-left-24 web:top-0 web:w-[820px] web:h-[580px]" />
           {player.number && <b className={`worn absolute right-3 bottom-0 web:relative web:right-0 web:bottom-0 web:block web:mb-9 text-[190px] leading-[.8] ${title.length > 24 ? 'web:text-[220px]' : 'web:text-[330px]'}`} style={{ '--worn': 'clamp(14px, 1.9vw, 24px)', '--edge': look.edge }}>{player.number}</b>}

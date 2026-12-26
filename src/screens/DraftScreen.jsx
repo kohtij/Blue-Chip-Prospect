@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useAppContext } from '../AppContext';
 import hanger from '../art/hanger.svg?raw';
 import { euroLeagues, getTeamData, juniorLeagues } from '../data/teams';
-import { Art, Crest, Go, Lead, Moment, Page, Press, Split, Title } from '../home/kit';
+import { Art, Crest, Go, Lead, Moment, Onward, Page, Press, Split, Title } from '../home/kit';
 import { BLUE, ground } from '../home/look';
 import { say } from '../home/words';
 import { getFullTeamName } from '../utils/appHelpers';
@@ -167,7 +167,7 @@ export default function DraftScreen() {
                       {r.flag && <img src={r.flag} alt="" className="max-web:hidden w-7 h-[19px] object-cover shrink-0" />}
                       <span className="min-w-0 flex-1">
                         <b className="head block text-[16px] web:text-[19px] leading-[1.15]">{r.name}{r.me && <span className="sr-only">, you</span>}</b>
-                        <span className="block mt-0.5 text-[14px] web:text-[16px] leading-[1.25] font-medium">{[r.pos, r.from && getFullTeamName(r.from, r.fromLeague)].filter(Boolean).join(', ')}{r.fromLeague && <span className="max-web:hidden">, {leagueLabel(r.fromLeague)}</span>}</span>
+                        <span className="block mt-0.5 text-[14px] web:text-[16px] leading-[1.25] font-medium">{say([r.pos, r.from && getFullTeamName(r.from, r.fromLeague)].filter(Boolean).join(', '))}{r.fromLeague && <span className="max-web:hidden">, {leagueLabel(r.fromLeague)}</span>}</span>
                         {r.via && <b className="web:hidden block text-[13px] leading-[1.2]">Pick from {r.via}</b>}
                       </span>
                       {r.from && <Crest team={r.from} league={r.fromLeague} on={r.me ? look : 'light'} className="w-10 h-10 web:w-[46px] web:h-[46px]" />}
@@ -180,15 +180,15 @@ export default function DraftScreen() {
           </>
         )}
         {!offered && <p className="mt-4 text-[16px] web:text-[18px] leading-[1.42] font-medium">{say(`${ClubName(clubId)} want you to develop for another year before they offer you an entry-level contract.${until ? ` They hold your rights until the summer of ${until}.` : ''}`)}</p>}
-        <div className="mt-4 web:mt-6 flex flex-col-reverse web:flex-row gap-2 web:gap-2.5">
+        {lotteryLine && <p className="label mt-4 text-[15px] web:text-[16px] leading-[1.4]">{say(lotteryLine)}</p>}
+        <Onward className="flex flex-col-reverse web:flex-row gap-2 web:gap-2.5">
           {offered ? (
             <>
               <Press onClick={back[1]} className="web:!px-6 web:min-h-[86px]">{back[0]}</Press>
               <Go onClick={() => handleDraftChoice('ELC')} className="web:flex-1 web:!w-auto web:whitespace-nowrap max-web:!text-[18px] web:!text-[21px]">Sign Your Entry-Level Deal</Go>
             </>
           ) : <Go onClick={back[1]}>{back[0]}</Go>}
-        </div>
-        {lotteryLine && <p className="label mt-4 text-[15px] web:text-[16px] leading-[1.4]">{say(lotteryLine)}</p>}
+        </Onward>
       </Split>
     </Page>
   );

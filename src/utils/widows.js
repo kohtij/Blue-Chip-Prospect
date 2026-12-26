@@ -6,7 +6,7 @@
 // of every paragraph are joined with a non-breaking space and always wrap
 // together, as the page changes.
 
-const BLOCKS = 'p, li';
+const BLOCKS = 'p, li, .lines';
 const NBSP = ' ';
 
 // The text nodes inside an element, in reading order.

@@ -948,7 +948,7 @@ function App() {
         {inCareer && page === 'roster' && coaching && <RosterPage onClose={closePage} />}
 
         <div className={`flex-1 flex flex-col ${inCareer && page ? 'hidden' : ''}`}>
-          <main id="main" ref={mainRef} tabIndex={-1} className="w-full min-w-0 outline-none">
+          <main id="main" ref={mainRef} tabIndex={-1} className="w-full min-w-0 outline-none web:flex-1 web:flex web:flex-col">
             {/* Every screen titles itself, some with a second-level heading,
                 so a career has one first-level heading above them all. */}
             {inCareer && <p className="sr-only">Blue Chip Prospect</p>}

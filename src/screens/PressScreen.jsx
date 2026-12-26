@@ -1,6 +1,6 @@
 import { useAppContext } from '../AppContext';
 import { pressHits } from '../handlers/pressConference';
-import { Choices, Crest, Gains, Go, Page, Split, Steps, Story, Tag, Verdict } from '../home/kit';
+import { Choices, Crest, Gains, Go, Onward, Page, Split, Steps, Story, Tag, Verdict } from '../home/kit';
 import { ground, useLook } from '../home/look';
 import { say } from '../home/words';
 import { PRESS_VIBES } from '../utils/appHelpers';
@@ -25,7 +25,7 @@ export default function PressScreen() {
     const v = VERDICTS[pressHits(activePress)];
     return (
       <Page>
-        <Split look={look} className="web:flex web:flex-col web:justify-center" story={(
+        <Split look={look} story={(
           <Story look={look} team={player.team} league={player.league} title={v.title} size={66} after={<Gains items={v.gains} className="mt-4 web:mt-7" />}>{v.text}</Story>
         )}>
           <div role="status" className="flex flex-col gap-2 web:gap-3">
@@ -35,7 +35,7 @@ export default function PressScreen() {
                        line={`Called for ${label(journalists[i]?.id)}, got ${hit(i) ? 'it' : label(ans)}.`} />
             ))}
           </div>
-          <Go onClick={handleEndPress} className="mt-4 web:mt-6">Back to the Season</Go>
+          <Onward><Go onClick={handleEndPress}>Back to the Season</Go></Onward>
         </Split>
       </Page>
     );
@@ -51,7 +51,7 @@ export default function PressScreen() {
   return (
     <Page>
       <Steps look={look} at={currentQ} steps={[0, 1, 2].map(i => ({ name: `Question ${i + 1}`, sub: i < currentQ ? (hit(i) ? 'Match' : 'Miss') : i === currentQ ? 'Now' : 'Next' }))} />
-      <Split look={look} width="web:w-[500px]" story={(
+      <Split look={look} story={(
         <>
           <Crest team={player.team} league={player.league} on={look} className="max-web:hidden w-[126px] h-[100px]" />
           <div className="flex items-center justify-between gap-3 web:mt-8">

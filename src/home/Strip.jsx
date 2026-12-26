@@ -125,7 +125,7 @@ export function Retire({ onRetire, what = 'Your career ends here, and you can’
 }
 
 /** The white row, the fold and the bands. Player and coach both fill this in. */
-export function StripFrame({ label, look, crest, name, letter, line, type, overall, ratings, changes, up = 0, buttons, retire, challenge, bands, fold = 'Season, Contract and Fans' }) {
+export function StripFrame({ label, look, crest, name, letter, line, type, overall, ratings, changes, up = 0, buttons, retire, room = 'web:min-w-[256px]', challenge, bands, fold = 'Season, Contract and Fans' }) {
   const [open, setOpen] = useState(false);
   const who = (size) => (
     <div className="flex-1 min-w-0">
@@ -152,7 +152,8 @@ export function StripFrame({ label, look, crest, name, letter, line, type, overa
             {total}
           </div>
           <Ratings items={ratings} changes={changes} className="mt-[9px] web:mt-0" />
-          <div className="mt-[9px] web:mt-0 flex max-web:flex-wrap gap-1.5 web:ml-1">{buttons}{retire}</div>
+          {/* As wide with one button in it as with all of them, so the numbers beside it stay put. */}
+          <div className={`mt-[9px] web:mt-0 flex max-web:flex-wrap gap-1.5 web:ml-1 ${room}`}>{buttons}{retire}</div>
         </div>
       </div>
       {challenge}
@@ -170,7 +171,7 @@ export function StripFrame({ label, look, crest, name, letter, line, type, overa
     </section>
   );
 }
-export const StripButton = (props) => <Press className="flex-1 web:flex-none !min-h-10 web:!min-h-[46px] !px-2 web:!px-[15px] !text-[15px] whitespace-nowrap" {...props} />;
+export const StripButton = (props) => <Press className="flex-1 web:flex-auto !min-h-10 web:!min-h-[46px] !px-2 web:!px-[15px] !text-[15px] whitespace-nowrap" {...props} />;
 
 /** Whether his national team has him, and what it calls him there. */
 function countryWord(player) {
@@ -221,8 +222,9 @@ export default function Strip({ onCareer, onShop, onRetire }) {
   const goalie = player.pos === 'G';
   const look = clubLook(player.team, player.league);
   const live = summariseStints(player.season?.stints || (player.trial ? [player.trial.segment] : null) || (player.debut ? [player.debut.segment] : null));
+  // Before his first game the season stands at nothing, so the strip is as high as it will ever be.
   const last = live || player.seasonHistory?.at(-1);
-  const s = last || {};
+  const s = last || { games: 0, wins: 0 };
   const role = resolveRole({
     contractRole: player.contract?.role || '', ovr: player.ovr, pos: player.pos, league: player.league,
     coachTrust: player.relationships?.coach ?? 50,
@@ -268,10 +270,10 @@ export default function Strip({ onCareer, onShop, onRetire }) {
         {onShop && showMeeting && <StripButton onClick={callMeeting}>Team Meeting</StripButton>}
       </>}
       retire={<Retire onRetire={onRetire} />}
-      fold={last ? undefined : 'Contract and Fans'}
+      room={player.isCaptain ? 'web:min-w-[388px]' : undefined}
       bands={[
-        last && { cols: goalie ? 'web:grid-cols-[1.6fr_1fr]' : 'web:grid-cols-[1.35fr_1fr]', of: <>
-          <Bits title={live ? 'This Season' : 'Last Season'} items={seasonBits(s, player.pos)} />
+        { cols: goalie ? 'web:grid-cols-[1.6fr_1fr]' : 'web:grid-cols-[1.35fr_1fr]', of: <>
+          <Bits title={last && !live ? 'Last Season' : 'This Season'} items={seasonBits(s, player.pos)} />
           <Bits title="How You’re Used" items={[
             { v: role.slice(0, 2).join(' '), l: role.slice(2).join(' ').replace('-', ' ') || 'Role' },
             toi && { v: toi, l: 'Ice Time' },

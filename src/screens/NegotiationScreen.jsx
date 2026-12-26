@@ -1,6 +1,6 @@
 import { hasStaff } from '../utils/staff';
 import { useAppContext } from '../AppContext';
-import { Choice, Crest, Go, Page, Press, Split, Stat } from '../home/kit';
+import { Choice, Crest, Go, Onward, Page, Press, Split, Stat } from '../home/kit';
 import { oddsWord, say } from '../home/words';
 import { getFullTeamName } from '../utils/appHelpers';
 import { clubLook } from '../utils/clubLook';
@@ -239,7 +239,7 @@ export default function NegotiationScreen() {
 
   return (
     <Page>
-      <Split look={look} width="web:w-[480px]" storyClass="web:!py-10" story={(
+      <Split look={look} story={(
         <>
           <Crest team={offer.team} league={lg} on={look} className="max-web:hidden w-[150px] h-[110px] [object-position:left]" />
           <h1 className="sr-only">Contract talks with {getFullTeamName(offer.team, lg)}</h1>
@@ -290,13 +290,13 @@ export default function NegotiationScreen() {
           <p className="mt-3 web:mt-5 text-[17px] web:text-[20px] leading-[1.45] font-medium">{say(n.status === 'busted'
             ? 'The talks are over. You can still sign what he left on the table, or go back to your other offers.' : "He's gone as far as he'll go. Sign it, or go back to your other offers.")}</p>
         )}
-        <div className="mt-5 web:mt-6 flex gap-1.5 web:gap-2">
-          <Press onClick={() => finishNegotiation(false)} className="web:!px-7 shrink-0">Back</Press>
-          <Go onClick={() => finishNegotiation(true)} className="flex-1 !w-auto">Sign This Deal</Go>
-        </div>
         {/* A restricted free agent talking to the club that holds his rights. */}
         {canHoldOut && <Choice className="mt-3" title="Hold Out for a Better Offer" risk="No Hockey Until You Sign" onClick={startHoldout}
                                line="You skip camp and wait for the GM to call back. They hold your rights, so you can't play anywhere else, and if you haven't signed by December 1 you miss the whole season." />}
+        <Onward className="flex gap-1.5 web:gap-2">
+          <Press onClick={() => finishNegotiation(false)} className="web:!px-7 shrink-0">Back</Press>
+          <Go onClick={() => finishNegotiation(true)} className="flex-1 !w-auto">Sign This Deal</Go>
+        </Onward>
       </Split>
     </Page>
   );

@@ -4,7 +4,8 @@
 import { getAwardImage, getPlayoffTrophyImage } from '../data/awards';
 import { FeedbackNote } from '../home/Bits';
 import { Crest, Go, Page, Press, Title } from '../home/kit';
-import { AroundTheLeague, Board, YearTile } from '../home/Tiles';
+import { ground } from '../home/look';
+import { AroundTheLeague, Board, YearTiles } from '../home/Tiles';
 import { say, signed } from '../home/words';
 import { championsOf, getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
 import { clubLook } from '../utils/clubLook';
@@ -101,7 +102,7 @@ export default function Review({ coach, outgrown, wanted, onNext, onOffers, onEn
 
   return (
     <Page className="no-foot-write">
-      <Board look={look} width={420} story={(
+      <Board look={look} story={(
         <div className="flex items-center web:h-full web:flex-col web:items-stretch gap-4">
           <div className="max-web:order-2 shrink-0 web:flex-1 relative flex items-center justify-center" aria-hidden="true">
             {won ? <img src={cup} alt="" className="h-[150px] max-w-[110px] web:h-[330px] web:max-w-[280px] object-contain" /> : (
@@ -128,10 +129,10 @@ export default function Review({ coach, outgrown, wanted, onNext, onOffers, onEn
         </div>
       )}>
         <div className="web:col-span-full flex flex-col min-w-0">
-          <dl className="bg-white px-4 py-4 web:px-10 web:py-0 web:min-h-[122px] flex max-[360px]:flex-wrap web:items-center justify-between gap-x-2 gap-y-2.5">
+          <dl style={ground({ bg: '#FFFFFF', fg: '#14120E' })} className="web:bleed-right px-4 py-4 web:px-10 web:py-0 web:min-h-[122px] flex max-[360px]:flex-wrap web:items-center justify-between gap-x-2 gap-y-2.5">
             {row.map(([v, l]) => <div key={l} className="flex flex-col-reverse"><dt className="label mt-1 text-[14px] web:text-[16px] leading-[1.15]">{l}</dt><dd className="wide text-[21px] web:text-[42px] leading-[.95] whitespace-nowrap">{v}</dd></div>)}
           </dl>
-          <ul className="list-none flex-1 flex flex-col web:flex-row web:flex-wrap">{tiles.map((t, n) => <YearTile key={t.label} n={n} look={look} {...t} />)}</ul>
+          <YearTiles tiles={tiles.map(t => ({ key: t.label, ...t }))} look={look} />
         </div>
       </Board>
       <AroundTheLeague list={(r.news || []).map(newsRow)} />

@@ -120,7 +120,7 @@ export default function PlayoffBracket({ playoffs, player }) {
   );
 
   return (
-    <Band look={look.deep} as="div" role="region" aria-label="Playoff bracket" inner="py-5 web:py-7">
+    <Band look={look.deep} as="div" role="region" aria-label="Playoff bracket" className="web:flex-1" inner="py-5 web:py-7">
       <div className="max-web:hidden flex items-center justify-between gap-4 min-h-[260px]">
         {sides[0] && <Side rounds={sides[0]} W={470} {...props} />}
         <div className="flex-1 min-w-0 flex flex-col items-center text-center">

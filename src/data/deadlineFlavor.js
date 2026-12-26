@@ -183,7 +183,7 @@ export const SEASON_AMATEUR = {
   ],
   quiet: [
     'It has been a quiet year, and eligibility doesn\'t wait.',
-    'The points haven\'t come. There\'s a season and a half left to change that.',
+    'The numbers haven\'t come. There are still games left to change that.',
     'You haven\'t given anyone much to talk about yet.',
     'A season to forget so far, with time left to fix it.',
     'The numbers are thin. Nobody has been recruiting on them.'

@@ -162,8 +162,8 @@ export default function CreationScreen() {
   const [allNations, setAllNations] = useState(false);
   const [allLeagues, setAllLeagues] = useState(false);
   const [quick, setQuick] = useState(false);
-  // Quick Start pressed: the six positions and a die.
-  const [quickPos, setQuickPos] = useState(false);
+  // What he's picked himself, which Quick Start keeps.
+  const [chose, setChose] = useState({});
   const [nameless, setNameless] = useState(false);
   const nameBox = useRef(null);
   const [challengesDone] = useState(() => Object.keys(doneChallenges()).length);
@@ -197,6 +197,7 @@ export default function CreationScreen() {
     const lockedElsewhere = /^(DEN|NOR)U/.test(player.startLeague || '') && !player.startLeague.startsWith(nat);
     const stillHome = !player.startLeague || player.startLeague === home || lockedElsewhere;
     setPlayer(p => ({ ...p, nat, startLeague: stillHome ? homeOf(nat) : p.startLeague }));
+    setChose(x => ({ ...x, nat: true }));
   };
   const setNumber = (n) => setPlayer(p => ({ ...p, number: n }));
   const step = (d) => setNumber((((number || 1) - 1 + d + 98) % 98) + 1);
@@ -212,16 +213,16 @@ export default function CreationScreen() {
     setPlayer(p => ({ ...p, name: p.name.trim(), number: p.number || spot.num, shoots: hand }));
     setQuick(true);
   });
-  // Everything picked at random but the position, if he picked one, and
-  // straight into the career. handleStart reads the player it was drawn with,
-  // so it waits for the picks to land.
-  const quickStart = (picked) => {
-    const nat = weightedPick(NATION_WEIGHTS);
-    const { id: pos, num } = picked || oneOf(SPOTS);
-    setPlayer(p => ({ ...p, name: p.name.trim(), nat, pos, number: num, shoots: undefined, startLeague: weightedPick(startsFor(nat)) }));
-    if (coaching) startCoaching(oneOf(COACH_TYPES).id);
+  // Straight into the career as he stands on the ice above, with a country and
+  // a league drawn for him unless he picked them. handleStart reads the player
+  // it was drawn with, so it waits for the picks to land.
+  const quickStart = named(() => {
+    const nat = chose.nat ? player.nat : weightedPick(NATION_WEIGHTS);
+    const drawn = chose.nat || chose.league ? {} : { startLeague: weightedPick(startsFor(nat)) };
+    setPlayer(p => ({ ...p, name: p.name.trim(), nat, number: p.number || spot.num, shoots: hand, ...drawn }));
+    if (coaching) startCoaching(chose.coach ? coachType : oneOf(COACH_TYPES).id);
     else setQuick(true);
-  };
+  });
   useEffect(() => { if (quick) handleStart(); }, [quick, handleStart]);
 
   const back = () => { setPage('new'); window.scrollTo(0, 0); };
@@ -230,17 +231,10 @@ export default function CreationScreen() {
   if (page === 'records') return <HallOfRecords onBack={back} />;
   if (page === 'how') return <HowToPlay onBack={back} />;
 
-  const openQuick = named(() => (coaching ? quickStart() : setQuickPos(q => !q)));
   const quickButton = (className) => (
-    <button type="button" onClick={openQuick} aria-expanded={coaching ? undefined : quickPos} aria-pressed={!coaching && quickPos}
-            className={`press flex items-center justify-center gap-2.5 text-[17px] web:text-[18px] font-extrabold whitespace-nowrap ${className}`}><Die />Quick Start</button>
+    <button type="button" onClick={quickStart} className={`press flex items-center justify-center gap-2.5 text-[17px] web:text-[18px] font-extrabold whitespace-nowrap ${className}`}><Die />Quick Start</button>
   );
-  const quickSpots = (
-    <div role="group" aria-label="Quick Start, pick a position" className="flex-1 grid grid-cols-7 gap-1 web:gap-1.5">
-      {SPOTS.map(s => <button key={s.id} type="button" onClick={() => quickStart(s)} aria-label={s.name} title={s.name} className="press head h-[54px] web:h-[76px] flex items-center justify-center text-[17px] web:text-[18px] min-w-0">{s.id}</button>)}
-      <button type="button" onClick={() => quickStart()} aria-label="Any position" title="Any position" className="press h-[54px] web:h-[76px] flex items-center justify-center min-w-0"><Die /></button>
-    </div>
-  );
+  const quickLine = coaching ? 'Quick Start keeps the coach you picked, or draws one.' : 'Quick Start keeps what you’ve picked and draws the rest.';
   const pages = [
     ['challenges', 'Challenges', `${challengesDone} of ${CHALLENGES.length}`],
     ['achievements', 'Achievements', `${unlockedAchievements.length} of ${MASTER_ACHIEVEMENTS.length}`],
@@ -250,14 +244,13 @@ export default function CreationScreen() {
     <nav aria-label="More to see" className="grid grid-cols-2 gap-2">
       {pages.map(([id, name, count]) => (
         <button key={id} type="button" onClick={() => { setPage(id); window.scrollTo(0, 0); }}
-                className="press min-h-[56px] web:min-h-[60px] px-3 web:px-[18px] flex max-web:flex-col web:items-center max-web:justify-center web:justify-between web:gap-2 text-[15px] web:text-[17px] leading-[1.3] font-bold">
-          <span>{name}</span>{count && <b className="!font-black">{count}</b>}
+                className="press min-h-[56px] web:min-h-[60px] px-3 web:px-3.5 flex max-web:flex-col web:items-center max-web:justify-center web:justify-between web:gap-2 text-[15px] web:text-[17px] leading-[1.3] font-bold">
+          <span>{name}</span>{count && <b className="!font-black whitespace-nowrap">{count}</b>}
         </button>
       ))}
     </nav>
   );
   const club = saved && (saved.coach?.team ? { team: saved.coach.team, league: saved.coach.league } : { team: saved.team, league: saved.league });
-  const replaces = saved && 'A new career replaces the one you saved.';
 
   return (
     <Page alone>
@@ -274,13 +267,13 @@ export default function CreationScreen() {
           <Go onClick={continueCareer} className="max-web:mt-4 web:!w-[340px] web:!min-h-[76px] shrink-0">Continue</Go>
         </Band>
       )}
-      <div className="web:flex web:max-w-[1280px] web:mx-auto">
-        <section className="bleed-left relative web:w-[590px] web:shrink-0 px-4 pt-5 pb-5 web:px-10 web:pt-9 web:pb-7 text-white" style={{ '--ground': BLUE.bg, background: BLUE.bg }}>
-          <h1><img src={logo} alt="Blue Chip Prospect" className="block w-[232px] web:w-[412px]" /></h1>
-          <p className="head w-fit mt-[3px] web:mt-[5px] flex items-center h-[30px] web:h-[42px] pl-[11px] pr-[18px] web:pl-5 web:pr-[25px] bg-navy text-[14px] web:text-[18px] leading-none whitespace-nowrap">{splash}</p>
+      <div className="web:flex-1 web:flex web:w-full web:max-w-[1280px] web:mx-auto">
+        <section className="bleed-left relative web:w-[520px] web:shrink-0 px-4 pt-5 pb-5 web:px-10 web:py-9 web:flex web:flex-col web:justify-between text-white" style={{ '--ground': BLUE.bg, background: BLUE.bg }}>
+          <div><h1><img src={logo} alt="Blue Chip Prospect" className="block w-[232px] web:w-[412px]" /></h1>
+          <p className="head w-fit mt-[3px] web:mt-[5px] flex items-center h-[30px] web:h-[42px] pl-[11px] pr-[18px] web:pl-5 web:pr-[25px] bg-navy text-[14px] web:text-[18px] leading-none whitespace-nowrap">{splash}</p></div>
           <div role="group" aria-label="Player or coach" className="mt-3.5 web:mt-5 grid grid-cols-2 gap-2" data-nosnippet>
             {ROLES.map(r => (
-              <button key={r.id} type="button" data-role={r.id} onClick={() => { setRole(r.id); setQuickPos(false); }} aria-pressed={role === r.id} className="press p-1.5 pb-4 web:p-2 web:pb-5 flex flex-col">
+              <button key={r.id} type="button" data-role={r.id} onClick={() => setRole(r.id)} aria-pressed={role === r.id} className="press p-1.5 pb-4 web:p-2 web:pb-5 flex flex-col">
                 <img src={r.art} alt="" className="w-full" />
                 <span className="head mt-3 web:mt-[18px] px-2 web:px-2.5 text-[24px] web:text-[30px] leading-none">{r.name}</span>
                 <span className="mt-1.5 px-2 web:px-2.5 text-[15px] web:text-[16px] leading-[1.38] font-medium">{r.line}</span>
@@ -290,24 +283,18 @@ export default function CreationScreen() {
           <div className="max-web:hidden mt-2">{links}</div>
         </section>
 
-        <section className="flex-1 min-w-0 px-4 py-5 web:px-10 web:py-7 flex flex-col gap-[18px]">
+        <section className="flex-1 min-w-0 px-4 py-5 web:px-10 web:py-9 flex flex-col web:justify-between gap-[18px]">
           <label className="head block text-[17px] web:text-[18px] leading-[1.1]">Name
             <input ref={nameBox} type="text" placeholder="Enter your name" autoComplete="off" data-own-focus maxLength={LONGEST_NAME}
                    value={player.name} onChange={(e) => { setNameless(false); setPlayer(p => ({ ...p, name: capitalizeName(e.target.value) })); }}
                    className="block mt-2 w-full h-[54px] web:h-14 px-4 bg-white text-[20px] web:text-[24px] font-extrabold placeholder:text-[#5A6673] placeholder:font-medium outline-none focus:shadow-[inset_0_0_0_3px_#14120E]" />
             {nameless && <span role="alert" className="block mt-2 text-[16px] font-bold text-bad">Type a name first.</span>}
           </label>
-          <div className="web:hidden" data-nosnippet>
-            {quickButton('w-full min-h-[54px]')}
-            {quickPos && !coaching ? <div className="mt-1.5">{quickSpots}</div>
-              : <p className="mt-2.5 text-[15px] leading-[1.35] font-medium">{coaching ? 'Your name, and the rest is random.' : 'Your name and a position. The rest is random.'}{saved ? ' It replaces the career you saved.' : ''}</p>}
-          </div>
-
           {coaching ? (
             <div className="web:flex web:gap-6">
               <img src={whiteboard} alt="" className="max-web:hidden w-[340px] shrink-0 self-start" />
               <Field name="What Kind of Coach" className="flex-1">
-                <Pick name="What kind of coach" options={COACH_TYPES.map(t => ({ id: t.id, label: t.name.replace("'", '’') }))} now={coachType} onPick={setCoachType} />
+                <Pick name="What kind of coach" options={COACH_TYPES.map(t => ({ id: t.id, label: t.name.replace("'", '’') }))} now={coachType} onPick={(id) => { setCoachType(id); setChose(x => ({ ...x, coach: true })); }} />
                 <p className="mt-3 text-[16px] web:text-[17px] leading-[1.4] font-medium min-h-[46px]">{COACH_TYPES.find(t => t.id === coachType).line}</p>
               </Field>
             </div>
@@ -347,20 +334,19 @@ export default function CreationScreen() {
           </Field>
           {!coaching && (
             <Field name="Junior League">
-              <Pick name="Junior League" options={allLeagues ? leagues : firstFew(leagues, player.startLeague)} now={player.startLeague} onPick={(id) => setPlayer(p => ({ ...p, startLeague: id }))}>
+              <Pick name="Junior League" options={allLeagues ? leagues : firstFew(leagues, player.startLeague)} now={player.startLeague} onPick={(id) => { setPlayer(p => ({ ...p, startLeague: id })); setChose(x => ({ ...x, league: true })); }}>
                 <Press onClick={() => setAllLeagues(v => !v)} aria-expanded={allLeagues} className="!min-h-[44px] web:!min-h-12 !px-3.5 web:!px-4">{allLeagues ? 'Fewer' : `${leagues.length - 4} More`}</Press>
               </Pick>
             </Field>
           )}
           <div data-nosnippet>
-            {replaces && <p className="mb-3 text-[15px] web:text-[16px] font-medium">{replaces}</p>}
-            <div className="flex gap-2">
-              {quickButton('max-web:hidden h-[76px] px-5 shrink-0')}
-              {quickPos && !coaching ? <div className="max-web:hidden flex-1">{quickSpots}</div> : null}
-              <button type="button" data-play onClick={start} className={`press wide flex-1 min-w-0 min-h-[70px] web:h-[76px] pl-[22px] pr-6 rounded-r-full flex items-center justify-between gap-2.5 text-[22px] web:text-[27px] leading-[1.05] ${quickPos && !coaching ? 'web:hidden' : ''}`}>
+            <div className="flex flex-col-reverse web:flex-row gap-2">
+              {quickButton('max-web:min-h-[54px] web:h-[76px] web:px-5 shrink-0')}
+              <button type="button" data-play onClick={start} className="press wide flex-1 min-w-0 min-h-[70px] web:h-[76px] pl-[22px] pr-6 rounded-r-full flex items-center justify-between gap-2.5 text-[22px] web:text-[27px] leading-[1.05]">
                 {coaching ? 'See the Offers' : 'Lace Up the Skates'}<Arrow className="web:w-8 web:h-8" />
               </button>
             </div>
+            <p className="mt-2.5 text-[15px] web:text-[16px] leading-[1.35] font-medium">{quickLine}{saved ? ' A new career replaces the one you saved.' : ''}</p>
           </div>
           <div className="web:hidden mt-1">{links}</div>
         </section>

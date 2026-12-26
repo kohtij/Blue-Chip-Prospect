@@ -4,7 +4,7 @@ import bag from '../art/bag.svg?raw';
 import crutches from '../art/crutches.svg?raw';
 import silverStick from '../art/silver-stick.svg?raw';
 import { LEAGUE_CONFIG, getPrimaryRival, getTeamData } from '../data/teams';
-import { Art, BigCrest, Choice, Choices, Crest, FromTo, Go, Moment, Page, Split, Story } from '../home/kit';
+import { Art, BigCrest, Choice, Choices, Crest, FromTo, Go, Moment, OFF, Onward, Page, Split, Story } from '../home/kit';
 import Offer, { OfferPage, Stay } from '../home/Offer';
 import { outOf } from '../home/perks';
 import { eventTitle, titled } from '../home/words';
@@ -183,7 +183,7 @@ export default function EventScreen() {
       <Choice key={x.key} title={c.label} line={c.subLabel} club={c.logo && { team: c.logo.teamId, league: c.logo.league }} picked={picked === null ? undefined : picked === x.key}
               risk={c.isRisky ? (typeof c.successChance === 'number' ? c.successChance : '') : undefined}
               outs={x.outs} lead={c.contract && <Deal k={c.contract} />} disabled={x.shortBy > 0}
-              className={`${prepared.length <= 3 ? 'web:!min-h-[150px]' : ''} ${x.shortBy > 0 ? '!bg-[#C9D3DE] !text-[#46505C]' : ''}`}
+              className={x.shortBy > 0 ? OFF : ''}
               onClick={() => fireChoice(c, x.key)} />
     );
   };
@@ -286,17 +286,17 @@ export default function EventScreen() {
   const simple = only && !only.outs.length && !only.choice.isRisky && !only.choice.contract;
   return (
     <Page key={raw}>
-      <Split look={look} className="web:flex web:flex-col web:justify-center" story={(
+      <Split look={look} story={(
         <Story look={look} {...who} vs={rival ? { team: rival.id, league: player.league } : null} title={title}
                size={long > 11 ? 50 : title.length > 24 ? 54 : title.length > 14 || long > 9 ? 62 : 80} after={activeEvent.bill && <Bill bill={activeEvent.bill} />}>
           {words(activeEvent.desc)}
         </Story>
       )}>
         {simple ? (
-          <div>
+          <Onward>
             {only.choice.subLabel && <p className="head mb-3 web:mb-5 text-[18px] web:text-[22px] leading-[1.25]">{only.choice.subLabel}</p>}
             {carryOn(only)}
-          </div>
+          </Onward>
         ) : <Choices picking={picked !== null}>{prepared.map(row)}</Choices>}
       </Split>
     </Page>

@@ -7,7 +7,7 @@ import { boxes } from './boxes';
 import { MOODS } from './shootout';
 
 const Frame = ({ look, steps, at, story, children }) => (
-  <Page><Steps steps={steps} at={at} look={look} /><Split look={look} width="web:w-[440px]" className="web:flex web:flex-col web:justify-center" story={story}>{children}</Split></Page>
+  <Page><Steps steps={steps} at={at} look={look} /><Split look={look} story={story}>{children}</Split></Page>
 );
 
 export function ShootoutPick({ look, steps, at, before, text, six, order, stakes, onOrder, onGo }) {
