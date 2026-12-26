@@ -69,16 +69,15 @@ export function CountryTable({ career: c, look, flag, country }) {
       <div className="max-w-[1280px] mx-auto px-4 py-6 web:px-10 web:pt-11 web:pb-12">
         <div className="flex items-center gap-3 web:gap-3.5">{flag && <Flag src={flag} className="w-[42px] h-[30px] web:w-[76px] web:h-[55px]" />}<h2 className="wide text-[26px] web:text-[44px] leading-[.98]">{say(`For ${country}`)}</h2></div>
         <table className="mt-4 w-full border-collapse text-left text-[15px] web:text-[18px]">
-          <thead className="text-[14px]"><tr className="h-7"><th className="pl-3 web:pl-4">Tournament</th>{heads.map(h => <th key={h} className="text-right pl-2.5 web:pl-3">{h}</th>)}<th className="max-web:hidden" /><th className="w-3 web:hidden" /></tr></thead>
+          <thead className="text-[14px]"><tr className="h-7"><th className="pl-3 web:pl-4">Tournament</th>{heads.map(h => <th key={h} className="text-right pl-2.5 web:pl-3">{h}</th>)}<th className="max-web:hidden pl-9">Medal</th><th className="web:hidden w-[42px]"><span className="sr-only">Medal</span></th></tr></thead>
           <tbody className="text-ink">
             {c.intlRows.map((t, i) => {
               const hue = KIND[t.kind][1], medal = (t.awards.join(' ').match(/gold|silver|bronze/i) || [])[0]?.toLowerCase(), odd = (seen[t.kind] = (seen[t.kind] || 0) + 1) % 2;
               return (
                 <tr key={i} className="min-h-10 h-11 web:h-[50px]" style={{ background: `color-mix(in srgb, ${hue} ${odd ? 15 : 25}%, #fff)` }}>
-                  <th scope="row" className="pl-3 web:pl-4 py-1 leading-[1.2] font-bold"><span className="flex items-center gap-2"><span className="web:hidden w-6 shrink-0">{medal && <img src={MEDAL_IMAGES[medal]} alt={medal} className="w-6 h-6 object-contain" />}</span>
-                    <span>{t.name}{t.division && t.division !== 'Top Division' && <span className="block text-[14px] font-medium">{t.division}</span>}</span>{(t.isCaptain || t.isAlternate) && <Letter letter={t.isCaptain ? 'C' : 'A'} look={look} />}</span></th>
+                  <th scope="row" className="pl-3 web:pl-4 py-1 leading-[1.2] font-bold"><span className="flex items-center gap-2"><span>{t.name}{t.division && t.division !== 'Top Division' && <span className="block text-[14px] font-medium">{t.division}</span>}</span>{(t.isCaptain || t.isAlternate) && <Letter letter={t.isCaptain ? 'C' : 'A'} look={look} />}</span></th>
                   {(t.known ? line(t) : heads.map(() => '')).map((v, k) => td(v, k))}
-                  <td className="max-web:hidden w-[518px] pl-9">{medal ? <span className="flex items-center gap-2 font-extrabold"><img src={MEDAL_IMAGES[medal]} alt="" className="w-7 h-7 object-contain" />{medal[0].toUpperCase() + medal.slice(1)}</span> : t.awards.length > 0 && shortAward(t.awards[0], true).text}</td><td className="web:hidden" />
+                  <td className="max-web:hidden w-[518px] pl-9">{medal ? <span className="flex items-center gap-2 font-extrabold"><img src={MEDAL_IMAGES[medal]} alt="" className="w-7 h-7 object-contain" />{medal[0].toUpperCase() + medal.slice(1)}</span> : t.awards.length > 0 && shortAward(t.awards[0], true).text}</td><td className="web:hidden pl-2 pr-2.5">{medal && <img src={MEDAL_IMAGES[medal]} alt={`${medal[0].toUpperCase() + medal.slice(1)} medal`} className="w-6 h-7 max-w-none object-contain" />}</td>
                 </tr>
               );
             })}

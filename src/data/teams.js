@@ -303,38 +303,38 @@ export const inIihfEvents = (nat) => !IIHF_SUSPENDED.includes(nat);
 
 export const nationalities = [
   // TIER 1: Top Division Superpowers
-  { id: 'CAN', name: 'Canada', sentenceName: 'Canada', img: '/img/flags/w40/ca.png', iihfRank: 1, tier: 1, division: 'Top Division' },
-  { id: 'USA', name: 'United States', sentenceName: 'the United States', img: '/img/flags/w40/us.png', iihfRank: 4, tier: 1, division: 'Top Division' },
-  { id: 'SWE', name: 'Sweden', sentenceName: 'Sweden', img: '/img/flags/w40/se.png', iihfRank: 5, tier: 1, division: 'Top Division' },
-  { id: 'FIN', name: 'Finland', sentenceName: 'Finland', img: '/img/flags/w40/fi.png', iihfRank: 3, tier: 1, division: 'Top Division' },
-  { id: 'RUS', name: 'Russia', sentenceName: 'Russia', img: '/img/flags/w40/ru.png', iihfRank: 2, tier: 1, division: 'Top Division' },
-  { id: 'SUI', name: 'Switzerland', sentenceName: 'Switzerland', img: '/img/flags/w40/ch.png', iihfRank: 6, tier: 1, division: 'Top Division' },
-  { id: 'CZE', name: 'Czechia', sentenceName: 'Czechia', img: '/img/flags/w40/cz.png', iihfRank: 7, tier: 1, division: 'Top Division' },
+  { id: 'CAN', name: 'Canada', sentenceName: 'Canada', img: '/img/flags/ca.svg', iihfRank: 1, tier: 1, division: 'Top Division' },
+  { id: 'USA', name: 'United States', sentenceName: 'the United States', img: '/img/flags/us.svg', iihfRank: 4, tier: 1, division: 'Top Division' },
+  { id: 'SWE', name: 'Sweden', sentenceName: 'Sweden', img: '/img/flags/se.svg', iihfRank: 5, tier: 1, division: 'Top Division' },
+  { id: 'FIN', name: 'Finland', sentenceName: 'Finland', img: '/img/flags/fi.svg', iihfRank: 3, tier: 1, division: 'Top Division' },
+  { id: 'RUS', name: 'Russia', sentenceName: 'Russia', img: '/img/flags/ru.svg', iihfRank: 2, tier: 1, division: 'Top Division' },
+  { id: 'SUI', name: 'Switzerland', sentenceName: 'Switzerland', img: '/img/flags/ch.svg', iihfRank: 6, tier: 1, division: 'Top Division' },
+  { id: 'CZE', name: 'Czechia', sentenceName: 'Czechia', img: '/img/flags/cz.svg', iihfRank: 7, tier: 1, division: 'Top Division' },
   
   // TIER 2: Top Division Contenders
-  { id: 'GER', name: 'Germany', sentenceName: 'Germany', img: '/img/flags/w40/de.png', iihfRank: 8, tier: 2, division: 'Top Division' },
-  { id: 'SVK', name: 'Slovakia', sentenceName: 'Slovakia', img: '/img/flags/w40/sk.png', iihfRank: 9, tier: 2, division: 'Top Division' },
-  { id: 'LAT', name: 'Latvia', sentenceName: 'Latvia', img: '/img/flags/w40/lv.png', iihfRank: 10, tier: 2, division: 'Top Division' },
+  { id: 'GER', name: 'Germany', sentenceName: 'Germany', img: '/img/flags/de.svg', iihfRank: 8, tier: 2, division: 'Top Division' },
+  { id: 'SVK', name: 'Slovakia', sentenceName: 'Slovakia', img: '/img/flags/sk.svg', iihfRank: 9, tier: 2, division: 'Top Division' },
+  { id: 'LAT', name: 'Latvia', sentenceName: 'Latvia', img: '/img/flags/lv.svg', iihfRank: 10, tier: 2, division: 'Top Division' },
   
   // TIER 2.5: Top Division Regulars (Fighting Relegation, but in Top Division)
-  { id: 'DEN', name: 'Denmark', sentenceName: 'Denmark', img: '/img/flags/w40/dk.png', iihfRank: 11, tier: 2, division: 'Top Division' },
-  { id: 'NOR', name: 'Norway', sentenceName: 'Norway', img: '/img/flags/w40/no.png', iihfRank: 12, tier: 2, division: 'Top Division' },
-  { id: 'AUT', name: 'Austria', sentenceName: 'Austria', img: '/img/flags/w40/at.png', iihfRank: 13, tier: 2, division: 'Top Division' },
-  { id: 'FRA', name: 'France', sentenceName: 'France', img: '/img/flags/w40/fr.png', iihfRank: 14, tier: 2, division: 'Top Division' },
-  { id: 'KAZ', name: 'Kazakhstan', sentenceName: 'Kazakhstan', img: '/img/flags/w40/kz.png', iihfRank: 15, tier: 2, division: 'Top Division' },
-  { id: 'BLR', name: 'Belarus', sentenceName: 'Belarus', img: '/img/flags/w40/by.png', iihfRank: 16, tier: 2, division: 'Top Division' },
+  { id: 'DEN', name: 'Denmark', sentenceName: 'Denmark', img: '/img/flags/dk.svg', iihfRank: 11, tier: 2, division: 'Top Division' },
+  { id: 'NOR', name: 'Norway', sentenceName: 'Norway', img: '/img/flags/no.svg', iihfRank: 12, tier: 2, division: 'Top Division' },
+  { id: 'AUT', name: 'Austria', sentenceName: 'Austria', img: '/img/flags/at.svg', iihfRank: 13, tier: 2, division: 'Top Division' },
+  { id: 'FRA', name: 'France', sentenceName: 'France', img: '/img/flags/fr.svg', iihfRank: 14, tier: 2, division: 'Top Division' },
+  { id: 'KAZ', name: 'Kazakhstan', sentenceName: 'Kazakhstan', img: '/img/flags/kz.svg', iihfRank: 15, tier: 2, division: 'Top Division' },
+  { id: 'BLR', name: 'Belarus', sentenceName: 'Belarus', img: '/img/flags/by.svg', iihfRank: 16, tier: 2, division: 'Top Division' },
   
   // TIER 3: Division I-A (6 Teams fighting to reach Top Division)
-  { id: 'GBR', name: 'United Kingdom', sentenceName: 'the United Kingdom', img: '/img/flags/w40/gb.png', iihfRank: 17, tier: 3, division: 'Division I-A' },
-  { id: 'SVN', name: 'Slovenia', sentenceName: 'Slovenia', img: '/img/flags/w40/si.png', iihfRank: 18, tier: 3, division: 'Division I-A' },
-  { id: 'ITA', name: 'Italy', sentenceName: 'Italy', img: '/img/flags/w40/it.png', iihfRank: 19, tier: 3, division: 'Division I-A' },
-  { id: 'KOR', name: 'South Korea', sentenceName: 'South Korea', img: '/img/flags/w40/kr.png', iihfRank: 20, tier: 3, division: 'Division I-A' },
-  { id: 'UKR', name: 'Ukraine', sentenceName: 'Ukraine', img: '/img/flags/w40/ua.png', iihfRank: 21, tier: 3, division: 'Division I-A' },
-  { id: 'JPN', name: 'Japan', sentenceName: 'Japan', img: '/img/flags/w40/jp.png', iihfRank: 22, tier: 3, division: 'Division I-A' },
+  { id: 'GBR', name: 'United Kingdom', sentenceName: 'the United Kingdom', img: '/img/flags/gb.svg', iihfRank: 17, tier: 3, division: 'Division I-A' },
+  { id: 'SVN', name: 'Slovenia', sentenceName: 'Slovenia', img: '/img/flags/si.svg', iihfRank: 18, tier: 3, division: 'Division I-A' },
+  { id: 'ITA', name: 'Italy', sentenceName: 'Italy', img: '/img/flags/it.svg', iihfRank: 19, tier: 3, division: 'Division I-A' },
+  { id: 'KOR', name: 'South Korea', sentenceName: 'South Korea', img: '/img/flags/kr.svg', iihfRank: 20, tier: 3, division: 'Division I-A' },
+  { id: 'UKR', name: 'Ukraine', sentenceName: 'Ukraine', img: '/img/flags/ua.svg', iihfRank: 21, tier: 3, division: 'Division I-A' },
+  { id: 'JPN', name: 'Japan', sentenceName: 'Japan', img: '/img/flags/jp.svg', iihfRank: 22, tier: 3, division: 'Division I-A' },
   
   // TIER 4: Division I-B (Development Programs fighting to reach I-A)
-  { id: 'CHN', name: 'China', sentenceName: 'China', img: '/img/flags/w40/cn.png', iihfRank: 23, tier: 4, division: 'Division I-B' },
-  { id: 'AUS', name: 'Australia', sentenceName: 'Australia', img: '/img/flags/w40/au.png', iihfRank: 24, tier: 4, division: 'Division I-B' },
+  { id: 'CHN', name: 'China', sentenceName: 'China', img: '/img/flags/cn.svg', iihfRank: 23, tier: 4, division: 'Division I-B' },
+  { id: 'AUS', name: 'Australia', sentenceName: 'Australia', img: '/img/flags/au.svg', iihfRank: 24, tier: 4, division: 'Division I-B' },
 ];
 
 // ==========================================

@@ -1,6 +1,6 @@
 // THE COACH SCREENS' OWN PIECES: a page of cards to pick from, the league
 // table, and a playoff series.
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { getConferences, getDivisions, getTeamData } from '../data/teams';
 import { Band, Crest, Go, Page, Press, Split, Steps, Tag, Title } from '../home/kit';
 import { ground } from '../home/look';
@@ -83,7 +83,7 @@ function StepBar({ steps, at, look, onStep }) {
 // ── The league table ────────────────────────────────────────────────────────
 
 const NUM = ['GP', 'W', 'L', 'OTL', 'PTS'];
-function Group({ name, rows, team, league, inside, places, look }) {
+function Group({ name, rows, team, league, inside, places, look, target }) {
   return (
     <table className="w-full border-collapse text-left text-[15px] web:text-[16px]">
       <thead><tr className="h-7 text-[13px] web:text-[14px] font-bold"><th colSpan={2} className="head pl-2 web:pl-2.5 !font-extrabold">{name || <span className="sr-only">Club</span>}</th>{NUM.map(n => <th key={n} className="text-right last:pr-2 web:last:pr-2.5">{n}</th>)}</tr></thead>
@@ -91,11 +91,14 @@ function Group({ name, rows, team, league, inside, places, look }) {
         {rows.map((r, i) => {
           const me = r.id === team, on = inside(r);
           return (
-            <tr key={r.id} className="h-10" style={me ? ground(look) : { background: on ? (i % 2 ? '#CFE4D9' : '#DFEEE6') : i % 2 ? '#F4F7FA' : '#fff' }}>
+            <Fragment key={r.id}>
+            <tr className="h-10" style={me ? ground(look) : { background: on ? (i % 2 ? '#CFE4D9' : '#DFEEE6') : i % 2 ? '#F4F7FA' : '#fff' }}>
               <td className="pl-2 web:pl-2.5 w-7 font-bold">{places ? r.place : i + 1}</td>
               <th scope="row" className={`leading-[1.15] ${me ? 'font-extrabold' : 'font-semibold'}`}><span className="flex items-center gap-2"><Crest team={r.id} league={league} on={me ? look : 'light'} className="w-[30px] h-[26px]" alt="" /><span>{me ? 'You' : <><span aria-hidden="true">{shortClub(r.id, league)}</span><span className="sr-only">{getFullTeamName(r.id, league)}</span></>}</span></span></th>
               {[r.w + r.l + r.otl, r.w, r.l, r.otl, r.pts].map((v, k) => <td key={k} className={`text-right tabular-nums w-[30px] web:w-9 [&:nth-last-child(2)]:w-[36px] web:[&:nth-last-child(2)]:w-[42px] last:w-10 web:last:w-[46px] last:pr-2 web:last:pr-2.5 ${k === 4 ? 'font-black' : 'font-medium'}`}>{v}</td>)}
             </tr>
+            {places && r.place === target?.place && <tr><td colSpan={7} className="bg-ink text-white px-2 web:px-2.5 py-1 text-[14px] font-bold">{target.l}, {ordinal(target.place)} or Better</td></tr>}
+            </Fragment>
           );
         })}
       </tbody>
@@ -103,8 +106,8 @@ function Group({ name, rows, team, league, inside, places, look }) {
   );
 }
 
-/** Every club, by division, conference or league where the league has them, open on the nearest. A league whose divisions are its conferences has no Division view. */
-export function StandingsTable({ rows, team, league, spots, field, look }) {
+/** Every club, by division, conference or league where the league has them, open on the nearest. target is { place, l }, the place in the league he's asked for, marked in the league's own table. A league whose divisions are its conferences has no Division view. */
+export function StandingsTable({ rows, team, league, spots, field, look, target }) {
   const confs = getConferences(league), divs = getDivisions(league), mine = getTeamData(team, league);
   const inConf = (r) => getTeamData(r.id, league)?.conf === mine?.conf;
   const views = [
@@ -122,7 +125,7 @@ export function StandingsTable({ rows, team, league, spots, field, look }) {
         {views.length > 1 && <div role="group" aria-label="Standings view" className="flex max-web:w-full gap-1.5">{views.map((v, i) => <button key={v.name} type="button" aria-pressed={i === at} onClick={() => setAt(i)} className="press max-web:flex-1 min-h-12 px-2 web:px-5 !text-center text-[16px] web:text-[17px] font-bold">{v.name}</button>)}</div>}
         <p className="flex items-center gap-2 text-[15px] font-semibold"><span aria-hidden="true" className="w-[18px] h-[18px] bg-[#B6D7C5]" />In the playoffs today</p>
       </div>
-      <div className={`grid gap-4 items-start ${view.groups.length > 1 ? 'web:grid-cols-2' : ''}`}>{view.groups.map((g, i) => <Group key={i} {...g} places={view.places} team={team} league={league} inside={inside} look={look} />)}</div>
+      <div className={`grid gap-4 items-start ${view.groups.length > 1 ? 'web:grid-cols-2' : ''}`}>{view.groups.map((g, i) => <Group key={i} {...g} places={view.places} team={team} league={league} inside={inside} look={look} target={target} />)}</div>
     </div>
   );
 }
@@ -185,8 +188,8 @@ export function SeriesPage({ mine, theirs, score, games = [], bestOf, now, round
 
 // ── After a stretch of games ────────────────────────────────────────────────
 
-/** Where the club stands on the left, the table and what he can do about it on the right. notes are its lines, false ones left out. */
-export function Standings({ look, team, league, steps, at, title, me, size, notes, table, children }) {
+/** Where the club stands and what the owner asked for on the left, the table and what he can do about it on the right. notes are its lines, false ones left out. */
+export function Standings({ look, team, league, steps, at, title, me, size, target, notes, table, children }) {
   return (
     <Page>
       <Steps steps={steps} at={at} look={look} />
@@ -198,6 +201,10 @@ export function Standings({ look, team, league, steps, at, title, me, size, note
             <span className={`worn text-[62px] leading-[.8] ${me.place > 9 ? 'web:text-[74px]' : 'web:text-[96px]'}`} style={{ '--worn': 'clamp(6px, .8vw, 8px)', '--edge': look.edge }}>{ordinal(me.place)}</span>
             <p className="web:pb-1"><b className="wide block text-[24px] web:text-[28px] min-[1280px]:text-[32px] leading-none whitespace-nowrap">{me.w}-{me.l}-{me.otl}</b><span className="label block mt-0.5 text-[15px] web:text-[16px] font-medium whitespace-nowrap">of {size}, {me.pts} points</span></p>
           </div>
+          <p className="mt-3.5 web:mt-5 px-3 py-2 flex items-center justify-between gap-3 bg-white text-ink leading-[1.2]">
+            <span className="text-[15px] web:text-[17px] font-bold">{target.l}<span className="block text-[14px] web:text-[15px] font-medium">{me.place < target.place ? `You’re ${target.place - me.place} ahead of it` : me.place === target.place ? 'You’re right on it' : `You’re ${me.place - target.place} behind it`}</span></span>
+            <b className="wide text-[26px] web:text-[32px] leading-none">{ordinal(target.place)}</b>
+          </p>
           {notes.filter(Boolean).map((n, i) => <p key={i} className="mt-3 web:mt-3.5 text-[16px] web:text-[18px] leading-[1.45] font-medium">{say(n)}</p>)}
         </>
       )}>

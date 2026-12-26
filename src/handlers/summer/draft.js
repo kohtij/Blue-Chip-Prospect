@@ -133,6 +133,7 @@ export function draftRights({
        // 'RIGHTS DEADLINE' and 'RIGHTS EXPIRED' open the free agent market
        // afterwards (see proceedToNextScreen). 'LAST CHANCE TO SIGN' doesn't,
        // because he's still signed in Europe.
+       from: { team: player.rights, league: 'NHL' },
        title: stillSigned ? 'LAST CHANCE TO SIGN' : clubWantsYou ? 'RIGHTS DEADLINE' : 'RIGHTS EXPIRED',
        desc: clubWantsYou
          ? `The ${teamName} have until June 1 to sign you, or their rights to you run out. They've offered you an entry-level contract.${stillSigned ? ` Sign it and they'll settle things with ${here}.` : ''}`
@@ -182,6 +183,7 @@ export function draftRights({
      const until = rightsEnd ? ` They hold your rights until the summer of ${rightsEnd}.` : '';
      if (clubWantsYou) {
          setActiveEvent({
+           from: { team: player.rights, league: 'NHL' },
            title: 'PRO CONTRACT OFFER',
            desc: `The ${teamName} believe you're ready. They have offered you an Entry-Level Contract. You can turn pro now, or return to ${leagueWithArticle(currentLeague)} for another year of development.${until}`,
            choices: [
@@ -192,6 +194,7 @@ export function draftRights({
          });
      } else {
          setActiveEvent({
+           from: { team: player.rights, league: 'NHL' },
            title: 'NOT READY FOR PRO',
            desc: `The ${teamName} still hold your rights, but their front office doesn't believe you're ready for pro hockey yet. You must return to ${leagueWithArticle(currentLeague)} for another season.${until}`,
            choices: [

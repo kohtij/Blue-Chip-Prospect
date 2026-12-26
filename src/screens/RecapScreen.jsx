@@ -9,14 +9,14 @@ import { ENDINGS, endingArt } from '../home/endings';
 import { FeedbackNote } from '../home/Bits';
 import Moments from '../home/Moments';
 import { playoffLine } from '../home/stats';
-import { Board, YearTile } from '../home/Tiles';
+import { AroundTheLeague, Board, YearTile } from '../home/Tiles';
 import { say } from '../home/words';
 import { getFullTeamName } from '../utils/appHelpers';
 import { clubLook, crestOn } from '../utils/clubLook';
 import { capFanStatus, formatLeagueName, ordinal, summariseStints, withTeamArticle } from '../utils/gameHelpers';
 import { isDefence } from '../utils/production';
 import { clock, recapStory } from '../utils/recapStory';
-import { recapTiles } from '../utils/recapTiles';
+import { recapTiles, roundTheLeague } from '../utils/recapTiles';
 
 /** The year in numbers, by position. */
 function numbers(r, pos) {
@@ -214,6 +214,7 @@ export default function RecapScreen() {
       </Board>
       {open && <Moments id="moments" list={moments} goalie={player.pos === 'G'} />}
       {r.scoutBoard?.myRank && <div className="bleed" style={{ '--ground': '#fff' }}><div className="max-w-[1280px] mx-auto"><Scouting b={r.scoutBoard} before={player.prevScoutRank} /></div></div>}
+      <AroundTheLeague list={roundTheLeague(player, r)} />
       <FeedbackNote />
     </Page>
   );

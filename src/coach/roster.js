@@ -9,7 +9,8 @@
 import { ageBand, archetypeOf, floorOf, makeMan, ovrAt, peakFrom } from '../utils/roster';
 import { coachedYear, joinWorld, lookFor, menAt, moveMan, oldTeammates, peerWorldId, playSeason, worldMan } from '../utils/world';
 import { surnameOf } from '../data/names';
-import { leaversOf, rosterStrength } from './engine';
+import { coachBonus, leaversOf, rosterStrength, teamRatings } from './engine';
+import { clubRecord } from '../utils/leagueState';
 import { getOpponentPool, nhlTeams } from '../data/teams';
 
 const DEPTH = { C: 4, LW: 4, RW: 4, LD: 3, RD: 3, G: 2 };
@@ -262,4 +263,12 @@ export function academyKid(player, men, { league, team, strength }) {
   if (out.worldId) moveMan(player, out.worldId);
   const came = { ...kid, id: `w${kid.worldId}`, trust: 62 };
   return { men: men.map(m => (m.id === out.id ? came : m)), out, in: came };
+}
+
+/** How good his team is, as the strip and the roster page show it: the season's own numbers once it's on, with what he adds. Null without a club. */
+export function teamNow(player) {
+  const { coach } = player, s = coach.season;
+  const job = coach.review?.fired && ['offers', 'tv'].includes(coach.phase) ? null : coach.job;
+  const ratings = s?.ratings || (job && (coach.men?.length ? rosterStrength(coach.men, job.league, coach.level) : teamRatings(clubRecord(player.leagueState, job.team, job.league).p, job.team)));
+  return ratings ? { ...ratings, team: Math.round(ratings.team + (s?.sim ? Math.round(coachBonus(coach) * 500) / 10 : 0)) } : null;
 }

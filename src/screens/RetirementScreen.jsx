@@ -84,9 +84,9 @@ export function SendOff({ look, team, league, tier, name, line, facts, stats, ba
       {banner && <Rafters team={team} league={league} {...banner} />}
       <section className="relative bleed overflow-hidden" style={{ '--ground': look.bg, ...ground(look) }}>
         <div className="relative max-w-[1280px] mx-auto px-4 py-5 web:px-10 web:pt-9 web:pb-[34px]">
-          <Crest team={team} league={league} on={look} className="absolute !max-w-none -right-9 top-4 w-[140px] h-[112px] web:-right-[76px] web:top-2.5 web:w-[480px] web:h-[449px]" alt="" />
+          <Crest team={team} league={league} on={look} className="absolute !max-w-none opacity-[.16] -right-14 top-1/2 -translate-y-1/2 w-[330px] h-[300px] web:-right-[60px] web:w-[620px] web:h-[540px]" alt="" />
           <div className="relative web:flex web:gap-10 web:min-h-[300px]">
-            <div className="web:w-[440px] shrink-0 max-web:pr-[104px]"><p className="head text-[18px] web:text-[26px] leading-[1.15]">{tier}</p><Title size={84} phone={42} className="mt-1.5 web:mt-3">{name}</Title></div>
+            <div className="web:w-[440px] shrink-0"><p className="head text-[18px] web:text-[26px] leading-[1.15]">{tier}</p><Title size={84} phone={42} className="mt-1.5 web:mt-3">{name}</Title></div>
             <div className="max-web:mt-4 web:w-[350px]">
               <p className="text-[18px] web:text-[23px] leading-[1.32] font-bold">{say(line)}</p>
               <ul className="list-none mt-3 web:mt-3.5 text-[16px] web:text-[19px] leading-[1.5]">{facts.filter(Boolean).map((f, i) => <li key={i} className={f.strong ? 'font-bold' : 'font-medium'}>{f.strong ? say(f.strong) : f.flag ? <span className="inline-flex items-center gap-2">{f.text}<Flag src={f.flag} className="w-6 h-4" /></span> : say(f)}</li>)}</ul>

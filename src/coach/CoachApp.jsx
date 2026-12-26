@@ -137,7 +137,7 @@ function friendsSummer(player, coach, state, { office, changes = [], odds = 0.4 
   const club = (c) => withTeamArticle(getFullTeamName(c.team, c.league), c.league);
   return {
     gms, office: o ? { ...office, [h.team]: { ...o, gm: { ...o.gm, name: h.name, since: coach.since + coach.seasons } } } : office,
-    news: [`${h.name}, who ${h.coach ? 'coached you' : 'played'} with ${h.coach ? '' : 'you for '}${club(h.with)}, ${h.owns ? `has bought ${club(h)}` : `is the new ${h.league === 'NCAA' ? 'athletic director' : 'general manager'} of ${club(h)}`}.`]
+    news: [{ name: h.name, crest: { team: h.team, league: h.league }, line: `${h.owns ? `Bought ${club(h)}` : `Is the new ${h.league === 'NCAA' ? 'athletic director' : 'general manager'} of ${club(h)}`}. He ${h.coach ? 'coached you with' : 'played with you for'} ${club(h.with)}.` }]
   };
 }
 
@@ -449,11 +449,11 @@ export default function CoachApp() {
       after, pr, report: owned?.report,
       news: [
         ...fo.changes.filter(ch => mine?.league === 'NHL' && ch.teamId === mine.team)
-          .map(ch => `${ch.fired ? 'The owner fired the general manager' : 'The general manager stepped down'}, ${ch.out}. ${ch.in} takes over.`),
-        ...(pr.mine ? [`${withTeamArticle(club, mine.league, true)} ${pr.mine.dir === 'up' ? 'won promotion to' : 'were relegated to'} ${leagueName(pr.mine.to)}.`] : []),
+          .map(ch => ({ name: 'Your General Manager', crest: mine, line: `${ch.fired ? `The owner fired ${ch.out}` : `${ch.out} stepped down`}. ${ch.in} takes over.` })),
+        ...(pr.mine ? [{ name: pr.mine.dir === 'up' ? 'Promoted' : 'Relegated', crest: mine, line: `${withTeamArticle(club, mine.league, true)} ${pr.mine.dir === 'up' ? 'won promotion to' : 'were relegated to'} ${leagueName(pr.mine.to)}.` }] : []),
         ...friends.news,
-        ...pr.news.slice(0, 2),
-        ...peers.filter(x => x.justRetired).slice(0, 2).map(x => `${x.name}, from your draft year, has retired.`)
+        ...pr.news.slice(0, 2).map(line => ({ name: 'Promotion and Relegation', line })),
+        ...peers.filter(x => x.justRetired).slice(0, 2).map(x => ({ name: x.name, line: 'Retired this summer. He was in your draft year.' }))
       ]
     };
   };
@@ -517,7 +517,7 @@ export default function CoachApp() {
       if (r0.id === ss.team || !chance(0.25) || changed.length >= 2) continue;
       const out = benchOf(benches, ss.league, r0.id).name;
       benches = fireBench(benches, ss.league, r0.id, ss.year + 1);
-      changed.push(`${withTeamArticle(getFullTeamName(r0.id, ss.league), ss.league, true)} fired ${out}. ${benchOf(benches, ss.league, r0.id).name} takes over.`);
+      changed.push({ name: getFullTeamName(r0.id, ss.league), crest: { team: r0.id, league: ss.league }, line: `Fired ${out}. ${benchOf(benches, ss.league, r0.id).name} takes over behind the bench.` });
     }
     const next = {
       ...base, ovr: r.ovr, attrs: r.attrs, reputation: r.reputation, owner: r.owner, press: r.press, job, benches,
@@ -533,7 +533,7 @@ export default function CoachApp() {
       }],
       review: {
         ...r, fired, firedMidSeason, gamesLeft, award, year: ss.year, team: ss.team, league: ss.league, place, size: ss.size,
-        target: ss.target, champion, finalRound, outIn, madePlayoffs: !!ss.playoffs, salary: job.salary, memCup,
+        target: ss.target, champion, finalRound, outIn, lostTo: outIn ? ss.playoffs.opponent : null, lostScore: outIn && ss.playoffs.series?.losses > 1 ? `${ss.playoffs.series.losses}-${ss.playoffs.series.wins}` : null, madePlayoffs: !!ss.playoffs, salary: job.salary, memCup,
         // Coach OVR over the whole season, minigames included.
         ovrSeason: r.ovr - (ss.ovrStart ?? base.ovr), mgGains: ss.mgGains || {}, camp: ss.camp,
         ownerGain: r.owner - base.owner, w: mine.w, l: mine.l, otl: mine.otl,
@@ -550,7 +550,7 @@ export default function CoachApp() {
     const built = legacySummer({ built: player.built, legacy: player.legacy }, ss.year, { coach: true });
     next.reputation = Math.min(1000, next.reputation + built.rep);
     const grad = base.stories?.academy?.year === ss.year ? base.stories.academy.name : null;
-    next.review.news = [...(ss.deal ? [ss.deal] : []), ...news, ...changed];
+    next.review.news = [...(ss.deal ? [{ name: 'Your Trade Deadline', crest: { team: ss.team, league: ss.league }, line: ss.deal }] : []), ...news, ...changed];
     next.review.built = [...(grad ? [`${grad}, from your academy, played his first season for you.`] : []), ...built.lines];
     if (pr.mine) next.job = { ...next.job, league: pr.mine.to };
     if (report) next.review.club = report;
@@ -753,6 +753,7 @@ export default function CoachApp() {
       const field = fieldOf(s.league, table.map(r => r.id));
       const inField = field ? field.includes(s.team) : me.place <= spots;
       const wildCard = !!bracketFormat(s.league).wildCard;
+      const target = { place: s.target, l: boss('Owner’s Target', s.league) };
       // The stretch run's event is drawn when it comes, from the table as it stands.
       const nextCard = () => {
         const card = s.card + 1;
@@ -801,10 +802,11 @@ export default function CoachApp() {
       };
       body = (
         <Standings look={look} team={s.team} league={s.league} steps={SEASON_STEPS} at={done ? 3 : s.card} me={me} title={firedNow ? boss('The Owner Wants a Word') : done ? 'Final Standings' : `After ${played} Games`}
-                   size={s.size} table={<StandingsTable rows={table} team={s.team} league={s.league} spots={spots} field={field} look={look} />}
+                   size={s.size} table={<StandingsTable rows={table} team={s.team} league={s.league} spots={spots} field={field} target={target} look={look} />}
+                   target={target}
                    notes={[
                      firedNow && `${boss('The owner')} has seen enough. You're out, with ${s.sim.games - played} games left.`,
-                     `The target is ${ordinal(s.target)}. ${wildCard ? 'The top three in each division and two wild cards in each conference make the playoffs.' : `The top ${spots} make the playoffs.`}`,
+                     `${wildCard ? 'The top three in each division and two wild cards in each conference make the playoffs.' : `The top ${spots} make the playoffs.`}`,
                      !firedNow && !done && coach.owner < 30 && boss('The owner is losing patience.'),
                      s.card >= 2 && s.deal,
                      s.calledUpFrom?.segment === s.sim.segment && "You're behind the bench now. The record so far is the old coach's.",

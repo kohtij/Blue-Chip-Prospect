@@ -31,8 +31,9 @@ const Column = ({ title, rows, bad }) => (
       <svg viewBox="0 0 18 18" aria-hidden="true" className="w-[18px] h-[18px]"><path d={bad ? 'M1 9H17' : 'M1 9H17M9 1V17'} stroke="currentColor" strokeWidth="4" /></svg>{title}
     </h3>
     <ul className="mt-2.5 web:mt-3.5 flex flex-col gap-1.5 web:gap-2 list-none p-0">
+      {/* One line each, read straight through, with what it's worth at the end of it. */}
       {rows.map(([name, worth]) => (
-        <li key={name + worth} className="flex flex-wrap items-baseline justify-between gap-x-3 text-[16px] leading-[1.3]"><span className="font-medium text-balance">{say(name)}</span>{worth && <b className={`!font-black text-right ${worth.length < 12 ? 'whitespace-nowrap' : ''}`}>{worth}</b>}</li>
+        <li key={name + worth} className="text-[16px] leading-[1.3] font-medium">{say(name)}{worth && <>, <b className="!font-black whitespace-nowrap">{worth}</b></>}</li>
       ))}
     </ul>
   </div>

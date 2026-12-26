@@ -40,7 +40,7 @@ const PERKS = {
     { name: 'Power-play role', effect: '+2 OVR', ovr: 2, fanStatus: 0, money: 0, color: G, skaters: true },
     { name: 'Starter\'s workload', effect: '+2 OVR', ovr: 2, fanStatus: 0, money: 0, color: G, goalies: true },
     { name: 'Signing bonus', effect: '$250K', ovr: 0, fanStatus: 0, money: 250000, color: A },
-    { name: 'Big market, more fans', effect: '+30 fans', ovr: 0, fanStatus: 30, money: 0, color: G },
+    { name: 'Big market', effect: '+30 fans', ovr: 0, fanStatus: 30, money: 0, color: G },
     { name: 'No state income tax', effect: '$150K', ovr: 0, fanStatus: 0, money: 150000, color: A }
   ],
   minor: [

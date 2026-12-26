@@ -3,7 +3,7 @@ import { getPrimaryRival, getTeamData, isAmateurLeague, nhlFarmLeagues, nhlTeams
 import { Band } from '../home/kit';
 import Offer, { OfferPage, Stay } from '../home/Offer';
 import { say, signed } from '../home/words';
-import { getFullTeamName } from '../utils/appHelpers';
+import { getFullTeamName, shortClub } from '../utils/appHelpers';
 import { bonusCeiling } from '../utils/bonuses';
 import { clubLook } from '../utils/clubLook';
 import { ROLE_FLOOR, lastingText } from '../utils/clubPerks';
@@ -128,8 +128,9 @@ export default function TransferScreen() {
   })();
 
   const has = (...types) => freeAgencyOffers.some(o => types.includes(o.type));
-  const cityOf = (team, league) => getTeamData(team, league)?.city || getFullTeamName(team, league);
-  const home = cityOf(owningTeam, owningLeague);
+  // By its short name: two clubs can share a city, and both can be bidding.
+  const nick = (team, league, cap) => withTeamArticle(shortClub(team, league), league, cap);
+  const home = nick(owningTeam, owningLeague), Home = nick(owningTeam, owningLeague, true);
   const title = has('TRADE') ? 'Trade Request' : rightsBoard ? 'Your Next Contract' : has('SCHOLARSHIP', 'PRO CONTRACT') || leavingAmateur ? 'Open Market' : 'Free Agency';
   const qualified = freeAgencyOffers.find(o => o.type === 'QUALIFYING OFFER');
   const line = has('TRADE') ? 'Your agent has several trade offers. Pick where you want to go.'
@@ -138,8 +139,8 @@ export default function TransferScreen() {
         : europeBoard ? 'Every club here is in Europe. Pick where you play next season.'
           : has('QUALIFYING OFFER', 'RFA EXTENSION') ? (qualified
             // What a qualifying offer is, said once, so taking it isn't a button with no explanation.
-            ? `You're a restricted free agent. ${home} qualified you at ${formatMoney3(qualified.salary)} for one year, which keeps your rights with them. Take a longer deal, or sign that and be restricted again next summer.`
-            : `You're a restricted free agent. ${home} holds your rights, but other clubs can send you an offer sheet that they can match.`)
+            ? `You're a restricted free agent. ${Home} qualified you at ${formatMoney3(qualified.salary)} for one year, which keeps your rights with them. Take a longer deal, or sign that and be restricted again next summer.`
+            : `You're a restricted free agent. ${Home} hold your rights, but other clubs can send you an offer sheet that they can match.`)
             : leavingAmateur ? leavingAmateur
               : teamDidNotOffer && isRestricted(player) ? `${OwnerThe} didn't give you a qualifying offer, so you're an unrestricted free agent and any club can sign you.`
                 : situationText ? situationText
@@ -164,32 +165,33 @@ export default function TransferScreen() {
 
   const row = ({ main: o }) => {
     const nhl = o.league === 'NHL', college = o.type === 'SCHOLARSHIP', sheet = o.type === 'OFFER SHEET';
-    const city = cityOf(o.team, o.league);
+    const club = nick(o.team, o.league || 'NHL');
     const back = isDrafter(o) && player.team !== o.team && player.fanStatus >= 400 && hasPlayedFor(player, o.team, o.league || 'NHL');
     const plus = [], minus = [];
     // What the move itself does, in a row of its own.
     const fans = o.fanHit || 0;
-    if (fans) (fans > 0 ? plus : minus).push([isOwn(o) ? `Staying in ${city}` : fans < 0 ? `Leaving ${home}` : college ? 'Going to college' : o.type === 'PRO CONTRACT' ? 'Turning pro' : `Playing in ${city}`, `${signed(fans)} fans`]);
+    if (fans) (fans > 0 ? plus : minus).push([isOwn(o) ? `Staying with ${club}` : fans < 0 ? `Leaving ${home}` : college ? 'Going to college' : o.type === 'PRO CONTRACT' ? 'Turning pro' : `Playing for ${club}`, `${signed(fans)} fans`]);
     if (own && o !== own && !isOwn(o) && nhl && own.league === 'NHL') {
       const more = o.salary - own.salary, longer = o.years - own.years;
-      if (Math.abs(more) >= 25000) (more > 0 ? plus : minus).push([`Pays ${more > 0 ? 'more' : 'less'} by`, formatMoney3(Math.abs(more))]);
-      if (longer > 0) plus.push(['Longer by', years(longer)]);
+      if (Math.abs(more) >= 25000) (more > 0 ? plus : minus).push([`Pays ${formatMoney3(Math.abs(more))} a year ${more > 0 ? 'more' : 'less'} than ${home}`, '']);
+      if (longer > 0) plus.push([`${years(longer)} longer than ${home} offered`, '']);
     }
     if (college && o.salary > 0) plus.push(['Sponsorship money', formatMoney3(o.salary)]);
-    plus.push(...(o.perks || []).map(perkShown));
+    // The clause in the contract has a line of its own below.
+    plus.push(...(o.perks || []).filter(p => !/no-move/i.test(p.name || '')).map(perkShown));
     if (o.sbShare > 0) plus.push(['Paid up front', `${Math.round(o.sbShare * 100)}% each July 1`]);
-    if (o.bonuses?.length) plus.push(['Games bonuses', `Up to ${formatMoney(bonusCeiling(o.bonuses))}`]);
-    if (o.nmc) plus.push(['No-movement clause', '']); else if (o.ntc) plus.push(['No-trade clause', '']);
-    minus.push(...(o.flaws || []).map(f => (f.effect === 'Can be traded' ? { ...f, effect: '' } : f)));
-    if (sheet) minus.push([`${home} can match it`, '']);
+    if (o.bonuses?.length) plus.push(['Games bonuses', `up to ${formatMoney(bonusCeiling(o.bonuses))}`]);
+    if (o.nmc) plus.push(["No-movement clause, so they can't trade you or send you down", '']); else if (o.ntc) plus.push(["No-trade clause, so they can't trade you without asking", '']);
+    minus.push(...(o.flaws || []).filter(f => !(o.ntc && f.effect === 'Can be traded')).map(f => (f.effect === 'Can be traded' ? { name: 'No trade protection' } : f)));
+    if (sheet) minus.push([`${Home} can match it`, '']);
     const talk = !o.negotiated && !o.elc && !college && o.type !== 'QUALIFYING OFFER';
     const league = nhl ? null : [formatLeagueName(o.league), getTeamData(o.team, o.league)?.ncaaConf].filter(Boolean).join(', ');
     return (
       <Offer key={o.team} team={o.team} league={o.league || 'NHL'}
-             sub={isOwn(o) ? (o.type === 'QUALIFYING OFFER' ? 'Your club’s qualifying offer' : `Stay in ${city}`) : sheet ? 'Offer Sheet' : back ? 'Where you started' : isRival(o) ? 'Your arch-rivals' : league}
+             sub={isOwn(o) ? (o.type === 'QUALIFYING OFFER' ? 'Your club’s qualifying offer' : `Stay with ${club}`) : sheet ? 'Offer Sheet' : back ? 'Where you started' : isRival(o) ? 'Your arch-rivals' : league}
              big={college ? years(o.years).replace('y', 'Y') : formatMoney3(o.salary)} small={college ? 'to play' : `/year, ${years(o.years)}`}
              lines={[college ? 'Full scholarship' : o.role?.replace(/ [A-Z](?=[a-z])/g, w => w.toLowerCase()), o.standing && `Projected to finish ${ordinal(o.standing)} in the standings`,
-               o.capLeft < 0 && 'They’d have to move a contract to fit you', sheet && `${home} would get ${offerSheetCompLong(o.salary, summerNow)}`]}
+               o.capLeft < 0 && 'They’d have to move a contract to fit you', sheet && `${Home} would get ${offerSheetCompLong(o.salary, summerNow)}`]}
              perks={plus} flaws={minus}
              go={{ label: sheet ? 'Sign Offer Sheet' : college ? 'Commit' : o.type === 'TRADE' ? 'Accept Trade' : back ? 'Go Back' : 'Sign Deal', onClick: () => signContract(o) }}
              second={talk ? { label: 'Negotiate', onClick: () => startNegotiation(o) } : null} />
@@ -202,7 +204,7 @@ export default function TransferScreen() {
     <OfferPage look={clubLook(owningTeam, owningLeague)} title={title} line={line} after={market && <Comparables market={market} best={Math.max(...freeAgencyOffers.map(o => o.salary || 0))} restricted={isRestricted(player)} />}>
       {rows.map(row)}
       {rows.filter(g => g.discount).map(({ discount: d }) => (
-        <Stay key={`d-${d.team}`} onClick={() => signContract(d)}>{`Take ${formatMoney3(d.salary)}/year for ${years(d.years)} ${d.discountReason === 'boyhood' ? 'with the team you grew up on' : `to stay in ${home}`}, +100 fans`}</Stay>
+        <Stay key={`d-${d.team}`} onClick={() => signContract(d)}>{`Take ${formatMoney3(d.salary)}/year for ${years(d.years)} ${d.discountReason === 'boyhood' ? 'with the team you grew up on' : `to stay with ${home}`}, +100 fans`}</Stay>
       ))}
       {rows.filter(g => g.qo).map(({ qo }) => <Stay key={`q-${qo.team}`} onClick={() => signContract(qo)}>{`Sign for 1 Year at ${formatMoney3(qo.salary)}`}</Stay>)}
       {arb && <Stay onClick={() => handleArbitration(arb)}>File for Arbitration and Let a Judge Set 1 Year</Stay>}

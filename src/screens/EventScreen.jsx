@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAppContext } from '../AppContext';
 import bag from '../art/bag.svg?raw';
 import crutches from '../art/crutches.svg?raw';
+import silverStick from '../art/silver-stick.svg?raw';
 import { LEAGUE_CONFIG, getPrimaryRival, getTeamData } from '../data/teams';
 import { Art, BigCrest, Choice, Choices, Crest, FromTo, Go, Moment, Page, Split, Story } from '../home/kit';
 import Offer, { OfferPage, Stay } from '../home/Offer';
@@ -72,7 +73,9 @@ export default function EventScreen() {
 
   const raw = activeEvent.title || '';
   const title = eventTitle(raw);
-  const look = clubLook(player.team, player.league);
+  // Some are about another club than the one he's with: the one that drafted him, say.
+  const who = activeEvent.from || { team: player.team, league: player.league };
+  const look = clubLook(who.team, who.league);
   const isRivalryNight = raw.includes('RIVALRY NIGHT');
 
   // Shared click path for every choice, card or row.
@@ -177,7 +180,7 @@ export default function EventScreen() {
   const row = (x) => {
     const c = x.choice;
     return (
-      <Choice key={x.key} title={c.label} line={c.subLabel} picked={picked === null ? undefined : picked === x.key}
+      <Choice key={x.key} title={c.label} line={c.subLabel} club={c.logo && { team: c.logo.teamId, league: c.logo.league }} picked={picked === null ? undefined : picked === x.key}
               risk={c.isRisky ? (typeof c.successChance === 'number' ? c.successChance : '') : undefined}
               outs={x.outs} lead={c.contract && <Deal k={c.contract} />} disabled={x.shortBy > 0}
               className={`${prepared.length <= 3 ? 'web:!min-h-[150px]' : ''} ${x.shortBy > 0 ? '!bg-[#C9D3DE] !text-[#46505C]' : ''}`}
@@ -203,6 +206,16 @@ export default function EventScreen() {
               before={<div className="mb-3 web:mb-6"><Crest team={player.team} league={player.league} on={look} className="w-12 h-11 web:w-[84px] web:h-[70px]" /></div>}
               art={<Art svg={crutches} className="w-[130px] h-[160px] web:w-[360px] web:h-[440px]" />}>
         <p>{activeEvent.desc}</p><p>You’ll miss the rest of the schedule and the playoffs.</p>
+      </Moment>
+    );
+  }
+  // A thousand games in the NHL: the award itself, on its stand.
+  if (raw.includes('SILVER STICK') && only) {
+    return (
+      <Moment look={look} title={title} size={76} go={carryOn(only)} gains={[{ v: '+150', l: 'Fans' }, { v: '+1', l: 'OVR' }]}
+              before={<div className="mb-3 web:mb-6"><Crest {...who} on={look} className="w-12 h-11 web:w-[84px] web:h-[70px]" /></div>}
+              art={<Art svg={silverStick} className="w-[290px] h-[214px] web:w-[540px] web:h-[400px]" />}>
+        {words(activeEvent.desc)}
       </Moment>
     );
   }
@@ -274,7 +287,7 @@ export default function EventScreen() {
   return (
     <Page key={raw}>
       <Split look={look} className="web:flex web:flex-col web:justify-center" story={(
-        <Story look={look} team={player.team} league={player.league} vs={rival ? { team: rival.id, league: player.league } : null} title={title}
+        <Story look={look} {...who} vs={rival ? { team: rival.id, league: player.league } : null} title={title}
                size={long > 11 ? 50 : title.length > 24 ? 54 : title.length > 14 || long > 9 ? 62 : 80} after={activeEvent.bill && <Bill bill={activeEvent.bill} />}>
           {words(activeEvent.desc)}
         </Story>

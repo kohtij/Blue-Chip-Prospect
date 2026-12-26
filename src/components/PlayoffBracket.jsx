@@ -1,7 +1,7 @@
 import { Crest, Band } from '../home/kit';
 import { ground } from '../home/look';
-import { say, titled } from '../home/words';
-import { LEAGUE_CONFIG, getPrimaryRival } from '../data/teams';
+import { calm, say, titled } from '../home/words';
+import { LEAGUE_CONFIG, getPlayoffRounds, getPrimaryRival } from '../data/teams';
 import { getGamesPerMatchup, getWinsNeeded } from '../utils/appHelpers';
 import { bracketTree, nextLine, seriesWinner, winsOf } from '../utils/bracketTree';
 import { clubLook } from '../utils/clubLook';
@@ -10,7 +10,8 @@ import TrophyImage from './TrophyImage';
 // THE BRACKET UNDER THE CARDS.
 //
 // The whole of it on the club's second colour, the West on the left and the
-// East on the right where a league has them, or one over the other on a phone.
+// East on the right where a league has them, and the final between the two. On
+// a phone they're one over the other, with the final still in the middle.
 // Winners stand on white and the beaten fade into the ground. His own club has
 // its colour, and so does the line of its run.
 //
@@ -68,6 +69,30 @@ function Side({ rounds, flip, phone, W, league, me, look, needs, single, started
   );
 }
 
+/** The final, where the two sides meet: the trophy, and the finalists as they get there. */
+function TheFinal({ series, teams, name, league, me, look, need, showWins }) {
+  const winner = seriesWinner(series, need);
+  return (
+    <div role="group" aria-label={name} className="w-full flex flex-col items-center text-center">
+      <TrophyImage league={league} className="h-[104px] web:h-[170px] max-w-[110px] web:max-w-[150px]" />
+      <h3 className="head mt-2.5 web:mt-4 mb-3 text-[18px] web:text-[20px] leading-[1.15]">{name}</h3>
+      <div className="w-full flex web:flex-col gap-2 web:gap-1.5">
+        {teams.map((t, i) => {
+          if (!t) return <span key={i} className="max-web:flex-1 h-[52px] web:h-10 bg-current/10" />;
+          const mine = t.id === me, out = !!winner && winner.id !== t.id;
+          return (
+            <div key={i} title={t.name} className={`max-web:flex-1 min-w-0 h-[52px] web:h-10 px-3 flex items-center gap-2 ${i ? 'max-web:flex-row-reverse' : ''} ${mine || out ? '' : 'bg-white text-ink'} ${out && !mine ? 'opacity-70' : ''}`} style={mine ? ground(look) : undefined}>
+              <Crest team={t.id} league={league} on={mine ? look : out ? 'dark' : 'light'} alt="" className="w-9 h-8 web:w-7 web:h-6" />
+              <b className={`flex-1 text-[17px] web:text-[16px] leading-none !font-extrabold text-left ${i ? 'max-web:text-right' : ''}`}>{label(t)}</b>
+              {showWins && series && <b className="text-[22px] web:text-[18px] leading-none !font-black tabular-nums">{winsOf(series, t.id)}</b>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function PlayoffBracket({ playoffs, player }) {
   const { bracket, activeRoundIndex: now, currentLg: lg } = playoffs;
   const me = playoffs.currentTeamId || player.team;
@@ -86,23 +111,29 @@ export default function PlayoffBracket({ playoffs, player }) {
     return shared && !t.name.includes(t.city) ? `${t.city} ${t.name}` : t.city;
   };
   const note = nextLine(playoffs, me, rival, needs, nameOf, reseeds).map(p => p.text || p).join('');
-  // The finalists are at the top of the page, so each side stops before them.
   const props = { league: lg, me, look, needs, single: (r) => getGamesPerMatchup(lg, r) === 1, started: (k) => k <= now || over, reseeds };
+  const last = bracket.length - 1;
   const sides = [tree.left, tree.right].map(s => s.slice(0, -1)).filter(s => s.length && s.some(r => r.teams.some(Boolean)));
+  const final = (
+    <TheFinal series={tree.final} teams={[tree.left, tree.right].map(s => s[last].teams[0])} name={titled(calm(getPlayoffRounds(lg)[last]?.name || 'The Final'))}
+              league={lg} me={me} look={look} need={needs(last)} showWins={props.started(last) && !props.single(last)} />
+  );
 
   return (
     <Band look={look.deep} as="div" role="region" aria-label="Playoff bracket" inner="py-5 web:py-7">
       <div className="max-web:hidden flex items-center justify-between gap-4 min-h-[260px]">
         {sides[0] && <Side rounds={sides[0]} W={470} {...props} />}
         <div className="flex-1 min-w-0 flex flex-col items-center text-center">
-          <TrophyImage league={lg} className="h-[170px] w-[150px]" />
-          <p className="head mt-4 min-h-12 text-[19px] leading-[1.25]">{say(note)}</p>
+          {final}
+          <p className="mt-3 min-h-10 text-[16px] leading-[1.25] font-semibold">{say(note)}</p>
         </div>
         {sides[1] && <Side rounds={sides[1]} W={470} flip {...props} />}
       </div>
       <div className="web:hidden flex flex-col gap-6">
         {note && <p className="head text-[18px] leading-[1.2]">{titled(note.replace(/\.$/, ''))}</p>}
-        {sides.map((s, i) => <Side key={i} rounds={s} W={358} phone {...props} />)}
+        {sides[0] && <Side rounds={sides[0]} W={358} phone {...props} />}
+        {final}
+        {sides[1] && <Side rounds={sides[1]} W={358} phone {...props} />}
       </div>
     </Band>
   );

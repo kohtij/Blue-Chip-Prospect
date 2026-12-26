@@ -4,11 +4,11 @@
 import { getAwardImage, getPlayoffTrophyImage } from '../data/awards';
 import { FeedbackNote } from '../home/Bits';
 import { Crest, Go, Page, Press, Title } from '../home/kit';
-import { Board, YearTile } from '../home/Tiles';
-import { say, signed, titled } from '../home/words';
-import { championsOf, getPlayoffTitles } from '../utils/appHelpers';
+import { AroundTheLeague, Board, YearTile } from '../home/Tiles';
+import { say, signed } from '../home/words';
+import { championsOf, getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
 import { clubLook } from '../utils/clubLook';
-import { formatMoney, ordinal } from '../utils/format';
+import { formatMoney, ordinal, withTeamArticle } from '../utils/format';
 import { leagueLabel } from '../utils/peers';
 import { ATTRS, boss, CAMP_CARDS } from './data';
 import { cupRun } from './extras';
@@ -48,6 +48,9 @@ function verdictOf(r) {
   return ['Well Short', 'That was not the season we talked about in the summer.'];
 }
 
+/** A piece of news as a row. A review from an older save has only the sentence. */
+const newsRow = (n) => (typeof n === 'string' ? { name: 'This Summer', line: n } : n);
+
 export default function Review({ coach, outgrown, wanted, onNext, onOffers, onEnd }) {
   const r = coach.review;
   const look = clubLook(r.team, r.league);
@@ -72,17 +75,17 @@ export default function Review({ coach, outgrown, wanted, onNext, onOffers, onEn
       : r.memCup === 'semi' ? ' Then you went out in the Memorial Cup semi-final.' : '';
   const cup = getPlayoffTrophyImage(r.memCup === 'won' ? 'MEM' : r.league);
   const sp = r.special;
-  const club = r.club;
   const award = r.award === 'Coach of the Year' ? `${leagueLabel(r.league)} Coach of the Year` : r.award;
 
   const tiles = [
     { label: b('The Owner'), big: r.ownerGain ? signed(r.ownerGain) : '0', line: r.firedMidSeason
       ? `You were let go in ${ordinal(r.place)} place, with ${plural(r.gamesLeft, 'game')} left and ${b('the owner')} asking for ${ordinal(r.target)}.`
       : `You finished ${ordinal(r.place)} of ${r.size}, ${finish}.${r.fired ? ` ${b('The owner')} has let you go.` : ''}` },
-    !r.firedMidSeason && (r.champion ? { label: 'The Playoffs', img: cup, line: `Champions. You won the ${r.finalRound}${run >= 2 ? `, your ${['', '', 'second', 'third', 'fourth', 'fifth'][run] || `${run}th`} in a row` : ''}.${mem}` }
-      : { label: 'The Playoffs', big: r.madePlayoffs ? titled(r.outIn) : 'Missed', line: r.madePlayoffs ? `Out in the ${r.outIn}.` : 'No playoffs this year.' }),
-    first && { label: 'First Overall', img: getAwardImage(first), line: `The ${first.replace(/^The /, '')}, for the best record in the ${leagueLabel(r.league)} this season.` },
-    r.award && { label: award, img: getAwardImage(r.award), line: r.award === 'Coach of the Year' ? `Voted the best coach in the ${leagueLabel(r.league)} this season.` : `The ${leagueLabel(r.league)}'s award for the coach of the year, and this season it's yours.` },
+    !r.firedMidSeason && (r.champion ? { label: 'The Playoffs', won: true, img: cup, line: `Champions. You won the ${r.finalRound}${run >= 2 ? `, your ${['', '', 'second', 'third', 'fourth', 'fifth'][run] || `${run}th`} in a row` : ''}.${mem}` }
+      : { label: r.madePlayoffs ? `Out in the ${r.outIn}` : 'The Playoffs', crest: r.lostTo && { team: r.lostTo, league: r.league },
+        line: !r.madePlayoffs ? 'You missed them this year.' : r.lostTo ? `${withTeamArticle(getFullTeamName(r.lostTo, r.league), r.league, true)} beat you${r.lostScore ? `, ${r.lostScore}` : ''}.` : 'Your season ended there.' }),
+    first && { label: 'First Overall', won: true, img: getAwardImage(first), line: `The ${first.replace(/^The /, '')}, for the best record in the ${leagueLabel(r.league)} this season.` },
+    r.award && { label: award, won: true, img: getAwardImage(r.award), line: r.award === 'Coach of the Year' ? `Voted the best coach in the ${leagueLabel(r.league)} this season.` : `The ${leagueLabel(r.league)}'s award for the coach of the year, and this season it's yours.` },
     // Measured against this league this season. A save from before the
     // league's own numbers were kept has only his.
     sp && { label: 'Special Teams', big: `${sp.pp}%`, line: sp.lgPP != null ? `Your power play, against ${sp.lgPP}% for the league. The kill ran at ${sp.pk}%, against ${sp.lgPK}%.` : `Your power play. The kill ran at ${sp.pk}%.` },
@@ -90,9 +93,6 @@ export default function Review({ coach, outgrown, wanted, onNext, onOffers, onEn
     { label: 'Pay and Standing', big: r.repGain ? signed(r.repGain) : '0', line: `Reputation, now ${coach.reputation}. The club paid you ${formatMoney(r.salary)} for the season${r.staffCost ? `, and ${formatMoney(r.staffCost)} of it went to your staff` : ''}.` },
     // The rink and the academy he paid for, a year on (utils/legacyBuys).
     r.built?.length > 0 && { label: 'What You Built', line: r.built.join(' ') },
-    // The junior club he owns. Its plan for next season is its own screen, after this one.
-    club && { label: club.name, big: club.finish ? ordinal(club.finish) : null, line: `${club.finish ? `Of ${club.size}` : 'Their season is over'}${club.memCup ? ', and they won the league and then the Memorial Cup' : club.champion ? ', and they won the league' : ''}.${club.drafted ? ` ${club.drafted === 1 ? 'One of your players was' : `${club.drafted} of your players were`} picked in the NHL draft.` : ''} The season ${club.pnl >= 0 ? 'made' : 'lost'} ${formatMoney(Math.abs(club.pnl))}, and your stake is worth about ${formatMoney(club.value)}.` },
-    r.news?.length > 0 && { label: 'Around the League', line: r.news.join(' ') },
     r.last ? { label: 'Your Last Season', line: 'That was the last one. The players stayed on the ice until every one of them had shaken your hand.' }
       : r.fired ? null : contractUp ? { label: 'Your Contract', line: 'Your contract is up.' } : outgrown && { label: 'The Phone', line: 'Bigger clubs have started calling.' }
   ].filter(Boolean);
@@ -134,6 +134,7 @@ export default function Review({ coach, outgrown, wanted, onNext, onOffers, onEn
           <ul className="list-none flex-1 flex flex-col web:flex-row web:flex-wrap">{tiles.map((t, n) => <YearTile key={t.label} n={n} look={look} {...t} />)}</ul>
         </div>
       </Board>
+      <AroundTheLeague list={(r.news || []).map(newsRow)} />
       <FeedbackNote />
     </Page>
   );

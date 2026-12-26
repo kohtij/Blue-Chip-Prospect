@@ -111,11 +111,12 @@ export function Outs({ outs, className = '' }) {
   );
 }
 
-/** One answer: what it is, a line about it, and what it gives and takes. */
-export function Choice({ title, line, outs = [], risk, tag, picked, className = '', lead, ...rest }) {
+/** One answer: what it is, a line about it, and what it gives and takes. club is one it's about, whose crest goes beside it. */
+export function Choice({ title, line, outs = [], risk, tag, picked, className = '', lead, club, ...rest }) {
   return (
     <button type="button" data-choice aria-pressed={picked}
-            className={`press w-full web:flex web:items-stretch web:min-h-[104px] block ${className}`} {...rest}>
+            className={`press w-full ${club ? 'flex' : 'block web:flex'} web:items-stretch web:min-h-[104px] ${className}`} {...rest}>
+      {club && <Crest {...club} on="dark" className="self-center w-[58px] h-[52px] ml-4 web:w-[92px] web:h-[80px] web:ml-6" alt="" />}
       <span className="flex-1 min-w-0 px-4 py-[15px] web:px-6 web:py-5 flex flex-col justify-center">
         {risk != null && <Risky {...(typeof risk === 'number' ? { chance: risk } : { word: risk })} />}
         {tag}

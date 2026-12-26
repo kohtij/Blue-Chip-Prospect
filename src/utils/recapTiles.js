@@ -1,15 +1,16 @@
 // WHAT HAPPENED THIS YEAR, one tile at a time, in the order they matter to
-// him: { key, label, big, img, crest, line, list }. The season review draws them.
+// him: { key, label, big, img, crest, line, won }. won is something he took home.
+// What other people did is in roundTheLeague. The season review draws both.
 import { awardsFor } from '../data/leagueAwards';
 import { getAwardImage, getPlayoffTrophyImage, MEDAL_IMAGES } from '../data/awards';
 import { getOpponentPool } from '../data/teams';
 import { getFullTeamName } from './appHelpers';
-import { formatLeagueName, formatMoney, leagueWithArticle, ordinal, withTeamArticle } from './gameHelpers';
+import { formatMoney, leagueWithArticle, ordinal, withTeamArticle } from './gameHelpers';
 import { playoffDrought } from './leagueYear';
 import { classWord } from './peers';
 import { isDefence } from './production';
 import { awardReason } from './recapStory';
-import { calm } from '../home/words';
+import { calm, titled } from '../home/words';
 import { recordLine } from './records';
 import { lineFor, roomFor } from './roster';
 
@@ -18,8 +19,9 @@ const club = (id, league, cap) => withTeamArticle(getFullTeamName(id, league), l
 const games = (n) => `${n} ${n === 1 ? 'game' : 'games'}`;
 const points = (n) => `${n} ${n === 1 ? 'point' : 'points'}`;
 const pct = (v) => v.toFixed(3).replace(/^0/, '');
-// Which club a league's best man plays for, or that he's from the same draft class.
-const whose = (m, league) => (m.classmate ? ', from your draft class,' : m.team ? ` of ${club(m.team, league)}` : '');
+// How another man's row starts: his club, or where he knows him from.
+const withClub = (m, league) => (m.team ? ` with ${club(m.team, league)}` : '');
+const knownFrom = (m) => (m.classmate ? ' He was in your draft class.' : '');
 
 /** Where the year was played, and where his club finished. */
 function regularSeason(player, r) {
@@ -68,7 +70,7 @@ function regularSeason(player, r) {
 
 function thePlayoffs(player, r, { titleLg, titles }) {
   const label = 'The Playoffs';
-  if (r.titleWon === 1) return { label, img: getPlayoffTrophyImage(titleLg), line: `You won the ${titles?.cupName || 'championship'}.` };
+  if (r.titleWon === 1) return { label, won: true, img: getPlayoffTrophyImage(titleLg), line: `You won the ${titles?.cupName || 'championship'}.` };
   const crest = r.eliminatedBy ? { team: r.eliminatedBy, league: titleLg } : null;
   const them = r.eliminatedByName ? withTeamArticle(r.eliminatedByName, titleLg) : null;
   const Them = r.eliminatedByName ? withTeamArticle(r.eliminatedByName, titleLg, true) : null;
@@ -129,9 +131,9 @@ export function recapTiles(player, r, story) {
 
   if (story.made) add('po', thePlayoffs(player, r, story));
   else if (story.ncaaMissLine) add('po', { label: 'The Playoffs', big: ordinal(r.ncaa.npiRank), line: story.ncaaMissLine });
-  if (r.memCupStatus === 'won') add('mem', { label: 'The Memorial Cup', img: getPlayoffTrophyImage('MEM'), line: 'You won the Memorial Cup.' });
+  if (r.memCupStatus === 'won') add('mem', { label: 'The Memorial Cup', won: true, img: getPlayoffTrophyImage('MEM'), line: 'You won the Memorial Cup.' });
   if (r.bronzeGame) add('bronze', {
-    label: 'The Bronze Medal Game', ...(r.bronzeGame.won ? { img: MEDAL_IMAGES.bronze } : { big: '4th' }),
+    label: 'The Bronze Medal Game', ...(r.bronzeGame.won ? { won: true, img: MEDAL_IMAGES.bronze } : { big: '4th' }),
     line: r.bronzeGame.won ? `You beat ${r.bronzeGame.oppName || 'the other semifinalist'} for the bronze medal.` : `You lost to ${r.bronzeGame.oppName || 'the other semifinalist'} and finished fourth.`
   });
   if (r.holdout) add('holdout', { label: 'The Holdout', line: r.holdout });
@@ -144,14 +146,13 @@ export function recapTiles(player, r, story) {
     // What it's for is in brackets in the name, and the line under it says so already.
     const [, name, purpose] = String(aw).match(/^(.*?)(?: \((.*)\))?$/);
     const why = awardReason(aw, r, player, leagues) || (purpose ? `${purpose}.` : null);
-    add(`aw-${aw}`, { label: /^the /i.test(name) || !/Trophy|Award|Cup/.test(name) ? name : `The ${name}`, img, line: why || 'It was yours this year.' });
+    add(`aw-${aw}`, { label: /^the /i.test(name) || !/Trophy|Award|Cup/.test(name) ? name : `The ${name}`, won: true, img, line: why || 'It was yours this year.' });
   });
 
-  if (nhl && r.g >= 92) add('rec-g', { label: 'An NHL Record', big: r.g, line: "You broke Gretzky's single-season goal record of 92." });
-  if (nhl && mine >= 215) add('rec-p', { label: 'An NHL Record', big: mine, line: "You broke Gretzky's single-season points record of 215." });
-  if (nhl && isG && r.sho >= 15) add('rec-s', { label: 'An NHL Record', big: r.sho, line: "You broke Tony Esposito's modern single-season shutout record of 15." });
+  if (nhl && r.g >= 92) add('rec-g', { label: 'An NHL Record', won: true, big: r.g, line: "You broke Gretzky's single-season goal record of 92." });
+  if (nhl && mine >= 215) add('rec-p', { label: 'An NHL Record', won: true, big: mine, line: "You broke Gretzky's single-season points record of 215." });
+  if (nhl && isG && r.sho >= 15) add('rec-s', { label: 'An NHL Record', won: true, big: r.sho, line: "You broke Tony Esposito's modern single-season shutout record of 15." });
 
-  add('rival', theRival(player, r));
   if (r.beatRivalRound && !r.lostToRival) add('beat', {
     label: 'The Rivalry', crest: r.beatRivalId ? { team: r.beatRivalId, league: story.titleLg } : null,
     line: `You put your arch-rivals, ${withTeamArticle(r.beatRivalName, story.titleLg)}, out in the ${r.beatRivalRound}.`
@@ -159,33 +160,11 @@ export function recapTiles(player, r, story) {
   const stones = r.milestones || [];
   if (stones.length) add('stones', { label: stones.length > 1 ? 'Milestones' : 'A Milestone', big: String(stones[0]).match(/\b(\d[\d,]*)(st|nd|rd|th)?\b/)?.[1], line: stones.join(' ') });
   const books = (r.recordsBroken || []).filter(x => x.report);
-  if (books.length) add('book', { label: 'The Record Book', line: books.map(x => recordLine(x, getFullTeamName(x.club, x.league))).join(' ') });
+  if (books.length) add('book', { label: 'The Record Book', won: true, line: books.map(x => recordLine(x, getFullTeamName(x.club, x.league))).join(' ') });
 
-  // The scoring race, and the best goalie or defenceman in a year it was somebody else.
-  if (r.scoringBar && !isG && !isD) {
-    const bar = r.scoringBar, lg = bar.league || r.league, where = leagueWithArticle(lg), short = bar.total - mine;
-    add('race', short <= 0
-      ? { label: `You Led ${leagueWithArticle(lg)} in Scoring`, big: '1st', line: `Nobody in ${where} scored more than your ${points(mine)}.` }
-      : { label: `The ${formatLeagueName(lg)} Scoring Race`, big: `${mine}-${bar.total}`, line: bar.name ? `${bar.name}${whose(bar, lg)} led ${where} with ${points(bar.total)}, ${short} more than you.` : `It took ${points(bar.total)} to lead ${where}, ${short} more than you had.` });
-  }
-  if (r.topOfHis?.name) {
-    const top = r.topOfHis, trophy = awardsFor(top.league)[isG ? 'goalie' : 'dman'];
-    const sv = isG && r.shots > 0 ? r.saves / r.shots : null;
-    // His was better, over too few games to count.
-    const skip = (r.awards || []).includes(trophy) || (isG && (sv == null || pct(sv) >= pct(top.sv)));
-    const name = trophy.split(' (')[0], real = /Trophy|Award|Cup/.test(trophy);
-    if (!skip) add('top', isG
-      ? { label: `The Best Goalie in ${leagueWithArticle(top.league)}`, big: pct(top.sv), line: `${top.name}${whose(top, top.league)} led ${leagueWithArticle(top.league)} with a ${pct(top.sv)} save percentage. You finished at ${pct(sv)}.` }
-      : { label: real ? `The ${name}` : `The Best Defenceman in ${leagueWithArticle(top.league)}`, img: getAwardImage(trophy), line: `${top.name}${whose(top, top.league)} ${real ? 'won it' : `was named ${name}`}.` });
-  }
-  // The rookie award, when it went to someone else. A first NHL season always says.
-  if (r.rookieRace?.winner) {
-    const rr = r.rookieRace, w = rr.winner, from = w.team ? getFullTeamName(w.team, 'NHL') : null, more = w.pts - (rr.mine || 0);
-    add('rookie', {
-      label: `The ${rr.trophy.split(' (')[0]}`, img: getAwardImage(rr.trophy),
-      line: `${w.name}${w.classmate ? `, from your draft class${from ? ` and now with the ${from}` : ''},` : from ? ` of the ${from}` : ''} won it, with ${points(w.pts)} in ${games(w.gp)}. ${rr.goalie
-        ? 'A goalie has to be close to the best in the league to win it, and a first year almost never is.' : more > 0 ? `That's ${more} more than you had.` : ''}`.trim()
-    });
+  if (r.scoringBar && !isG && !isD && r.scoringBar.total <= mine) {
+    const where = leagueWithArticle(r.scoringBar.league || r.league);
+    add('race', { label: `You Led ${where} in Scoring`, won: true, big: '1st', line: `Nobody in ${where} scored more than your ${points(mine)}.` });
   }
 
   add('line', theLine(player));
@@ -205,7 +184,39 @@ export function recapTiles(player, r, story) {
     line: intent.verdict === 'cap' ? `Your deal is up, and ${club(player.team, 'NHL')} don't have the cap room to pay you what you're worth.`
       : `Your deal is up, and ${club(player.team, 'NHL')} still haven't talked to your agent about a new one.`
   });
-  if (r.classNews) { const cw = classWord(player); add('class', { label: `Your ${cw.replace(/\b[a-z]/g, c => c.toUpperCase())}`, line: r.classNews.line }); }
+  return out;
+}
+
+/** What everybody else won: the scoring race, the best at his position, the best rookie, his rival and his draft class. */
+export function roundTheLeague(player, r) {
+  const out = [];
+  const isG = player.pos === 'G', isD = isDefence(player.pos);
+  const mine = (r.g || 0) + (r.a || 0);
+
+  const bar = r.scoringBar;
+  if (bar?.name && !isG && !isD && bar.total > mine) {
+    const lg = bar.league || r.league;
+    out.push({ name: bar.name, crest: bar.team && { team: bar.team, league: lg }, line: `Led ${leagueWithArticle(lg)} in scoring${withClub(bar, lg)}, ${points(bar.total)} to your ${mine}.${knownFrom(bar)}` });
+  }
+  if (r.topOfHis?.name) {
+    const top = r.topOfHis, lg = top.league, trophy = awardsFor(lg)[isG ? 'goalie' : 'dman'];
+    const sv = isG && r.shots > 0 ? r.saves / r.shots : null;
+    const name = trophy.split(' (')[0], real = /Trophy|Award|Cup/.test(trophy);
+    // His was better, over too few games to count.
+    const skip = (r.awards || []).includes(trophy) || (isG && (sv == null || pct(sv) >= pct(top.sv)));
+    if (!skip) out.push({ name: top.name, crest: top.team && { team: top.team, league: lg }, ...(isG
+      ? { line: `Had the best save percentage in ${leagueWithArticle(lg)}${withClub(top, lg)}, ${pct(top.sv)} to your ${pct(sv)}.${knownFrom(top)}` }
+      : { img: getAwardImage(trophy), line: `${real ? `Won the ${name.replace(/^The /, '')}` : `Was named ${name}`}${withClub(top, lg)}.${knownFrom(top)}` }) });
+  }
+  // The rookie award, when it went to someone else. A first NHL season always says.
+  if (r.rookieRace?.winner) {
+    const rr = r.rookieRace, w = rr.winner;
+    out.push({ name: w.name, crest: w.team && { team: w.team, league: 'NHL' }, img: getAwardImage(rr.trophy),
+      line: `Won the ${rr.trophy.split(' (')[0]}${withClub(w, 'NHL')}, for ${points(w.pts)} in ${games(w.gp)}.${rr.goalie ? '' : ` You had ${rr.mine || 0}.`}${knownFrom(w)}` });
+  }
+  const rival = theRival(player, r);
+  if (rival) out.push({ name: rival.label, line: rival.line, crest: (r.rival.season.team || r.rival.team) && { team: r.rival.season.team || r.rival.team, league: r.rival.season.league } });
+  if (r.classNews) out.push({ name: titled(`Your ${classWord(player)}`), line: r.classNews.line });
   return out;
 }
 

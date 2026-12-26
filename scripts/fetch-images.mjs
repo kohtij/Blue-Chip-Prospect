@@ -10,6 +10,10 @@
 // It downloads only what's missing, so it's quick to run again after new
 // clubs or awards are added. Commit public/img afterwards so the images ship
 // with the game.
+//
+// The club crests in public/img/gh are this source's, drawn three times as big
+// (450 px instead of 150) so they stay sharp on a phone. One downloaded later
+// comes at 150 and looks soft where a crest fills the screen.
 
 import { createServer } from 'vite';
 import { fileURLToPath } from 'node:url';

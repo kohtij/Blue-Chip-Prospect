@@ -104,6 +104,7 @@ const TransferScreen = lazyScreen(() => import('./screens/TransferScreen'));
 const CoachApp = lazyScreen(() => import('./coach/CoachApp'));
 const CoachDashboard = lazyScreen(() => import('./coach/CoachDashboard'));
 const CoachCareerPage = lazyScreen(() => import('./coach/CareerPage'));
+const RosterPage = lazyScreen(() => import('./coach/RosterPage'));
 const CareerPage = lazyScreen(() => import('./screens/CareerPage'));
 // For testing: ?coach in the address skips straight to coaching, only under
 // npm run dev:coach:quick. The built game drops it.
@@ -144,7 +145,7 @@ function App() {
   }, [unlockedAchievements, unlockAchievement]);
 
 
-  // Your career or the shop, opened from the strip.
+  // Your career, the shop or a coach's roster, opened from the strip.
   const [page, setPage] = useState(null);
   const [negotiation, setNegotiation] = useState(null);
   const [activeTrainings, setActiveTrainings] = useState([]);
@@ -944,6 +945,7 @@ function App() {
             screen you came from, which waits as you left it. */}
         {inCareer && page === 'shop' && <Store player={player} shop={shop} onClose={closePage} />}
         {inCareer && page === 'career' && (coaching ? <CoachCareerPage onClose={closePage} /> : <CareerPage onClose={closePage} />)}
+        {inCareer && page === 'roster' && coaching && <RosterPage onClose={closePage} />}
 
         <div className={`flex-1 flex flex-col ${inCareer && page ? 'hidden' : ''}`}>
           <main id="main" ref={mainRef} tabIndex={-1} className="w-full min-w-0 outline-none">
@@ -983,7 +985,7 @@ function App() {
           {inCareer && (
             <div className="player-strip max-web:order-first">
               {coaching
-                ? <CoachDashboard onCareer={() => openPage('career')} onOpenShop={() => openPage('shop')} />
+                ? <CoachDashboard onCareer={() => openPage('career')} onRoster={() => openPage('roster')} onOpenShop={() => openPage('shop')} />
                 : <Strip onCareer={() => openPage('career')} onShop={screen === 'event' ? null : () => openPage('shop')} onRetire={() => setScreen('retirement')} />}
             </div>
           )}

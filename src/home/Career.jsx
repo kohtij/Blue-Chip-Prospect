@@ -162,10 +162,11 @@ export function Ledger({ groups, cols, rows, totals = [], last, hint, label = 'S
               const paint = r.cup ? { background: look.bg, color: look.fg } : { background: mix(leagueHue(r.league), i % 2 ? 22 : 13) };
               return (
                 <tr key={r.key ?? i} className={`${r.under ? 'h-[54px]' : 'h-10'} web:h-11`} style={paint}>
-                  <th scope="row" className="sticky left-0 z-[1] pl-4 pr-1.5 font-semibold" style={paint}>
-                    <span className="flex items-center"><span className="w-[50px] web:w-[82px] shrink-0"><span className="web:hidden">{String(r.year).slice(2)}-{String((r.year + 1) % 100).padStart(2, '0')}</span><span className="max-web:hidden">{seasonLabel(r.year)}</span></span>
+                  <th scope="row" className="sticky left-0 z-[1] p-0 font-semibold" style={paint}>
+                    {/* Its width is written out: Safari counts a picture that could shrink as none. */}
+                    <span className={`flex items-center pl-4 pr-1.5 ${letters ? 'w-[124px]' : 'w-[102px]'} web:w-[164px]`}><span className="w-[50px] web:w-[82px] shrink-0"><span className="web:hidden">{String(r.year).slice(2)}-{String((r.year + 1) % 100).padStart(2, '0')}</span><span className="max-web:hidden">{seasonLabel(r.year)}</span></span>
                       <span className={`${letters ? 'w-[22px]' : 'w-0'} web:w-[30px] shrink-0 inline-flex`}>{r.letter && <Letter letter={r.letter} look={r.cup ? { bg: look.fg, fg: look.bg } : look} className="w-[17px] h-[17px] text-[12px] web:w-[18px] web:h-[18px] web:text-[13px]" />}</span>
-                      <Crest team={r.team} league={r.league} on={r.cup ? look : 'light'} className="w-[30px] h-[27px]" alt="" /></span>
+                      <Crest team={r.team} league={r.league} on={r.cup ? look : 'light'} className="w-[30px] h-[27px] max-w-none" alt="" /></span>
                   </th>
                   <td className="font-bold whitespace-nowrap max-web:pr-2"><span className="web:hidden">{shortClub(r.team, r.league)}{r.under && <span className="block text-[14px] leading-[1.2] font-medium whitespace-normal">{r.under}</span>}</span><span className="max-web:hidden">{getFullTeamName(r.team, r.league)}</span></td>
                   {cols.map((c, k) => cell(c, r.cells[k], k))}
