@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useAppContext } from '../AppContext';
+import { Choices, Crest, Page, Press, Split, Stat, Title } from '../home/kit';
+import { say } from '../home/words';
 import { getRole } from '../utils/appHelpers';
-import { formatMoney } from '../utils/gameHelpers';
+import { clubLook } from '../utils/clubLook';
+import { formatMoney, formatMoney3 } from '../utils/gameHelpers';
 import { isDefence } from '../utils/production';
-import { CHOICE_ROW, kickerClass, TAG_AMBER, TAG_GREEN, TAG_RED, TITLE_MD } from '../utils/ui';
 
 // The dice, outside the component so a render can never be the thing that rolls them.
 const roll = () => Math.random();
@@ -50,15 +52,15 @@ export default function ArbitrationScreen() {
       swing = Math.round((gap * 0.12) / 25000) * 25000;
       moodSwing = success ? 15 : -15;
       logMsg = success 
-        ? "🟢 You walk the arbitrator through your underlying numbers, and your number goes up." 
-        : "🔴 The team's lawyer points out defensive lapses. The arbitrator frowns.";
+        ? "You walk the arbitrator through your underlying numbers, and your number goes up." 
+        : "The team's lawyer points out defensive lapses. The arbitrator frowns.";
     } 
     else if (argType === 'leadership') {
       swing = Math.round((gap * 0.10) / 25000) * 25000;
       moodSwing = success ? 20 : -10;
       logMsg = success 
-        ? "🟢 Your character references are strong, and the arbitrator gives weight to your leadership." 
-        : "🔴 The team's lawyer points to friction behind the scenes, and the arbitrator takes the team's side.";
+        ? "Your character references are strong, and the arbitrator gives weight to your leadership." 
+        : "The team's lawyer points to friction behind the scenes, and the arbitrator takes the team's side.";
     } 
     else if (isHardball) {
       const upSwing = Math.round((gap * 0.25) / 25000) * 25000;
@@ -66,8 +68,8 @@ export default function ArbitrationScreen() {
       swing = success ? upSwing : -downSwing;
       moodSwing = success ? 10 : -30;
       logMsg = success 
-        ? "🟢 You compared yourself to the stars of the league, and the arbitrator agreed with your assessment." 
-        : "🔴 You asked for star money, and the team's lawyer spent twenty minutes going over the lapses in your game.";
+        ? "You compared yourself to the stars of the league, and the arbitrator agreed with your assessment." 
+        : "You asked for star money, and the team's lawyer spent twenty minutes going over the lapses in your game.";
     }
 
     const newRuling = arbState.currentRuling + (success || isHardball ? swing : 0);
@@ -89,11 +91,11 @@ export default function ArbitrationScreen() {
       const timer = setTimeout(() => {
         const finalSalary = Math.round(arbState.currentRuling / 25000) * 25000;
         setActiveEvent({
-          title: '⚖️ ARBITRATION CONCLUDED',
+          title: 'The Ruling',
           desc: `The hearing is over, and the arbitrator's ruling is binding.\n\nYou are awarded a 1-year, ${formatMoney(finalSalary)} contract.`,
           choices: [
             {
-              label: 'Sign binding contract',
+              label: 'Sign the binding contract',
               isRisky: false,
               feedback: `You're locked in for 1 year at ${formatMoney(finalSalary)}. Your relationship with the front office is bruised after the hearing.`,
               effect: { fanStatus: 0, ovr: 0, money: 0, rel: { coach: -15, media: 5 } },
@@ -109,106 +111,47 @@ export default function ArbitrationScreen() {
     }
   }, [arbState.rounds, arbState.currentRuling, arbState.offerData.team, player, setActiveEvent, setScreen]);
 
+  const { team } = arbState.offerData;
+  const look = clubLook(team, 'NHL');
+  const at = Math.max(0, Math.min(100, ((arbState.currentRuling - arbState.teamOffer) / (arbState.playerAsk - arbState.teamOffer)) * 100));
+  const left = arbState.rounds;
+  const args = [
+    { key: 'impact', title: 'Highlight Your On-Ice Impact', line: 'Point to your production, your hockey IQ and your intangibles.', chance: impactChance },
+    { key: 'leadership', title: 'Cite Your Leadership', line: 'Lean on how well you get on with your teammates and the staff.', chance: leadershipChance },
+    { key: 'hardball', title: 'Demand Superstar Money', line: 'Compare yourself to the best-paid players in the league. It can backfire badly.', chance: Math.max(0.1, Math.min(0.95, 0.35 + moodModifier)) }
+  ].filter(a => a.key === 'hardball' || !usedArgs.includes(a.key));
   return (
-    <div className="flex justify-center mt-1 lg:mt-2">
-      <div className="w-full max-w-2xl space-y-6">
-        <div className="game-panel p-6 sm:p-8 border border-[rgba(255,255,255,0.08)] bg-[#0a0d12] shadow-2xl relative">
-          
-          <div className="flex items-center justify-between pb-4 mb-6">
-            <div>
-              <span className={kickerClass('red')}>
-                Binding arbitration
-              </span>
-              <h2 className={`${TITLE_MD} mt-2`}>
-                THE HEARING
-              </h2>
-            </div>
-            <div className="text-3xl sm:text-4xl text-white opacity-50">⚖️</div>
+    <Page>
+      <Split look={look} width="web:w-[520px]" storyClass="web:!py-10" story={(
+        <>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1"><Title size={62} phone={38}>The Hearing</Title><p className="head mt-2 text-[16px] web:text-[20px]">Binding Arbitration</p></div>
+            <Crest team={team} league="NHL" on={look} className="w-[72px] h-[72px] web:w-[96px] web:h-[96px]" />
           </div>
-
-          <div className="mb-8 bg-[#101319] p-4 rounded-xl border border-white/5 shadow-inner">
-            <div className="flex justify-between text-[10px] sm:text-xs text-slate-400 font-bold mb-2 uppercase sports-font">
-              <span>Team Offer: {formatMoney(arbState.teamOffer)}</span>
-              <span>Your Ask: {formatMoney(arbState.playerAsk)}</span>
-            </div>
-            
-            <div className="relative h-4 bg-gray-800 rounded-full overflow-hidden">
-              <div 
-                className="absolute top-0 left-0 h-full bg-gradient-to-r from-red-600 via-amber-500 to-[#22E748] transition-all duration-500 ease-out"
-                style={{ width: `${Math.max(5, Math.min(100, ((arbState.currentRuling - arbState.teamOffer) / (arbState.playerAsk - arbState.teamOffer)) * 100))}%` }}
-              ></div>
-            </div>
-            
-            <div className="mt-4 text-center">
-              <span className="text-xs font-bold text-[#8c96a8] uppercase tracking-widest block mb-1">Current Arbitrator Lean:</span>
-              <div className="number-font text-3xl sm:text-4xl text-white drop-shadow-md">{formatMoney(arbState.currentRuling)}</div>
-            </div>
-            
-            <div className="mt-6 pt-6">
-              <div className="flex justify-between text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">
-                <span>Arbitrator Mood: Annoyed</span>
-                <span>Receptive</span>
-              </div>
-              <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
-                <div 
-                  className={`h-full transition-all duration-500 ${mood > 60 ? 'bg-[#22E748]' : mood > 40 ? 'bg-[#F59E0B]' : 'bg-[#ef4444]'}`} 
-                  style={{ width: `${mood}%` }}
-                ></div>
-              </div>
-            </div>
+          <Stat className="mt-5 web:mt-10" v={formatMoney3(arbState.currentRuling)} l="Where the arbitrator is leaning" size="text-[50px] web:text-[92px]" small="text-[15px] web:text-[19px]" />
+          <div className="mt-4 web:mt-7 relative h-6 web:h-[34px]" style={{ background: look.deep.bg }}>
+            <span className="absolute -inset-y-1.5 w-1 -ml-0.5 bg-white" style={{ left: `${at}%`, transition: 'left .5s' }} />
           </div>
-
-          <div className="mb-6 h-36 overflow-y-auto bg-[#0a0d12] border border-[rgba(255,255,255,0.05)] rounded-xl p-4 space-y-3">
-            {arbState.log.map((msg, i) => (
-              <p key={i} className={`text-xs sm:text-sm font-sans leading-relaxed ${i === 0 ? 'text-white font-bold' : 'text-slate-400 border-l-2 pl-3 border-[rgba(255,255,255,0.1)]'}`}>
-                {msg}
-              </p>
+          <div className="mt-3.5 flex justify-between"><Stat v={formatMoney3(arbState.teamOffer)} l="Their Offer" size="text-[21px] web:text-[27px]" /><Stat v={formatMoney3(arbState.playerAsk)} l="Your Ask" size="text-[21px] web:text-[27px]" className="text-right" /></div>
+          <div className="mt-5 web:mt-7 flex items-center gap-4 text-[16px] web:text-[18px] font-bold">
+            <span>His Mood</span><span className="flex-1 h-3.5 web:h-[18px]" style={{ background: look.deep.bg }}><span className="block h-full bg-picked" style={{ width: `${mood}%`, transition: 'width .5s' }} /></span><span className="w-[92px] text-right">{mood > 60 ? 'Receptive' : mood > 40 ? 'Even' : 'Annoyed'}</span>
+          </div>
+        </>
+      )}>
+        <h2 className="head text-[20px] web:text-[25px] leading-[1.1]">{left > 0 ? `${left} ${left === 1 ? 'Argument' : 'Arguments'} Left` : 'The Ruling Is Coming'}</h2>
+        <p role="status" className="mt-1.5 mb-4 web:mb-7 min-h-[4.2em] web:min-h-[3em] text-[17px] web:text-[20px] leading-[1.42] font-medium">{say(left > 0 ? arbState.log[0] : `${arbState.log[0]} The arbitrator is writing it down.`)}</p>
+        {left > 0 && (
+          <Choices>
+            {args.map(a => (
+              <button key={a.key} type="button" data-choice onClick={() => handleArgument(a.key)} className="press w-full px-4 py-4 web:px-6 web:py-5 web:min-h-[104px] flex items-center justify-between gap-5">
+                <span className="min-w-0"><b className="head block text-[19px] web:text-[25px] leading-[1.12]">{a.title}</b><span className="block mt-1.5 text-[16px] web:text-[17px] leading-[1.35] font-medium">{a.line}</span></span>
+                <span className="shrink-0 text-right"><b className="wide block text-[27px] web:text-[38px] leading-none">{Math.round(a.chance * 100)}%</b><span className="label block mt-1 text-[14px] web:text-[16px]">to land</span></span>
+              </button>
             ))}
-          </div>
-
-          {arbState.rounds > 0 ? (
-            <div className="space-y-4 fade-up">
-              <p className="text-[10px] sm:text-xs font-black text-[#8c96a8] uppercase tracking-[0.18em] text-center mb-4">Arguments left: <span className="text-white number-font text-sm">{arbState.rounds}</span></p>
-              
-              <div className="flex flex-col gap-3">
-                {/* The three arguments, drawn the same way as the moves in
-                    contract talks: a title, its odds on the right, a line under. */}
-                {[
-                  { key: 'impact', title: 'Highlight your on-ice impact', line: 'Point to your production, your hockey IQ and your intangibles.', chance: impactChance, used: usedArgs.includes('impact') },
-                  { key: 'leadership', title: 'Cite your leadership skills', line: 'Lean on how well you get on with your teammates and the staff.', chance: leadershipChance, used: usedArgs.includes('leadership') },
-                  { key: 'hardball', title: 'Demand superstar money', line: 'Compare yourself to the best-paid players in the league. It can backfire badly.', chance: 0.35, used: false, risky: true }
-                ].map(a => (
-                  <button key={a.key} disabled={a.used} onClick={() => handleArgument(a.key)}
-                          className={`${CHOICE_ROW} disabled:opacity-40 disabled:cursor-not-allowed`}>
-                    <span className="flex justify-between items-start gap-4 w-full">
-                      <span className="flex flex-col min-w-0">
-                        <span className="font-bold leading-tight text-sm sm:text-base text-white">{a.title}</span>
-                        <span className="text-[10px] sm:text-xs text-slate-400 font-medium mt-0.5">{a.line}</span>
-                      </span>
-                      <span className={a.risky ? TAG_RED : a.chance > 0.8 ? TAG_GREEN : a.chance > 0.5 ? TAG_AMBER : TAG_RED}>
-                        {Math.round(a.chance * 100)}%
-                      </span>
-                    </span>
-                  </button>
-                ))}
-
-                {arbState.rounds < 3 && (
-                  <button
-                    onClick={() => setArbState(prev => ({ ...prev, rounds: 0 }))}
-                    className="w-full mt-4 btn-secondary py-3 rounded-xl sports-font tracking-widest cursor-pointer"
-                  >
-                    Rest your case and settle
-                  </button>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="w-full py-4 text-center text-slate-400 font-bold tracking-widest uppercase animate-pulse">
-               The Arbitrator is finalizing the ruling...
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+            {left < 3 && <Press onClick={() => setArbState(prev => ({ ...prev, rounds: 0 }))}>Rest Your Case and Settle</Press>}
+          </Choices>
+        )}
+      </Split>
+    </Page>
   );
 }

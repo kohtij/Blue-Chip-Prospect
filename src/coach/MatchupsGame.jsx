@@ -1,7 +1,9 @@
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
+import { useEffect } from '../utils/still';
 import { Burst, Disc, MovingPuck, Puck } from '../components/rink/Ice';
 import { Sides } from '../components/rink/sides';
 import { Clock, Hud, Pips, Stage, Verdict } from '../components/minigame/Shell';
+import { title } from '../components/minigame/frame';
 import Press from '../components/minigame/Press';
 import { useGameKeys } from '../utils/a11y';
 import { decisionMs, useCountdown } from '../utils/decisionClock';
@@ -24,7 +26,6 @@ const BADGE = {
   checkers: 'M 0 -5 L 4.3 -3.5 V 0.3 Q 4.3 3.5 0 5.2 Q -4.3 3.5 -4.3 0.3 V -3.5 Z',
   fourth: 'M -1.40 -5.69 L 4.27 -1.26 L 5.12 1.56 L 2.18 1.42 L 1.00 0.49 L -3.07 5.69 L -5.12 4.09 L -1.05 -1.11 L -3.50 -3.02 Z'
 };
-const SHORT = { scorers: 'Top Line', checkers: 'Checking Line', fourth: 'Fourth Line' };
 const JOB = { scorers: 'Scorers', checkers: 'Shutdown', fourth: 'Grinders' };
 const NUMBERS = { scorers: [19, 88, 9], checkers: [22, 11, 37], fourth: [46, 58, 73] };
 
@@ -36,7 +37,7 @@ function Skater({ at, kind, of, tired }) {
     <g transform={`translate(${at[0]} ${at[1]})`}>
       <Disc of={of} r={5.8} />
       <path d={BADGE[kind]} fill={of.ink} transform="scale(0.72)" />
-      {tired && <circle r="5.8" fill="#0c121d" opacity="0.5" />}
+      {tired && <circle r="5.8" fill="#F5F9FC" opacity="0.5" />}
     </g>
   );
 }
@@ -48,7 +49,7 @@ function Back({ of, at, scale = 1, tired, number }) {
       <path d="M -12.6 14 L -13.4 -9 Q -13.2 -17.4 -6 -18.6 L 6 -18.6 Q 13.2 -17.4 13.4 -9 L 12.6 14 Z" fill={of.body} stroke={of.line} strokeWidth="0.7" />
       <path d="M -13.3 -8 Q -13.2 -17.4 -6 -18.6 L 6 -18.6 Q 13.2 -17.4 13.3 -8 Q 0 -13.6 -13.3 -8 Z" fill={of.trim} />
       <path d="M -6 -21 Q -6.6 -31.5 0 -31.7 Q 6.6 -31.5 6 -21 Q 0 -17.6 -6 -21 Z" fill={of.helmet} stroke={of.line} strokeWidth="0.7" />
-      <path d="M -5.6 -22.4 Q 0 -19.4 5.6 -22.4" fill="none" stroke="#0b1220" strokeWidth="1.4" />
+      <path d="M -5.6 -22.4 Q 0 -19.4 5.6 -22.4" fill="none" stroke="#14120E" strokeWidth="1.4" />
       <text y="5.6" textAnchor="middle" fontSize="14" fontWeight="900" fill={of.ink} letterSpacing="-0.5">{number}</text>
       {tired && <path d="M -13.6 14 V -9 Q -13.2 -17.4 -7 -19 V -26 Q -6 -32 0 -32 Q 6 -32 7 -26 V -19 Q 13.2 -17.4 13.6 -9 V 14 Z" fill="#1b2536" opacity="0.5" />}
     </g>
@@ -131,18 +132,13 @@ export default function MatchupsGame({ onComplete, difficulty }) {
 
   return (
     <Stage
+      above={<div className="hi-theirs"><svg viewBox="-6.2 -6.2 12.4 12.4" aria-hidden="true"><Skater at={[0, 0]} kind={r.theirs} of={theirs} /></svg><span><b>{title(LINES[r.theirs].theirs)}</b>{JOB[r.theirs]}, over the boards</span></div>}
       hud={<Hud left={<Pips label="Matchups won" filled={good} total={rounds.length} />}
                 right={<Clock msLeft={left} msTotal={ms} urgentAt={3000} />} />}
-      caption={sent ? (sent.right ? 'The right line for it.' : `${LINES[r.answer].yours} was the call.`) : 'Your checkers against their scorers, your scorers against their weakest, and never a tired line.'}
+      caption={sent ? (sent.right ? 'The right line for it.' : `${LINES[r.answer].yours} was the call.`) : 'Pick the line that goes over the boards.'}
       keys="1, 2 or 3 sends a line.">
-      <div className="h-[68px] px-4 flex items-center gap-3 bg-[#141b28]">
-        <svg viewBox="-6.2 -6.2 12.4 12.4" className="w-11 h-11 shrink-0" aria-hidden="true"><Skater at={[0, 0]} kind={r.theirs} of={theirs} /></svg>
-        <span className="min-w-0">
-          <span className="block text-lg sm:text-xl font-black text-white leading-tight">{LINES[r.theirs].theirs}</span>
-          <span className="block mt-0.5 text-[13px] leading-4 font-bold text-slate-300"><b className="font-black text-white">{JOB[r.theirs]}</b> over the boards</span>
-        </span>
-      </div>
-      <div className="relative">
+      
+      <div className="hi-over">
         <BenchRink cam={cam} now={now} benches={false} gate={[74, 91]} open={!!line} give={give} beaten={beaten}
                    say={sent && !done ? { good: sent.right, text: sent.right ? 'GOOD MATCH' : line ? 'MISMATCH' : 'NOBODY WENT' } : null}>
           {trio.map((at, j) => <Skater key={j} at={at} kind={line.kind} of={mine} tired={line.tired} />)}
@@ -152,15 +148,14 @@ export default function MatchupsGame({ onComplete, difficulty }) {
         </BenchRink>
         <Verdict show={done} won={won} word={won ? 'OUTCOACHED THEM' : 'OUTMATCHED'} detail={`${good} of ${rounds.length} matchups right`} after={PLAY} />
       </div>
-      <div className="p-3 grid grid-cols-3 gap-2 sm:gap-2.5">
+      <div className="hi-cards">
         {r.yours.map((y, i) => {
           const gone = sent?.i === i;
-          const frame = !sent ? 'border-[rgba(255,255,255,0.28)] hover:border-[#3F6CF5] cursor-pointer'
-            : y.kind === r.answer ? 'border-[#22E748]' : gone ? 'border-[#ef4444]' : 'border-[rgba(255,255,255,0.1)] opacity-45';
+          const frame = !sent ? '' : y.kind === r.answer ? 'right' : gone ? 'wrong' : 'spent';
           return (
             <Press key={y.kind} onPress={() => choose(i)} disabled={!!sent}
                     aria-label={`${LINES[y.kind].yours}, ${JOB[y.kind].toLowerCase()}, ${y.tired ? 'just came off' : 'fresh legs'}`}
-                    className={`min-w-0 flex flex-col rounded-xl border-2 overflow-hidden bg-[#0d1119] text-left ${sent ? 'cursor-default' : 'active:scale-[0.98]'} transition-[border-color,opacity,transform] ${frame}`}>
+                    className={`hi-card ${frame}`}>
               <svg viewBox="0 0 90 58" className="block w-full" aria-hidden="true">
                 <rect width="90" height="58" fill="#1b2536" />
                 <rect width="90" height="16" fill="#1b2a44" />
@@ -174,17 +169,8 @@ export default function MatchupsGame({ onComplete, difficulty }) {
                 <rect y="52" width="90" height="6" fill="#243044" />
                 <rect y="52" width="90" height="1" fill="#52627c" />
               </svg>
-              <span className="block p-2 sm:p-3">
-                <span className="flex items-center gap-1.5 sm:gap-2">
-                  <Badge kind={y.kind} className="w-[18px] h-[18px] sm:w-6 sm:h-6 shrink-0" />
-                  <span className="min-w-0 text-xs sm:text-[15px] leading-4 font-black text-white">{JOB[y.kind]}</span>
-                </span>
-                <span className="block mt-1 text-[11px] sm:text-xs leading-[15px] font-bold text-slate-300">{SHORT[y.kind]}</span>
-                <span className="block mt-2 h-1.5 rounded-full bg-[rgba(255,255,255,0.12)] overflow-hidden">
-                  <span className={`block h-full rounded-full ${y.tired ? 'w-[14%] bg-[#f87171]' : 'w-full bg-[#e2e8f0]'}`} />
-                </span>
-                <span className={`block mt-1.5 text-[11px] leading-[14px] font-bold ${y.tired ? 'text-[#f87171]' : 'text-slate-300'}`}>{y.tired ? 'Just came off' : 'Fresh legs'}</span>
-              </span>
+              <span className="hi-cardline"><Badge kind={y.kind} fill="currentColor" className="hi-badge" /><b>{JOB[y.kind]}</b></span>
+              <span className="hi-legs"><i className={y.tired ? 'bad' : ''} />{y.tired ? 'Just came off' : 'Fresh legs'}</span>
             </Press>
           );
         })}

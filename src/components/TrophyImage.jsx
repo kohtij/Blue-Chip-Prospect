@@ -14,7 +14,7 @@ const TrophyImage = ({ league, className = "w-24 h-24 sm:w-32 sm:h-32" }) => {
     <img
       src={src}
       alt={`${league} Championship Trophy`}
-      className={`object-contain drop-shadow-[0_10px_20px_rgba(255,255,255,0.25)] ${className}`}
+      className={`object-contain ${className}`}
       onError={(e) => { if (!isImageRetry(e)) setFailed(src); }}
     />
   );

@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useEffect } from '../utils/still';
 import { Burst, Marker, MovingPuck, Puck, Stick, Surface, ZoneSheet } from '../components/rink/Ice';
 import { ZONE_VIEW, wavePath } from '../components/rink/geometry';
 import { Clock, Hud, Stage, Verdict } from '../components/minigame/Shell';
+import { title } from '../components/minigame/frame';
 import Press from '../components/minigame/Press';
 import { useGameKeys } from '../utils/a11y';
 import { decisionMs, useCountdown } from '../utils/decisionClock';
@@ -124,20 +126,20 @@ export default function TimeoutGame({ onComplete, difficulty }) {
 
   return (
     <Stage
-      hud={<Hud left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">Their coverage</span>}
+      hud={<Hud left={null}
                 right={<Clock msLeft={left} msTotal={ms} urgentAt={3000} />} />}
-      caption="The X's are theirs. One of your three has been left alone. Pick the play that finds him."
+      caption="The X's are theirs. Pick the play that finds your open man."
       keys="A, B and C pick a play.">
-      <div className="relative">
-        <div className="mx-auto w-[86%] sm:w-[80%]">
+      <div className="hi-over">
+        <div>
         <Surface view={ZONE_VIEW}>
           <ZoneSheet give={give} />
           {call && pick !== 'none' && (
-            <path d={`M ${BLADE[0]} ${BLADE[1]} L ${SPOTS[pick].at[0]} ${SPOTS[pick].at[1]}`} stroke="rgba(96,165,250,0.45)" strokeWidth="0.8" strokeDasharray="2.4 2" />
+            <path d={`M ${BLADE[0]} ${BLADE[1]} L ${SPOTS[pick].at[0]} ${SPOTS[pick].at[1]}`} stroke="rgba(29,95,214,0.45)" strokeWidth="0.8" strokeDasharray="2.4 2" />
           )}
           {call && !won && (
             <circle cx={SPOTS[open].at[0]} cy={SPOTS[open].at[1]} r={6.4 + 3 * (1 - easeOut(span(t, 300, 620)))} opacity={span(t, 300, 560)}
-                    fill="rgba(34,231,72,0.1)" stroke="#22E748" strokeWidth="0.9" strokeDasharray="2 1.8" />
+                    fill="rgba(11,138,67,0.1)" stroke="#0B8A43" strokeWidth="0.9" strokeDasharray="2 1.8" />
           )}
           {poke && <Stick from={poke[0]} to={poke[1]} width={0.9} />}
           {opp.map((at, i) => <Marker key={i} at={at} label={i === 4 ? 'G' : 'X'} kind="opp" r={3.4} />)}
@@ -156,17 +158,12 @@ export default function TimeoutGame({ onComplete, difficulty }) {
         <Verdict show={!!call} won={won} word={won ? 'SCORES' : pick === 'none' ? 'TIME' : 'BROKEN UP'} after={PLAY}
                  detail={won ? 'They left him alone' : `${SPOTS[open].label} was open`} />
       </div>
-      <div className="p-3 sm:p-4 grid grid-cols-3 gap-1.5 sm:gap-2.5">
-        {order.map((spot, i) => (
+      <div className="hi-cards">
+        {order.map((spot) => (
           <Press key={spot} onPress={() => choose(spot)} disabled={!!call}
-                  className={`min-w-0 flex flex-col rounded-xl border-2 overflow-hidden text-left bg-[#12161f] transition-colors ${
-                    !call ? 'border-[rgba(255,255,255,0.3)] hover:border-[#3F6CF5] cursor-pointer'
-                      : pick === spot ? (won ? 'border-[#22E748]' : 'border-[#ef4444]') : spot === open ? 'border-[#22E748]/60' : 'border-[rgba(255,255,255,0.1)]'
-                  } ${call ? 'cursor-default' : ''}`}>
+                  className={`hi-card ${!call ? '' : spot === open ? 'right' : pick === spot ? 'wrong' : 'spent'}`}>
             <Whiteboard spot={spot} />
-            <span className={`block px-2 py-1.5 text-[11px] sm:text-xs font-extrabold leading-snug ${call && pick === spot ? (won ? 'text-[#22E748]' : 'text-[#f87171]') : 'text-slate-200'}`}>
-              <span className="opacity-60 mr-1">{'ABC'[i]}</span>{SPOTS[spot].label}
-            </span>
+            <span className="hi-cardline"><b>{title(SPOTS[spot].label)}</b></span>
           </Press>
         ))}
       </div>

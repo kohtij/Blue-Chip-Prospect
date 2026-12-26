@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useEffect } from './still.js';
 import { lerpDifficulty } from './stakes';
 
 // THE CLOCK ON A DECISION.

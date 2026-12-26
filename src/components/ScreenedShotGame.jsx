@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useEffect } from '../utils/still';
 import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
 import { NetMouth, Goalie, MovingPuck, Puck, Surface } from './rink/Ice';
 import { MOUTH, MOUTH_VIEW } from './rink/geometry';
 import { SkaterFront } from './rink/Sweaters';
+import { FACES } from './rink/faces';
 import { Stage, Hud, Verdict, ActionButton, Callout } from './minigame/Shell';
 import { along, calm, easeBoth, easeOut, mix, netGive, span, useNow } from '../utils/play';
 import { useGameKeys } from '../utils/a11y';
@@ -40,6 +42,8 @@ export default function ScreenedShotGame({ player, onComplete, difficulty = 0, c
   // your time was gone when you moved.
   const [play, setPlay] = useState(() => ({ phase: 'hidden', at: performance.now(), how: null, picked: null, seen: 0 }));
   const [aimed] = useState(() => Math.floor(Math.random() * SIDES.length));
+  // Two different men each time, and they have a feeling about how it ended.
+  const [men] = useState(() => { const a = Math.floor(Math.random() * FACES.length); return [a, (a + 1 + Math.floor(Math.random() * (FACES.length - 1))) % FACES.length]; });
   const now = useNow();
 
   const playRef = useRef(play);
@@ -110,14 +114,10 @@ export default function ScreenedShotGame({ player, onComplete, difficulty = 0, c
       keys="Left, up or right arrow (or 1, 2, 3) to commit"
       hud={
         <Hud
-          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
-            Point shot through traffic
-          </span>}
+          left={null}
           right={
-            <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] ${
-              phase === 'clear' ? 'text-[#F59E0B]' : 'text-[#7f899b]'
-            }`}>
-              {over ? '--' : phase === 'clear' ? 'Picked it up' : 'Screened'}
+            <span className="hi-say">
+              {over ? null : phase === 'clear' ? 'Picked it up' : 'Screened'}
             </span>
           }
         />
@@ -139,7 +139,7 @@ export default function ScreenedShotGame({ player, onComplete, difficulty = 0, c
       caption={
         over ? null
           : phase === 'clear' ? 'There it is. Move.'
-            : 'You can\'t see the release. Don\'t guess, or you\'ll be leaning the wrong way when it comes.'
+            : 'Wait for it to clear.'
       }
     >
       <Surface view={MOUTH_VIEW}>
@@ -148,14 +148,14 @@ export default function ScreenedShotGame({ player, onComplete, difficulty = 0, c
           <Goalie shift={shift} down={down} reach={reach}
                   wears={clubs.mine} />
         </NetMouth>
-        <SkaterFront of={clubs.theirs} transform={`translate(${37 + push * 0.8} 64) rotate(${push * 1.1}) scale(0.9)`} />
-        <SkaterFront of={clubs.mine} side={-1} transform={`translate(${62.5 + push} 70) rotate(${push * 1.5})`} />
+        <SkaterFront of={clubs.theirs} side={-1} face={men[0]} look={over ? 0 : Math.sin(now / 900) > 0.2 ? 1 : 0} happy={over && t > PLAY * 0.5 ? !saved : undefined} transform={`translate(${37 + push * 0.8} 64) rotate(${push * 1.1}) scale(0.9)`} />
+        <SkaterFront of={clubs.mine} face={men[1]} look={over ? 0 : Math.sin(now / 700) > -0.2 ? -1 : 0} happy={over && t > PLAY * 0.5 ? saved : undefined} tape="#ffffff" transform={`translate(${62.5 + push} 70) rotate(${push * 1.5})`} />
         {puck}
       </Surface>
 
       {phase === 'hidden' && <Callout text="Can't see it" y="12%" />}
 
-      <div className="flex gap-2 p-3">
+      <div className="hi-btns">
         {SIDES.map(s => (
           <ActionButton
             key={s.id}

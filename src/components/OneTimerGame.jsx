@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useEffect } from '../utils/still';
 import { lerpDifficulty } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
 import { shootsOf } from '../utils/peers';
-import { ZoneSheet, Marker, Move, MovingPuck, Puck, Stick, Surface } from './rink/Ice';
+import { ZoneSheet, Marker, MovingPuck, Puck, Stick, Surface } from './rink/Ice';
 import { ZONE_VIEW, GOAL_LINE, MID, DOT_X, TOP_DOT, BOT_DOT } from './rink/geometry';
-import { Stage, Hud, Verdict } from './minigame/Shell';
-import Press from './minigame/Press';
+import { Stage, Hud, Verdict, ActionButton } from './minigame/Shell';
 import { PLAY_MS, easeOut, mix, netGive, span, usePlay } from '../utils/play';
 
 // The one-timer.
@@ -133,16 +133,10 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
     <Stage
       hud={
         <Hud
-          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
+          left={<span className="hi-say">
             {`Cross-seam feed, ${offWing ? 'your off wing' : 'your strong side'}`}
           </span>}
-          right={
-            <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] ${
-              live ? 'text-[#F59E0B]' : 'text-[#7f899b]'
-            }`}>
-              {status === 'waiting' ? 'Setting it up' : live ? 'On its way' : '--'}
-            </span>
-          }
+          
         />
       }
       verdict={
@@ -156,7 +150,7 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
       }
       caption={
         status === 'won' || status === 'lost' ? null
-          : 'Your stick comes through at the amber bar. Swing when the puck is on it, not when it\'s coming.'
+          : 'Your stick comes through at the amber bar.'
       }
       keys="Space or Enter to shoot"
     >
@@ -164,18 +158,18 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
         <ZoneSheet give={give} />
 
         {/* The feed, drawn as the pass it is, on the line the puck comes down. */}
-        <Move move={{ type: 'pass', from: [SEAM, y(4)], to: [SEAM, y(sweet.min - 4)] }} />
+        <line x1={SEAM} y1={y(6)} x2={SEAM} y2={y(sweet.min - 4)} stroke="#8397A9" strokeWidth="1" strokeDasharray="2.6 3.2" strokeLinecap="round" />
 
         {/* My wheelhouse: the part of the seam my blade covers. Visible, because
             I can see my own stick. */}
         <g>
           <line
             x1={SEAM} y1={y(sweet.min)} x2={SEAM} y2={y(sweet.max)}
-            stroke="rgba(245,158,11,0.75)" strokeWidth="2.2" strokeLinecap="round"
+            stroke="rgba(217,121,0,0.75)" strokeWidth="2.2" strokeLinecap="round"
           />
           {[sweet.min, sweet.max].map(p => (
             <line key={p} x1={FROM[0] - 5.4} y1={y(p)} x2={FROM[0] - 1.6} y2={y(p)}
-                  stroke="rgba(245,158,11,0.75)" strokeWidth="0.7" />
+                  stroke="rgba(217,121,0,0.75)" strokeWidth="0.7" />
           ))}
         </g>
 
@@ -184,37 +178,25 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
 
         {/* The man feeding it, and me waiting on my dot. */}
         <Stick from={FROM} to={[SEAM - 0.4, y(2)]} />
-        <Marker at={FROM} kind="mate" label="C" r="4.1" />
+        <Marker at={FROM} kind="mate" label="C" r="3.9" />
         <Stick from={TO} to={blade} />
         <Marker at={TO} kind="me" label="YOU" r="4.4" />
 
         {/* Where it was when I swung. */}
         {firedAt !== null && (
           <circle cx={SEAM} cy={y(firedAt)} r="4"
-                  fill="none" stroke={won ? '#22E748' : '#ef4444'} strokeWidth="0.9" />
+                  fill="none" stroke={won ? '#0B8A43' : '#C2122B'} strokeWidth="0.9" />
         )}
         {live && pct > 0 && (
           <line x1={SEAM} y1={y(Math.max(0, pct - 18))} x2={SEAM} y2={y(pct)}
-                stroke="rgba(255,255,255,0.4)" strokeWidth="3" strokeLinecap="round" />
+                stroke="#A9B7C4" strokeWidth="2" strokeLinecap="round" />
         )}
         {won && p >= HIT
           ? <MovingPuck from={at} to={NEAR} k={span(p, HIT, THERE)} r={2.4} />
-          : <Puck at={at} r={2.4} glow={live} />}
+          : <Puck at={at} r={2} />}
       </Surface>
 
-      <div className="p-3">
-        <Press
-          onPress={fire}
-          disabled={!live}
-          className={`w-full py-4 rounded-xl border font-black text-sm sm:text-base sports-font uppercase tracking-[0.18em] select-none ${
-            live
-              ? 'border-[#F59E0B] bg-[#F59E0B]/15 text-[#F59E0B] cursor-pointer active:scale-[0.99]'
-              : 'border-[rgba(255,255,255,0.08)] bg-[#0a0d12] text-[#7f899b] cursor-default'
-          }`}
-        >
-          {status === 'waiting' ? 'Wait for the feed' : live ? 'Rip it' : 'Shot gone'}
-        </Press>
-      </div>
+      <div className="hi-btns"><ActionButton onClick={fire} disabled={!live} state={live ? 'idle' : won ? 'right' : status === 'lost' ? 'wrong' : 'spent'}>{status === 'waiting' ? 'Wait for the feed' : live ? 'Rip it' : 'Shot gone'}</ActionButton></div>
     </Stage>
   );
 }

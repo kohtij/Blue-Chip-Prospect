@@ -384,7 +384,7 @@ const rngFrom = (seed) => {
   };
 };
 
-const hash = (str) => {
+export const hash = (str) => {
   let h = 2166136261;
   for (let i = 0; i < String(str).length; i++) {
     h ^= String(str).charCodeAt(i);
@@ -486,7 +486,6 @@ const LEAGUE_HOME = {
 };
 
 export const leagueNation = (id) => LEAGUE_HOME[id] || null;
-export const leagueFlag = (id) => flagFor(leagueNation(id));
 
 // Which club he plays for. He keeps it while he stays in the league, because
 // players mostly do, and takes a new one when he moves up, down or across.
@@ -1002,12 +1001,6 @@ export const peerValue = (peer, pos) => {
   const pts = (peer.career.g || 0) + (peer.career.a || 0);
   return isDefence(pos) ? Math.round(pts + (peer.career.blk || 0) * BLOCK_WORTH) : pts;
 };
-
-export const peerUnit = (pos) =>
-  compGroup(pos) === 'G' ? 'shutouts'
-    : isDefence(pos) ? 'points and blocks'
-    : compGroup(pos) === 'C' ? 'points and draws'
-    : 'goals and points';
 
 /**
  * The same career as a clause, for a sentence that compares two men.

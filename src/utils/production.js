@@ -627,16 +627,6 @@ export function zoneEffect(oz) {
   return { offence: 1 + (oz - 50) * 0.004, pm: (oz - 50) * ZONE_PM_PER_SEASON };
 }
 
-// The word a broadcaster would use for it.
-export function deploymentLabel(oz) {
-  if (oz == null) return null;
-  if (oz >= 60) return 'Sheltered';
-  if (oz >= 54) return 'Offensive';
-  if (oz > 46) return 'Balanced';
-  if (oz > 40) return 'Defensive';
-  return 'Shutdown';
-}
-
 export function iceTime({ roleMulti, pos, coachTrust = 50, stamina = 50 }) {
   const group = isDefence(pos) ? 'D' : 'F';
   const [tierEven, tierPp] = anchoredIce(roleMulti);

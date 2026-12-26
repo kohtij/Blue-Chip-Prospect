@@ -1,40 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
+import { useEffect } from './still.js';
 
 // ACCESSIBILITY HELPERS.
-
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-// A modal that behaves like one for a keyboard and a screen reader: focus goes
-// into it when it opens, Tab cannot wander out behind it, Escape closes it (if
-// it can be closed), and focus returns to whatever opened it afterwards.
-export function useDialog(ref, onClose) {
-  // Held in a ref so a parent that passes a new function every render does
-  // not reopen the dialog, and pull focus back to its first button, each time.
-  const closeRef = useRef(onClose);
-  useEffect(() => { closeRef.current = onClose; });
-  useEffect(() => {
-    const box = ref.current;
-    if (!box) return undefined;
-    const opener = document.activeElement;
-    const items = () => [...box.querySelectorAll(FOCUSABLE)].filter(el => el.offsetParent !== null || el === document.activeElement);
-    (items()[0] || box).focus({ preventScroll: true });
-
-    const onKey = (e) => {
-      if (e.key === 'Escape' && closeRef.current) { e.preventDefault(); closeRef.current(); return; }
-      if (e.key !== 'Tab') return;
-      const list = items();
-      if (!list.length) { e.preventDefault(); return; }
-      const first = list[0], last = list[list.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      if (opener && document.contains(opener) && opener.focus) opener.focus({ preventScroll: true });
-    };
-  }, [ref]);
-}
 
 // Keyboard activation for a control whose action fires on pointer down.
 //

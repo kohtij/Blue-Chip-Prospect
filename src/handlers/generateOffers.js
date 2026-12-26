@@ -624,7 +624,8 @@ export function generateOffers(ctx, isTradeRequest = false, overrideTeam = null,
               // Named for the league he'd be joining, not the one he's
               // leaving.
               role: targetLg === 'NHL' ? getRole(offerSalary, { ...player, league: 'NHL' }) : 'Pro Roster',
-              fanHit: getTransferImpact(actingTeam, t),
+              // Nobody holds it against him that he's too old for junior or done with school.
+              fanHit: isAmateurLeague(player.league) ? 0 : getTransferImpact(actingTeam, t),
               state: teamState,
               standing: projectedStanding,
               nmc: getsNMC

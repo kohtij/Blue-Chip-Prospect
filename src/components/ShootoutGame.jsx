@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useEffect } from '../utils/still';
 import { lerpDifficulty } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
-import { Marker, MovingPuck, NetMouth, Goalie, Puck, Stick, Surface } from './rink/Ice';
+import { MovingPuck, NetMouth, Goalie, Puck, Surface } from './rink/Ice';
 import { MOUTH, MOUTH_VIEW, MOUTH_ZONES } from './rink/geometry';
 import { Stage, Hud, Clock, Verdict } from './minigame/Shell';
 import Press from './minigame/Press';
@@ -158,16 +159,13 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0, clubs
   // A puck that's in is behind him; anything else is in front.
   const inNet = !!shot?.open && p > THERE - 50;
   const called = !!shot && p >= THERE;
-  // The follow-through, up and toward where it went.
-  const swing = shot ? easeOut(span(p, 0, 140)) : 0;
-  const stickTo = along(shot ? shot.from : blade, [50 + (zone ? (zone.x - 50) * 0.16 : 0) + 3, meY - 9.5], swing);
 
   return (
     <Stage
       keys={ZONE_KEY_HINT}
       hud={
         <Hud
-          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
+          left={<span className="hi-say">
             {`He catches ${catches === 'L' ? 'left' : 'right'}, glove on your ${catches === 'L' ? 'right' : 'left'}`}
           </span>}
           right={<Clock msLeft={msLeft} msTotal={shotClock} />}
@@ -184,31 +182,26 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0, clubs
       }
       caption={
         status === 'live'
-          ? 'Watch his feet. When he drops, the top corners open up. When he stays tall, the five hole is there. Shoot before the clock kills it.'
+          ? 'Shoot before the clock runs out.'
           : null
       }
     >
       <Surface view={MOUTH_VIEW}>
         <NetMouth hit={shot?.open ? [zone.x, zone.y, netGive(landed)] : null}>
           {inNet && puck}
-          <g transform={mirror ? 'matrix(-1 0 0 1 100 0)' : undefined}>
-            <Goalie shift={drawShift} down={drawDown} reach={reach} wears={clubs?.theirs} mirrored={mirror} />
-          </g>
-        </NetMouth>
-
-        {/* The five holes, marked the way a target sheet marks them: always
+          {/* The five holes, marked the way a target sheet marks them: always
             visible, never coloured in. Which one is open is the goalie's
             problem to give away, not something the ice announces. */}
         {zones.map(z => {
           const hit = zone?.id === z.id;
           const stroke = hit && called
-            ? (shot.open ? '#22E748' : '#ef4444')
-            : hit ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.3)';
+            ? (shot.open ? '#0B8A43' : '#C2122B')
+            : hit ? '#14120E' : '#5E6E7E';
           return (
             <g key={z.id}>
               <circle
                 cx={z.x} cy={z.y} r="6.4"
-                fill={hit && called ? (shot.open ? 'rgba(34,231,72,0.18)' : 'rgba(239,68,68,0.18)') : 'transparent'}
+                fill={hit && called ? (shot.open ? 'rgba(11,138,67,0.18)' : 'rgba(194,18,43,0.18)') : 'transparent'}
                 stroke={stroke} strokeWidth={hit ? 1.5 : 0.7}
                 strokeDasharray={hit ? undefined : '2.2 2.4'}
               />
@@ -217,13 +210,13 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0, clubs
             </g>
           );
         })}
+          <g transform={mirror ? 'matrix(-1 0 0 1 100 0)' : undefined}>
+            <Goalie shift={drawShift} down={drawDown} reach={reach} wears={clubs?.theirs} mirrored={mirror} />
+          </g>
+        </NetMouth>
 
-        {/* The shooter, coming in, labelled the way he is everywhere else in the
-            game rather than left as an anonymous dot. */}
-        <Stick from={[52.4, meY - 1.5]} to={stickTo} />
         {!shot && status === 'live' && <Puck at={blade} r={2.2} />}
         {!inNet && puck}
-        <Marker at={[50, meY]} label="YOU" r={4.3} />
 
         {/* Hit areas, over everything, so a tap lands on the hole and not the mesh. */}
         {status === 'live' && zones.map(z => (

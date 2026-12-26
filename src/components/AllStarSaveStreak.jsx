@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useEffect, useFirstMove } from '../utils/still';
 import { Goalie, Marker, MovingPuck, Puck, Stick, Surface } from './rink/Ice';
 import { AllStarIce, GOLD, Star } from './rink/AllStarIce';
 import { MOUTH, MOUTH_FAR_VIEW, MOUTH_ZONES } from './rink/geometry';
 import { EventHeader, Stage, Verdict } from './minigame/Shell';
-import Press from './minigame/Press';
 import { along, calm, easeBoth, easeOut, mix, netGive, span, useNow } from '../utils/play';
 import { useZoneKeys, ZONE_KEY_HINT } from '../utils/a11y';
 import { ALL_STARS } from '../utils/kits';
@@ -69,6 +69,8 @@ export default function AllStarSaveStreak({ onComplete, strategy }) {
     }, 1700 + PLAY);
   }, [marks, reactTime, strategy, onComplete, to]);
 
+  useFirstMove(() => to({ phase: 'skate', ...nextShooter() }));
+
   // He skates in, he shoots, and then it's the next man.
   const { phase, zone, x, from, seen } = play;
   const ended = phase === 'saved' || phase === 'beaten';
@@ -132,86 +134,68 @@ export default function AllStarSaveStreak({ onComplete, strategy }) {
   const left = TOTAL - marks.length;
 
   return (
-    <div className="w-full max-w-xl mx-auto fade-up">
-      <EventHeader
-        event="Save streak"
-        buff={!!strategy}
-        readout={`${saves}`}
-        unit={`of ${TOTAL}`}
-        tone={result?.saves === TOTAL ? GOLD : '#fff'}
-        note={phase === 'idle' ? 'Ten of the best, one at a time' : left ? `${left} shooter${left === 1 ? '' : 's'} left` : 'That was the last one'}
-      />
+    <Stage
+      above={
+        <EventHeader
+          event="Save streak"
+          buff={!!strategy}
+          readout={`${saves}`}
+          unit={`of ${TOTAL}`}
+          tone={result?.saves === TOTAL ? GOLD : '#fff'}
+          note={phase === 'idle' ? 'Ten of the best, one at a time' : left ? `${left} shooter${left === 1 ? '' : 's'} left` : 'That was the last one'}
+        />
+      }
+      keys={ZONE_KEY_HINT}
+      hud={
+        <div className="hi-shots">{Array.from({ length: TOTAL }, (_, i) => <i key={i} className={i < marks.length ? (marks[i] ? 'good' : 'bad') : ''} />)}</div>
+      }
+      verdict={
+        <Verdict
+          after={PLAY}
+          show={!!result}
+          won={result?.ovrBoost > 0}
+          word={result?.saves === TOTAL ? 'PERFECT' : result?.ovrBoost ? 'STOOD TALL' : 'LONG NIGHT'}
+          detail={result?.msg}
+        />
+      }
+      caption={
+        result ? null
+          : phase === 'idle' ? null
+            : saved ? 'Turned that one aside.'
+              : phase === 'beaten' ? 'That one beat you.'
+                : 'Here comes the next one.'
+      }
+    >
+      <Surface view={MOUTH_FAR_VIEW}>
+        <AllStarIce hit={give ? [...hole, give] : null}>
+          {inNet}
+          <Goalie shift={shift} down={down} reach={reach}
+                  wears={ALL_STARS.mine} crest={<Star size={0.85} fill="#fde68a" stroke="#7c2d12" strokeWidth="0.5" />} />
+        </AllStarIce>
 
-      <div className="mt-4">
-        <Stage
-          keys={ZONE_KEY_HINT}
-          hud={
-            <div className="flex items-center justify-between gap-2 px-1">
-              <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-[0.1em] text-[#8c96a8]">Shooters</span>
-              <span className="flex gap-1">
-                {Array.from({ length: TOTAL }, (_, i) => (
-                  <span key={i} className={`w-1.5 h-4 rounded-full ${i < marks.length ? (marks[i] ? 'bg-[#22E748]' : 'bg-[#ef4444]') : 'bg-[rgba(255,255,255,0.12)]'}`} />
-                ))}
-              </span>
-            </div>
-          }
-          verdict={
-            <Verdict
-              after={PLAY}
-              show={!!result}
-              won={result?.ovrBoost > 0}
-              word={result?.saves === TOTAL ? 'PERFECT' : result?.ovrBoost ? 'STOOD TALL' : 'LONG NIGHT'}
-              detail={result?.msg}
-            />
-          }
-          caption={
-            result ? null
-              : phase === 'idle' ? 'They come down one at a time. Get to the amber ring before the puck does.'
-                : saved ? 'Turned that one aside.'
-                  : phase === 'beaten' ? 'That one beat you.'
-                    : 'Here comes the next one.'
-          }
-        >
-          <Surface view={MOUTH_FAR_VIEW}>
-            <AllStarIce hit={give ? [...hole, give] : null}>
-              {inNet}
-              <Goalie shift={shift} down={down} reach={reach}
-                      wears={ALL_STARS.mine} crest={<Star size={0.85} fill="#fde68a" stroke="#7c2d12" strokeWidth="0.5" />} />
-            </AllStarIce>
+        {MOUTH_ZONES.map(z => {
+          const on = z.id === zone && (phase === 'shot' || (ended && t > 50));
+          return (
+            <circle key={z.id} cx={z.x} cy={z.y} fill="none"
+                    r={on && !ended ? mix(8.6, 5.4, span(t, 0, reactTime)) : 6.4}
+                    stroke={on ? (ended ? (saved ? '#0B8A43' : '#C2122B') : '#D97900') : '#8397A9'}
+                    strokeWidth={on ? 1.2 : 0.6} strokeDasharray={on ? undefined : '2.2 2.4'}
+                    opacity={on && ended ? 1 - 0.86 * span(t, 380, 620) : 1} />
+          );
+        })}
 
-            {MOUTH_ZONES.map(z => {
-              const on = z.id === zone && (phase === 'shot' || (ended && t > 50));
-              return (
-                <circle key={z.id} cx={z.x} cy={z.y} fill="none"
-                        r={on && !ended ? mix(8.6, 5.4, span(t, 0, reactTime)) : 6.4}
-                        stroke={on ? (ended ? (saved ? '#22E748' : '#ef4444') : '#fbbf24') : 'rgba(255,255,255,0.14)'}
-                        strokeWidth={on ? 1.2 : 0.6} strokeDasharray={on ? undefined : '2.2 2.4'}
-                        opacity={on && ended ? 1 - 0.86 * span(t, 380, 620) : 1} />
-              );
-            })}
+        {him && (
+          <>
+            <Stick from={[him[0] + 2.4, him[1] - 2]} to={blade} />
+            <Marker at={him} kind="opp" label={WHO[Math.min(TOTAL - 1, ended ? marks.length - 1 : marks.length)]} r="4.4" />
+          </>
+        )}
+        {front}
 
-            {him && (
-              <>
-                <Stick from={[him[0] + 2.4, him[1] - 2]} to={blade} />
-                <Marker at={him} kind="opp" label={WHO[Math.min(TOTAL - 1, ended ? marks.length - 1 : marks.length)]} r="4.4" />
-              </>
-            )}
-            {front}
-
-            {phase === 'shot' && (
-              <circle cx={hole[0]} cy={hole[1]} r="9.5" fill="transparent" className="cursor-pointer" onPointerDown={() => handleSave(zone)} />
-            )}
-          </Surface>
-        </Stage>
-      </div>
-
-      <Press
-        onPress={() => to({ phase: 'skate', ...nextShooter() })}
-        disabled={phase !== 'idle'}
-        className={`mt-4 w-full btn-primary py-4 rounded-xl text-base sm:text-lg sports-font tracking-[0.18em] ${phase === 'idle' ? 'cursor-pointer' : 'invisible'}`}
-      >
-        IN THE NET
-      </Press>
-    </div>
+        {phase === 'shot' && (
+          <circle cx={hole[0]} cy={hole[1]} r="9.5" fill="transparent" className="cursor-pointer" onPointerDown={() => handleSave(zone)} />
+        )}
+      </Surface>
+    </Stage>
   );
 }

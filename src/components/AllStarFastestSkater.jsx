@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useEffect, useFirstMove } from '../utils/still';
 import { Burst, FullSheet, Marker, Surface, Swatch } from './rink/Ice';
 import { GOLD, Star } from './rink/AllStarIce';
 import { LAP_D, LAP_LEN, LAP_START_X, lapPoint } from './rink/geometry';
 import { EventHeader, Stage, Verdict, ActionButton } from './minigame/Shell';
-import Press from './minigame/Press';
 import { calm, span, useNow } from '../utils/play';
 import { useGameKeys } from '../utils/a11y';
 import { ALL_STARS } from '../utils/kits';
@@ -121,10 +121,10 @@ export default function AllStarFastestSkater({ onComplete, strategy }) {
   // Left and right arrows (or A and D) for the strides, Space or Enter to go.
   // Holding a key doesn't stride for you.
   const go = () => { if (race === null) setRace(clock()); };
+  useFirstMove(go);
   useGameKeys({
     ArrowLeft: () => handleStride('L'), a: () => handleStride('L'),
-    ArrowRight: () => handleStride('R'), d: () => handleStride('R'),
-    ' ': go, Enter: go
+    ArrowRight: () => handleStride('R'), d: () => handleStride('R')
   }, !result);
 
   // --- the drawing ---------------------------------------------------------
@@ -137,92 +137,70 @@ export default function AllStarFastestSkater({ onComplete, strategy }) {
   const left = targetStrides - strides;
   const crossed = result && !result.timedOut;
   const gap = crossed ? RECORD_MS / 1000 - result.endTime : (frac - record) * RECORD_MS / 1000;
-  const tone = stumble ? '#ef4444' : ALL_STARS.mine.ring;
+  const tone = stumble ? '#C2122B' : ALL_STARS.mine.ring;
 
   return (
-    <div className="w-full max-w-xl mx-auto fade-up">
-      <EventHeader
-        event="Fastest skater"
-        buff={!!strategy}
-        readout={(result ? result.endTime : ms / 1000).toFixed(2)}
-        unit="sec"
-        tone={result?.word === 'RECORD' ? GOLD : '#fff'}
-        note={race === null ? 'One lap, against the record'
+    <Stage
+      above={
+        <EventHeader
+          event="Fastest skater"
+          buff={!!strategy}
+          readout={(result ? result.endTime : ms / 1000).toFixed(2)}
+          unit="sec"
+          tone={result?.word === 'RECORD' ? GOLD : '#fff'}
+          note={race === null ? 'One lap, against the record'
           : crossed ? 'Over the line' : `${left} stride${left === 1 ? '' : 's'} to the line`}
-      />
-
-      <div className="mt-4">
-        <Stage
-          keys="Space to start, then left and right arrows (or A and D) to stride"
-          hud={
-            <div className="flex items-center justify-between gap-4 px-1 text-[10px] sm:text-[11px] font-black uppercase tracking-[0.1em] text-[#8c96a8]">
-              <span className="flex items-center gap-1.5">
-                <Swatch of={ALL_STARS.mine} />You
-                <span className="ml-2 w-3.5 h-3.5 rounded-full border-2 border-[#F59E0B]" />The record
-              </span>
-              <span className={`tabular-nums ${gap >= 0 && race !== null ? 'text-[#22E748]' : 'text-slate-300'}`}>
-                {(ms > 500 || crossed) && !result?.timedOut ? `${Math.abs(gap).toFixed(crossed ? 2 : 1)} s ${gap >= 0 ? 'ahead' : 'behind'}` : ''}
-              </span>
-            </div>
-          }
-          verdict={
-            <Verdict after={PLAY} show={!!result} won={result?.ovrBoost > 0} word={result?.word} detail={result?.msg} />
-          }
-          caption={stumble ? 'Caught an edge. Find the rhythm again.' : 'Left, right, left, right. Gold is the record holder\'s lap.'}
-        >
-          <Surface view="0 0 200 100">
-            <FullSheet />
-
-            {/* the route, and the ground already covered */}
-            <path d={LAP_D} fill="none" stroke="rgba(255,255,255,0.12)"
-                  strokeWidth="0.8" strokeDasharray="3 3" strokeLinecap="round" />
-            {race !== null && (
-              <path d={LAP_D} fill="none" stroke={tone} strokeWidth="1.5" strokeLinecap="round" opacity="0.55"
-                    strokeDasharray={`${(frac * LAP_LEN).toFixed(2)} ${LAP_LEN + 5}`} />
-            )}
-            {cuts.map(c => (
-              <path key={c.n} d={c.d} stroke="#e2e8f0" strokeWidth="1" strokeLinecap="round" opacity={0.75 * (1 - span(now - c.at, 100, 900))} />
-            ))}
-
-            {/* start and finish, at centre ice on the near boards */}
-            <g stroke="rgba(255,255,255,0.85)" strokeWidth="3" strokeDasharray="2.33 2.33">
-              <path d={`M ${LAP_START_X - 3} 75 V 89 M ${LAP_START_X + 3} 75 V 89`} />
-              <path d={`M ${LAP_START_X} 75 V 89`} strokeDashoffset="2.33" />
-            </g>
-            {crossed && <path d={`M ${LAP_START_X} 73 V 91`} stroke="#22E748" strokeWidth="7" opacity={0.9 * (1 - span(now - result.at, 120, 700))} />}
-
-            <g transform={`translate(${gx} ${gy})`}>
-              <circle r="4" fill="rgba(12,18,29,0.7)" stroke={GOLD} strokeWidth="1" />
-              <Star size={0.5} fill={GOLD} />
-            </g>
-            <Marker at={[sx, sy + wobble]} r="4.4" />
-            {stumble && <Burst at={[sx, sy]} k={(now - stumbled) / STUMBLE_MS} size={0.8} />}
-          </Surface>
-        </Stage>
-      </div>
-
-      {race === null ? (
-        <Press
-          onPress={go}
-          className="mt-4 w-full btn-primary h-14 rounded-xl text-base sm:text-lg cursor-pointer sports-font tracking-[0.18em]"
-        >
-          ON THE CLOCK
-        </Press>
-      ) : (
-        <div className="mt-4 h-14 flex gap-3">
-          {['L', 'R'].map(leg => (
-            <ActionButton
-              key={leg}
-              wide
-              onClick={() => handleStride(leg)}
-              disabled={!!result}
-              state={stumble ? 'wrong' : !result && expectedLeg === leg ? 'right' : 'spent'}
-            >
-              {leg === 'L' ? 'Left' : 'Right'}
-            </ActionButton>
-          ))}
+        />
+      }
+      keys="Left and right arrows (or A and D) to stride"
+      hud={
+        <div className="hi-key">
+          <span><Swatch of={ALL_STARS.mine} className="w-6 h-6" />You</span>
+          <span><i />The record</span>
+          <strong>{(ms > 500 || crossed) && !result?.timedOut ? `${Math.abs(gap).toFixed(crossed ? 2 : 1)} s ${gap >= 0 ? 'ahead' : 'behind'}` : ''}</strong>
         </div>
-      )}
-    </div>
+      }
+      verdict={
+        <Verdict after={PLAY} show={!!result} won={result?.ovrBoost > 0} word={result?.word} detail={result?.msg} />
+      }
+      caption={stumble ? 'Caught an edge. Find the rhythm again.' : 'Left, right, left, right. Gold is the record holder\'s lap.'}
+    >
+      <Surface view="0 0 200 100">
+        <FullSheet />
+
+        {/* the route, and the ground already covered */}
+        <path d={LAP_D} fill="none" stroke="#9FB2C4"
+              strokeWidth="0.8" strokeDasharray="3 3" strokeLinecap="round" />
+        {race !== null && (
+          <path d={LAP_D} fill="none" stroke={tone} strokeWidth="1.5" strokeLinecap="round" opacity="0.55"
+                strokeDasharray={`${(frac * LAP_LEN).toFixed(2)} ${LAP_LEN + 5}`} />
+        )}
+        {cuts.map(c => (
+          <path key={c.n} d={c.d} stroke="#e2e8f0" strokeWidth="1" strokeLinecap="round" opacity={0.75 * (1 - span(now - c.at, 100, 900))} />
+        ))}
+
+        {/* start and finish, at centre ice on the near boards */}
+        <g stroke="#14120E" strokeWidth="3" strokeDasharray="2.33 2.33">
+          <path d={`M ${LAP_START_X - 3} 75 V 89 M ${LAP_START_X + 3} 75 V 89`} />
+          <path d={`M ${LAP_START_X} 75 V 89`} strokeDashoffset="2.33" />
+        </g>
+        {crossed && <path d={`M ${LAP_START_X} 73 V 91`} stroke="#0B8A43" strokeWidth="7" opacity={0.9 * (1 - span(now - result.at, 120, 700))} />}
+
+        <g transform={`translate(${gx} ${gy})`}>
+          <circle r="4" fill="rgba(12,18,29,0.7)" stroke={GOLD} strokeWidth="1" />
+          <Star size={0.5} fill={GOLD} />
+        </g>
+        <Marker at={[sx, sy + wobble]} r="4.4" />
+        {stumble && <Burst at={[sx, sy]} k={(now - stumbled) / STUMBLE_MS} size={0.8} />}
+      </Surface>
+      <div className="hi-btns">
+        {['L', 'R'].map(leg => (
+          <ActionButton key={leg} onClick={() => handleStride(leg)} disabled={!!result}
+                        state={race === null ? 'idle' : stumble ? 'wrong' : !result && expectedLeg === leg ? 'right' : 'spent'}>
+            {leg === 'L' ? 'Left' : 'Right'}
+          </ActionButton>
+        ))}
+      </div>
+    </Stage>
   );
 }

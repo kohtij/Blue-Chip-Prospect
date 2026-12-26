@@ -1,104 +1,80 @@
-// A CALL AND HOW IT WENT, AS THE PLAYER CAREER'S EVENT SCREEN HAS THEM
-// (screens/EventScreen): the title and the story, then one row per option
-// with what it gives and costs in green and red cells under its label. A
-// gamble shows both ways it can go. Once he's picked, the same panel shows
-// what happened in place of the options, so the call and its outcome read
-// together.
-import { Fragment } from 'react';
-import PerkChip from '../components/PerkChip';
-import { TAG_RED, TITLE_SM, kickerClass } from '../utils/ui';
-import { boss } from './data';
+// A CALL AND HOW IT WENT: the story on the left in the club's colours, and on
+// the right what he can do about it, with what each one gives and takes under
+// it. A gamble shows both ways it can go. Once he's picked, the right side
+// says what came of it, so the call and its outcome read together.
+import { Choices, Gains, Go, Page, Risky, Split, Steps, Story } from '../home/kit';
+import { say, titled } from '../home/words';
+import { boxes } from './boxes';
 
-const bossChip = (c) => ({ ...c, name: boss(c.name), effect: boss(c.effect) });
+const RED = '#C2122B', GREEN = '#0A7A3D';
 
-function Cells({ perks = [], flaws = [] }) {
-  if (!perks.length && !flaws.length) return null;
+/** One side of a call's boxes: what it does, under If It Works or If It Fails for a gamble. */
+const Side = ({ lead, items, bg }) => {
+  // A gamble that fails can still have some good in it, in its own colour.
+  const other = lead ? items.filter(o => !!o.bad !== (bg === RED)) : [];
+  if (other.length && other.length < items.length) return <span className="flex-1 min-w-0 flex flex-col"><Side lead={lead} items={items.filter(o => !other.includes(o))} bg={bg} /><Side items={other} bg={bg === RED ? GREEN : RED} /></span>;
   return (
-    <div className="flex flex-wrap items-center gap-1.5 mt-2.5 w-full">
-      {perks.map((p, i) => <PerkChip key={`p${i}`} perk={p} cell />)}
-      {flaws.map((f, i) => <PerkChip key={`f${i}`} perk={f} isFlaw cell />)}
+    <span className="flex-1 min-w-0 flex flex-col justify-center text-white px-4 py-2.5 web:px-[22px] web:pt-[13px] web:pb-[15px]" style={{ background: bg }}>
+    {lead && <span className="block mb-1 text-[15px] web:text-[16px] leading-[1.2] font-bold">{lead}</span>}
+    <span className="flex flex-wrap gap-x-7 gap-y-1.5">
+      {items.map((o, i) => <span key={i} className="flex max-web:flex-wrap items-baseline gap-x-2">{o.v && <b className={`wide leading-none whitespace-nowrap ${items.length > 2 ? 'text-[20px] web:text-[25px]' : 'text-[24px] web:text-[34px]'}`}>{o.v}</b>}<span className="text-[15px] web:text-[17px] leading-[1.15] font-medium opacity-90">{o.l}</span></span>)}
+    </span>
+  </span>
+  );
+};
+
+/** option: { label, line, chance, risky, works, fails }. chance is 0 to 1, shown as a number when exact. */
+function Option({ o, onPick }) {
+  const works = boxes(o.works), fails = o.risky ? boxes(o.fails) : [];
+  const sides = o.risky ? [works.length && { lead: 'If It Works', items: works, bg: GREEN }, fails.length && { lead: 'If It Fails', items: fails, bg: RED }]
+    : [works.some(x => !x.bad) && { items: works.filter(x => !x.bad), bg: GREEN }, works.some(x => x.bad) && { items: works.filter(x => x.bad), bg: RED }];
+  return (
+    <button type="button" data-choice data-play onClick={onPick} className="press block w-full">
+      <span className={`flex items-center justify-between gap-3 px-4 web:px-[26px] ${sides.some(Boolean) ? 'py-4 web:pt-6 web:pb-[22px]' : 'py-5 web:py-9'}`}>
+        <span className="min-w-0">
+          {o.risky && o.exact == null && <Risky chance={o.chance} />}
+          <span className="head block text-[20px] web:text-[28px] leading-[1.1]">{say(titled(o.label))}</span>
+          {o.line && <span className="block mt-1 text-[15px] web:text-[17px] leading-[1.3] font-semibold">{say(o.line)}</span>}
+        </span>
+        {o.exact != null && <span className="shrink-0 text-right"><b className="wide block text-[30px] web:text-[46px] leading-[.9]">{Math.round(o.exact * 100)}%</b><span className="text-[14px] font-medium opacity-80">to work</span></span>}
+      </span>
+      {sides.some(Boolean) && <span className="flex">{sides.filter(Boolean).map(x => <Side key={x.bg} {...x} />)}</span>}
+    </button>
+  );
+}
+
+/** The answers alone, for a page with its own story beside them. */
+export const Options = ({ options, onPick }) => <Choices>{options.map((o, i) => <Option key={i} o={o} onPick={() => onPick(o, i)} />)}</Choices>;
+
+/** What came of it: success is true, false, or null for a call with no gamble in it. */
+export function Came({ label, result, success, chips, go, onGo }) {
+  const word = success === true ? 'It Worked' : success === false ? 'It Didn’t Work' : null;
+  const gains = boxes(chips);
+  return (
+    <div aria-live="polite">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        {word && <b className="px-[9px] pt-1 pb-[5px] text-white text-[15px] web:text-[16px] leading-[1.1] font-extrabold" style={{ background: success ? GREEN : RED }}>{word}</b>}
+        <b className="head text-[18px] web:text-[21px] leading-[1.2]">{say(titled(label))}</b>
+      </p>
+      <p className="mt-3 web:mt-5 text-[19px] web:text-[27px] leading-[1.36] font-bold">{say(result)}</p>
+      {gains.length > 0 && <Gains items={gains} className="mt-4 web:mt-7" />}
+      <Go onClick={onGo} className="mt-4 web:mt-8">{go}</Go>
     </div>
   );
 }
 
-// A gamble's two ways in one grid: the leads share a column as wide as the
-// longer one, so nothing wraps under "If it works" and both rows of chips
-// start at the same edge. Each lead sits level with its first row of chips.
-function Gamble({ works = {}, fails = {} }) {
-  const rows = [['If it works', works], ['If it fails', fails]].filter(([, x]) => x.perks?.length || x.flaws?.length);
-  return (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 mt-2.5 w-full items-start">
-      {rows.map(([lead, x]) => (
-        <Fragment key={lead}>
-          <span className="h-[21px] flex items-center whitespace-nowrap text-[10px] font-black uppercase tracking-[0.14em] text-[#8c96a8]">{lead}</span>
-          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-            {(x.perks || []).map((p, i) => <PerkChip key={`p${i}`} perk={bossChip(p)} cell />)}
-            {(x.flaws || []).map((f, i) => <PerkChip key={`f${i}`} perk={bossChip(f)} isFlaw cell />)}
-          </div>
-        </Fragment>
-      ))}
-    </div>
-  );
-}
+const sizeOf = (t) => { const long = Math.max(...t.split(' ').map(w => w.length)); return long > 11 ? 46 : t.length > 26 ? 50 : t.length > 15 || long > 9 ? 58 : 76; };
 
-function Head({ kicker, kickerTone, title, text, top, quiet = false }) {
+/** The page of a call. Give it options and onPick, or children for the right side. */
+export function CallPage({ look, team, league, vs, big = true, steps, at, title, text, before, after, options, onPick, children, width }) {
   return (
-    <>
-      {top}
-      <div>
-        {kicker && <span className={`${kickerClass(kickerTone)} mb-2`}>{kicker}</span>}
-        <h2 className={`${TITLE_SM} mb-3 sm:mb-4 text-left`}>{title}</h2>
-        <p className={`w-full font-sans text-left leading-relaxed ${quiet ? 'text-sm sm:text-base text-[#8c96a8]' : 'text-sm sm:text-lg text-slate-300'}`}>{text}</p>
-      </div>
-    </>
-  );
-}
-
-/**
- * The call. options: { label, risky, works: { perks, flaws }, fails: { perks, flaws } };
- * a sure thing has works only.
- */
-export function CallCard({ kicker, kickerTone, title, text, top, options, onPick, bare = false }) {
-  // bare: inside another screen's panel (the playoffs), without a panel of its own.
-  return (
-    <section className={bare ? 'w-full flex flex-col gap-6' : 'game-panel p-5 sm:p-10 flex flex-col gap-6'}>
-      <Head kicker={kicker} kickerTone={kickerTone} title={title} text={text} top={top} />
-      <div className="grid grid-cols-1 gap-3 sm:gap-4 font-sans">
-        {options.map((o, i) => (
-          <button key={i} type="button" data-play onClick={() => onPick(o, i)}
-                  className="relative overflow-hidden group p-4 sm:p-5 rounded-xl text-left transition-colors flex flex-col justify-center shadow-lg h-full border bg-[#101319] hover:bg-[#151a22] text-white border-[rgba(255,255,255,0.08)] hover:border-[rgba(255,255,255,0.22)] cursor-pointer">
-            <div className="flex justify-between items-start w-full gap-4">
-              <span className="font-bold text-left leading-tight text-sm sm:text-base text-white">{o.label}</span>
-              {o.risky && <span className={`${o.tagTone || TAG_RED} shrink-0`}>{o.tag || 'RISKY'}</span>}
-            </div>
-            {o.risky
-              ? <Gamble works={o.works} fails={o.fails} />
-              : <Cells {...o.works} />}
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/**
- * How it went: the call stays at the top, quieter, and what he chose and what
- * came of it sits under it with a coloured rule, green if it worked, red if
- * it didn't, and blue for a call with no gamble in it.
- */
-export function Outcome({ kicker, kickerTone, title, text, top, label, result, success, chips, children }) {
-  const accent = success === true ? '#22E748' : success === false ? '#f87171' : '#60a5fa';
-  const verdict = success === true ? 'It worked' : success === false ? "It didn't work" : 'Your call';
-  return (
-    <section className="game-panel p-5 sm:p-10 flex flex-col gap-6">
-      <Head kicker={kicker} kickerTone={kickerTone} title={title} text={text} top={top} quiet />
-      <div className="rounded-xl px-4 sm:px-5 py-4" style={{ background: `color-mix(in srgb, ${accent} 14%, transparent)` }}>
-        <p className="text-[10px] font-black tracking-widest uppercase leading-none" style={{ color: accent }}>{verdict}</p>
-        <p className="mt-2 text-sm text-slate-400">{label}</p>
-        <p className="mt-1.5 text-base sm:text-lg text-white leading-relaxed">{result}</p>
-        <Cells {...chips} />
-      </div>
-      {children}
-    </section>
+    <Page>
+      {steps && <Steps steps={steps} at={at} look={look} />}
+      <Split look={look} width={width} storyClass={big && !vs ? 'web:overflow-hidden' : ''} className="web:flex web:flex-col web:justify-center" story={(
+        <Story look={look} team={team} league={league} vs={vs} big={big && !vs} title={title} size={sizeOf(title)} before={before} after={after}>{text}</Story>
+      )}>
+        {children || <Options options={options} onPick={onPick} />}
+      </Split>
+    </Page>
   );
 }

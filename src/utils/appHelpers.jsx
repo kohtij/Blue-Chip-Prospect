@@ -17,7 +17,7 @@ export const makeInitialPlayer = () => ({
     chl: { goals: 0, assists: 0, games: 0, plusMinus: 0, blocks: 0, saves: 0, shots: 0, shutouts: 0, toiGames: 0 },
     ahl: { goals: 0, assists: 0, games: 0, plusMinus: 0, blocks: 0, saves: 0, shots: 0, shutouts: 0, toiGames: 0 },
     nhl: { goals: 0, assists: 0, games: 0, plusMinus: 0, blocks: 0, saves: 0, shots: 0, shutouts: 0, toiGames: 0 },
-    titles: 0, earnings: 0, value: 50000, seasonsPlayed: 0, memCupBoost: 0, awards: []
+    titles: 0, earnings: 0, value: 50000, seasonsPlayed: 0, awards: []
   },
   seasonHistory: [],
   relationships: { coach: 50, teammates: 50, media: 50 },
@@ -281,3 +281,6 @@ export const PRESS_VIBES = {
 // league scope and finer position buckets. They were filtered on goalie versus
 // skater alone, so a college player was asked about the trade deadline and a
 // defenceman about going cold at the net.
+
+/** A club by its nickname, or by its whole name where that's only BK or HC. */
+export const shortClub = (teamId, league) => { const name = getTeamData(teamId, league)?.name; return !name || /^(\p{Lu}{1,4}|J\d+|U\d+)( (\p{Lu}{1,4}|J\d+|U\d+))*$/u.test(name) ? getFullTeamName(teamId, league) : name; };

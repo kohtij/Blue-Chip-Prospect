@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useEffect } from '../utils/still';
 import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
 import { SlotSheet, Marker, MovingPuck, Puck, Stick, Surface } from './rink/Ice';
 import { SLOT, SLOT_VIEW, bez, ICE, RED, BLUE } from './rink/geometry';
 import { Stage, Hud, Pips, Verdict, ActionButton } from './minigame/Shell';
+import { title } from './minigame/frame';
 import { PLAY_MS, along, easeBoth, easeOut, mix, netGive, span, usePlay } from '../utils/play';
-import { TAG } from '../utils/ui';
 
 // End to end.
 //
@@ -36,10 +37,10 @@ function OwnEndSheet() {
       <rect x="0" y="0" width="100" height={SLOT.depth} fill={ICE} />
       {/* Your net behind you, the paint opening down toward the play. */}
       <rect x={50 - half} y={goal - SLOT.netDepth} width={half * 2} height={SLOT.netDepth} rx="1.1"
-            fill="rgba(255,255,255,0.12)" stroke="rgba(245,245,245,0.7)" strokeWidth="0.7" />
+            fill="#9FB2C4" stroke="#5E6E7E" strokeWidth="0.7" />
       <line x1="0" y1={goal} x2="100" y2={goal} stroke={RED} strokeWidth="1.1" />
       <path d={`M ${50 - SLOT.creaseHalf} ${goal} A ${SLOT.creaseHalf} ${SLOT.creaseHalf} 0 0 0 ${50 + SLOT.creaseHalf} ${goal}`}
-            fill="rgba(56,120,220,0.16)" stroke={BLUE} strokeWidth="0.7" />
+            fill="rgba(56,120,220,0.2)" stroke={BLUE} strokeWidth="0.7" />
       {[13, 87].map(x => (
         <g key={x}>
           <circle cx={x} cy="22" r="2.6" fill="none" stroke={RED} strokeWidth="0.6" />
@@ -71,19 +72,7 @@ function NeutralSheet() {
 // The rink at the top of the game: where you started, where you are, and how
 // far there is still to go.
 function ZoneTrack({ at, done }) {
-  return (
-    <div className="mt-2 grid grid-cols-3 gap-1.5 px-1" aria-label={`${ZONES[Math.min(at, 2)]}, ${done} of 3 beaten`}>
-      {ZONES.map((z, i) => {
-        const past = i < done;
-        const here = i === at && !past;
-        return (
-          <div key={z} className={`${TAG} justify-center ${past ? 'text-[#22E748]' : here ? 'text-white' : 'text-[#7f899b]'}`}>
-            {z}
-          </div>
-        );
-      })}
-    </div>
-  );
+  return <div className="hi-zones">{ZONES.map((z, i) => <span key={z} className={i < done ? 'done' : i === at ? 'here' : ''}>{title(z)}</span>)}</div>;
 }
 const ME = [50, SLOT.highRow];
 const HIS_CLOSE = SLOT.slotRow - 8;
@@ -234,7 +223,7 @@ export default function DekeGame({ player, onComplete, difficulty = 0 }) {
         <>
           <Hud
             left={<Pips label="Beaten" filled={beaten} total={MEN.length} />}
-            right={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
+            right={<span className="hi-say">
               {MEN[Math.min(man, MEN.length - 1)]}
             </span>}
           />
@@ -267,7 +256,7 @@ export default function DekeGame({ player, onComplete, difficulty = 0 }) {
         {/* The defender. Only the man you're beating now is on the ice. */}
         <g opacity={passing ? mix(1, 0.4, span(t, 200, 500)) : 1}>
           <line x1={him[0]} y1={him[1]} x2={stickEnd[0]} y2={stickEnd[1]}
-                stroke={committed ? '#ef4444' : 'rgba(214,52,52,0.75)'} strokeWidth={committed ? 2.2 : 1.6}
+                stroke={committed ? '#C2122B' : 'rgba(214,52,52,0.75)'} strokeWidth={committed ? 2.2 : 1.6}
                 strokeLinecap="round" />
           <Marker at={him} kind="opp" label="D" r="4.8" />
         </g>
@@ -280,7 +269,7 @@ export default function DekeGame({ player, onComplete, difficulty = 0 }) {
           : <Puck at={puck} r="2" />}
       </Surface>
 
-      <div className="flex gap-2 p-3">
+      <div className="hi-btns">
         {[{ side: -1, label: 'Go left' }, { side: 1, label: 'Go right' }].map(b => (
           <ActionButton
             key={b.side}

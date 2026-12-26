@@ -36,16 +36,14 @@ async function playMinigame(page, kind) {
   const inGame = () => page.locator('[data-minigame]').count();
   for (let i = 0; i < 80 && await inGame(); i++) {
     if (kind === 'film') {
-      const leave = page.getByRole('button', { name: /back to the bench/i });
+      const leave = page.getByRole('button', { name: /carry on/i });
       if (await leave.count()) { await leave.click(); break; }
       const opt = page.locator('[data-minigame] button:not([disabled])').first();
       if (await opt.count()) await opt.click().catch(() => {});
     } else if (kind === 'challenge') {
-      await page.getByRole('button', { name: /let it stand/i }).click().catch(() => {});
-    } else if (kind === 'matchups') {
-      await page.locator('[data-minigame] .grid button:not([disabled])').first().click().catch(() => {});
-    } else if (kind === 'whiteboard') {
-      await page.locator('[data-minigame] .grid button:not([disabled])').first().click().catch(() => {});
+      await page.getByRole('button', { name: /let it stand/i }).click({ timeout: 1000 }).catch(() => {});
+    } else if (kind === 'matchups' || kind === 'whiteboard') {
+      await page.locator('[data-minigame] .hi-card:not([disabled])').first().click({ timeout: 1000 }).catch(() => {});
     } else {
       await page.keyboard.press('Space');
     }
@@ -87,7 +85,7 @@ async function run(mode, port, checks) {
 }
 
 await run('development', 5391, async page => {
-  expect(/v3\./.test(await page.locator('footer').innerText()), 'footer shows version 3');
+  expect(/Version 4\./.test(await page.locator('footer').innerText()), 'the footer shows version 4');
 
   await retireAt(page, 20);
   expect(await bench(page).count() === 0, 'a 20 year old is not offered the bench');
@@ -103,7 +101,7 @@ await run('development', 5391, async page => {
   await page.waitForTimeout(600); // the save is written a moment after a change
   await page.reload();
   await page.waitForFunction(() => window.__bcp);
-  expect(await page.getByText(/coach, OVR 50/).count() === 1, 'the saved career card says he is a coach');
+  expect(await page.getByText(/coach, 50 overall/i).count() === 1, 'the saved career card says he is a coach');
   await page.evaluate(() => window.__bcp.continueCareer());
   await page.getByRole('heading', { name: /what kind of coach/i }).waitFor({ timeout: 10000 });
   s = await state(page);
@@ -175,7 +173,7 @@ await run('development', 5391, async page => {
   }
   const c = await page.evaluate(() => window.__bcp.player.coach);
   expect(c.seasons >= SEASONS, `${SEASONS} coaching seasons played (got ${c.seasons}: ${c.history.map(h => `${h.league} ${h.place}/${h.size}${h.champion ? ' champions' : ''}${h.fired ? ' fired' : ''}${h.award ? ' award' : ''}`).join(', ')})`);
-  expect(await page.locator('aside[aria-label="Your coach"]').count() === 1, 'the coach card sits beside the game');
+  expect(await page.locator('section[aria-label="Your coach"]').count() === 1, 'the coach strip is on the page');
   expect(c.history.every(h => h.place >= 1 && h.place <= h.size), 'every season finished in a real place');
   const seenEv = EVENTS.filter(e => c.seen?.[e.id]);
   console.log(`  · ${seenEv.length} different events, ${seenEv.filter(e => e.late).length} from the stretch run, ${seenEv.filter(e => e.story).length} stories picked up`);
@@ -188,12 +186,11 @@ await run('development', 5391, async page => {
   expect(!!world.frontOffice && Object.keys(world.frontOffice).length > 0, 'the front offices carry on');
   expect(c.job?.trait && (c.history.length < 2 || new Set(c.history.map(h => h.league)).size >= 1), 'the job carries what came with it');
 
-  page.on('dialog', d => d.accept());
-  const toggle = page.getByRole('button', { name: /season, contract and standing/i });
-  if (await toggle.count()) await toggle.click();
-  await page.getByRole('button', { name: /retire now/i }).click();
-  await page.getByRole('heading', { name: /two careers/i }).waitFor({ timeout: 5000 });
-  expect(await page.locator('aside[aria-label="Your coach"]').count() === 0, 'the send-off gets the whole page');
+  const quit = page.locator('section[aria-label="Your coach"]').getByRole('button', { name: /^retire$/i });
+  await quit.click();
+  await quit.last().click();
+  await page.getByRole('heading', { name: /your coaching career/i }).waitFor({ timeout: 5000 });
+  expect(await page.locator('section[aria-label="Your coach"]').count() === 0, 'the send-off gets the whole page');
   await page.getByRole('button', { name: /start a new career/i }).click();
   await page.waitForFunction(() => window.__bcp.screen === 'creation');
   const hall = await page.evaluate(() => JSON.parse(localStorage.getItem('hockey_career_history') || '[]'));
@@ -203,7 +200,6 @@ await run('development', 5391, async page => {
   // Straight to the bench from the creation screen, one season, and home again.
   await page.locator('[data-role=coach]').click();
   await page.locator('input[type=text]').fill('Direct Hire');
-  await page.getByRole('button', { name: /turn it over/i }).click();
   await page.getByRole('button', { name: /^developer/i }).click();
   await page.getByRole('button', { name: /see the offers/i }).click();
   await page.getByRole('heading', { name: /job offers/i }).waitFor({ timeout: 10000 });
@@ -213,7 +209,7 @@ await run('development', 5391, async page => {
   await page.waitForFunction(() => window.__bcp.player.coach.phase !== 'offers');
   await page.evaluate(() => window.__bcp.setPlayer(p => ({ ...p, coach: { ...p.coach, phase: 'retired', history: [{ year: 2026, team: p.team, league: p.league, place: 3, size: 12, target: 5, w: 30, l: 20, otl: 4, roundsWon: 0, champion: false, ovr: 51 }] } })));
   await page.getByRole('button', { name: /start a new career/i }).waitFor();
-  expect(await page.getByRole('heading', { name: /two careers/i }).count() === 0, 'his send-off has no playing career in it');
+  expect(await page.getByText(/as a player and a coach/i).count() === 0, 'his send-off has no playing career in it');
   await page.getByRole('button', { name: /start a new career/i }).click();
   await page.waitForFunction(() => window.__bcp.screen === 'creation');
   await page.waitForTimeout(500);
@@ -221,9 +217,9 @@ await run('development', 5391, async page => {
   expect(after.length === 2 && after[0].coachOnly && after[0].coaching.seasons === 1, 'he gets his own entry in the Hall of Records');
   await page.reload();
   await page.waitForFunction(() => window.__bcp);
-  await page.getByRole('button', { name: /hall of records/i }).press('Enter'); // only its bottom edge can be clicked
+  await page.getByRole('button', { name: /hall of records/i }).first().click();
   await page.getByRole('button', { name: /direct hire/i }).click();
-  await page.getByText(/what it paid/i).waitFor({ timeout: 5000 });
+  await page.getByRole('heading', { name: /your coaching career/i }).waitFor({ timeout: 5000 });
   expect(await page.getByRole('button', { name: /see your playing career/i }).count() === 0, 'and it opens on the coaching career alone');
 });
 

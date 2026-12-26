@@ -23,7 +23,7 @@ export const LEGACY_BUYS = [
   {
     id: 'rink', name: 'A Rink With Your Name on It', cost: 55000000,
     desc: 'A community rink in your hometown, paid for by you and named after you.',
-    effect: '+150 FAN when it opens and +10 FAN every season, and kids who learned to skate there turn up in later drafts',
+    effect: '+150 fans when it opens and +10 every season, and kids who learned to skate there turn up in later drafts',
     coachEffect: '+60 REP when it opens and +5 REP every season, and kids from it turn up in later drafts'
   },
   {

@@ -1,13 +1,12 @@
 import { useEffect } from 'react';
 import { useAppContext } from '../AppContext';
-import TeamLogo from '../components/TeamLogo';
 import { LEAGUE_CONFIG, getOpponentPool, getPlayoffRounds, getPrimaryRival, getTeamData } from '../data/teams';
-import { championsOf, getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
+import { getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
 import { clubKey } from '../utils/clubs';
 import { advanceFrontOffices, ensureFrontOffices } from '../utils/frontOffice';
 import { clubRecord, placeIn, projectedTable } from '../utils/leagueState';
 import { closeSeason } from '../utils/leagueYear';
-import { advancePeers, leagueLabel } from '../utils/peers';
+import { advancePeers, flagFor, leagueLabel } from '../utils/peers';
 import { runProRel } from '../utils/proRel';
 import { calledThisJune, nextSummer, playSeason } from '../utils/world';
 import { computeCareerScore } from '../utils/careerScore';
@@ -15,7 +14,6 @@ import { clubSummer, ownerPush, PLANS, sellClub } from '../utils/juniorClub';
 import { formatMoney, formatMoney3 as money, ordinal, withTeamArticle } from '../utils/format';
 import { bracketFormat } from '../utils/playoffBracket';
 import { drawBracket, fieldOf, opponentIn, playRound, startRound } from './bracket';
-import { TAG, TAG_AMBER, TAG_GREEN, TAG_RED, TITLE_MD, kickerClass } from '../utils/ui';
 import { ARCHETYPES, CAMP_CARDS, DECIDERS, EVENTS, FILM_CALL, GRIPES, MARKET, MOMENTS, OFFER_TRAITS, PERKS, PREP_CALL, SYSTEMS, TV_NIGHTS, TV_REP, boss, leagueWords, mainAttr, playedAttr, setBossLeague } from './data';
 import {
   MINIGAME_ATTR, attrsOf, drawCamps, raiseAttrs, startingAttrs, applyEffects, castOf, coachBonus, coachOfYear, drawCards, drawMoment, drawExtraEvent, drawLateEvent, driftTrust, fillText, callStands, gripeFor, jobOffers, offerFrom, jobRank, outgrown, exitCall, OLD_CLUB_PRESS, friendOwner,
@@ -35,15 +33,23 @@ import { fileWhole, keepStorage } from '../utils/store';
 import CoachRetirement from './CoachRetirement';
 import Preseason from './Preseason';
 import Combine from './Combine';
-import { CallCard, Outcome } from './Call';
+import { CallPage, Came, Options } from './Call';
 import Review from './Review';
 import { CoachMinigame } from './Minigames';
 import { GAME_TITLES } from './minigameLogic';
 import { addGains, diffChips, effectChips, teamMetric } from './labels';
-import TrophyImage from '../components/TrophyImage';
 import { againstUs, playShootout, shootersOf } from './shootout';
 import { ShootoutPick, ShootoutResult } from './ShootoutScreen';
-import { CupFrame, CupMatchup, CupVerdict, OfferCard, OfferGrid, PickCard, PickGrid, ScreenHead, StandingsTable } from './Cards';
+import { Answers, Office, PickCard, PickCards, PickPage, SeriesPage, Standings, StandingsTable } from './Cards';
+import tv from '../art/tv.svg?raw';
+import { getPlayoffTrophyImage } from '../data/awards';
+import Champions from '../home/Champions';
+import { Art, Flag, Go, Page, Press, Stat, Verdict } from '../home/kit';
+import { BLUE } from '../home/look';
+import Offer, { OfferPage } from '../home/Offer';
+import { plainTitle, say, titled } from '../home/words';
+import { clubLook, nationLook } from '../utils/clubLook';
+import { boxes, offerRow } from './boxes';
 
 // THE COACHING CAREER, ONE SCREEN.
 //
@@ -55,12 +61,12 @@ import { CupFrame, CupMatchup, CupVerdict, OfferCard, OfferGrid, PickCard, PickG
 // out of contract or wanted by a bigger league. After a firing he can spend a
 // year on TV ('tv') before the next offers. Retiring opens 'retired', and so
 // does the end of the farewell season his age brings (exitCall).
-// The card beside it is CoachDashboard.
+// The strip under it is CoachDashboard.
 
 const byId = (list, id) => list.find(x => x.id === id);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const deal = (list, n) => [...list].sort(() => Math.random() - 0.5).slice(0, n).map(x => x.id);
-const yearLabel = (y) => `${y}/${String(y + 1).slice(2)}`;
+const yearLabel = (y) => `${y}-${String(y + 1).slice(2)}`;
 const clubsOf = (state, league) => getOpponentPool(league).map(t => ({ id: t.id, ...clubRecord(state, t.id, league) }));
 const leagueName = (lg) => LEAGUE_CONFIG[lg]?.name || lg;
 const GAME = { 7: 'Game Seven', 5: 'Game Five', 3: 'Game Three' };
@@ -70,11 +76,6 @@ const GAME = { 7: 'Game Seven', 5: 'Game Five', 3: 'Game Three' };
 // five, against a clearly better one about three in four.
 const SERIES_EDGE = 0.03;
 const PREP_EDGE = 0.03;
-const TRAIT_TONE = { good: 'text-[#22E748]', bad: 'text-[#ef4444]', mixed: 'text-[#F59E0B]' };
-
-const PRIMARY = 'btn-primary px-6 py-3 rounded-xl text-sm sm:text-base cursor-pointer';
-const SECONDARY = 'btn-secondary px-5 py-2.5 rounded-lg text-sm cursor-pointer';
-
 // ── The world ───────────────────────────────────────────────────────────────
 
 // A Hall of Famer's name opens one good bench straight away.
@@ -325,35 +326,9 @@ function optionChips(o, { names, archetype, rival }) {
 // His video coach makes every game a little easier to read.
 const gameDifficulty = (base, coach) => Math.max(0, Math.min(1, base - momentOdds(coach) - staffEffects(coach.staff).ease));
 
-function Panel({ kicker, kickerTone, title, children }) {
-  return (
-    <section className="game-panel p-5 sm:p-8 flex flex-col gap-5">
-      <div>
-        {kicker && <span className={kickerClass(kickerTone)}>{kicker}</span>}
-        <h2 className={`${TITLE_MD} mt-1`}>{title}</h2>
-      </div>
-      {children}
-    </section>
-  );
-}
-
-// Where he is in the preseason or the season, lit up: the All-Star Weekend's tracker.
-function Tracker({ steps, on }) {
-  return (
-    <ol className="w-full grid gap-1.5 sm:gap-3" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
-      {steps.map(([when, what], i) => (
-        <li key={what} aria-current={i === on ? 'step' : undefined}
-            className={`rounded-xl border px-1 sm:px-2 py-3 text-center transition-colors ${i === on
-              ? 'border-[#F59E0B]/70 bg-[#F59E0B]/[0.10]'
-              : 'border-[rgba(255,255,255,0.08)] bg-[#0a0d12]'}`}>
-          <p className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.18em] ${i === on ? 'text-[#F59E0B]' : 'text-[#8c96a8]'}`}>{when}</p>
-          <p className={`mt-1 text-[10px] sm:text-sm font-black sports-font uppercase leading-tight ${i === on ? 'text-white' : 'text-slate-400'}`}>{what}</p>
-        </li>
-      ))}
-    </ol>
-  );
-}
-const SEASON_STEPS = [['October', 'Opening'], ['January', 'Deadline'], ['March', 'Stretch Run'], ['April', 'Playoffs']];
+// Where he is in the season.
+const SEASON_STEPS = [['October', 'Opening'], ['January', 'Deadline'], ['March', 'Stretch Run'], ['April', 'Playoffs']].map(([name, sub]) => ({ name, sub }));
+const TV_STEPS = [['October', 'On Air'], ['January', 'The Big Question'], ['Summer', 'New Offers']].map(([name, sub]) => ({ name, sub }));
 
 // ── The screen ──────────────────────────────────────────────────────────────
 
@@ -373,9 +348,7 @@ export default function CoachApp() {
   }, [page]);
   if (!player?.coach) {
     return (
-      <div className="game-panel p-6 text-center max-w-2xl w-full mx-auto">
-        <button onClick={handleNewGame} className={SECONDARY}>Start a new career</button>
-      </div>
+      <Page alone><div className="max-w-[640px] mx-auto px-4 py-16"><Go onClick={handleNewGame}>Start a New Career</Go></div></Page>
     );
   }
   // A coach saved before the coaching year existed starts at the top of it.
@@ -593,6 +566,8 @@ export default function CoachApp() {
     save(next, after);
   };
 
+  const look = coach.job ? clubLook(player.team, player.league) : BLUE;
+  const home = { look, team: player.team, league: player.league };
   let body;
 
   if (coach.phase === 'archetype') {
@@ -604,15 +579,12 @@ export default function CoachApp() {
     };
     // A challenge starts him in a job he already has (utils/challenges).
     body = coach.start ? <Settled onSettle={() => takeJob(coach.start)} /> : coach.archetype ? <Settled onSettle={() => settle(coach.archetype)} /> : (
-      <Panel title="What Kind of Coach Are You?">
-        <p className="text-slate-400 -mt-2">You pick this once, and it stays with you for the whole coaching career.</p>
-        <PickGrid>
-          {ARCHETYPES.map(a => (
-            <PickCard key={a.id} title={a.name} flavor={a.flavor} perks={a.perks} flaws={a.flaws} lines
-                      onPick={() => settle(a.id)} />
-          ))}
-        </PickGrid>
-      </Panel>
+      <PickPage look={BLUE} title="What Kind of Coach Are You?" line="You pick this once, and it stays with you for the whole coaching career."
+                next={{ ready: !!coach.leaning, label: "See Who’s Calling", wait: 'Pick One', onClick: () => settle(coach.leaning) }}>
+        <PickCards>
+          {ARCHETYPES.map(a => <PickCard key={a.id} title={a.name} line={a.flavor} outs={boxes(a)} picked={coach.leaning === a.id} play={!coach.leaning} onPick={() => save({ ...coach, leaning: a.id })} />)}
+        </PickCards>
+      </PickPage>
     );
   } else if (coach.phase === 'offers') {
     const here = coach.job && withTeamArticle(getFullTeamName(coach.job.team, coach.job.league), coach.job.league);
@@ -630,80 +602,65 @@ export default function CoachApp() {
     const cold = coach.cold;
     // What people who know him there are worth, on top of what comes with the job.
     const tiePerks = (o) => [
-      ...(o.old ? [{ name: 'Your old fans, from day one', effect: `+${OLD_CLUB_PRESS} PRESS` }] : []),
-      ...(o.gm ? [{ name: o.gm.owns ? 'A friend who owns the club' : 'A friend in the front office', effect: `+${friendOwner(o.gm)} OWNER` }] : [])
+      ...(o.old ? [{ name: 'Your old fans', effect: `+${OLD_CLUB_PRESS} PRESS` }] : []),
+      ...(o.gm ? [{ name: o.gm.owns ? 'A friend owns the club' : 'A friend in the front office', effect: `+${friendOwner(o.gm)} OWNER` }] : [])
     ];
+    const rows = (list) => (list || []).map(offerRow);
     body = (
-      <section className="game-panel p-6 sm:p-10">
-        <ScreenHead kicker={fired ? 'Fired' : null} kickerTone="red" title={contractUp ? 'Your Next Contract' : 'Job Offers'} line={line} />
-        <OfferGrid>
-          {canStay && (
-            <OfferCard team={coach.job.team} league={coach.job.league} tag="Your club" money={money(coach.job.salary)}
-                       term={`${coach.job.years} ${coach.job.years === 1 ? 'year' : 'years'} left`}
-                       rows={[{ label: 'Role', value: 'Head coach' }, { label: 'Owner', value: coach.owner >= 60 ? 'Happy with you' : coach.owner >= 40 ? 'Watching closely' : 'Losing patience', tone: coach.owner >= 40 ? 'text-white' : 'text-[#ef4444]' }]}
-                       perks={byId(OFFER_TRAITS, coach.job.trait)?.perks} flaws={byId(OFFER_TRAITS, coach.job.trait)?.flaws}
-                       cta="STAY" onTake={() => save(toNextSeason(player, coach, state))} />
-          )}
-          {coach.offers.map(o => {
-            const clubs = clubsOf(state, o.league);
-            const projected = placeIn(projectedTable(state, clubs, o.league), o.team);
-            const trait = byId(OFFER_TRAITS, o.trait);
-            // Up or down the ladder of leagues (jobRank), said on the card
-            // so the tag isn't a mystery.
-            const move = coach.job && !o.resign ? Math.sign(jobRank(o.league) - jobRank(coach.job.league)) : 0;
-            const from = coach.job && leagueLabel(coach.job.league);
-            return (
-              <OfferCard key={`${o.league}:${o.team}`} team={o.team} league={o.league}
-                         tag={o.resign ? 'Extension' : o.parent ? 'Your NHL parent club' : o.own ? 'Your own club' : o.wanted ? 'For your challenge' : o.hall ? 'For a Hall of Famer' : o.old ? 'Your old club' : o.gm ? (o.gm.coach ? 'An old coach' : 'An old teammate') : move > 0 ? 'A step up' : move < 0 ? 'A step down' : null}
-                         tagTone={o.resign || o.parent ? 'text-[#22E748]' : o.hall ? 'text-[#F59E0B]' : o.own || o.wanted || o.old || o.gm ? 'text-[#9FB4FF]' : move > 0 ? 'text-[#60a5fa]' : 'text-slate-400'}
-                         money={money(o.salary)} term={o.own ? 'For as long as you like' : `${o.years}-year contract`}
-                         rows={[
-                           { label: 'Role', value: 'Head coach' },
-                           ...(move ? [{ label: 'Level', value: `${leagueLabel(o.league)}, ${move > 0 ? 'above' : 'below'} the ${from}` }] : []),
-                           { label: 'Projected finish', value: `#${projected} of ${clubs.length}` },
-                           ...(trait ? [{ label: 'Situation', value: boss(trait.name, o.league), tone: TRAIT_TONE[trait.kind] }] : []),
-                           ...(o.gm ? [{ label: friendWas(o.gm), value: `${o.gm.name}, ${friendRole(o.gm, o.league)}` }] : []),
-                           ...(o.own ? [{ label: 'Job security', value: "You can't be fired", tone: 'text-[#22E748]' }, { label: 'A bad season', value: 'Double the REP lost', tone: 'text-[#f87171]' }] : [])
-                         ]}
-                         perks={[...tiePerks(o), ...(trait?.perks || [])]} flaws={trait?.flaws}
-                         cta={o.resign ? 'SIGN EXTENSION' : 'TAKE THE JOB'} onTake={() => takeJob(o)} attrs={{ 'data-level': o.league }} />
-            );
-          })}
-          {fired && !coach.review.tv && !coach.farewell && (
-            <OfferCard name="A Year on TV" sub="Studio analyst" crest={<span className="text-3xl leading-none" aria-hidden="true">📺</span>}
-                       tag="Step away" tagTone="text-slate-400" money={money(tvPay(coach))} term="One season"
-                       rows={[{ label: 'Role', value: 'On the panel' }, { label: 'Next summer', value: 'New offers' }, { label: 'What it costs', value: 'A year of your career', tone: 'text-[#f87171]' }]}
-                       perks={[{ name: 'Reputation', effect: `+${TV_REP} REP` }]}
-                       cta="TAKE THE YEAR" onTake={() => save({ ...coach, phase: 'tv', tv: { night: pick(TV_NIGHTS).id } })} />
-          )}
-        </OfferGrid>
-        {cold && <p className="mt-5 text-sm text-slate-400 text-center max-w-2xl mx-auto">{cold.name} {cold.owns ? 'owns' : 'runs'} {withTeamArticle(getFullTeamName(cold.team, cold.league), cold.league)} now. The two of you never got on when {cold.coach ? 'he coached you' : 'you played together'}, and he isn't calling.</p>}
-      </section>
+      <OfferPage look={look} title={fired && !coach.review?.tv ? 'Let Go' : contractUp ? 'Your Next Contract' : 'Job Offers'} line={fired && !coach.review?.tv && !coach.farewell ? line.replace(/talk\.$/, 'talk, and so does the network.') : line}
+                 after={cold && <p className="max-w-[1280px] mx-auto px-4 web:px-10 pb-7 text-[16px] web:text-[18px] leading-[1.45] font-medium">{say(`${cold.name} ${cold.owns ? 'owns' : 'runs'} ${withTeamArticle(getFullTeamName(cold.team, cold.league), cold.league)} now. The two of you never got on when ${cold.coach ? 'he coached you' : 'you played together'}, and he isn't calling.`)}</p>}>
+        {canStay && (
+          <Offer team={coach.job.team} league={coach.job.league} tag="Your Club" big={money(coach.job.salary)} small={`/year, ${coach.job.years} ${coach.job.years === 1 ? 'year' : 'years'} left`}
+                 lines={['Head coach', boss(coach.owner >= 60 ? 'The owner is happy with you' : coach.owner >= 40 ? 'The owner is watching closely' : 'The owner is losing patience')]}
+                 perks={rows(byId(OFFER_TRAITS, coach.job.trait)?.perks)} flaws={rows(byId(OFFER_TRAITS, coach.job.trait)?.flaws)}
+                 go={{ label: 'Stay', onClick: () => save(toNextSeason(player, coach, state)) }} />
+        )}
+        {coach.offers.map(o => {
+          const clubs = clubsOf(state, o.league);
+          const projected = placeIn(projectedTable(state, clubs, o.league), o.team);
+          const trait = byId(OFFER_TRAITS, o.trait);
+          // Up or down the ladder of leagues (jobRank), said on the card
+          // so the tag isn't a mystery.
+          const move = coach.job && !o.resign ? Math.sign(jobRank(o.league) - jobRank(coach.job.league)) : 0;
+          return (
+            <Offer key={`${o.league}:${o.team}`} team={o.team} league={o.league} level={o.league}
+                   tag={o.resign ? 'Extension' : o.parent ? 'Your NHL Parent Club' : o.own ? 'Your Own Club' : o.wanted ? 'For Your Challenge' : o.hall ? 'For a Hall of Famer' : o.old ? 'Your Old Club' : o.gm ? (o.gm.coach ? 'An Old Coach' : 'An Old Teammate') : move > 0 ? 'A Step Up' : move < 0 ? 'A Step Down' : null}
+                   big={money(o.salary)} small={o.own ? '/year, for as long as you like' : `/year, ${o.years} ${o.years === 1 ? 'year' : 'years'}`}
+                   lines={[
+                     `Head coach${trait ? `, ${boss(trait.name, o.league).toLowerCase()}` : ''}`,
+                     `${o.league === 'NHL' ? 'Projected' : `${leagueLabel(o.league)}, projected`} to finish ${ordinal(projected)} of ${clubs.length}`,
+                     o.gm && `${o.gm.name}, ${friendWas(o.gm).toLowerCase()}, ${o.gm.owns ? 'owns the club' : `is the ${friendRole(o.gm, o.league)}`}`
+                   ]}
+                   perks={[...rows(tiePerks(o)), ...rows(trait?.perks), ...(o.own ? [['You can’t be fired', '']] : [])]} flaws={[...rows(trait?.flaws), ...(o.own ? [['Reputation lost in a bad season', 'Double']] : [])]}
+                   go={{ label: o.resign ? 'Sign Again' : 'Take the Job', onClick: () => takeJob(o) }} />
+          );
+        })}
+        {fired && !coach.review.tv && !coach.farewell && (
+          <Offer name="A Year on TV" art={<Art svg={tv} className="w-[76px] web:w-[118px]" />} big={money(tvPay(coach))} small="for the season" lines={['Studio analyst', 'New offers next summer']}
+                 perks={[['Reputation', `+${TV_REP}`]]} flaws={[['What it costs', 'A year']]}
+                 go={{ label: 'Take the Year', onClick: () => save({ ...coach, phase: 'tv', tv: { night: pick(TV_NIGHTS).id } }) }} />
+        )}
+      </OfferPage>
     );
   } else if (coach.phase === 'tv') {
     const night = byId(TV_NIGHTS, coach.tv.night);
     const club = withTeamArticle(getFullTeamName(coach.job.team, coach.job.league), coach.job.league);
     const text = night.text.replaceAll('{club}', club).replace(/(^|[.!?] )the /g, (_, before) => `${before}The `);
-    const head = { kicker: `${yearLabel(coach.since + coach.seasons)} · A Year on TV`, kickerTone: 'amber', title: '📺 Live on the Panel', text };
     const { said, rep } = coach.tv;
     const RISK = { win: TV_REP + 20, lose: -10 };
-    const chip = (n) => (n > 0 ? { perks: [{ name: 'Reputation', effect: `+${n} REP` }] } : { flaws: [{ name: 'Reputation', effect: `${n} REP` }] });
-    body = said
-      ? (
-        <Outcome {...head} label={said.label} result={said.text} success={said.success} chips={chip(rep)}>
-          <button data-play className={`${PRIMARY} self-start`} onClick={finishTv}>See Who's Calling</button>
-        </Outcome>
-      )
-      : (
-        <CallCard {...head}
-                  options={[{ label: night.say, risky: true, works: chip(RISK.win), fails: chip(RISK.lose) }, { label: night.pass, works: chip(TV_REP) }]}
-                  onPick={(o) => {
-                    const ok = o.risky ? chance(0.5) : null;
-                    save({ ...coach, tv: { ...coach.tv, rep: ok === null ? TV_REP : ok ? RISK.win : RISK.lose, said: { label: o.label, success: ok, text: ok === null ? night.calm : ok ? night.works : night.fails } } });
-                  }} />
-      );
+    const chip = (n) => ({ [n > 0 ? 'perks' : 'flaws']: [{ name: 'Reputation', effect: `${n > 0 ? '+' : ''}${n} REP` }] });
+    body = (
+      <CallPage {...home} big={false} team={null} steps={TV_STEPS} at={1} title="Live on the Panel" text={text}
+                options={[{ label: night.say, risky: true, chance: 0.5, works: chip(RISK.win), fails: chip(RISK.lose) }, { label: night.pass, works: chip(TV_REP) }]}
+                onPick={(o) => {
+                  const ok = o.risky ? chance(0.5) : null;
+                  save({ ...coach, tv: { ...coach.tv, rep: ok === null ? TV_REP : ok ? RISK.win : RISK.lose, said: { label: o.label, success: ok, text: ok === null ? night.calm : ok ? night.works : night.fails } } });
+                }}>
+        {said && <Came label={said.label} result={said.text} success={said.success} chips={chip(rep)} go="See Who’s Calling" onGo={finishTv} />}
+      </CallPage>
+    );
   } else if (coach.phase === 'preseason') {
-    body = <Preseason coach={coach} state={state} save={save} yearLabel={yearLabel} bank={player.stats?.earnings || 0}
+    body = <Preseason coach={coach} state={state} save={save} bank={player.stats?.earnings || 0}
                       onPay={(cost) => ({ stats: { ...player.stats, earnings: Math.max(0, (player.stats?.earnings || 0) - cost) } })} />;
   } else if (coach.phase === 'season') {
     const spots = Math.min(LEAGUE_CONFIG[s.league]?.playoffSpots || 8, s.size);
@@ -718,7 +675,8 @@ export default function CoachApp() {
       ...(def.id === 'shootout' ? Object.fromEntries((coach.men || []).map(m => [m.id, m.id])) : {}) };
     const rivalName = !s.sub && card.rival && withTeamArticle(getFullTeamName(card.rival, s.league), s.league);
     const fillCard = (t) => boss(fillText(t, { ...words, ...namesOf(coach.men, cast, storyRec) }));
-    const kicker = rivalName ? `${yearLabel(s.year)} · Rivalry Night vs ${rivalName}` : yearLabel(s.year);
+    const night = rivalName && `Rivalry Night vs. ${rivalName}`;
+    const stage = { steps: SEASON_STEPS, at: s.card, before: night && <p className="head mb-2 text-[16px] web:text-[20px] leading-[1.2]">{night}</p>, vs: rivalName ? { team: card.rival, league: s.league } : null };
     // Settles a call, made by picking an option or by playing a minigame.
     const settle = (label, res, game = false, risky = game) => {
       // A rivalry night is played in front of everyone.
@@ -744,23 +702,19 @@ export default function CoachApp() {
     };
     if (s.view === 'card' && def.game) {
       body = (
-        <section className="game-panel p-5 sm:p-8 flex flex-col gap-5">
-          <Tracker steps={SEASON_STEPS} on={s.card} />
-          <CoachMinigame team={s.team} league={s.league} opp={rivalName && card.rival} key={`${s.year}-${s.card}-${s.sub}`} kind={def.game} blurb={def.text} stakes={rivalName ? 'Rivalry night' : 'Regular season'}
-                         difficulty={gameDifficulty(rivalName ? 0.45 : 0.3, coach)}
-                         onComplete={(won) => {
-                           const g = won ? def.gameWin : def.gameLose;
-                           settle(`${GAME_TITLES[def.game]}: ${won ? 'won' : 'lost'}`, { success: won, effects: { edge: g.edge || 0, room: g.room || 0, press: g.press || 0 }, text: g.text }, true);
-                         }} />
-        </section>
+        <CoachMinigame team={s.team} league={s.league} opp={rivalName && card.rival} key={`${s.year}-${s.card}-${s.sub}`} kind={def.game} lead={def.text} stakes={rivalName ? 'Rivalry Night' : 'Regular Season'}
+                       difficulty={gameDifficulty(rivalName ? 0.45 : 0.3, coach)}
+                       onComplete={(won) => {
+                         const g = won ? def.gameWin : def.gameLose;
+                         settle(`${GAME_TITLES[def.game]}: ${won ? 'won' : 'lost'}`, { success: won, effects: { edge: g.edge || 0, room: g.room || 0, press: g.press || 0 }, text: g.text }, true);
+                       }} />
       );
     } else if (s.view === 'card' && def.id === 'shootout') {
       const seed = s.year * 10 + s.card;
       const six = shootersOf(coach.men, { seed, bonus: momentOdds(coach) });
       const goals = 1 + seed % 4;
       body = (
-        <ShootoutPick top={<Tracker steps={SEASON_STEPS} on={s.card} />} tone={rivalName ? '#F59E0B' : '#9FB4FF'} text={def.text}
-                      kicker={`${rivalName ? `Rivalry night vs ${rivalName}` : yearLabel(s.year)} · Tied ${goals}-${goals} after overtime`}
+        <ShootoutPick look={look} steps={SEASON_STEPS} at={s.card} text={def.text} before={`${night ? `${night}, tied` : 'Tied'} ${goals}-${goals} after overtime`}
                       six={six} order={s.shoot || []} stakes={optionChips({ win: 1, lose: -1 }, { names: {}, archetype: coach.archetype, rival: !!rivalName })}
                       onOrder={(shoot) => saveSeason({ shoot })}
                       onGo={() => {
@@ -770,25 +724,22 @@ export default function CoachApp() {
       );
     } else if (s.view === 'card') {
       body = (
-        <CallCard kicker={kicker} kickerTone={rivalName ? 'amber' : 'neutral'} title={fillCard(def.title)} text={fillCard(def.text)}
-                  top={<Tracker steps={SEASON_STEPS} on={s.card} />}
-                  options={def.options.map(o => ({ ...optionChips(o, { names: namesOf(coach.men, cast, storyRec), archetype: coach.archetype, rival: !!rivalName }), label: fillCard(o.label), o }))}
+        <CallPage {...home} {...stage} title={plainTitle(fillCard(def.title))} text={fillCard(def.text)}
+                  options={def.options.map(o => ({ ...optionChips(o, { names: namesOf(coach.men, cast, storyRec), archetype: coach.archetype, rival: !!rivalName }), chance: o.odds != null ? Math.min(0.95, o.odds + (card.kind === 'moment' ? momentOdds(coach) : 0)) : null, label: fillCard(o.label), o }))}
                   onPick={({ o }) => settle(fillCard(o.label), resolveOption(o, card.kind === 'moment' ? momentOdds(coach) : 0), false, o.odds !== undefined)} />
       );
     } else if (s.view === 'result') {
+      // A stretch can have a second call in it before the games are played.
       const second = !s.sub && extra;
-      const playNext = () => playStretch(coach);
-      const Shown = s.result.shootout ? ShootoutResult : Outcome;
-      body = (
+      const go = second ? 'Next Call' : 'Play the Next Stretch';
+      const onGo = second ? () => saveSeason({ sub: 1, view: 'card', result: null }) : () => playStretch(coach);
+      const r = s.result;
+      body = r.shootout ? <ShootoutResult look={look} steps={SEASON_STEPS} at={s.card} result={r.shootout} chips={diffChips({ ...r.diff, trust: [] })} go={go} onGo={onGo} /> : (
         // The call's words as they were filled in when he made it: a story is
         // closed once it's settled, so its player's name isn't there to fill.
-        <Shown kicker={kicker} kickerTone={rivalName ? 'amber' : 'neutral'} title={s.result.title || fillCard(def.title)} text={s.result.setup || fillCard(def.text)}
-                 top={<Tracker steps={SEASON_STEPS} on={s.card} />}
-                 label={s.result.label} result={s.result.shootout || s.result.text} success={s.result.risky === false ? null : s.result.success} chips={diffChips(s.result.shootout ? { ...s.result.diff, trust: [] } : s.result.diff)}>
-          {second
-            ? <button data-play className={`${PRIMARY} self-start`} onClick={() => saveSeason({ sub: 1, view: 'card', result: null })}>Next Call</button>
-            : <button data-play className={`${PRIMARY} self-start`} onClick={playNext}>Play the Next Stretch</button>}
-        </Shown>
+        <CallPage {...home} {...stage} title={plainTitle(r.title || fillCard(def.title))} text={r.setup || fillCard(def.text)}>
+          <Came label={r.label} result={r.text} success={r.risky === false ? null : r.success} chips={diffChips(r.diff)} go={go} onGo={onGo} />
+        </CallPage>
       );
     } else {
       const table = standings(s.sim);
@@ -844,41 +795,31 @@ export default function CoachApp() {
         const start = draw ? startRound(draw, s.team) : playoffStart(me.place, spots, rounds).round;
         if (draw && start > 0) draw = playRound(draw, 0, { strengths: s.sim.strengths, per, bestOf: rounds[0].bestOf });
         const qualified = table.slice(0, spots).map(r => r.id);
-        const po = { rounds, round: start, start, path: [], bye: start > 0, seed: draw?.seeds[s.team]?.seed ?? me.place, seedLabel: draw?.seeds[s.team]?.label || null, draw, qualified, beaten: [], view: 'prep', moment: drawMoment(Math.random, [byId(MOMENTS, s.cards[1].id).game, PREP_CALL.game], true), decider: pick(DECIDERS).id, result: null, series: null, roundsWon: 0 };
+        const po = { rounds, round: start, start, bye: start > 0, seed: draw?.seeds[s.team]?.seed ?? me.place, seedLabel: draw?.seeds[s.team]?.label || null, draw, qualified, beaten: [], view: 'prep', moment: drawMoment(Math.random, [byId(MOMENTS, s.cards[1].id).game, PREP_CALL.game], true), decider: pick(DECIDERS).id, result: null, series: null, roundsWon: 0 };
         po.opponent = draw ? opponentIn(draw, start, s.team) : pickOpponent(po, s.sim.strengths, s.team);
         save({ ...coach, phase: 'playoffs', season: { ...s, playoffs: po } });
       };
       body = (
-        <Panel kicker={yearLabel(s.year)} title={firedNow ? boss('The Owner Wants a Word') : done ? 'Final Standings' : `After ${played} Games`}>
-          <Tracker steps={SEASON_STEPS} on={done ? 3 : s.card} />
-          <p className="text-slate-300">
-            {ordinal(me.place)} of {s.size}, {me.w}-{me.l}-{me.otl}. The target is {ordinal(s.target)}, and {wildCard ? 'the top three in each division and two wild cards in each conference make the playoffs' : `the top ${spots} make the playoffs`}.
-          </p>
-          {s.deal && s.card >= 2 && <p className="text-slate-400">{s.deal}</p>}
-          {s.calledUpFrom?.segment === s.sim.segment && <p className="text-slate-400">You're behind the bench now. The record so far is the old coach's.</p>}
-          {(s.news || []).filter(n => n.segment === s.sim.segment && !n.parent).map(n => (
-            <p key={n.team} className="text-slate-400">Around the league, {withTeamArticle(getFullTeamName(n.team, n.league), n.league)} fired {n.out || 'their head coach'} after a {n.w}-{n.l}-{n.otl} start.{n.in ? ` ${n.in} takes over.` : ''}</p>
-          ))}
+        <Standings look={look} team={s.team} league={s.league} steps={SEASON_STEPS} at={done ? 3 : s.card} me={me} title={firedNow ? boss('The Owner Wants a Word') : done ? 'Final Standings' : `After ${played} Games`}
+                   size={s.size} table={<StandingsTable rows={table} team={s.team} league={s.league} spots={spots} field={field} look={look} />}
+                   notes={[
+                     firedNow && `${boss('The owner')} has seen enough. You're out, with ${s.sim.games - played} games left.`,
+                     `The target is ${ordinal(s.target)}. ${wildCard ? 'The top three in each division and two wild cards in each conference make the playoffs.' : `The top ${spots} make the playoffs.`}`,
+                     !firedNow && !done && coach.owner < 30 && boss('The owner is losing patience.'),
+                     s.card >= 2 && s.deal,
+                     s.calledUpFrom?.segment === s.sim.segment && "You're behind the bench now. The record so far is the old coach's.",
+                     ...(s.news || []).filter(n => n.segment === s.sim.segment && !n.parent).map(n => `Around the league, ${withTeamArticle(getFullTeamName(n.team, n.league), n.league)} fired ${n.out || 'their head coach'} after a ${n.w}-${n.l}-${n.otl} start.${n.in ? ` ${n.in} takes over.` : ''}`)
+                   ]}>
           {/* THE PRESS, after a big stretch. He answers before the next one. */}
           {s.presser && !firedNow && (() => {
             const q = PRESS[s.presser.kind][s.presser.i];
             return (
-              <div className="rounded-xl border border-[rgba(255,255,255,0.1)] bg-white/[0.03] p-4 flex flex-col gap-3">
-                <p className={kickerClass('amber')}>The Press Conference</p>
-                <p className="text-slate-200">"{q.q}"</p>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {q.a.map(a => (
-                    <button key={a.label} data-play className="btn-secondary rounded-lg px-3 py-2.5 text-left cursor-pointer"
-                            onClick={() => { const c2 = applyEffects(coach, a.effects); save({ ...c2, season: { ...c2.season, presser: null, pressNote: a.result } }); }}>
-                      <span className="block text-sm font-black text-white normal-case tracking-normal">{a.label}</span>
-                      <span className="block mt-1 text-[10px] font-bold text-slate-400 normal-case tracking-normal">{(({ perks = [], flaws = [] }) => [...perks, ...flaws])(effectChips(a.effects)).map(c => boss(`${c.name} ${c.effect}`)).join(' · ')}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <Office title="The Press Conference" line={say(`"${q.q}"`)}>
+                <Answers list={q.a.map(a => ({ label: a.label, gives: boxes(effectChips(a.effects)), onClick: () => { const c2 = applyEffects(coach, a.effects); save({ ...c2, season: { ...c2.season, presser: null, pressNote: a.result } }); } }))} />
+              </Office>
             );
           })()}
-          {s.pressNote && <p className="text-slate-400">{s.pressNote}</p>}
+          {s.pressNote && <p className="px-4 py-3.5 web:px-6 web:py-5 bg-pale text-[17px] web:text-[19px] leading-[1.4] font-semibold">{say(s.pressNote)}</p>}
           {/* THE FRONT OFFICE: what he can ask the GM for, once a season each. */}
           {!done && !firedNow && !s.callUp && !s.presser && (() => {
             const gm = s.gm || {};
@@ -903,47 +844,34 @@ export default function CoachApp() {
               return { coach: { ...coach, job: { ...coach.job, years: coach.job.years + 2, salary } }, note: `Two more years, at ${money(salary)} a season.` };
             });
             return (
-              <div className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#0a0d12] p-4 flex flex-col gap-3">
-                <p className={kickerClass('neutral')}>The Front Office</p>
-                {s.gmNote && <p className="text-slate-300">{s.gmNote}</p>}
+              <Office title="The Front Office" line={s.gmNote}
+                      foot={[canTrade && 'A trade is likelier when the owner is behind you, and a refusal costs you with him.', canTalk && 'A new contract needs an owner at 65 or more.'].filter(Boolean).map(t => boss(t)).join(' ')}>
                 {(canTrade || canCall || canTalk) && (
-                  <div className="grid gap-2 sm:grid-cols-3">
-                    {canTrade && <button className={SECONDARY} onClick={trade}>Ask for a Trade</button>}
-                    {canCall && <button className={SECONDARY} onClick={callUp}>Call Up a Prospect</button>}
-                    {canTalk && <button className={SECONDARY} onClick={talk}>Talk Contract</button>}
+                  <div className="mt-3 flex flex-col web:flex-row gap-2">
+                    {canTrade && <Press className="flex-1 web:min-h-[60px]" onClick={trade}>Ask for a Trade</Press>}
+                    {canCall && <Press className="flex-1 web:min-h-[60px]" onClick={callUp}>Call Up a Prospect</Press>}
+                    {canTalk && <Press className="flex-1 web:min-h-[60px]" onClick={talk}>Talk Contract</Press>}
                   </div>
                 )}
-                {(canTrade || canTalk) && (
-                  <p className="text-[11px] text-[#8c96a8]">
-                    {canTrade && boss('A trade is likelier when the owner is behind you, and a refusal costs you with him. ')}
-                    {canTalk && boss('A new contract needs an owner at 65 or more.')}
-                  </p>
-                )}
-              </div>
+              </Office>
             );
           })()}
-          {s.callUp && !done && !firedNow && (
-            <div className="rounded-xl border border-[#22E748]/40 bg-[#22E748]/[0.06] p-4 flex flex-col gap-3">
-              <div className="flex items-center gap-3">
-                <TeamLogo teamId={s.callUp} league="NHL" size="small" />
-                <p className={kickerClass('green')}>A Call From the NHL</p>
-              </div>
-              <p className="text-slate-200">{withTeamArticle(getFullTeamName(s.callUp, 'NHL'), 'NHL', true)} fired their head coach this morning. The GM wants you behind their bench tonight, for the rest of this season and the next.</p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <button data-play className={PRIMARY} onClick={takeCallUp}>Take the Job</button>
-                <button className={SECONDARY} onClick={() => saveSeason({ callUp: null, callUpDeclined: true })}>Stay Where You Are</button>
-              </div>
-            </div>
-          )}
-          {firedNow && <p className="text-[#ef4444] font-black">{boss('The owner')} has seen enough. You're out, with {s.sim.games - played} games left.</p>}
-          {!firedNow && !done && coach.owner < 30 && <p className="text-[#F59E0B] font-black">{boss('The owner is losing patience.')}</p>}
-          <StandingsTable rows={table} team={s.team} league={s.league} spots={spots} target={s.target} field={field} />
-          {firedNow && <button data-play className={`${PRIMARY} w-full`} onClick={() => finishSeason(coach, { firedMidSeason: true })}>Season Review</button>}
-          {!firedNow && !done && !s.callUp && !s.presser && <button data-play className={`${PRIMARY} w-full`} onClick={nextCard}>Continue</button>}
-          {done && inField && <button data-play className={`${PRIMARY} w-full`} onClick={toPlayoffs}>Start the Playoffs</button>}
-          {done && !inField && <button data-play className={`${PRIMARY} w-full`} onClick={() => finishSeason(coach)}>Season Review</button>}
-        </Panel>
+          {firedNow && <Go onClick={() => finishSeason(coach, { firedMidSeason: true })}>Season Review</Go>}
+          {!firedNow && !done && !s.callUp && !s.presser && <Go onClick={nextCard}>Continue</Go>}
+          {done && inField && <Go onClick={toPlayoffs}>Start the Playoffs</Go>}
+          {done && !inField && <Go onClick={() => finishSeason(coach)}>Season Review</Go>}
+        </Standings>
       );
+      // The parent club's call comes over the table, and he answers it before anything else.
+      if (s.callUp && !done && !firedNow && !s.presser) {
+        const nhl = clubLook(s.callUp, 'NHL');
+        body = (
+          <CallPage look={nhl} team={s.callUp} league="NHL" steps={SEASON_STEPS} at={s.card} title="A Call From the NHL"
+                    text={`${withTeamArticle(getFullTeamName(s.callUp, 'NHL'), 'NHL', true)} fired their head coach this morning. The GM wants you behind their bench tonight, for the rest of this season and the next.`}
+                    options={[{ label: 'Take the Job', go: true }, { label: `Stay in ${getTeamData(s.team, s.league)?.city || 'Your Job'}` }]}
+                    onPick={(o) => (o.go ? takeCallUp() : saveSeason({ callUp: null, callUpDeclined: true }))} />
+        );
+      }
     }
   } else if (coach.phase === 'playoffs') {
     const po = s.playoffs;
@@ -957,121 +885,84 @@ export default function CoachApp() {
     const savePo = (patch, base = coach) => save({ ...base, season: { ...base.season, playoffs: { ...po, ...patch } } });
     const cupName = getPlayoffTitles(s.league).cupName;
     const opp = getFullTeamName(po.opponent, s.league);
-    // The spring so far: rounds he skipped with a bye, the series he's played,
-    // and this one once it's over.
-    const done = po.view === 'series' ? [{ round: po.round, opponent: po.opponent, won: po.series.won, score: `${po.series.wins}-${po.series.losses}` }] : [];
-    const path = [...Array.from({ length: po.start || 0 }, (_, i) => ({ round: i, bye: true, won: true })), ...(po.path || []), ...done];
     const oppSeed = po.draw?.seeds[po.opponent] || null;
     const seedText = (x, place) => (x?.label || (place ? `${ordinal(place)} seed` : null));
-    // His conference, for the kicker, while the bracket is still his half of it.
-    const conf = getTeamData(s.team, s.league)?.conf;
-    const confName = conf && po.round < po.rounds.length - 1 ? `${conf === 'West' ? 'Western' : conf === 'East' ? 'Eastern' : conf} Conference` : null;
     // The man behind the other bench, and his record against him.
     const theirBench = benchOf(coach.benches, s.league, po.opponent);
     const vs = coach.h2h?.[theirBench.name];
-    const oppCoach = { name: theirBench.name, record: vs ? `${vs.w}-${vs.l}` : null, nemesis: vs && vs.l >= 2 && vs.l > vs.w };
-    const frame = (children, series = po.series) => (
-      <CupFrame league={s.league} cupName={cupName} rounds={po.rounds} path={path} current={po.round} opponent={po.opponent} team={s.team}
-                mySeed={seedText({ label: po.seedLabel }, po.seed)} oppSeed={seedText(oppSeed, oppSeed?.seed || placeIn(standings(s.sim), po.opponent))} series={series} bestOf={round.bestOf}
-                draw={po.draw} kicker={`${yearLabel(s.year)} playoffs${confName ? ` · ${confName}` : ''}`} oppCoach={oppCoach}>
-        {children}
-      </CupFrame>
+    const against = vs && `You're ${vs.w}-${vs.l} against him${vs.l >= 2 && vs.l > vs.w ? ', and he has the better of you' : ''}.`;
+    const behind = `Behind their bench: ${theirBench.name.replace(' ', '\u00a0')}. ${against || ''}`.trim();
+    const seedOf = (x, seed) => { const t = seedText(x, seed); return t && t.replace(/^(\w+) (\d+)$/, (m, div, n) => `${ordinal(Number(n))} in the ${div}`); };
+    const paged = (props, children) => (
+      <SeriesPage mine={{ team: s.team, league: s.league, seed: seedOf({ label: po.seedLabel }, po.seed) }} theirs={{ team: po.opponent, league: s.league, seed: seedOf(oppSeed, oppSeed?.seed || placeIn(standings(s.sim), po.opponent)) }}
+                  bestOf={round.bestOf} score={round.bestOf > 1 ? [po.series?.wins || 0, po.series?.losses || 0] : null} games={po.series?.games} after={behind}
+                  round={po.round} rounds={po.rounds.map((r, i) => ({ name: r.name, sub: i === po.round ? (r.bestOf > 1 ? `Best of ${r.bestOf}` : 'One game') : i < po.start ? 'Bye' : i < po.round ? 'Won' : 'Later' }))} {...props}>{children}</SeriesPage>
     );
-    const kicker = `${last ? `${cupName || round.name} Final` : round.name} matchup`;
-    const notes = (
-      <>
-        {po.bye && po.round === po.start && po.start > 0 && <p className="text-sm text-slate-400 text-center mb-4">Your {ordinal(po.seed)}-place finish earned a bye through the {po.rounds[0].name}.</p>}
-        {po.prepText && po.round === po.start && po.view !== 'prep' && <p className={`text-sm text-center mb-4 ${po.prepWon ? 'text-[#22E748]' : 'text-slate-400'}`}>{po.prepText}</p>}
-      </>
-    );
-    // The Memorial Cup's way into its game: the game's name,
-    // what it's about, and one button.
-    const gameBrief = ({ start, title, blurb, read, reward }) => (
-      <div className="text-center">
-        <h4 className="text-xl sm:text-2xl font-black text-white sports-font uppercase mb-3">{title}</h4>
-        <p className="text-sm sm:text-base text-slate-300 font-sans mb-3 max-w-lg mx-auto">{blurb}</p>
-        <p className="text-sm text-[#8c96a8] font-sans mb-5 max-w-lg mx-auto">{read}</p>
-        <p className="mb-6 text-[10px] sm:text-xs font-black uppercase tracking-[0.2em] text-[#8c96a8]">A win adds <span className="text-[#22E748]">+1 {reward}</span></p>
-        <button type="button" data-play onClick={start}
-                className={`py-4 px-8 rounded-xl font-black sports-font text-lg uppercase tracking-widest hover:scale-105 transition-transform cursor-pointer ${last ? 'bg-[#F59E0B] text-black hover:bg-[#d97706]' : 'btn-primary'}`}>
-          Play {title}
-        </button>
-      </div>
-    );
+    const note = po.round !== po.start ? null : [
+      po.bye && po.start > 0 && `Your ${ordinal(po.seed)}-place finish earned a bye through the ${po.rounds[0].name}.`,
+      po.view !== 'prep' && po.prepText
+    ].filter(Boolean).join(' ');
+    const roundName = last ? `${cupName || round.name} Final` : round.name;
+    // The same two calls for a deciding game and for the Memorial Cup: each has
+    // its own chance of working and its own swing in this one game, the safe
+    // one a little and the gamble a lot, either way.
+    const deciders = (d, fillGame) => d.options.map(o => ({ label: fillGame(o.label), line: o.safe ? 'The safer call' : 'The gamble', risky: true, exact: Math.min(0.95, o.odds + momentOdds(coach)), o,
+      works: { perks: [{ name: 'to win tonight', effect: `+${Math.round(o.win * 100)}%` }] }, fails: { flaws: [{ name: 'to win tonight', effect: `${Math.round(o.lose * 100)}%` }] } }));
+    // What a title night says about his year.
+    const yearNow = standings(s.sim).find(r => r.id === s.team);
+    const springStats = [{ v: `${yearNow.w}-${yearNow.l}-${yearNow.otl}`, l: 'Your Record' }, { v: ordinal(yearNow.place), l: `of ${s.size}` }];
     const difficulty = gameDifficulty(0.5 + 0.4 * (po.round / Math.max(1, po.rounds.length - 1)), coach);
     if (po.view === 'prep') {
-      body = frame(
-        <CupMatchup kicker={kicker} final={last} opponentName={opp}>
-          {notes}
-          <CoachMinigame team={s.team} league={s.league} opp={po.opponent} key={`prep-${s.year}`} kind={PREP_CALL.game} title={PREP_CALL.gameTitle} blurb={PREP_CALL.blurb} reward="Scouting" stakes={round.name} difficulty={difficulty} brief={gameBrief}
-                         onComplete={(won) => {
-                           const gains = won ? { [MINIGAME_ATTR.prep]: 1 } : {};
-                           const after = { ...coach, ...raiseAttrs(coach, gains) };
-                           savePo({ view: 'card', prep: won ? PREP_EDGE : -0.01, prepText: (won ? PREP_CALL.gameWin : PREP_CALL.gameLose).text, prepWon: won },
-                                  { ...after, season: { ...after.season, mgGains: addGains(s.mgGains, gains) } });
-                         }} />
-        </CupMatchup>
+      body = (
+        <CoachMinigame team={s.team} league={s.league} opp={po.opponent} key={`prep-${s.year}`} kind={PREP_CALL.game} title={PREP_CALL.gameTitle} lead={PREP_CALL.blurb} stakes={round.name} difficulty={difficulty}
+                       onComplete={(won) => {
+                         const gains = won ? { [MINIGAME_ATTR.prep]: 1 } : {};
+                         const after = { ...coach, ...raiseAttrs(coach, gains) };
+                         savePo({ view: 'card', prep: won ? PREP_EDGE : -0.01, prepText: (won ? PREP_CALL.gameWin : PREP_CALL.gameLose).text, prepWon: won },
+                                { ...after, season: { ...after.season, mgGains: addGains(s.mgGains, gains) } });
+                       }} />
       );
     } else if (po.view === 'card' && byId(MOMENTS, po.moment).game) {
       const moment = byId(MOMENTS, po.moment);
-      body = frame(
-        <CupMatchup kicker={`${kicker} · Game 1`} final={last} opponentName={opp}>
-          {notes}
-          <CoachMinigame team={s.team} league={s.league} opp={po.opponent} key={`po-${s.year}-${po.round}`} kind={moment.game} blurb={moment.text} stakes={round.name} difficulty={difficulty} brief={gameBrief}
-                         onComplete={(won) => {
-                           const g = won ? moment.gameWin : moment.gameLose;
-                           const gains = won ? { [MINIGAME_ATTR[moment.game]]: 1 } : {};
-                           const series = playSeries({ mine: mine(g.edge * SERIES_EDGE), theirs, per, bestOf: round.bestOf, decider: true, first: won ? 'W' : 'L' });
-                           const after = { ...coach, ...raiseAttrs(coach, gains) };
-                           savePo({ view: series.decider ? 'decider' : 'series', result: { game: 1, label: GAME_TITLES[moment.game], text: g.text, success: won }, series },
-                                  { ...after, season: { ...after.season, mgGains: addGains(s.mgGains, gains) } });
-                         }} />
-        </CupMatchup>
+      body = (
+        <CoachMinigame team={s.team} league={s.league} opp={po.opponent} key={`po-${s.year}-${po.round}`} kind={moment.game} lead={[note, moment.text].filter(Boolean).join(' ')} stakes={`${last ? `${cupName || round.name} Final` : round.name}, Game 1`} difficulty={difficulty}
+                       onComplete={(won) => {
+                         const g = won ? moment.gameWin : moment.gameLose;
+                         const gains = won ? { [MINIGAME_ATTR[moment.game]]: 1 } : {};
+                         const series = playSeries({ mine: mine(g.edge * SERIES_EDGE), theirs, per, bestOf: round.bestOf, decider: true, first: won ? 'W' : 'L' });
+                         const after = { ...coach, ...raiseAttrs(coach, gains) };
+                         savePo({ view: series.decider ? 'decider' : 'series', result: { game: 1, label: GAME_TITLES[moment.game], text: g.text, success: won }, series },
+                                { ...after, season: { ...after.season, mgGains: addGains(s.mgGains, gains) } });
+                       }} />
       );
     } else if (po.view === 'card') {
       const moment = byId(MOMENTS, po.moment);
-      body = frame(
-        <CupMatchup kicker={`${kicker} · Game 1`} final={last} opponentName={opp}>
-          {notes}
-          <CallCard bare kicker={null} title={fill(moment.title)} text={fill(moment.text)}
-                    // Game one goes the way the call goes, and it tilts the rest of the series.
-                    options={moment.options.map(o => ({
-                      label: fill(o.label), risky: true, o,
-                      works: { perks: [{ name: 'The series', effect: teamMetric(o.win * SERIES_EDGE) }] },
-                      fails: { flaws: [{ name: 'The series', effect: teamMetric(o.lose * SERIES_EDGE) }] }
-                    }))}
-                    onPick={({ o }) => {
-                      const res = resolveOption(o, momentOdds(coach));
-                      const series = playSeries({ mine: mine(res.effects.edge * SERIES_EDGE), theirs, per, bestOf: round.bestOf, decider: true, first: res.success ? 'W' : 'L' });
-                      savePo({ view: series.decider ? 'decider' : 'series', result: { game: 1, label: fill(o.label), text: fill(res.text), success: res.success }, series });
-                    }} />
-        </CupMatchup>
+      const edge = (n) => [{ name: 'Team', effect: teamMetric(n * SERIES_EDGE) }];
+      body = paged({ now: 1, before: `${roundName}${round.bestOf > 1 ? ', Game 1' : ''}`, title: plainTitle(fill(moment.title)), text: [note, fill(moment.text)].filter(Boolean).join(' ') },
+        // Game one goes the way the call goes, and it tilts the rest of the series.
+        <Options options={moment.options.map(o => ({ label: fill(o.label), line: round.bestOf > 1 ? 'For the rest of the series' : null, risky: true, exact: Math.min(0.95, o.odds + momentOdds(coach)), o, works: { perks: edge(o.win) }, fails: { flaws: edge(o.lose) } }))}
+                 onPick={({ o }) => {
+                   const res = resolveOption(o, momentOdds(coach));
+                   const series = playSeries({ mine: mine(res.effects.edge * SERIES_EDGE), theirs, per, bestOf: round.bestOf, decider: true, first: res.success ? 'W' : 'L' });
+                   savePo({ view: series.decider ? 'decider' : 'series', result: { game: 1, label: fill(o.label), text: fill(res.text), success: res.success }, series });
+                 }} />
       );
     } else if (po.view === 'decider') {
       const game = GAME[round.bestOf] || 'The Deciding Game';
       const d = byId(DECIDERS, po.decider) || DECIDERS[0];
       const fillGame = (t) => fill(t).replace('{game}', game);
-      body = frame(
-        <CupMatchup kicker={`${kicker} · ${game}`} final={last} opponentName={opp}>
-          <p className="text-slate-400 text-sm text-center mb-4">Game {po.result.game || 1}: {po.result.text}</p>
-          <CallCard bare kicker={null} title={fillGame(d.title)} text={fillGame(d.text)}
-                    // Each call has its own chance of working and its own swing in
-                    // this one game: the safe one moves the odds a little, the
-                    // gamble a lot, either way.
-                    options={d.options.map(o => ({ label: fillGame(o.label), risky: true, tag: `${o.safe ? 'Safer' : 'Gamble'} · works ${Math.round(Math.min(0.95, o.odds + momentOdds(coach)) * 100)}%`, tagTone: o.safe ? TAG_GREEN : TAG_RED, o,
-                      works: { perks: [{ name: 'Your odds tonight', effect: `+${Math.round(o.win * 100)}%` }] },
-                      fails: { flaws: [{ name: 'Your odds tonight', effect: `${Math.round(o.lose * 100)}%` }] } }))}
-                    onPick={({ o }) => {
-                      const res = resolveOption(o, momentOdds(coach));
-                      const won = playDecider({ mine: mine(), theirs, per, success: res.success, win: o.win, lose: o.lose });
-                      const { wins, losses, games = [] } = po.series;
-                      savePo({
-                        view: 'series',
-                        result: { game: games.length + 1, label: fillGame(o.label), text: fill(res.text), success: res.success },
-                        series: { won, wins: wins + (won ? 1 : 0), losses: losses + (won ? 0 : 1), games: [...games, won ? 'W' : 'L'], decided: true }
-                      });
-                    }} />
-        </CupMatchup>
+      body = paged({ now: round.bestOf, before: `${roundName}, ${game}`, title: plainTitle(fill(d.title.replace('{game}: ', ''))), text: `${fillGame(d.text)} Game ${po.result.game || 1}: ${po.result.text}` },
+        <Options options={deciders(d, fillGame)}
+                 onPick={({ o }) => {
+                   const res = resolveOption(o, momentOdds(coach));
+                   const won = playDecider({ mine: mine(), theirs, per, success: res.success, win: o.win, lose: o.lose });
+                   const { wins, losses, games = [] } = po.series;
+                   savePo({
+                     view: 'series',
+                     result: { game: games.length + 1, label: fillGame(o.label), text: fill(res.text), success: res.success },
+                     series: { won, wins: wins + (won ? 1 : 0), losses: losses + (won ? 0 : 1), games: [...games, won ? 'W' : 'L'], decided: true }
+                   });
+                 }} />
       );
     } else if (po.view === 'memcup') {
       // THE MEMORIAL CUP. A CHL title isn't the end of a junior spring: the
@@ -1090,70 +981,30 @@ export default function CoachApp() {
       const gameName = stage === 0 ? 'the semi-final' : 'the final';
       const d = byId(DECIDERS, mc.decider) || DECIDERS[0];
       const fillGame = (t) => fill(t).replace('{game}', gameName);
-      const stages = ['Semi-final', 'Final'];
-      const head = (
-        <div className="text-center mb-5">
-          {mc.results[1] !== 'W' && <TrophyImage league="MEM" className="w-20 h-20 sm:w-28 sm:h-28 mx-auto mb-3" />}
-          <p className={kickerClass('amber')}>{yearLabel(s.year)} · The three league champions</p>
-          <h2 className={`${TITLE_MD} m-0`}>The Memorial Cup</h2>
-          <div className="flex items-center justify-center gap-2 mt-4 max-w-md mx-auto">
-            {stages.map((name, i) => {
-              const res = mc.results[i];
-              const tone = res === 'W' ? TAG_GREEN : res === 'L' ? TAG_RED : i === stage ? TAG_AMBER : `${TAG} text-[#8c96a8]`;
-              return <div key={name} className={tone}>{name}{res ? ` · ${res === 'W' ? 'Won' : 'Lost'}` : ''}</div>;
-            })}
-          </div>
-        </div>
-      );
-      const matchup = (
-        <div className="flex items-center justify-center gap-3 mb-5">
-          <TeamLogo teamId={s.team} league={s.league} size="small" />
-          <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#8c96a8]">vs</span>
-          <TeamLogo teamId={oppId} league={oppLg} size="small" />
-          <span className="text-sm font-black text-white">{oppName}<span className="text-[#8c96a8]"> · {oppLg} champions</span></span>
-        </div>
-      );
       const result = mc.results[stage];
+      const won = result === 'W', lifted = won && stage === 1;
+      const leave = (memCup) => finishSeason(coach, { roundsWon: po.roundsWon, champion: true, memCup });
+      const page = (props, children) => (
+        <SeriesPage mine={{ team: s.team, league: s.league, seed: `${s.league} champions` }} theirs={{ team: oppId, league: oppLg, seed: `${oppLg} champions` }} bestOf={1}
+                    round={stage} rounds={['Semi-Final', 'Final'].map((name, i) => ({ name, sub: { W: 'Won', L: 'Lost' }[mc.results[i]] || (i === stage ? 'One game' : 'Later') }))} before={`The Memorial Cup, ${stage ? 'Final' : 'Semi-Final'}`} {...props}>{children}</SeriesPage>
+      );
       if (!result) {
-        body = (
-          <div className="game-panel p-4 sm:p-8 mt-2">
-            {head}
-            {matchup}
-            <CallCard bare kicker={null} title={fillGame(d.title)} text={fillGame(d.text)}
-                      options={d.options.map(o => ({ label: fillGame(o.label), risky: true, tag: `${o.safe ? 'Safer' : 'Gamble'} · works ${Math.round(Math.min(0.95, o.odds + momentOdds(coach)) * 100)}%`, tagTone: o.safe ? TAG_GREEN : TAG_RED, o,
-                        works: { perks: [{ name: 'Your odds tonight', effect: `+${Math.round(o.win * 100)}%` }] },
-                        fails: { flaws: [{ name: 'Your odds tonight', effect: `${Math.round(o.lose * 100)}%` }] } }))}
-                      onPick={({ o }) => {
-                        const res = resolveOption(o, momentOdds(coach));
-                        const won = playDecider({ mine: mine(), theirs: theirsMc, per, success: res.success, win: o.win, lose: o.lose });
-                        const results = [...mc.results]; results[stage] = won ? 'W' : 'L';
-                        savePo({ mc: { ...mc, results, text: fill(res.text) } });
-                      }} />
-          </div>
+        body = page({ title: plainTitle(fill(d.title.replace('{game}: ', ''))), text: fillGame(d.text) },
+          <Options options={deciders(d, fillGame)}
+                   onPick={({ o }) => {
+                     const res = resolveOption(o, momentOdds(coach));
+                     const ok = playDecider({ mine: mine(), theirs: theirsMc, per, success: res.success, win: o.win, lose: o.lose });
+                     const results = [...mc.results]; results[stage] = ok ? 'W' : 'L';
+                     savePo({ mc: { ...mc, results, text: fill(res.text) } });
+                   }} />
         );
+      } else if (lifted) {
+        body = <Champions league={s.league} team={s.team} year={yearLabel(s.year)} word="Memorial Cup" trophy={getPlayoffTrophyImage('MEM')} story={`${mc.text} The best junior team in the country, and the ${cupName || 'league title'} on the shelf beside it.`} stats={springStats} go="On to the Summer" onGo={() => leave('won')} />;
       } else {
-        const won = result === 'W';
-        const lifted = won && stage === 1;
-        const leave = (memCup) => finishSeason(coach, { roundsWon: po.roundsWon, champion: true, memCup });
-        body = (
-          <div className="game-panel p-4 sm:p-8 mt-2">
-            {head}
-            <CupVerdict tone={lifted ? 'gold' : won ? 'green' : 'red'} trophy={lifted ? 'MEM' : null}
-                        title={lifted ? 'MEMORIAL CUP CHAMPIONS!' : won ? `YOU BEAT ${withTeamArticle(oppName, oppLg).toUpperCase()}` : `${withTeamArticle(oppName, oppLg).toUpperCase()} END IT`}
-                        quote={`${mc.text} ${lifted ? `The best junior team in the country, and the ${cupName || 'league title'} on the shelf beside it.` : won ? 'One game left, and it is for the Memorial Cup.' : `You lost ${gameName}. The ${cupName || 'league title'} is still yours.`}`}
-                        tiles={[]}>
-              {won && !lifted && (
-                <button data-play className={`${PRIMARY} w-full sm:w-auto px-10 sports-font tracking-widest`}
-                        onClick={() => savePo({ mc: { ...mc, stage: 1, decider: pick(DECIDERS).id, text: null } })}>ON TO THE FINAL</button>
-              )}
-              {(lifted || !won) && (
-                <button data-play className={`${lifted ? PRIMARY : SECONDARY} w-full sm:w-auto px-10 sports-font tracking-widest`}
-                        onClick={() => leave(lifted ? 'won' : stage === 0 ? 'semi' : 'final')}>
-                  {lifted ? 'LIFT THE MEMORIAL CUP & PROCEED' : 'CONTINUE TO REVIEW'}
-                </button>
-              )}
-            </CupVerdict>
-          </div>
+        const them = withTeamArticle(oppName, oppLg, true);
+        body = page({ title: won ? `You Beat ${withTeamArticle(oppName, oppLg)}` : `${them} End It`, text: won ? 'One game left, and it is for the Memorial Cup.' : `You lost ${gameName}. The ${cupName || 'league title'} is still yours.` },
+          <Came label={won ? 'Your call in the semi-final' : `Your call in ${gameName}`} result={mc.text} success={won} go={won ? 'On to the Final' : 'Season Review'}
+                onGo={won ? () => savePo({ mc: { ...mc, stage: 1, decider: pick(DECIDERS).id, text: null } }) : () => leave(stage === 0 ? 'semi' : 'final')} />
         );
       }
     } else {
@@ -1162,7 +1013,7 @@ export default function CoachApp() {
         // His round is over: the rest of it is played out, and the next
         // opponent is whoever won the series beside his.
         const draw = po.draw && playRound(po.draw, po.round, { strengths: s.sim.strengths, per, bestOf: round.bestOf, mine: { team: s.team, won: true, score: `${wins}-${losses}` } });
-        const moved = { ...po, draw, prep: 0, round: po.round + 1, path: path.filter(p => !p.bye), beaten: [...po.beaten, po.opponent], view: 'card', moment: drawMoment(Math.random, byId(MOMENTS, po.moment)?.game, true), decider: pick(DECIDERS).id, result: null, series: null, roundsWon: po.roundsWon + 1 };
+        const moved = { ...po, draw, prep: 0, round: po.round + 1, beaten: [...po.beaten, po.opponent], view: 'card', moment: drawMoment(Math.random, byId(MOMENTS, po.moment)?.game, true), decider: pick(DECIDERS).id, result: null, series: null, roundsWon: po.roundsWon + 1 };
         moved.opponent = draw ? opponentIn(draw, moved.round, s.team) : pickOpponent(moved, s.sim.strengths, s.team);
         save({ ...coach, h2h: afterSeries(coach.h2h, theirBench.name, true), season: { ...s, playoffs: moved } });
       };
@@ -1181,43 +1032,32 @@ export default function CoachApp() {
       const gameWon = po.series.games?.[callGame - 1] === 'W';
       const callLine = `Game ${callGame}: ${po.result.success === gameWon ? po.result.text
         : po.result.success ? 'Your call worked, and they won the game anyway.' : "Your call didn't work, and your players won the game anyway."}`;
-      const callsWon = calls.filter(([, ok]) => ok).length;
       const rest = (po.series.games || []).filter((_, i) => i !== (po.result.game || 1) - 1);
       const restW = rest.filter(x => x === 'W').length;
-      const tiles = [
-        { label: 'Your calls', value: `${callsWon} of ${calls.length} worked`, sub: calls.map(([what, ok]) => `${what}: ${ok ? 'worked' : "didn't work"}`).join('. '), tone: callsWon === calls.length ? 'text-[#22E748]' : callsWon ? 'text-[#F59E0B]' : 'text-[#ef4444]' },
-        { label: round.bestOf > 1 ? 'The other games' : 'The game', value: round.bestOf > 1 ? `Won ${restW} of ${rest.length}` : won ? 'Won it' : 'Lost it', sub: round.bestOf > 1 ? 'The games you made no call in.' : null, tone: won ? 'text-[#22E748]' : 'text-slate-300' }
-      ];
-      body = frame(
-        <CupVerdict tone={champion ? 'gold' : won ? 'green' : 'red'} trophy={champion ? s.league : null}
-                    title={champion ? `${championsOf(cupName || round.name).toUpperCase()}!` : won ? `YOU BEAT ${withTeamArticle(opp, s.league).toUpperCase()} ${wins}-${losses}` : 'SEASON ENDS IN HEARTBREAK'}
-                    quote={won ? callLine : `${withTeamArticle(opp, s.league, true)} beat you ${losses}-${wins}. ${callLine}`}
-                    tiles={tiles}>
-          {won && !last && <button data-play className={`${PRIMARY} w-full sm:w-auto px-10 sports-font tracking-widest`} onClick={next}>NEXT ROUND</button>}
-          {champion && CHL.includes(s.league) && (
-            // The other two champions are drawn now, the host league's first.
-            <button data-play className={`${PRIMARY} w-full sm:w-auto px-10 sports-font tracking-widest`}
-                    onClick={() => {
-                      const others = CHL.filter(lg => lg !== s.league);
-                      const opps = others.map(lg => { const pool = (getOpponentPool(lg) || []).map(t => t?.id || t); return { league: lg, team: pick(pool) }; });
-                      save({ ...coach, h2h: afterSeries(coach.h2h, theirBench.name, true),
-                        season: { ...s, playoffs: { ...po, roundsWon: po.roundsWon + 1, view: 'memcup', mc: { stage: 0, opps, results: [], decider: pick(DECIDERS).id, text: null } } } });
-                    }}>
-              ON TO THE MEMORIAL CUP
-            </button>
-          )}
-          {(!won || (last && !CHL.includes(s.league))) && (
-            <button data-play className={`${won ? PRIMARY : SECONDARY} w-full sm:w-auto px-10 sports-font tracking-widest`}
-                    onClick={() => finishSeason({ ...coach, h2h: afterSeries(coach.h2h, theirBench.name, won) }, { roundsWon: po.roundsWon + (won ? 1 : 0), champion })}>
-              {won ? 'LIFT THE TROPHY & PROCEED' : 'CONTINUE TO REVIEW'}
-            </button>
-          )}
-        </CupVerdict>,
-        po.series
+      const finish = () => finishSeason({ ...coach, h2h: afterSeries(coach.h2h, theirBench.name, won) }, { roundsWon: po.roundsWon + (won ? 1 : 0), champion });
+      // The other two champions are drawn now, the host league's first.
+      const toMemorialCup = () => {
+        const others = CHL.filter(lg => lg !== s.league);
+        const opps = others.map(lg => { const pool = (getOpponentPool(lg) || []).map(t => t?.id || t); return { league: lg, team: pick(pool) }; });
+        save({ ...coach, h2h: afterSeries(coach.h2h, theirBench.name, true),
+          season: { ...s, playoffs: { ...po, roundsWon: po.roundsWon + 1, view: 'memcup', mc: { stage: 0, opps, results: [], decider: pick(DECIDERS).id, text: null } } } });
+      };
+      const chl = CHL.includes(s.league), nextRound = po.rounds[po.round + 1]?.name;
+      body = champion ? (
+        <Champions league={s.league} team={s.team} year={yearLabel(s.year)} first={!(coach.history || []).some(h => h.champion)} stats={springStats} go={chl ? 'The Memorial Cup' : 'On to the Summer'} onGo={chl ? toMemorialCup : finish}
+                   story={s.league === 'NHL' ? 'Your name goes on the Stanley Cup. The players passed it down the line, and then your captain put it in your hands.' : null} />
+      ) : paged({ now: null, before: roundName, title: won ? `You Beat ${withTeamArticle(opp, s.league)}` : `${withTeamArticle(opp, s.league, true)} Put You Out`, text: won ? `You won the series ${wins}-${losses}.` : round.bestOf > 1 ? `They won the series ${losses}-${wins}, and the season is over.` : 'One game, one loss, and the season is over.' },
+        <div>
+          <div className="flex flex-col gap-2 web:gap-3">
+            {calls.map(([what, ok]) => <Verdict key={what} title={titled(what)} line={what === 'The game plan' ? po.prepText : callLine} word={ok ? 'Worked' : 'Didn’t Work'} good={ok} />)}
+            {round.bestOf > 1 && <Verdict title="The Other Games" line="The games you made no call in." word={`${restW} of ${rest.length}`} good={restW * 2 >= rest.length} />}
+          </div>
+          <Go onClick={won ? next : finish} className="mt-4 web:mt-7">{won ? `On to ${/^Round \d/.test(nextRound) ? '' : 'the '}${nextRound}` : 'Season Review'}</Go>
+        </div>
       );
     }
   } else if (coach.phase === 'combine') {
-    body = <Combine player={player} coach={coach} save={save} yearLabel={yearLabel} onStart={() => save(startSeason(player, { ...coach, combine: null }, state))} />;
+    body = <Combine player={player} coach={coach} save={save} onStart={() => save(startSeason(player, { ...coach, combine: null }, state))} />;
   } else if (coach.phase === 'review') {
     // The junior club he owns gets its own screen once he leaves the review,
     // as the owner's report is its own screen in a player's summer. Its plan
@@ -1231,24 +1071,18 @@ export default function CoachApp() {
       const captain = (coach.men || []).find(m => m.captain && !m.gone)?.name || null;
       const cup = rv.memCup === 'won' ? 'Memorial Cup' : (rv.finalRound || 'Championship').replace(/ Final$/, '');
       const c = celebration({ cup, league: rv.league, streak, total, captain });
-      const kicker = `${yearLabel(rv.year)} · Champions`;
-      body = rv.parade
-        ? (
-          <Outcome kicker={kicker} kickerTone="amber" title={c.title} text={c.text}
-                   label={rv.parade.label} result={boss(rv.parade.text)} success={rv.parade.risky ? rv.parade.success : null} chips={diffChips(rv.parade.diff)}>
-            <button data-play className={`${PRIMARY} self-start`} onClick={() => save({ ...coach, review: { ...rv, parade: { ...rv.parade, seen: true } } })}>On to the Review</button>
-          </Outcome>
-        )
-        : (
-          <CallCard kicker={kicker} kickerTone="amber" title={c.title} text={c.text}
-                    options={c.options.map(o => ({ ...optionChips(o, { names: {}, archetype: coach.archetype }), label: o.label, o }))}
-                    onPick={({ o }) => {
-                      const res = resolveOption(o);
-                      const rep = res.effects.rep || 0;
-                      const after = { ...applyEffects(coach, res.effects), reputation: coach.reputation + rep };
-                      save({ ...after, review: { ...rv, parade: { label: o.label, text: res.text, success: res.success, risky: o.odds !== undefined, diff: { ...diffOf(coach, after), rep } } } });
-                    }} />
-        );
+      body = (
+        <CallPage {...home} title={plainTitle(c.title)} text={c.text} before={<p className="head mb-2 text-[16px] web:text-[20px]">{yearLabel(rv.year)} Champions</p>}
+                  options={c.options.map(o => ({ ...optionChips(o, { names: {}, archetype: coach.archetype }), chance: o.odds, label: o.label, o }))}
+                  onPick={({ o }) => {
+                    const res = resolveOption(o);
+                    const rep = res.effects.rep || 0;
+                    const after = { ...applyEffects(coach, res.effects), reputation: Math.min(1000, coach.reputation + rep) };
+                    save({ ...after, review: { ...rv, parade: { label: o.label, text: res.text, success: res.success, risky: o.odds !== undefined, diff: { ...diffOf(coach, after), rep } } } });
+                  }}>
+          {rv.parade && <Came label={rv.parade.label} result={boss(rv.parade.text)} success={rv.parade.risky ? rv.parade.success : null} chips={diffChips(rv.parade.diff)} go="On to the Review" onGo={() => save({ ...coach, review: { ...rv, parade: { ...rv.parade, seen: true } } })} />}
+        </CallPage>
+      );
     } else if (exitDue(rv) && rv.clubThen) {
       // From 65 (exitCall): one more season, announced, or the end of it now.
       const staying = !rv.fired && !rv.clubThen.offers;
@@ -1259,10 +1093,10 @@ export default function CoachApp() {
           ? `The owner takes you to lunch, and he's kind about it. You're ${player.age}, and ${here} want a younger man in charge soon. You can have one more season, with the whole city knowing it's your last.`
           : `Your agent is straight with you. You're ${player.age}, and nobody is offering a long deal any more. He can find you one last season, or you can stop here.`;
       body = (
-        <CallCard kicker={`${yearLabel(rv.year)} · Summer`} kickerTone="amber" title="⏳ One More Season" text={boss(text)}
+        <CallPage {...home} title="One More Season" text={boss(text)}
                   options={[
-                    { label: 'Coach one farewell season', key: 'farewell', works: staying ? { perks: [{ name: 'Dressing room', effect: '+5 ROOM' }, { name: 'Press & fans', effect: '+10 PRESS' }] } : {} },
-                    { label: 'Call it a career', key: 'done', works: {} }
+                    { label: 'Get behind the bench one last time for a farewell season', key: 'farewell', works: staying ? { perks: [{ name: 'Dressing room', effect: '+5 ROOM' }, { name: 'Press and fans', effect: '+10 PRESS' }] } : {} },
+                    { label: 'Call it a career', key: 'done' }
                   ]}
                   onPick={({ key }) => {
                     if (key === 'done') { save({ ...coach, phase: 'retired', backTo: 'review' }); return; }
@@ -1279,19 +1113,18 @@ export default function CoachApp() {
       const options = [
         ...plans.map(([key, plan]) => ({
           label: plan.label, key,
-          works: { flaws: [{ name: 'This season', effect: `-${formatMoney(plan.cost)}` }] }
+          works: { flaws: [{ name: 'this season', effect: `-${formatMoney(plan.cost)}` }] }
         })),
         // Neither budget in the bank: the club carries on as it was.
-        ...(plans.length ? [] : [{ label: 'Leave it as it is', key: 'kept', works: {} }]),
-        { label: 'Sell your stake', key: 'sold', works: { perks: [{ name: 'Sale', effect: `+${formatMoney(r.value)}` }], flaws: [{ name: 'Fans', effect: '-10' }] } }
+        ...(plans.length ? [] : [{ label: 'Leave it as it is', key: 'kept' }]),
+        { label: 'Sell your stake', key: 'sold', works: { perks: [{ name: 'in the bank', effect: `+${formatMoney(r.value)}` }], flaws: [{ name: 'Fans', effect: '-10' }] } }
       ];
-      const placed = r.finish ? `${r.name} finished ${ordinal(r.finish)} of ${r.size}` : `${r.name} finished their season`;
-      const won = r.memCup ? ', won the league and then the Memorial Cup' : r.champion ? ' and won the league' : '';
-      const drafted = r.drafted ? ` ${r.drafted === 1 ? 'One of your players was' : `${r.drafted} of your players were`} picked in the NHL draft.` : '';
-      const money = r.pnl >= 0 ? `The season made ${formatMoney(r.pnl)}.` : `The season lost ${formatMoney(-r.pnl)}.`;
+      const won = r.memCup ? 'They won the league and then the Memorial Cup. ' : r.champion ? 'They won the league. ' : '';
+      const mine = player.club, theirLook = clubLook(mine.team, mine.league);
+      const facts = [r.finish && [ordinal(r.finish), `of ${r.size}`], r.drafted && [r.drafted, 'Drafted'], [`${r.pnl >= 0 ? '+' : '-'}${formatMoney(Math.abs(r.pnl))}`, 'This Season'], [formatMoney(r.value), 'Your Stake']].filter(Boolean);
       body = (
-        <CallCard kicker={`${yearLabel(rv.year)} · Owner's Report`} title="🏟️ Your Club"
-                  text={`${placed}${won}.${drafted} ${money} Your stake is worth about ${formatMoney(r.value)}. Spending to win makes them stronger next season, and building slowly pays off in a few years. How do you run it?`}
+        <CallPage look={theirLook} team={mine.team} league={mine.league} title="Your Club" text={`${won}Spending to win makes them stronger next season, and building slowly pays off in a few years. How do you run it?`}
+                  after={<div className="mt-4 web:mt-6 flex flex-wrap justify-between gap-x-4 gap-y-3">{facts.map(([v, l]) => <Stat key={l} v={v} l={l} size="text-[22px] web:text-[32px]" />)}</div>}
                   options={options}
                   onPick={({ key }) => {
                     if (key === 'sold') {
@@ -1311,30 +1144,23 @@ export default function CoachApp() {
     } else if (intlDue(rv) && rv.clubThen) {
       // A summer with his country: the tournament from the quarterfinal on.
       const then = rv.clubThen;
-      const title = '🌍 A Call From Home';
-      const text = `${FEDERATION[rv.intl.nat]} wants you behind the bench at ${TOURNEY[rv.intl.kind]} this summer. It's a short tournament, and a medal does a lot for a coach's name.`;
-      const kicker = `${yearLabel(rv.year)} · Summer`;
       const res = rv.intlResult;
-      body = res
-        ? (
-          <Outcome kicker={kicker} kickerTone="amber" title={title} text={text} label="Take it" result={res.line} success={res.medal ? true : null}
-                   chips={res.rep ? { perks: res.rep > 0 ? [{ name: 'Reputation', effect: `+${res.rep} REP` }] : [], flaws: res.rep < 0 ? [{ name: 'Reputation', effect: `${res.rep} REP` }] : [] } : {}}>
-            <button data-play className={`${PRIMARY} self-start`} onClick={() => onward({ ...coach, review: { ...rv, intlResult: { ...res, seen: true }, clubThen: null } }, state, then)}>Continue</button>
-          </Outcome>
-        )
-        : (
-          <CallCard kicker={kicker} kickerTone="amber" title={title} text={text}
-                    options={[{ label: 'Take it', key: 'take', works: {} }, { label: 'Pass', key: 'pass', works: {} }]}
-                    onPick={({ key }) => {
-                      if (key === 'pass') { onward({ ...coach, review: { ...rv, intlResult: { passed: true }, clubThen: null } }, state, then); return; }
-                      const played = playIntl({ nat: rv.intl.nat, ovr: coach.ovr });
-                      const event = rv.intl.kind === 'wjc' ? 'World Juniors' : 'World Championship';
-                      const medal = played.medal ? { year: rv.year, name: `${event} ${played.medal}`, league: 'INTL' } : null;
-                      save({ ...coach, reputation: Math.min(1000, coach.reputation + played.rep), awards: medal ? [...(coach.awards || []), medal] : coach.awards, intl: [...(coach.intl || []), { year: rv.year, kind: rv.intl.kind, nat: rv.intl.nat, medal: played.medal }], review: { ...rv, intlResult: played } });
-                    }} />
-        );
+      body = (
+        <CallPage look={nationLook(rv.intl.nat, flagFor(rv.intl.nat))} team={null} big={false} title="A Call From Home" before={<Flag nat={rv.intl.nat} className="mb-5 w-[92px] h-[62px] web:w-[190px] web:h-[128px]" />}
+                  text={`${FEDERATION[rv.intl.nat]} wants you behind the bench at ${TOURNEY[rv.intl.kind]} this summer. It's a short tournament, and a medal does a lot for a coach's name.`}
+                  options={[{ label: 'Take it', key: 'take' }, { label: 'Pass', key: 'pass' }]}
+                  onPick={({ key }) => {
+                    if (key === 'pass') { onward({ ...coach, review: { ...rv, intlResult: { passed: true }, clubThen: null } }, state, then); return; }
+                    const played = playIntl({ nat: rv.intl.nat, ovr: coach.ovr });
+                    const event = rv.intl.kind === 'wjc' ? 'World Juniors' : 'World Championship';
+                    const medal = played.medal ? { year: rv.year, name: `${event} ${played.medal}`, league: 'INTL' } : null;
+                    save({ ...coach, reputation: Math.min(1000, coach.reputation + played.rep), awards: medal ? [...(coach.awards || []), medal] : coach.awards, intl: [...(coach.intl || []), { year: rv.year, kind: rv.intl.kind, nat: rv.intl.nat, medal: played.medal }], review: { ...rv, intlResult: played } });
+                  }}>
+          {res && <Came label={res.medal ? `You Won ${titled(res.medal)}` : 'No Medal'} result={res.line} success={null} chips={res.rep ? { [res.rep > 0 ? 'perks' : 'flaws']: [{ name: 'Reputation', effect: `${res.rep > 0 ? '+' : ''}${res.rep} REP` }] } : {}} go="Continue" onGo={() => onward({ ...coach, review: { ...rv, intlResult: { ...res, seen: true }, clubThen: null } }, state, then)} />}
+        </CallPage>
+      );
     } else
-    body = <Review coach={coach} yearLabel={yearLabel} outgrown={outgrown(coach.review.league, coach.reputation)} wanted={!!leagueToWin({ ...player, coach })}
+    body = <Review coach={coach} outgrown={outgrown(coach.review.league, coach.reputation)} wanted={!!leagueToWin({ ...player, coach })}
                    onNext={() => leave({})} onEnd={() => save({ ...coach, phase: 'retired', ended: true })}
                    onOffers={(opts) => leave({ offers: true, opts })} />;
   } else if (coach.phase === 'retired') {
@@ -1354,7 +1180,5 @@ export default function CoachApp() {
     );
   }
 
-  // The player career's screens sit a little lower than the card beside them
-  // (game-panel mt-2), so the coach's do too. The send-off has the whole page.
-  return coach.phase === 'retired' ? body : <div className="mt-2">{body}</div>;
+  return body;
 }

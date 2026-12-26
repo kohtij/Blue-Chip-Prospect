@@ -191,7 +191,7 @@ async function playCareer({ maxSteps, deadline }) {
     }
 
     // A screen where nothing changes for a long time is a screen he can't leave.
-    const now = `${scr}|${p.age}|${p.stats?.seasonsPlayed}|${p.season?.stage}|${(p.seasonHistory || []).length}|${p.team}`;
+    const now = `${scr}|${p.age}|${p.stats?.seasonsPlayed}|${p.season?.stage}|${(p.seasonHistory || []).length}|${p.team}|${scr === 'playoffs' ? JSON.stringify(B.playoffs?.bracket?.map(r => r.find(m => m.isPlayerSeries)?.revealed)) : ''}`;
     if (now === sig) quiet++; else { quiet = 0; sig = now; quietSince = Date.now(); }
     if (Date.now() - quietSince > 120000) { flag('Stuck on a screen', `nothing moved on "${scr}" for two minutes`, scr); break; }
 
@@ -229,14 +229,17 @@ async function playCareer({ maxSteps, deadline }) {
       if (SKIP.test(t)) return false;
       // Retiring is allowed late in a career, and not every time it's offered,
       // or when it's been the only way forward for a while (a career-ending injury).
-      if (/retire/i.test(t)) return quiet > 60 || (p.age >= 33 && Math.random() < 0.15);
+      if (/retire/i.test(t)) return quiet > 150 || (p.age >= 33 && Math.random() < 0.15);
       return true;
     });
     if (!buttons.length) { await sleep(120); continue; }
     // Some live plays want alternating presses (the fastest-skater race), so
     // the same button twice running is avoided when there's another.
     const fresh = buttons.filter(el => el.innerText !== lastLabel);
-    const pool = patient && fresh.length ? fresh : buttons;
+    // Half the time it takes the way on, or the folds and links on a page would
+    // keep it there for a hundred clicks.
+    const onward = buttons.filter(el => el.dataset.play != null);
+    const pool = patient && fresh.length ? fresh : onward.length && Math.random() < 0.5 ? onward : buttons;
     const pick = pool[Math.floor(Math.random() * pool.length)];
     lastLabel = pick.innerText;
     trail.push(`${scr}: ${(pick.innerText || pick.getAttribute('aria-label') || '?').replace(/\s+/g, ' ').trim().slice(0, 40)}`);

@@ -5,7 +5,8 @@
 // word come up (Verdict in components/minigame/Shell). A game says where
 // things are at each millisecond of the play, off one clock, so the stick and
 // the puck meet when they should.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useEffect } from './still.js';
 
 /** How long a play takes before its result is called. */
 export const PLAY_MS = 700;

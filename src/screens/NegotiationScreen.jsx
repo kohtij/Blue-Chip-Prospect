@@ -1,28 +1,27 @@
 import { hasStaff } from '../utils/staff';
 import { useAppContext } from '../AppContext';
-import TeamLogo from '../components/TeamLogo';
-import { getTeamData, readableAccent, teamAccent } from '../data/teams';
+import { Choice, Crest, Go, Page, Press, Split, Stat } from '../home/kit';
+import { oddsWord, say } from '../home/words';
 import { getFullTeamName } from '../utils/appHelpers';
+import { clubLook } from '../utils/clubLook';
 import { proSeasonsOf } from '../utils/waivers';
 import { formatMoney3 } from '../utils/gameHelpers';
 import { leagueMinimumFor, seasonYear } from '../utils/season';
-import { bonusCeiling, SB_SHARE, veteranBonuses } from '../utils/bonuses';
+import { bonusCeiling, veteranBonuses } from '../utils/bonuses';
 
 // CONTRACT TALKS.
 //
-// One column: the deal as it stands, written the way a free agency card
-// writes it (a salary "/YR", the term under it, labelled rows), the GM's
-// patience under that, and then the asks as compact buttons, grouped by what
-// they change, with the two ways out at the bottom.
+// The deal as it stands on the left with the GM's patience under it, and the
+// asks on the right, grouped by what they change.
 //
-// Protection is new. A no-trade clause stops the club trading him without his
-// say. A no-movement clause goes further: no trade, no waivers, no sending
-// him down. The real rule only lets either take effect once a player is
-// eligible for unrestricted free agency, and the game follows it.
+// A no-trade clause stops the club trading him without his say. A no-movement
+// clause goes further: no trade, no waivers, no sending him down. The real rule
+// only lets either take effect once a player is eligible for unrestricted free
+// agency, and the game follows it.
 //
-// Structure is how the money arrives. Half of each year as a signing bonus
-// lands on July 1 and cannot be taken back by a buyout. Games-played bonuses
-// are only allowed on a one-year deal at thirty-five or older.
+// Half of each year as a signing bonus lands on July 1 and can't be taken back
+// by a buyout. Games-played bonuses are only allowed on a one-year deal at
+// thirty-five or older.
 
 const round25k = (n) => Math.round(n / 25000) * 25000;
 // How much a money ask moves the number. Never the same twice: a GM doesn't
@@ -34,10 +33,10 @@ const between = (lo, hi) => lo + Math.random() * (hi - lo);
 const money = (n) => formatMoney3(n);
 
 const MOOD = [
-  { at: 70, word: 'Patient', tone: '#22E748' },
-  { at: 45, word: 'Getting short with you', tone: '#F59E0B' },
-  { at: 20, word: 'Close to walking out', tone: '#f97316' },
-  { at: 0, word: 'One more push and he\'s gone', tone: '#ef4444' }
+  { at: 70, word: 'Patient' },
+  { at: 45, word: 'Getting Short' },
+  { at: 20, word: 'Close to Walking Out' },
+  { at: 0, word: 'About to Leave' }
 ];
 const moodOf = (p) => MOOD.find(m => p > m.at) || MOOD[MOOD.length - 1];
 
@@ -60,7 +59,7 @@ const REPLY = {
   gp_ok: ['He agreed to pay for games played: ten, forty and sixty.'],
   gp_no: ['He wants to see you play before he pays you for it.']
 };
-const say = (key) => REPLY[key][Math.floor(Math.random() * REPLY[key].length)];
+const answer = (key) => REPLY[key][Math.floor(Math.random() * REPLY[key].length)];
 
 // Everything random about a move, kept outside the component so a render can
 // never roll it.
@@ -73,98 +72,51 @@ function rollMove(type, { hasAgent, base, currentSalary, currentYears, ntcOdds, 
   if (type === 'safe') {
     damage = (Math.floor(Math.random() * 10) + 5) * dmgMult;
     dSalary = Math.max(25000, round25k(base * between(0.02, 0.045)));
-    label = 'Asked for a bit more'; reply = say('safe'); trustHit = 2;
+    label = 'Asked for a bit more'; reply = answer('safe'); trustHit = 2;
   } else if (type === 'hardball') {
     damage = (Math.floor(Math.random() * 25) + 15) * dmgMult;
     dSalary = Math.max(50000, round25k(base * between(0.055, 0.105)));
-    label = 'Pushed hard'; reply = say('hardball'); trustHit = -15;
+    label = 'Pushed hard'; reply = answer('hardball'); trustHit = -15;
   } else if (type === 'bluff') {
     ok = Math.random() < (0.40 + succBoost);
     damage = (ok ? 5 : 45) * dmgMult;
     dSalary = ok ? Math.max(75000, round25k(base * between(0.11, 0.19))) : 0;
-    label = 'Bluffed another offer'; reply = say(ok ? 'bluff_ok' : 'bluff_no'); trustHit = ok ? -10 : -25;
+    label = 'Bluffed another offer'; reply = answer(ok ? 'bluff_ok' : 'bluff_no'); trustHit = ok ? -10 : -25;
   } else if (type === 'term_up') {
     ok = Math.random() < (0.50 + succBoost) && currentYears < 8;
     damage = (ok ? 10 : 25) * dmgMult; dYears = ok ? 1 : 0;
-    label = 'Asked for another year'; reply = say(ok ? 'term_up_ok' : 'term_up_no'); trustHit = ok ? -5 : -10;
+    label = 'Asked for another year'; reply = answer(ok ? 'term_up_ok' : 'term_up_no'); trustHit = ok ? -5 : -10;
   } else if (type === 'term_down') {
     ok = Math.random() < (0.60 + succBoost) && currentYears > 1;
     damage = (ok ? 5 : 15) * dmgMult; dYears = ok ? -1 : 0;
-    label = 'Asked for a shorter deal'; reply = say(ok ? 'term_down_ok' : 'term_down_no'); trustHit = ok ? -5 : -10;
+    label = 'Asked for a shorter deal'; reply = answer(ok ? 'term_down_ok' : 'term_down_no'); trustHit = ok ? -5 : -10;
   } else if (type === 'ntc') {
     ok = Math.random() < ntcOdds;
     damage = (ok ? 10 : 22) * dmgMult;
     dSalary = ok ? -round25k(currentSalary * 0.03) : 0;
     grant = ok ? 'ntc' : null;
-    label = 'Asked for a no-trade clause'; reply = say(ok ? 'ntc_ok' : 'ntc_no'); trustHit = ok ? -3 : -8;
+    label = 'Asked for a no-trade clause'; reply = answer(ok ? 'ntc_ok' : 'ntc_no'); trustHit = ok ? -3 : -8;
   } else if (type === 'nmc') {
     ok = Math.random() < nmcOdds;
     damage = (ok ? 15 : 32) * dmgMult;
     dSalary = ok ? -round25k(currentSalary * 0.06) : 0;
     grant = ok ? 'nmc' : null;
-    label = 'Asked for a no-movement clause'; reply = say(ok ? 'nmc_ok' : 'nmc_no'); trustHit = ok ? -5 : -12;
+    label = 'Asked for a no-movement clause'; reply = answer(ok ? 'nmc_ok' : 'nmc_no'); trustHit = ok ? -5 : -12;
   } else if (type === 'sb') {
     ok = Math.random() < sbOdds;
     damage = (ok ? 8 : 18) * dmgMult;
     dSalary = ok ? -round25k(currentSalary * 0.02) : 0;
     grant = ok ? 'sb' : null;
-    label = 'Asked for money up front'; reply = say(ok ? 'sb_ok' : 'sb_no'); trustHit = ok ? -2 : -6;
+    label = 'Asked for money up front'; reply = answer(ok ? 'sb_ok' : 'sb_no'); trustHit = ok ? -2 : -6;
   } else if (type === 'gp') {
     ok = Math.random() < gpOdds;
     damage = (ok ? 5 : 12) * dmgMult;
     grant = ok ? 'gp' : null;
-    label = 'Asked for games-played bonuses'; reply = say(ok ? 'gp_ok' : 'gp_no'); trustHit = ok ? 0 : -4;
+    label = 'Asked for games-played bonuses'; reply = answer(ok ? 'gp_ok' : 'gp_no'); trustHit = ok ? 0 : -4;
   }
 
   return { damage, dSalary, dYears, ok, trustHit, reply, label, grant };
 }
-
-// An ask is a button like any other in the game: a short label, and under it
-// one small line with what it does and how likely it is. The longer
-// explanation is kept as the button's tooltip. A risky ask is red, the same
-// as demanding a trade at the deadline.
-const Move = ({ onPick, live, type, title, hint, tone = '#94a3b8', danger, disabled, explain, wide }) => (
-  <button
-    type="button"
-    onClick={() => onPick(type)}
-    disabled={!live || disabled}
-    title={explain}
-    className={`${danger && !disabled ? 'btn-danger' : 'btn-secondary'} ${wide ? 'col-span-2' : ''} py-2.5 px-3 rounded-lg flex flex-col items-center justify-center gap-1 sports-font uppercase transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98]`}
-  >
-    <span className="text-xs sm:text-sm tracking-[0.12em] leading-none">{title}</span>
-    <span className="text-[9px] sm:text-[10px] font-bold tracking-[0.16em] leading-none" style={{ color: disabled ? undefined : tone }}>
-      {hint}
-    </span>
-  </button>
-);
-
-// How likely he is to say yes, as a word. A row of percentages on the buttons
-// read as costs and odds and raises all at once, and it was hard to tell which
-// number was the chance it worked.
-const ODDS = [
-  { at: 0.75, word: 'Very likely', tone: '#22E748' },
-  { at: 0.55, word: 'Likely', tone: '#22E748' },
-  { at: 0.4, word: 'Coin flip', tone: '#F59E0B' },
-  { at: 0.2, word: 'Unlikely', tone: '#f97316' },
-  { at: 0, word: 'Long shot', tone: '#ef4444' }
-];
-const oddsOf = (p) => ODDS.find(o => p >= o.at) || ODDS[ODDS.length - 1];
-
-const Group = ({ title, note, children }) => (
-  <div>
-    <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#8c96a8] mb-2">{title}</p>
-    <div className="grid grid-cols-2 gap-2">{children}</div>
-    {note && <p className="mt-1.5 text-[11px] text-[#8c96a8] leading-snug">{note}</p>}
-  </div>
-);
-
-// One labelled line of the deal, the same row the free agency cards use.
-const Line = ({ label, children, tone = 'text-white' }) => (
-  <p className="flex items-baseline gap-3 font-bold uppercase tracking-wider">
-    <span className="text-[#8c96a8] shrink-0">{label}</span>
-    <span className={`ml-auto min-w-0 text-right ${tone}`}>{children}</span>
-  </p>
-);
 
 export default function NegotiationScreen() {
   const { finishNegotiation, startHoldout, negotiation, setNegotiation, player, setPlayer } = useAppContext();
@@ -174,9 +126,7 @@ export default function NegotiationScreen() {
   // The one-off cash bonus from the offer's perks, if it carried one.
   const cashBonus = (offer?.perks || []).filter(pk => /signing bonus/i.test(pk.name || '')).reduce((t, pk) => t + (pk.money || 0), 0);
   const lg = offer.league || 'NHL';
-  const teamData = getTeamData(offer.team, lg);
-  const accent = teamAccent(teamData);
-  const accentText = readableAccent(accent);
+  const look = clubLook(offer.team, lg);
 
   const live = n.status === 'playing';
   // A restricted free agent talking to the club that holds his rights can
@@ -207,7 +157,7 @@ export default function NegotiationScreen() {
   const sb = !!n.sb;
   const gp = !!n.gpBonus && n.currentYears === 1;
   const gpBlocked = !clauseLeague
-    ? 'Only NHL deals carry them here.'
+    ? 'Only NHL deals carry them.'
     : (player.age || 0) < 35
       ? 'Only on a one-year deal at 35 or older.'
       : n.currentYears !== 1
@@ -244,7 +194,7 @@ export default function NegotiationScreen() {
       setNegotiation(prev => ({
         ...prev, gmPatience: 0, currentSalary: Math.max(salaryFloor, prev.currentSalary - penalty),
         status: 'busted', history: [...prev.history, { label, success: false }],
-        msg: `He walked out of the room, and the offer he left on the table is ${money(penalty)} a year lower. Word is getting round the league that you're greedy.`
+        msg: `He walked out of the room, and the offer he left on the table is ${money(penalty)} a year lower. Word is getting around the league that you're greedy.`
       }));
       return;
     }
@@ -267,10 +217,8 @@ export default function NegotiationScreen() {
   };
 
   const mood = moodOf(n.gmPatience);
-  const salaryDelta = n.currentSalary - offer.salary;
-  const yearsDelta = n.currentYears - (offer.years || 1);
-  const total = n.currentSalary * n.currentYears;
-  const clauseText = nmc ? 'No-movement clause' : ntc ? 'No-trade clause' : null;
+  const change = n.currentSalary - offer.salary;
+  const odds = { up: 0.50 + (hasAgent ? 0.25 : 0), down: 0.60 + (hasAgent ? 0.25 : 0), bluff: 0.40 + (hasAgent ? 0.25 : 0) };
 
   const clauseBlocked = !clauseLeague
     ? 'Clauses are an NHL thing. Nobody here will put one in.'
@@ -278,202 +226,78 @@ export default function NegotiationScreen() {
       ? 'Not until you\'re UFA-eligible: 27, or seven pro seasons.'
       : null;
 
+  const Ask = ({ type, title, line, off, explain }) => (off ? (
+    <p className="flex-1 min-w-0 bg-white px-3.5 py-3 web:px-[18px] web:py-4 flex flex-col justify-center"><b className="head text-[18px] web:text-[20px] leading-[1.1]">{title}</b><span className="mt-1 text-[15px] web:text-[16px] leading-[1.25] font-medium">{say(off)}</span></p>
+  ) : (
+    <button type="button" data-choice title={explain} onClick={() => push(type)} className="press flex-1 min-w-0 px-3.5 py-3 web:px-[18px] web:py-4 flex flex-col justify-center">
+      <span className="head text-[18px] web:text-[20px] leading-[1.1]">{title}</span><span className="mt-1 text-[15px] web:text-[16px] leading-[1.25] font-semibold">{line}</span>
+    </button>
+  ));
+  const Group = ({ title, children }) => (
+    <section className="mt-3 web:mt-[18px]"><h2 className="head mb-1.5 web:mb-2 text-[16px] web:text-[18px] leading-[1.1]">{title}</h2><div className="flex items-stretch gap-1.5 web:gap-2">{children}</div></section>
+  );
+
   return (
-    // The talks are with the club making the offer, so the page wears its
-    // colour rather than the colour of the club you're leaving.
-    // w-full: with auto side margins and no width of its own, the page sized
-    // itself to its content and got narrower or wider as the GM's reply and
-    // the list of asks changed length.
-    <div className="w-full max-w-2xl mx-auto mt-2 flex flex-col gap-3" style={{ '--club': accent }}>
-
-      {/* THE DEAL, AND THE MAN ACROSS THE DESK */}
-      <div className="game-panel relative overflow-hidden p-4 sm:p-6">
-        <div className="absolute inset-x-0 top-0 h-24 pointer-events-none opacity-[0.14]"
-             style={{ background: `radial-gradient(120% 100% at 50% 0%, ${accent} 0%, transparent 70%)` }} />
-
-        <div className="relative flex items-center gap-3">
-          <TeamLogo teamId={offer.team} league={lg} isAHL={lg === 'AHL'} size="small" />
-          <div className="min-w-0 flex-1">
-            <h2 className="text-lg sm:text-2xl font-black text-white sports-font uppercase leading-tight break-words">
-              {getFullTeamName(offer.team, lg)}
-            </h2>
-            <p className="text-[10px] font-bold uppercase tracking-widest mt-0.5" style={{ color: accentText }}>
-              {[lg, teamData?.div].filter(Boolean).join(' · ')}
-            </p>
+    <Page>
+      <Split look={look} width="web:w-[480px]" storyClass="web:!py-10" story={(
+        <>
+          <Crest team={offer.team} league={lg} on={look} className="max-web:hidden w-[150px] h-[110px] [object-position:left]" />
+          <h1 className="sr-only">Contract talks with {getFullTeamName(offer.team, lg)}</h1>
+          <div className="flex items-start justify-between gap-3 web:mt-8">
+            <Stat v={money(n.currentSalary)} l="a year" size="text-[46px] web:text-[86px]" small="text-[15px] web:text-[19px]" />
+            <Crest team={offer.team} league={lg} on={look} className="web:hidden w-[92px] h-[72px]" />
           </div>
-        </div>
-
-        <div className="relative mt-5">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-4xl sm:text-5xl font-black text-white sports-font tracking-tighter number-font">{money(n.currentSalary)}</span>
-            <span className="text-[10px] sm:text-[11px] font-black text-[#8c96a8] uppercase tracking-widest">/YR</span>
+          {change !== 0 && <p className="mt-1.5 text-[16px] web:text-[18px] font-semibold">{`${money(Math.abs(change))} ${change > 0 ? 'more' : 'less'} than his first offer`}</p>}
+          <div className="mt-4 web:mt-6 grid grid-cols-2 gap-x-4 gap-y-3 web:gap-y-5">
+            <Stat v={`${n.currentYears} ${n.currentYears === 1 ? 'Year' : 'Years'}`} l="on the deal" size="text-[23px] web:text-[33px]" />
+            <Stat v={money(n.currentSalary * n.currentYears)} l="in all" size="text-[23px] web:text-[33px]" />
+            {clauseLeague && <Stat v={nmc ? 'No-Move' : ntc ? 'No-Trade' : 'None'} l="trade protection" size="text-[23px] web:text-[33px]" />}
+            {clauseLeague && <Stat v={sb ? 'Half' : 'None'} l="paid up front" size="text-[23px] web:text-[33px]" />}
+            {gp && <Stat v={money(bonusCeiling(veteranBonuses()))} l="for games played" size="text-[23px] web:text-[33px]" />}
+            {/* One payment the day he signs, from the offer's perks. */}
+            {cashBonus > 0 && <Stat v={money(cashBonus)} l="when you sign" size="text-[23px] web:text-[33px]" />}
           </div>
-          <span className="block text-[10px] sm:text-xs font-bold text-[#8c96a8] uppercase tracking-widest mt-1">
-            {n.currentYears}-YEAR CONTRACT
-          </span>
-        </div>
-
-        <div className="relative mt-4 pt-3 flex flex-col gap-1.5 text-[11px] sm:text-xs font-sans">
-          {/* The role he'd have is part of the deal, so it's listed with the
-              terms, not beside the club's league and division. */}
-          {offer.role && <Line label="Role">{offer.role}</Line>}
-          <Line label="Total value">{money(total)}</Line>
-          {/* A signing bonus that came on the offer card is already part of
-              the deal: one payment, the day he signs. It wasn't listed here,
-              so the card promised it and this screen showed nothing, beside
-              an option with the same name that is something else (half of
-              each year paid up front, now called that). */}
-          {cashBonus > 0 && <Line label="Signing bonus" tone="text-[#F59E0B]">{money(cashBonus)} when you sign</Line>}
-          {salaryDelta !== 0 && (
-            <Line label="On his first offer" tone={salaryDelta > 0 ? 'text-[#22E748]' : 'text-[#ef4444]'}>
-              {salaryDelta > 0 ? '+' : '-'}{money(salaryDelta)}/YR
-            </Line>
-          )}
-          {yearsDelta !== 0 && (
-            <Line label="Term" tone="text-[#60a5fa]">
-              {yearsDelta > 0 ? '+' : ''}{yearsDelta} {Math.abs(yearsDelta) === 1 ? 'YEAR' : 'YEARS'}
-            </Line>
-          )}
-          {clauseLeague && (
-            <>
-              <Line label="Clause" tone={clauseText ? 'text-[#c084fc]' : 'text-slate-400'}>{clauseText || 'None'}</Line>
-              <Line label="Paid up front" tone={sb ? 'text-[#F59E0B]' : 'text-slate-400'}>
-                {sb ? `${Math.round(SB_SHARE * 100)}% each July 1` : 'None'}
-              </Line>
-              {gp && (
-                <Line label="Games bonuses" tone="text-[#F59E0B]">Up to {money(bonusCeiling(veteranBonuses()))}</Line>
-              )}
-            </>
-          )}
-          {hasAgent && <Line label="In the room" tone="text-[#c084fc]">Your agent</Line>}
-        </div>
-
-        {/* ACROSS THE DESK */}
-        <div className="relative mt-5 pt-4">
-          <div className="flex items-baseline justify-between gap-2 mb-1.5">
-            <span className="text-[10px] font-black uppercase tracking-[0.18em] text-[#8c96a8]">GM patience</span>
-            <span className="text-[11px] font-black" style={{ color: mood.tone }}>{n.status === 'busted' ? 'Gone' : mood.word}</span>
+          <div className="mt-5 web:mt-8">
+            <p className="flex items-baseline justify-between gap-3 text-[16px] web:text-[18px] font-bold"><span>His Patience</span><span>{n.status === 'busted' ? 'Gone' : mood.word}</span></p>
+            <div role="meter" aria-label="His patience" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.round(n.gmPatience))} className="mt-2 h-4 web:h-5" style={{ background: 'color-mix(in srgb, currentColor 28%, transparent)' }}><div className="h-full" style={{ width: `${Math.max(0, n.gmPatience)}%`, background: 'currentColor', transition: 'width .3s' }} /></div>
+            <p className="mt-2 text-[15px] web:text-[17px] font-medium">{`${Math.min(n.rounds, n.maxRounds)} of ${n.maxRounds} asks used${hasAgent ? ', with your agent in the room' : ''}`}</p>
           </div>
-          <div className="h-2 w-full bg-[rgba(255,255,255,0.06)] rounded-full overflow-hidden">
-            <div className="h-full transition-all duration-300 rounded-full"
-                 style={{ width: `${Math.max(0, n.gmPatience)}%`, backgroundColor: mood.tone }} />
-          </div>
-          <div className="flex items-center gap-1.5 mt-2.5">
-            {Array.from({ length: n.maxRounds }, (_, i) => {
-              const h = n.history[i];
-              return (
-                <span key={i} className={`h-1.5 flex-1 rounded-full ${
-                  h ? (h.success ? 'bg-[#22E748]/70' : 'bg-[#ef4444]/70') : 'bg-[rgba(255,255,255,0.08)]'}`} />
-              );
-            })}
-            <span className="shrink-0 text-[10px] font-black uppercase tracking-widest text-[#8c96a8] ml-1">
-              {Math.min(n.rounds, n.maxRounds)} of {n.maxRounds} asks
-            </span>
-          </div>
-          <p className="mt-3 text-[13px] sm:text-sm text-slate-300 leading-relaxed border-l-2 pl-3"
-             style={{ borderColor: n.status === 'busted' ? '#ef4444' : 'rgba(255,255,255,0.15)' }}>
-            {n.msg}
-          </p>
-          {/* One line per kind of ask, counted, with its space kept from the
-              start, so the buttons below never move. */}
-          <div className="mt-2 min-h-[2.5rem] flex flex-wrap content-start gap-x-3 gap-y-0.5">
-            {Object.values(n.history.reduce((acc, h) => {
-              const k = `${h.success}|${h.label}`;
-              acc[k] = acc[k] ? { ...acc[k], times: acc[k].times + 1 } : { ...h, times: 1 };
-              return acc;
-            }, {})).map((h) => (
-              <span key={`${h.success}${h.label}`} className="text-[11px] font-bold text-[#8c96a8] flex items-center gap-1.5">
-                <span className={h.success ? 'text-[#22E748]' : 'text-[#ef4444]'}>{h.success ? '✓' : '✕'}</span>
-                {h.label}{h.times > 1 ? ` ×${h.times}` : ''}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* EVERYTHING YOU CAN DO, UNDER THE DEAL IT CHANGES */}
-      <div className="game-panel p-4 sm:p-6 flex flex-col gap-4">
-        {/* Signing comes first: it's the decision every ask is working
-            towards, and it shouldn't sit below a screen of buttons. Going
-            back to the other offers stays at the very bottom. */}
-        <button onClick={() => finishNegotiation(true)} className={`btn-primary w-full py-4 rounded-xl font-black sports-font text-base sm:text-lg uppercase tracking-widest cursor-pointer ${live ? 'mb-1' : ''}`}>
-          Sign this deal
-        </button>
+        </>
+      )}>
+        <p role="status" className="text-[17px] web:text-[21px] leading-[1.4] font-semibold web:min-h-[60px]">{say(n.msg)}</p>
         {live ? (
           <>
-            {/* Money asks always move the number, but by how much is his
-                call, so the line under them says what the ask risks.
-                Everything else might be refused, so the line is how likely he
-                is to agree. What each one costs in goodwill is in the tooltip. */}
-            <Group title="Money">
-              <Move onPick={push} live={live} type="safe" title="A bit more" hint="He rarely minds" tone="#22E748"
-                    explain="A little more a year. Most GMs will give you this much without a fight." />
-              <Move onPick={push} live={live} type="hardball" title="Push hard" hint="Tests his patience" tone="#F59E0B"
-                    explain="A real bump. He gives some of it, but it costs a lot of his patience." />
-              <Move onPick={push} live={live} type="bluff" title="Bluff" danger wide
-                    hint={`${oddsOf(0.40 + (hasAgent ? 0.25 : 0)).word}, he might walk`} tone="#f87171"
-                    explain="Tell him you have another offer. A big jump if he believes you. If he doesn't, he nearly walks." />
-            </Group>
-            <Group title="Term">
-              <Move onPick={push} live={live} type="term_up" title="+1 year"
-                    hint={oddsOf(0.50 + (hasAgent ? 0.25 : 0)).word} tone={oddsOf(0.50 + (hasAgent ? 0.25 : 0)).tone}
-                    explain="One more year of security, if he'll go there." disabled={n.currentYears >= 8} />
-              <Move onPick={push} live={live} type="term_down" title="-1 year"
-                    hint={oddsOf(0.60 + (hasAgent ? 0.25 : 0)).word} tone={oddsOf(0.60 + (hasAgent ? 0.25 : 0)).tone}
-                    explain="One year shorter, so you're back on the market sooner." disabled={n.currentYears <= 1} />
-            </Group>
-            {/* Clauses and bonus structure only exist on NHL deals here, so
-                anywhere else the two groups are left off. When they are locked
-                for this player, one line under the group says why. */}
-            {clauseLeague && (
-              <Group title="Protection" note={clauseBlocked}>
-                <Move onPick={push} live={live} type="ntc" title="No-trade" tone={oddsOf(ntcOdds).tone}
-                      hint={clauseBlocked ? 'Locked' : (ntc || nmc) ? 'In the deal' : oddsOf(ntcOdds).word}
-                      explain="He can't trade you without your say. Takes about 3% off the money."
-                      disabled={!!clauseBlocked || ntc || nmc} />
-                <Move onPick={push} live={live} type="nmc" title="No-movement" tone={oddsOf(nmcOdds).tone}
-                      hint={clauseBlocked ? 'Locked' : nmc ? 'In the deal' : oddsOf(nmcOdds).word}
-                      explain="No trade, no waivers, no sending you down. Takes about 6% off the money."
-                      disabled={!!clauseBlocked || nmc} />
-              </Group>
-            )}
-            {clauseLeague && (
-              <Group title="How it's paid" note={gpBlocked && !gp ? `Games bonus: ${gpBlocked.toLowerCase()}` : null}>
-                <Move onPick={push} live={live} type="sb" title="Paid up front" tone={oddsOf(sbOdds).tone}
-                      hint={sb ? 'In the deal' : oddsOf(sbOdds).word}
-                      explain="Half of each year paid on July 1, where a buyout can't touch it. Takes about 2% off the money."
-                      disabled={sb} />
-                <Move onPick={push} live={live} type="gp" title="Games bonus" tone={oddsOf(gpOdds).tone}
-                      hint={gpBlocked ? 'Locked' : gp ? 'In the deal' : oddsOf(gpOdds).word}
-                      explain={`Up to ${money(bonusCeiling(veteranBonuses()))} more for playing 10, 40 and 60 games.`}
-                      disabled={!!gpBlocked || gp} />
-              </Group>
-            )}
+            {Group({ title: 'Money', children: <>
+              {Ask({ type: 'safe', title: 'A Bit More', line: 'He rarely minds', explain: 'A little more a year. Most GMs will give you this much without a fight.' })}
+              {Ask({ type: 'hardball', title: 'Push Hard', line: 'Tests him', explain: 'A real bump. He gives some of it, but it costs a lot of his patience.' })}
+              {Ask({ type: 'bluff', title: 'Bluff', line: `${oddsWord(odds.bluff)}, he might walk`, explain: "Tell him you have another offer. A big jump if he believes you. If he doesn't, he nearly walks." })}
+            </> })}
+            {Group({ title: 'Years', children: <>
+              {Ask({ type: 'term_up', title: 'One More', line: oddsWord(odds.up), off: n.currentYears >= 8 && 'Eight is the most.', explain: "One more year of security, if he'll go there." })}
+              {Ask({ type: 'term_down', title: 'One Fewer', line: oddsWord(odds.down), off: n.currentYears <= 1 && "It's one year already.", explain: "One year shorter, so you're back on the market sooner." })}
+            </> })}
+            {/* Clauses and bonus structure only exist on NHL deals here. */}
+            {clauseLeague && Group({ title: 'Protection', children: clauseBlocked ? <p className="flex-1 bg-white px-3.5 py-3 web:px-[18px] web:py-4 text-[15px] web:text-[16px] leading-[1.35] font-medium">{say(clauseBlocked)}</p> : <>
+              {Ask({ type: 'ntc', title: 'No-Trade', line: oddsWord(ntcOdds), off: (ntc || nmc) && 'In the deal', explain: "He can't trade you without your say. Takes about 3% off the money." })}
+              {Ask({ type: 'nmc', title: 'No-Movement', line: oddsWord(nmcOdds), off: nmc && 'In the deal', explain: 'No trade, no waivers, no sending you down. Takes about 6% off the money.' })}
+            </> })}
+            {clauseLeague && Group({ title: 'How It’s Paid', children: <>
+              {Ask({ type: 'sb', title: 'Half Up Front', line: oddsWord(sbOdds), off: sb && 'In the deal', explain: "Half of each year paid on July 1, where a buyout can't touch it. Takes about 2% off the money." })}
+              {(gp || !gpBlocked) && Ask({ type: 'gp', title: 'Games Bonus', line: oddsWord(gpOdds), off: gp && 'In the deal', explain: `Up to ${money(bonusCeiling(veteranBonuses()))} more for playing 10, 40 and 60 games.` })}
+            </> })}
           </>
         ) : (
-          <p className="text-sm text-slate-300 leading-relaxed">
-            {n.status === 'busted'
-              ? 'The talks are over. You can still sign what he left on the table, or go back to your other offers.'
-              : 'He has gone as far as he\'ll go. Sign it, or go back to your other offers.'}
-          </p>
+          <p className="mt-3 web:mt-5 text-[17px] web:text-[20px] leading-[1.45] font-medium">{say(n.status === 'busted'
+            ? 'The talks are over. You can still sign what he left on the table, or go back to your other offers.' : "He's gone as far as he'll go. Sign it, or go back to your other offers.")}</p>
         )}
-
-        <div className={`flex flex-col gap-2 ${live ? 'pt-4' : ''}`}>
-          <button onClick={() => finishNegotiation(false)} className="btn-secondary w-full py-3.5 rounded-xl font-black sports-font text-sm uppercase tracking-widest cursor-pointer">
-            Back to offers
-          </button>
-          {canHoldOut && (
-            <>
-              <button onClick={startHoldout} className="w-full py-3.5 rounded-xl font-black sports-font text-sm uppercase tracking-widest cursor-pointer border border-[#ef4444]/40 text-[#f87171] bg-[#ef4444]/5 hover:bg-[#ef4444]/10 transition-colors">
-                Hold out for a better offer
-              </button>
-              <p className="text-[11px] text-[#8c96a8] leading-snug">
-                You skip camp and wait for the GM to call back. They hold your rights, so you can't play anywhere else, and if you haven't signed by December 1 you miss the whole season.
-              </p>
-            </>
-          )}
+        <div className="mt-5 web:mt-6 flex gap-1.5 web:gap-2">
+          <Press onClick={() => finishNegotiation(false)} className="web:!px-7 shrink-0">Back</Press>
+          <Go onClick={() => finishNegotiation(true)} className="flex-1 !w-auto">Sign This Deal</Go>
         </div>
-      </div>
-    </div>
+        {/* A restricted free agent talking to the club that holds his rights. */}
+        {canHoldOut && <Choice className="mt-3" title="Hold Out for a Better Offer" risk="No Hockey Until You Sign" onClick={startHoldout}
+                               line="You skip camp and wait for the GM to call back. They hold your rights, so you can't play anywhere else, and if you haven't signed by December 1 you miss the whole season." />}
+      </Split>
+    </Page>
   );
 }

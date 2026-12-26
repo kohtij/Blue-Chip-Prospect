@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useEffect } from '../utils/still';
 import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
 import { SlotSheet, Marker, Puck, MovingPuck, Stick, GoaliePads, Surface } from './rink/Ice';
 import { SLOT, SLOT_VIEW } from './rink/geometry';
-import { Stage, Hud, Verdict, ActionButton, Clock } from './minigame/Shell';
+import { Stage, Hud, Verdict, ActionButton, Clock, Pips } from './minigame/Shell';
 import { along, calm, easeBoth, easeOut, mix, netGive, span, useNow } from '../utils/play';
 import { useGameKeys } from '../utils/a11y';
 import { decisionMs, useCountdown } from '../utils/decisionClock';
@@ -32,7 +33,7 @@ const PLAY = 850;
 // his move away.
 const skated = (t) => 15 + 31 * (1 - Math.exp(-t / 900));
 
-function OneBreakaway({ player, onComplete, difficulty = 0 }) {
+function OneBreakaway({ tally,  player, onComplete, difficulty = 0 }) {
   const iq = getActiveStat(player, 'hockeyIQ') + momentEdge(player, 'breakaway');
 
   // setup, closing, deking, result. at is when the phase began, and moved how
@@ -148,17 +149,16 @@ function OneBreakaway({ player, onComplete, difficulty = 0 }) {
   const choosing = phase === 'setup' || lean !== 0;
   return (
     <Stage
+      above={tally}
       keys="Left, down or right (or 1, 2, 3) to choose, then left and right for the pads"
       hud={
         <Hud
-          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8] min-h-6 flex items-center">
+          left={<span className="hi-say">
             {phase === 'setup' ? "He's over the line" : lean ? 'Cheating a side' : 'Square to the shooter'}
           </span>}
           right={phase === 'setup' ? <Clock msLeft={setupLeft} msTotal={setupMs} /> : (
-            <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] ${
-              phase === 'deking' ? 'text-[#22E748]' : 'text-[#7f899b]'
-            }`}>
-              {over ? '--' : phase === 'deking' ? 'He has moved' : 'Closing'}
+            <span className="hi-say">
+              {over ? null : phase === 'deking' ? 'He has moved' : 'Closing'}
             </span>
           )}
         />
@@ -174,7 +174,7 @@ function OneBreakaway({ player, onComplete, difficulty = 0 }) {
       }
       caption={
         over ? null
-          : phase === 'setup' ? `He shoots ${him.shoots === 'L' ? 'left' : 'right'}, so his forehand is on your ${him.forehand > 0 ? 'right' : 'left'}. Cheat to a side and the other half of the net is open.`
+          : phase === 'setup' ? `He shoots ${him.shoots === 'L' ? 'left' : 'right'}, so his forehand is on your ${him.forehand > 0 ? 'right' : 'left'}. `
             : phase === 'deking' ? 'Now. Pick a pad.'
               : 'Watch his shoulders.'
       }
@@ -185,7 +185,7 @@ function OneBreakaway({ player, onComplete, difficulty = 0 }) {
         {/* The line he took, and the ice he threw up taking it. */}
         {carry > 0 && (
           <g fill="none" strokeLinecap="round">
-            <path d={`M 50 ${far - 9} Q 50 ${far + 1} ${50 + w * 15 * carry} ${far + 5 * carry}`} stroke="rgba(248,113,113,0.35)" strokeWidth="1.4" />
+            <path d={`M 50 ${far - 9} Q 50 ${far + 1} ${50 + w * 15 * carry} ${far + 5 * carry}`} stroke="rgba(194,18,43,0.35)" strokeWidth="1.4" />
             {[0, 1, 2].map(i => (
               <line key={i} x1={50 - w * (3 + i)} y1={far + 2 + i * 2.4} x2={50 - w * (3 + i + 6 * carry)} y2={far + 3 + i * 3}
                     stroke="#e2e8f0" strokeWidth="0.8" opacity={1 - span(moved, 0, 320)} />
@@ -201,7 +201,7 @@ function OneBreakaway({ player, onComplete, difficulty = 0 }) {
       </Surface>
 
       {/* The plan first, then the pads, in the same row at the same height. */}
-      <div className="flex gap-2 p-3 min-h-[88px]">
+      <div className="hi-btns">
         {choosing ? PLANS.map(c => (
           <ActionButton
             key={c.label}
@@ -257,23 +257,8 @@ export default function BreakawayGame({ player, onComplete, difficulty = 0 }) {
 
   const saves = results.filter(Boolean).length;
   return (
-    <div className="w-full">
-      {/* The tally. Always the same height, above the game, so a new
-          breakaway starting doesn't move anything. */}
-      <div className="w-full max-w-xl mx-auto flex items-center justify-between gap-3 mb-3">
-        <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-slate-400">
-          Breakaway {results.length + 1} · Stop {need} of {total}
-        </span>
-        <span className="flex items-center gap-1.5" aria-label={`${saves} saved, ${results.length - saves} scored`}>
-          {Array.from({ length: total }, (_, i) => (
-            <span key={i} className={`w-2.5 h-2.5 rounded-full border ${
-              i < results.length
-                ? (results[i] ? 'bg-[#22E748] border-[#22E748]' : 'bg-[#ef4444] border-[#ef4444]')
-                : 'border-[rgba(255,255,255,0.25)]'}`} />
-          ))}
-        </span>
-      </div>
-      <OneBreakaway key={results.length} player={player} difficulty={difficulty} onComplete={handle} />
-    </div>
+    <>
+      <OneBreakaway tally={<Pips label={`Saved, need ${need}`} filled={saves} total={total} />} count={results.length} key={results.length} player={player} difficulty={difficulty} onComplete={handle} />
+    </>
   );
 }

@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useEffect, useFirstMove } from '../utils/still';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
 import { buildShot, judge } from '../utils/tipShot';
 import { SlotSheet, Marker, Puck, Stick, Surface } from './rink/Ice';
 import { SLOT, SLOT_VIEW } from './rink/geometry';
-import { Stage, Hud, Verdict } from './minigame/Shell';
+import { Stage, Hud, Verdict, ActionButton } from './minigame/Shell';
 import { PLAY_MS, along, easeBoth, easeOut, netGive, span, usePlay } from '../utils/play';
-import { isPress } from '../utils/a11y';
 
 // Net-front screen and tip.
 //
@@ -53,6 +53,15 @@ const swung = (deg) => { const a = REST + deg * Math.PI / 180; return [POINT[0] 
 // Side to side, this far each way, this long from one side to the other.
 const sway = (far, ms) => ({ '--sway': `${far}px`, animationDuration: `${ms}ms` });
 
+function Rings({ lit, of }) {
+  const a = Math.atan2(SPOT[1] - FROM[1], FROM[0] - SPOT[0]); const h = 0.47;
+  const p = (r, t) => `${(SPOT[0] + r * Math.cos(t)).toFixed(2)} ${(SPOT[1] - r * Math.sin(t)).toFixed(2)}`;
+  return Array.from({ length: of }, (_, i) => {
+    const r = 21 - i * (16 / of); const q = r - 16 / of + 0.6;
+    return <path key={i} d={`M ${p(r, a + h)} A ${r} ${r} 0 0 1 ${p(r, a - h)} L ${p(q, a - h)} A ${q} ${q} 0 0 0 ${p(q, a + h)} Z`} fill={i < lit ? '#0B8A43' : 'rgba(11,138,67,0.2)'} />;
+  });
+}
+
 export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
   const physicality = getActiveStat(player, 'physicality') + momentEdge(player, 'deflect');
   const iq = getActiveStat(player, 'hockeyIQ') + momentEdge(player, 'deflect');
@@ -93,8 +102,8 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
 
   // HOW IT IS PLAYED.
   //
-  // One press. Start it, watch his taps light up a row of dots at the speed of
-  // this kind of shot, and press TIP on the empty dot after the shot, which is
+  // One press. Watch his taps light up a row of blocks at the speed of this
+  // kind of shot, and press Tip on the empty one after the shot, which is
   // when the puck reaches you.
   const start = () => {
     if (phase !== 'ready' || doneRef.current) return;
@@ -120,6 +129,8 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
       );
     }, shot.windupMs);
   };
+
+  useFirstMove(start);
 
   const tip = () => {
     if (doneRef.current) return;
@@ -181,22 +192,13 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
     <Stage
       hud={
         <Hud
-          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
-            Net front screen
-          </span>}
-          right={
-            <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] ${
-              phase === 'flying' ? 'text-[#F59E0B]' : phase === 'winding' ? 'text-[#22E748]' : 'text-[#7f899b]'
-            }`}>
-              {phase === 'flying'
-                ? (shot.telegraphed ? `${shot.typeLabel} · now` : 'Shot away · now')
-                : phase === 'winding'
-                  ? `Tap ${Math.min(beat, shot.beats)} of ${shot.beats}`
-                  : phase === 'ready' ? 'He\'s loading it up' : '--'}
-            </span>
-          }
+          left={null}
         />
       }
+      above={<div className="hi-beat" aria-hidden="true">{[...Array.from({ length: shot.beats }, () => 'Tap'), 'Shot', 'Tip'].map((label, i) => {
+        const lit = label === 'Tip' ? revealed : label === 'Shot' ? phase === 'flying' || (revealed && !jumped) : phase !== 'ready' && (beat > i || phase === 'flying' || revealed);
+        return <span key={i} className={`${lit ? 'on' : ''} ${label === 'Tip' ? 'tip' : ''} ${label === 'Tip' && revealed ? (won ? 'good' : 'bad') : ''}`}><i />{label}</span>;
+      })}</div>}
       verdict={<Verdict after={PLAY_MS} show={revealed} won={!!outcome?.won}
                         word={outcome?.kind === 'TIPPED' ? 'TIPPED IT'
                           : outcome?.kind === 'LATE' ? 'TOO LONG' : 'TOO EARLY'}
@@ -204,10 +206,10 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
       caption={
         revealed ? null
           : phase === 'flying'
-            ? 'He has shot it. Press TIP on the next beat.'
+            ? 'He has shot it. Press Tip on the next beat.'
             : phase === 'winding'
               ? 'Count along with his taps.'
-              : 'You can\'t see the puck through the bodies, so your defenceman taps his stick before he shoots. The taps are the speed of the shot: the puck reaches you one beat after he hits it. Press TIP on that beat.'
+              : 'He\'s loading it up.'
       }
     >
       <Surface view={SLOT_VIEW}>
@@ -221,15 +223,15 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
             <stop offset="1" stopColor="#94a3b8" stopOpacity="0.13" />
           </linearGradient>
         </defs>
-        <path d={`M ${ME[0] + 3} ${ME[1] - 4} L 55 28 L 76 31 Z`} fill="url(#blind)" />
+        <Rings lit={phase === "ready" ? 0 : phase === "winding" ? beat : shot.beats + 1} of={shot.beats + 2} />
 
         {/* Once it's over: the line of the shot, and the stretch of it my blade
             had to be down for. */}
         {revealed && (
           <g strokeLinecap="round">
-            <line x1={FROM[0]} y1={FROM[1]} x2={SPOT[0]} y2={SPOT[1]} stroke="rgba(251,191,36,0.35)" strokeWidth="0.9" strokeDasharray="2.2 2.8" />
+            <line x1={FROM[0]} y1={FROM[1]} x2={SPOT[0]} y2={SPOT[1]} stroke="rgba(217,121,0,0.35)" strokeWidth="0.9" strokeDasharray="2.2 2.8" />
             <path d={`M ${at(shot.flightMs - shot.windowMs).join(' ')} L ${SPOT.join(' ')} L ${at(shot.flightMs + shot.windowMs).join(' ')}`}
-                  fill="none" stroke="rgba(34,231,72,0.55)" strokeWidth="1.8" />
+                  fill="none" stroke="rgba(11,138,67,0.55)" strokeWidth="1.8" />
           </g>
         )}
 
@@ -237,11 +239,11 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
             something you can see rather than something you were told to have
             counted. The key remounts the element, which replays the animation. */}
         {phase === 'winding' && beat > 0 && (
-          <circle key={beat} className="bcp-tap" cx={FROM[0]} cy={FROM[1]} r="6" fill="none" stroke="#22E748" strokeWidth="1.5" />
+          <circle key={beat} className="bcp-tap" cx={FROM[0]} cy={FROM[1]} r="6" fill="none" stroke="#0B8A43" strokeWidth="1.5" />
         )}
         {/* The shot: a flash off his blade. */}
         {phase === 'flying' && fly < 320 && (
-          <circle cx={FROM[0]} cy={FROM[1]} r={3 + 9 * easeOut(fly / 320)} fill="none" stroke="#F59E0B" strokeWidth="1.5" opacity={1 - fly / 320} />
+          <circle cx={FROM[0]} cy={FROM[1]} r={3 + 9 * easeOut(fly / 320)} fill="none" stroke="#D97900" strokeWidth="1.5" opacity={1 - fly / 320} />
         )}
         <Stick from={POINT} to={swung(swing)} width={1.3} />
         <Marker at={POINT} kind="mate" label="D" r="4.3" />
@@ -260,71 +262,24 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
         </g>
 
         {/* The puck: on his blade, gone behind the bodies, and back at the end. */}
-        {moving && <line x1={tail[0]} y1={tail[1]} x2={puck[0]} y2={puck[1]} stroke="rgba(255,255,255,0.35)" strokeWidth="2.6" strokeLinecap="round" />}
+        {moving && <line x1={tail[0]} y1={tail[1]} x2={puck[0]} y2={puck[1]} stroke="rgba(20,18,14,0.25)" strokeWidth="2.6" strokeLinecap="round" />}
         {seen > 0 && <g opacity={seen}><Puck at={puck} r={2.1} /></g>}
         {won && t > HIT && t < HIT + 300 && (
-          <circle cx={SPOT[0]} cy={SPOT[1]} r={2.5 + 6 * easeOut(span(t, HIT, HIT + 300))} fill="none" stroke="#22E748" strokeWidth="1.3" opacity={1 - span(t, HIT, HIT + 300)} />
+          <circle cx={SPOT[0]} cy={SPOT[1]} r={2.5 + 6 * easeOut(span(t, HIT, HIT + 300))} fill="none" stroke="#0B8A43" strokeWidth="1.3" opacity={1 - span(t, HIT, HIT + 300)} />
         )}
       </Surface>
 
-      <div className="p-3 space-y-3">
+      
         {/* THE BEAT, WHERE YOU CAN SEE IT.
             His taps, then the shot, then the beat the puck reaches you on. The
             taps light as they land and the shot lights when it goes. The last
             dot never lights while it is live, because that is the one you are
             supposed to press on. */}
-        <div className="flex justify-center" aria-hidden="true">
-          {[...Array.from({ length: shot.beats }, () => 'Tap'), 'Shot', 'Tip'].map((label, i) => {
-            const tipDot = label === 'Tip';
-            const lit = tipDot ? revealed : label === 'Shot' ? phase === 'flying' || (revealed && !jumped) : phase !== 'ready' && (beat > i || phase === 'flying' || revealed);
-            const color = tipDot ? (won ? '#22E748' : revealed ? '#ef4444' : '#e2e8f0') : label === 'Shot' ? '#F59E0B' : '#22E748';
-            return (
-              <div key={i} className="relative w-12 sm:w-16 flex flex-col items-center gap-1.5">
-                {i > 0 && <span className="absolute top-[11px] right-1/2 w-full h-0.5 bg-[#1c2430]" />}
-                <span className="relative z-10 h-6 flex items-center">
-                  <span className={`block rounded-full border-2 ${tipDot ? 'w-6 h-6' : label === 'Shot' ? 'w-5 h-5' : 'w-3.5 h-3.5'} ${tipDot && !revealed ? 'border-dashed' : ''}`}
-                        style={{ borderColor: lit || tipDot ? color : '#475569', background: lit ? color : '#0a0d12' }} />
-                </span>
-                <span className="text-[8px] font-black uppercase tracking-widest" style={{ color: label === 'Tap' ? '#8c96a8' : tipDot ? '#e2e8f0' : '#F59E0B' }}>{label}</span>
-              </div>
-            );
-          })}
-        </div>
-
-        {phase === 'ready' && (
-          <button
-            type="button"
-            onPointerDown={start}
-            onKeyDown={e => { if (isPress(e)) start(); }}
-            className="w-full h-14 rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#101319] text-slate-200 font-black text-sm sm:text-base sports-font uppercase tracking-[0.18em] hover:border-[#3F6CF5]/70 hover:text-white transition-all active:scale-[0.99] cursor-pointer select-none"
-          >
-            Get set in front
-          </button>
-        )}
-        {(phase === 'winding' || phase === 'flying') && (
-          <button
-            type="button"
-            onPointerDown={tip}
-            onKeyDown={e => { if (isPress(e)) tip(); }}
-            // The start button has just gone, so focus is put here for a
-            // keyboard player, who would otherwise be left with nothing focused
-            // halfway through the play.
-            autoFocus
-            className={`w-full h-14 rounded-xl border font-black text-sm sm:text-base sports-font uppercase tracking-[0.18em] cursor-pointer select-none transition-colors active:scale-[0.99] ${
-              phase === 'flying'
-                ? 'border-[#F59E0B] bg-[#F59E0B]/15 text-[#F59E0B]'
-                : 'border-[rgba(255,255,255,0.14)] bg-[#101319] text-slate-300'
-            }`}
-          >
-            Tip
-          </button>
-        )}
+        {!revealed && <div className="hi-btns"><ActionButton onClick={tip}>Tip</ActionButton></div>}
         {revealed && (
-          <div className="w-full h-14 flex items-center justify-center rounded-xl border border-[rgba(255,255,255,0.08)] bg-[#0a0d12] text-center text-[11px] sm:text-xs font-black uppercase tracking-[0.16em] text-[#8c96a8]">
-            {shot.typeLabel} · {jumped ? 'he hadn\'t shot yet' : Math.abs(off) < 15 ? 'right on it' : `${Math.abs(off)} ms ${off < 0 ? 'early' : 'late'}`}
-          </div>
+          <div className="hi-btns"><div className="hi-btn spent"><span>{shot.typeLabel}, {jumped ? 'he hadn\'t shot yet' : Math.abs(off) < 15 ? 'right on it' : `${Math.abs(off)} ms ${off < 0 ? 'early' : 'late'}`}
+          </span></div></div>
         )}
-      </div>
-    </Stage>
+      </Stage>
   );
 }

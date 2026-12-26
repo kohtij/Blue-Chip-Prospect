@@ -1,0 +1,259 @@
+/* The minigames, in Home Ice. The ice and the buttons are on the left and the
+   club's panel is on the right. Where there isn't the width for that, the
+   panel comes first. It goes by the room it's given, not by the screen. */
+.hi-frame { container: hi-frame / inline-size; width: 100%; max-width: 1280px; margin: 0 auto; }
+/* What a meter is drawn in. On a light club colour the lit parts are black, on a dark one yellow. */
+.hi { --track: rgb(20 18 14 / .2); --lit: var(--ink); --low: var(--bad); }
+.hi.dark { --track: rgb(255 255 255 / .24); --lit: var(--picked); --low: #FF8A97; }
+.hi { --r: var(--narrow); --ih: calc(100cqw * var(--r)); }
+.hi.wait .hi-ice > :not(.hi-gate) { pointer-events: none; }
+/* The game is dealt again at the start, so what it says about itself waits until then. */
+.hi.wait :is(.hi-line, .hi-say, .hi-clip, .hi-answers span) { visibility: hidden !important; }
+.hi-word { white-space: nowrap; }
+.hi-arrow { width: 26px; height: 26px; flex-shrink: 0; }
+.hi-keys { display: none; }
+
+.hi, .hi * { box-sizing: border-box; }
+.hi { display: flex; color: #14120E; font-family: Archivo, Arial, sans-serif; font-weight: 700; text-align: left; }
+.hi h1, .hi p { margin: 0; }
+.hi h1 { font-weight: 900; font-stretch: 125%; letter-spacing: -.03em; line-height: .95; text-wrap: balance; }
+.hi strong, .hi-verdict b { font-weight: 900; font-stretch: 125%; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.hi :where(button) { font: inherit; border: 0; color: inherit; margin: 0; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.hi svg [role=button] { cursor: pointer; outline: 0; }
+.hi svg [role=button]:focus-visible { outline: .6px solid #14120E; }
+.hi .cursor-pointer { cursor: pointer; }
+.hi-panel { background: var(--club); color: var(--on); }
+.hi-head img { display: block; object-fit: contain; }
+.hi-flag { border: 3px solid #fff; }
+.hi-story { font-weight: 500; line-height: 1.45; text-wrap: pretty; }
+.hi-hud { display: flex; flex-direction: column; }
+.hi-line { line-height: 1.35; font-weight: 800; text-wrap: balance; }
+.hi-say { display: flex; align-items: center; }
+.hi-row b { white-space: nowrap; }
+.hi-row { display: flex; align-items: center; gap: 14px; }
+.hi-row b { font-weight: 500; font-stretch: 105%; }
+.hi-row strong { line-height: .9; }
+.hi-blocks { flex: 1; display: flex; gap: 6px; }
+.hi-blocks i { flex: 1; background: var(--track); }
+.hi-blocks i.on { background: var(--lit); }
+.hi-blocks i.bad { background: var(--low); }
+.hi-bar { flex: 1; background: var(--track); }
+.hi-bar i { display: block; height: 100%; background: #fff; }
+.hi-bar i.bad { background: var(--low); }
+.hi-bar i.good { background: var(--lit); }
+.hi-ice { container-type: inline-size; position: relative; display: flex; flex-direction: column; }
+.hi-svg { display: block; width: 100%; height: var(--ih); background: #F5F9FC; touch-action: manipulation; }
+.hi-ice>* { order: 3; }
+.hi-ice>.hi-svg, .hi-ice>.hi-over { order: 1; }
+.hi-over { position: relative; }
+.hi-btns { display: flex; gap: 6px; }
+.hi-btn { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; background: #14120E; color: #fff; font-weight: 800!important; font-stretch: 110%; letter-spacing: -.01em; line-height: 1.1; text-align: center; cursor: pointer; }
+.hi-btn.right { background: #0A7A3D; }
+.hi-btn.wrong { background: #C2122B; }
+.hi-btn.spent { background: #C9D6E2; color: #46525E; }
+button.hi-btn:disabled { cursor: default; }
+.hi button:focus-visible { outline: 4px solid #FFC61A; outline-offset: -4px; }
+.hi-verdict { position: absolute; left: 0; right: 0; top: calc(var(--ih)/2); transform: translateY(-50%); z-index: 3; color: #fff; text-align: center; animation: hi-band .24s ease-out both; }
+.hi-verdict b { display: block; line-height: .95; }
+.hi-verdict span { display: block; text-wrap: balance; line-height: 1.35; }
+.hi-gate { position: absolute; left: 0; right: 0; z-index: 4; display: flex; justify-content: center; }
+.hi-gate button { display: flex; align-items: center; justify-content: space-between; background: #14120E; color: #fff; cursor: pointer; font-weight: 900; font-stretch: 125%; letter-spacing: -.03em; white-space: nowrap; box-shadow: 0 0 0 6px #fff; }
+.hi-call { position: absolute; left: 50%; transform: translate(-50%,-50%); z-index: 2; background: #14120E; color: #fff; font-weight: 800; white-space: nowrap; pointer-events: none; }
+.hi-beat { display: flex; gap: 6px; }
+.hi-beat span { flex: 1; font-size: 15px; }
+.hi-beat i { display: block; background: var(--track); margin-bottom: 5px; }
+.hi-beat .on i { background: var(--lit); }
+.hi-beat .tip i { background: #fff; }
+.hi-beat .tip.good i { background: #0A7A3D; }
+.hi-beat .tip.bad i { background: var(--low); }
+.hi-zones { display: flex; gap: 6px; }
+.hi-zones span { flex: 1; background: var(--track); text-align: center; font-size: 15px; line-height: 1.15; padding: 8px 4px; display: flex; align-items: center; justify-content: center; }
+.hi-zones .here { background: #fff; color: var(--ink); }
+.hi-zones .done { background: var(--lit); color: var(--club); }
+.hi-event strong { display: block; line-height: .9; }
+.hi-event small { font-size: .32em; letter-spacing: 0; margin-left: 8px; font-stretch: 100%; font-weight: 800; }
+.hi-key { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.hi-key span { display: flex; align-items: center; gap: 8px; }
+.hi-key svg { width: 26px; height: 26px; }
+.hi-key i { width: 24px; height: 24px; border-radius: 50%; border: 4px solid #D97900; background: #fff; }
+.hi-shots { display: flex; gap: 5px; }
+.hi-shots i { flex: 1; height: 26px; background: var(--track); }
+.hi-shots .good { background: #0A7A3D; }
+.hi-shots .bad { background: var(--low); }
+.hi-power { position: relative; display: flex; height: 52px; overflow: hidden; }
+.hi-power i { background: #C2122B; }
+.hi-power i:nth-child(1), .hi-power i:nth-child(5) { width: 25%; }
+.hi-power i:nth-child(2), .hi-power i:nth-child(4) { width: 15%; background: #FFC61A; }
+.hi-power i:nth-child(3) { width: 20%; background: #0A7A3D; }
+.hi-power b { position: absolute; top: 0; bottom: 0; width: 10px; margin-left: -5px; background: #14120E; box-shadow: 0 0 0 3px #fff; }
+.hi-tries { display: flex; gap: 6px; margin-top: 6px; }
+.hi-tries div { flex: 1; height: 52px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; background: #D6E1EA; font-size: 16px; }
+.hi-tries strong { font-size: 24px; }
+.hi-tries .top { background: #fff; }
+.hi-clip { margin-top: 20px; }
+.hi-clip b { font-size: 20px; font-weight: 800; }
+.hi-clip p { margin-top: 4px!important; text-wrap: balance; font-size: 18px; line-height: 1.4; font-weight: 600; }
+.hi-scrub { display: flex; gap: 4px; }
+.hi-scrub button { flex: 1; height: 52px; padding: 0; display: flex; align-items: center; justify-content: center; background: #14120E; color: #fff; font-size: 18px; font-weight: 800; cursor: pointer; }
+.hi-scrub button:first-child, .hi-scrub button:last-child { flex: 1.5; }
+.hi-scrub button:disabled:not([aria-current=true]) { background: #C9D6E2; color: #46525E; cursor: default; }
+.hi-scrub svg { width: 22px; height: 22px; }
+.hi-theirs { display: flex; align-items: center; gap: 14px; font-size: 18px; }
+.hi-theirs svg { width: 72px; height: 72px; flex-shrink: 0; }
+.hi-theirs b { display: block; font-weight: 900; font-size: 24px; line-height: 1.1; }
+.hi-cards { display: flex; gap: 6px; }
+.hi-card { flex: 1; min-width: 0; padding: 0; background: #14120E; color: #fff; text-align: left; cursor: pointer; display: flex; flex-direction: column; }
+.hi-card svg { display: block; width: 100%; }
+.hi-card.right { background: #0A7A3D; }
+.hi-card.wrong { background: #C2122B; }
+.hi-card.spent { background: #C9D6E2; color: #46525E; }
+.hi-card:disabled { cursor: default; }
+.hi-cardline { display: flex; align-items: center; gap: 8px; padding: 10px 14px; line-height: 1.15; }
+@media (max-width: 359px) { .hi .hi-cardline { gap: 6px; padding: 10px 8px; font-size: 15px; } }
+.hi-cardline b { font-weight: 800; }
+.hi-card svg.hi-badge { width: 26px; height: 26px; flex-shrink: 0; }
+.hi-legs { padding: 0 14px 14px; font-size: 16px; }
+.hi-legs i { display: block; height: 10px; margin-bottom: 7px; background: currentColor; }
+.hi-legs i.bad { background: linear-gradient(90deg,#FF6B7D 18%,rgba(255,255,255,.25) 18%); }
+.hi-late { margin-top: 24px; }
+.hi-late div:first-child { display: flex; align-items: center; justify-content: space-between; }
+.hi-late span { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+.hi-late span b { font-size: 34px; font-weight: 900; line-height: 1; }
+.hi-window { position: relative; height: 26px; margin-top: 12px; background: var(--track); }
+.hi-window i { position: absolute; top: 0; bottom: 0; background: #fff; }
+.hi-window b { position: absolute; top: -5px; bottom: -5px; width: 8px; margin-left: -4px; background: var(--ink); box-shadow: 0 0 0 2px #fff; }
+.hi-late p { position: relative; height: 22px; margin-top: 8px!important; }
+.hi-late p span { position: absolute; font-size: 15px; transform: translateX(-50%); }
+.hi-late p span:first-child { transform: none; }
+.hi-late p span:last-child { transform: translateX(-100%); }
+.hi-net { height: 116px; width: 180px; flex-shrink: 0; background: #F5F9FC; }
+.bcp-sway { animation: bcp-sway 1s ease-in-out infinite alternate; }
+.bcp-tap { transform-box: fill-box; transform-origin: center; animation: hi-tap 260ms ease-out forwards; }
+
+button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--picked); color: var(--ink); }
+/* A finger leaves a hover behind it, and yellow would say it's picked. */
+@media (hover: hover) {
+  button.hi-btn:hover:enabled { background: #FFC61A; color: #14120E; }
+  .hi-gate button:hover { background: #FFC61A; color: #14120E; }
+  .hi-scrub button:hover:enabled { background: #FFC61A; color: #14120E; }
+  .hi-card:hover:enabled { background: #FFC61A; color: #14120E; }
+}
+
+@keyframes hi-band{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes bcp-sway{from{transform:translateX(calc(var(--sway)*-1))}to{transform:translateX(var(--sway))}}
+@keyframes hi-tap{from{transform:scale(.35);opacity:.95}to{transform:scale(1.5);opacity:0}}
+
+@container hi-frame (min-width: 900px) {
+  .hi { --r: var(--wide); min-height: 100svh; }
+  .hi .hi-under, .hi .hi-narrow { display: none; }
+  .hi .hi-gate .hi-arrow { width: 34px; height: 34px; }
+  @media (pointer: fine) { .hi .hi-keys { display: block; margin-top: 18px; font-size: 15px; line-height: 1.4; font-weight: 500; text-wrap: balance; } }
+  /* Its colour runs on to the edge of the screen. */
+  .hi .hi-panel { order: 2; flex: 1; min-width: 0; padding: 40px; box-shadow: 0 0 0 100vmax var(--club); clip-path: inset(0 -100vmax 0 0); }
+  .hi .hi-head img { width: 150px; height: 104px; object-position: left; margin-bottom: 22px; }
+  .hi .hi-head img.hi-flag { width: auto; height: 64px; }
+  .hi .hi-when { font-size: 18px; }
+  .hi .hi-head > div { display: flex; flex-direction: column-reverse; }
+  .hi h1 { font-size: 50px; margin-top: 10px; }
+  .hi .hi-story { font-size: 18px; margin-top: 16px!important; }
+  .hi .hi-hud { margin-top: 26px; gap: 16px; font-size: 20px; }
+  .hi .hi-line { margin-top: 24px!important; font-size: 20px; min-height: 81px; }
+  .hi .hi-hud>* { min-height: 36px; }
+  .hi .hi-panel>.hi-row { margin-top: 26px; font-size: 20px; }
+  .hi .hi-row strong { font-size: 38px; min-width: 86px; text-align: right; }
+  .hi .hi-blocks i, .hi .hi-bar { height: 26px; }
+  .hi .hi-ice { order: 1; width: min(62.5%, calc((100svh - var(--below)) / (var(--r) + var(--also))), 800px); gap: 6px; }
+  .hi .hi-btns { height: 116px; }
+  .hi .hi-btn { font-size: 25px!important; padding: 0 14px; gap: 14px; }
+  .hi .hi-ask { order: 2; }
+  .hi .hi-ask .hi-line { margin: 0!important; padding: 18px 24px; min-height: 0; background: #fff; font-size: 24px; line-height: 1.2; margin-bottom: -6px!important; }
+  .hi .hi-answers { flex: 1 0 140px; height: auto; }
+  .hi .hi-answers .hi-btn { font-size: 17px!important; font-stretch: 100%; font-weight: 700!important; line-height: 1.25; padding: 0 16px; text-align: left; justify-content: flex-start; }
+  .hi .hi-verdict { padding: 26px 32px 28px; }
+  .hi .hi-verdict b { font-size: 78px; }
+  .hi .hi-verdict span { font-size: 21px; margin-top: 12px; }
+  .hi .hi-gate { top: calc(var(--ih) - 128px); }
+  .hi .hi-gate button { height: 96px; padding: 0 34px 0 32px; gap: 26px; font-size: 34px; border-radius: 0 48px 48px 0; }
+  .hi .hi-call { font-size: 24px; padding: 10px 20px; }
+  .hi .hi-beat { margin-top: 26px; }
+  .hi .hi-beat i { height: 24px; }
+  .hi .hi-event { margin-top: 26px; }
+  .hi .hi-event strong { font-size: 84px; }
+  .hi .hi-event span { display: block; margin-top: 12px; font-size: 20px; }
+  .hi .hi-key strong { flex-basis: 100%; font-size: 32px; min-height: 38px; }
+  .hi .hi-theirs { margin-top: 24px; }
+  .hi .hi-cardline { font-size: 21px; min-height: 62px; }
+  .hi .hi-late strong { font-size: 58px; line-height: 1; }
+}
+
+/* A laptop's screen, with the browser's own bars on it. */
+@media (max-height: 820px) {
+  @container hi-frame (min-width: 900px) {
+    .hi .hi-panel { padding: 26px 40px; }
+    .hi .hi-head img { height: 76px; margin-bottom: 14px; }
+    .hi .hi-head img.hi-flag { height: 52px; }
+    .hi h1 { font-size: 44px; }
+    .hi .hi-story { font-size: 17px; margin-top: 12px !important; }
+    .hi .hi-hud, .hi .hi-panel > .hi-row, .hi .hi-beat, .hi .hi-event { margin-top: 18px; }
+    .hi .hi-line { margin-top: 16px !important; min-height: 54px; }
+    .hi .hi-keys { margin-top: 12px; }
+    .hi .hi-btn { font-size: 21px !important; gap: 10px; }
+  }
+}
+
+@container hi-frame (max-width: 899.9px) {
+  .hi .hi-beside, .hi .hi-lead { display: none; }
+  .hi .hi-btn .hi-arrow { width: 18px; height: 18px; }
+  .hi { flex-direction: column; }
+  .hi .hi-panel { padding: 18px 16px 18px; }
+  .hi .hi-head { display: flex; align-items: center; gap: 12px; }
+  .hi .hi-head img { width: 62px; height: 48px; flex-shrink: 0; }
+  .hi .hi-head img.hi-flag { width: 56px; height: auto; }
+  .hi .hi-when { display: block; margin-top: 4px; font-size: 15px; }
+  .hi h1 { font-size: 27px; }
+  .hi .hi-story { font-size: 16px; margin-top: 12px!important; }
+  .hi .hi-hud { margin-top: 14px; gap: 10px; font-size: 17px; }
+  .hi .hi-under, .hi .hi-ask { order: 2; }
+  .hi .hi-line { font-size: 17px; padding: 12px 16px 0; min-height: 66px; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .hi .hi-hud>* { min-height: 26px; }
+  .hi .hi-panel>.hi-row { margin-top: 14px; font-size: 17px; }
+  .hi .hi-row strong { font-size: 26px; min-width: 58px; text-align: right; }
+  .hi .hi-blocks i, .hi .hi-bar { height: 18px; }
+  .hi .hi-btns { padding: 14px 16px 24px; min-height: 130px; }
+  .hi .hi-btn { font-size: 17px!important; padding: 0 4px; gap: 8px; min-height: 92px; }
+  .hi .hi-answers { flex-direction: column; }
+  .hi .hi-answers .hi-btn { min-height: 76px; font-size: 16px!important; font-stretch: 100%; font-weight: 700!important; line-height: 1.25; padding: 10px 16px; text-align: left; justify-content: flex-start; }
+  .hi .hi-verdict { padding: 16px 16px 18px; }
+  .hi .hi-verdict b { font-size: 42px; }
+  .hi .hi-verdict span { font-size: 16px; margin-top: 8px; }
+  .hi .hi-gate { top: calc(var(--ih) - 82px); }
+  .hi .hi-gate button { height: 64px; padding: 0 24px 0 22px; gap: 18px; font-size: 23px; border-radius: 0 32px 32px 0; }
+  .hi .hi-call { font-size: 17px; padding: 7px 14px; }
+  .hi .hi-beat { margin-top: 14px; }
+  .hi .hi-beat i { height: 16px; }
+  .hi .hi-event { margin-top: 12px; }
+  .hi .hi-event span { display: block; margin-top: 6px; }
+  .hi .hi-event strong { font-size: 44px; white-space: nowrap; }
+  .hi .hi-event span { font-size: 16px; }
+  .hi .hi-key strong { margin-left: auto; font-size: 19px; }
+  .hi .hi-shots i { height: 18px; }
+  .hi .hi-meter { padding: 14px 16px 0; }
+  .hi .hi-tries div { padding: 0 8px; font-size: 14px; }
+  .hi .hi-tries strong { font-size: 18px; }
+  .hi .hi-clip { margin-top: 12px; }
+  .hi .hi-clip b { font-size: 17px; }
+  .hi .hi-clip p { font-size: 16px; }
+  .hi .hi-scrub { padding: 14px 16px 0; }
+  .hi .hi-theirs { margin-top: 12px; font-size: 16px; }
+  .hi .hi-theirs svg { width: 52px; height: 52px; }
+  .hi .hi-theirs b { font-size: 20px; }
+  .hi .hi-cards { padding: 14px 16px 24px; }
+  .hi .hi-cardline { font-size: 15px; padding: 9px 8px; min-height: 54px; }
+  .hi .hi-card svg.hi-badge { width: 18px; height: 18px; }
+  .hi .hi-legs { padding: 0 8px 10px; font-size: 14px; }
+  .hi .hi-late { margin-top: 12px; }
+  .hi .hi-late strong { font-size: 40px; line-height: 1; }
+  .hi .hi-net { width: 140px; height: 92px; }
+}
+
+@media (prefers-reduced-motion:reduce){.bcp-sway{animation:none}.hi-verdict{animation-duration:1ms}}

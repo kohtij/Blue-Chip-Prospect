@@ -1,0 +1,211 @@
+// WHAT HAPPENED THIS YEAR, one tile at a time, in the order they matter to
+// him: { key, label, big, img, crest, line, list }. The season review draws them.
+import { awardsFor } from '../data/leagueAwards';
+import { getAwardImage, getPlayoffTrophyImage, MEDAL_IMAGES } from '../data/awards';
+import { getOpponentPool } from '../data/teams';
+import { getFullTeamName } from './appHelpers';
+import { formatLeagueName, formatMoney, leagueWithArticle, ordinal, withTeamArticle } from './gameHelpers';
+import { playoffDrought } from './leagueYear';
+import { classWord } from './peers';
+import { isDefence } from './production';
+import { awardReason } from './recapStory';
+import { calm } from '../home/words';
+import { recordLine } from './records';
+import { lineFor, roomFor } from './roster';
+
+const WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const club = (id, league, cap) => withTeamArticle(getFullTeamName(id, league), league, cap);
+const games = (n) => `${n} ${n === 1 ? 'game' : 'games'}`;
+const points = (n) => `${n} ${n === 1 ? 'point' : 'points'}`;
+const pct = (v) => v.toFixed(3).replace(/^0/, '');
+// Which club a league's best man plays for, or that he's from the same draft class.
+const whose = (m, league) => (m.classmate ? ', from your draft class,' : m.team ? ` of ${club(m.team, league)}` : '');
+
+/** Where the year was played, and where his club finished. */
+function regularSeason(player, r) {
+  const h = player.seasonHistory?.[player.seasonHistory.length - 1];
+  const via = h?.tradeVia;
+  const viaLine = via
+    ? ` A three-team trade sent you to ${club(h.team, h.league || player.league)}, with ${club(via.team, via.league || 'NHL')} holding back part of your salary.` : '';
+  const stints = h?.stints || [];
+  const label = 'The Regular Season';
+
+  // A season split across two leagues, every stop in order. Back-to-back
+  // stints at the same club are one stop, and a return says "back with".
+  if (stints.length > 1 && stints.some(s => s.league !== stints[0].league)) {
+    const stops = [];
+    stints.forEach(s => {
+      const last = stops[stops.length - 1];
+      if (last && last.team === s.team && last.league === s.league) last.games += s.games || 0;
+      else stops.push({ team: s.team, league: s.league, games: s.games || 0, conditioning: !!s.conditioning });
+    });
+    const seen = new Set();
+    const parts = stops.map((s, i) => {
+      const again = seen.has(`${s.league}:${s.team}`);
+      seen.add(`${s.league}:${s.team}`);
+      const body = i === 0 ? `Played ${games(s.games)} in ${leagueWithArticle(s.league)} with ${club(s.team, s.league)}`
+        : again ? `${s.games} more back with ${club(s.team, s.league)}`
+          : `${s.games} ${s.conditioning ? 'on a conditioning stint with' : `in ${leagueWithArticle(s.league)} with`} ${club(s.team, s.league)}${s.conditioning ? ` in ${leagueWithArticle(s.league)}` : ''}`;
+      return (i === 0 ? '' : i === stops.length - 1 ? ', and then ' : ', then ') + body;
+    });
+    return { label, big: `${stops.length} Clubs`, line: `${parts.join('')}.${viaLine}` };
+  }
+  if (h?.tradedFrom) return {
+    label, crest: { team: h.team, league: h.league || player.league },
+    line: `You played ${games(h.gamesWithOriginal)} for ${club(h.tradedFrom, h.tradedFromLeague || player.league)} before ${player.league === 'NCAA' ? 'transferring to' : 'a trade to'} ${club(h.team, h.league || player.league)}.${viaLine}`
+  };
+  const { div, conf } = r.groupPlaces || {};
+  const confName = (c) => (c === 'East' ? 'the Eastern Conference' : c === 'West' ? 'the Western Conference' : `the ${c}`);
+  const bits = [div && `${ordinal(div.place)} in the ${div.name} Division`, conf && `${ordinal(conf.place)} in ${confName(conf.name)}`].filter(Boolean);
+  const how = r.standings === 1 ? 'Nobody in the league finished ahead of you.'
+    : r.madePlayoffs ? 'That was good enough for the playoffs.'
+      : r.standings >= (getOpponentPool(player.league)?.length || 20) - 3 ? 'It was a miserable year to be a fan there.' : 'It fell short of what the club wanted.';
+  return {
+    label, big: r.standings ? ordinal(r.standings) : null,
+    line: `${club(player.team, player.league, true)} finished ${r.standings ? ordinal(r.standings) : 'the season'} in ${leagueWithArticle(player.league)}${bits.length ? `, ${bits.join(' and ')}` : ''}. ${how}`
+  };
+}
+
+function thePlayoffs(player, r, { titleLg, titles }) {
+  const label = 'The Playoffs';
+  if (r.titleWon === 1) return { label, img: getPlayoffTrophyImage(titleLg), line: `You won the ${titles?.cupName || 'championship'}.` };
+  const crest = r.eliminatedBy ? { team: r.eliminatedBy, league: titleLg } : null;
+  const them = r.eliminatedByName ? withTeamArticle(r.eliminatedByName, titleLg) : null;
+  const Them = r.eliminatedByName ? withTeamArticle(r.eliminatedByName, titleLg, true) : null;
+  const round = r.eliminatedRound;
+  const wins = `${r.playoffWins || 0} playoff ${r.playoffWins === 1 ? 'win' : 'wins'}`;
+  return {
+    label, crest,
+    line: r.confTitleWon ? `You won the ${r.confName || 'conference'} before ${them || 'the other side'} beat you in the ${titles?.final ? calm(titles.final) : 'Final'}.`
+      : r.lostToRival ? `Your arch-rivals, ${them}, knocked you out in the ${round}. It's going to sit with you all summer.`
+        : r.eliminatedInOneGame ? (them ? `${Them} knocked you out in the ${round}, in one game.` : 'You were knocked out in one game.')
+          : r.playoffWins === 0 ? (them ? `${Them} swept you out of the first round${r.lostIn ? ` in ${WORDS[r.lostIn]}` : ''}.` : 'You were swept in the first round.')
+            : them ? `${Them} beat you in the ${round}, after ${wins}.` : `Your run ended after ${wins}.`
+  };
+}
+
+/** His rival's season beside his own. */
+function theRival(player, r) {
+  const rv = r.rival;
+  if (!rv?.season || rv.retired) return null;
+  const s = rv.season;
+  const isG = player.pos === 'G', isD = isDefence(player.pos);
+  const where = leagueWithArticle(s.league);
+  const mine = (r.g || 0) + (r.a || 0), his = s.pts ?? ((s.g || 0) + (s.a || 0));
+  const mySv = r.shots > 0 ? (r.saves || 0) / r.shots : null, hisSv = s.shots > 0 ? (s.saves || 0) / s.shots : null;
+  if (isG && hisSv == null) return null;
+  const label = rv.why ? 'Your New Rival' : 'Your Rival';
+  const intro = rv.why ? `${rv.name}. ${rv.why} ` : '';
+  const who = rv.why ? 'him' : rv.name;
+  if (isG) return { label, big: pct(hisSv), line: `${intro}${rv.why ? 'He' : rv.name} had a ${pct(hisSv)} save percentage in ${games(s.gp || 0)} in ${where}.${mySv != null ? ` Yours was ${pct(mySv)}.` : ''}` };
+  const gap = mine === his ? `You and ${who} finished level on ${points(mine)}` : mine > his ? `You outscored ${who} by ${points(mine - his)}` : `${rv.why ? 'He' : rv.name} outscored you by ${points(his - mine)}`;
+  return {
+    label, big: `${mine}-${his}`,
+    line: `${intro}${gap}, and he played ${games(s.gp || 0)} in ${where}.${isD ? ` He blocked ${s.blk || 0} shots to your ${r.blk || 0}.` : ''}`
+  };
+}
+
+/** The men he played with, said once a season so a linemate who leaves is somebody he knew. */
+function theLine(player) {
+  const mates = lineFor(roomFor(player.rooms, player.team, player.league), player.pos);
+  if (!mates.length) return null;
+  const names = mates.map(m => m.name);
+  const both = names.length > 1 ? `${names[0]} and ${names[1]}` : names[0];
+  const yrs = mates[0].lineYears || 0;
+  if (player.pos === 'G') return { label: 'In Front of You', big: mates.length > 1 ? 'Top Pair' : null, line: `${both} ${names.length > 1 ? 'were the defencemen' : 'was the defenceman'} in front of you most nights.` };
+  const together = yrs < 1 ? '' : yrs === 1 ? ' It was your first season together.' : ` It was your ${ordinal(yrs)} season together.`;
+  return isDefence(player.pos)
+    ? { label: 'Your Defence Partner', big: yrs ? ordinal(yrs) : null, line: `You and ${names[0]} were paired on defence.${together}` }
+    : { label: 'Your Line', big: yrs ? ordinal(yrs) : null, line: `You played on a line with ${both}.${together}` };
+}
+
+export function recapTiles(player, r, story) {
+  const out = [];
+  const add = (key, t) => t && out.push({ key, ...t });
+  const nhl = player.league === 'NHL';
+  const year = player.seasonHistory?.[player.seasonHistory.length - 1];
+  const isG = player.pos === 'G', isD = isDefence(player.pos);
+  const mine = (r.g || 0) + (r.a || 0);
+
+  if (story.made) add('po', thePlayoffs(player, r, story));
+  else if (story.ncaaMissLine) add('po', { label: 'The Playoffs', big: ordinal(r.ncaa.npiRank), line: story.ncaaMissLine });
+  if (r.memCupStatus === 'won') add('mem', { label: 'The Memorial Cup', img: getPlayoffTrophyImage('MEM'), line: 'You won the Memorial Cup.' });
+  if (r.bronzeGame) add('bronze', {
+    label: 'The Bronze Medal Game', ...(r.bronzeGame.won ? { img: MEDAL_IMAGES.bronze } : { big: '4th' }),
+    line: r.bronzeGame.won ? `You beat ${r.bronzeGame.oppName || 'the other semifinalist'} for the bronze medal.` : `You lost to ${r.bronzeGame.oppName || 'the other semifinalist'} and finished fourth.`
+  });
+  if (r.holdout) add('holdout', { label: 'The Holdout', line: r.holdout });
+  if (r.injury) add('injury', { label: 'The Treatment Room', big: String(r.injury).match(/missed (\d+) game/)?.[1], line: r.injury });
+
+  // A trophy each, with what won it.
+  const leagues = [...new Set([year?.league, (year?.stints || []).at(-1)?.league, player.league].filter(Boolean))];
+  Array.from(new Set(r.awards || [])).filter(aw => !/1st team all-star/i.test(String(aw))).forEach(aw => {
+    const img = getAwardImage(aw);
+    // What it's for is in brackets in the name, and the line under it says so already.
+    const [, name, purpose] = String(aw).match(/^(.*?)(?: \((.*)\))?$/);
+    const why = awardReason(aw, r, player, leagues) || (purpose ? `${purpose}.` : null);
+    add(`aw-${aw}`, { label: /^the /i.test(name) || !/Trophy|Award|Cup/.test(name) ? name : `The ${name}`, img, line: why || 'It was yours this year.' });
+  });
+
+  if (nhl && r.g >= 92) add('rec-g', { label: 'An NHL Record', big: r.g, line: "You broke Gretzky's single-season goal record of 92." });
+  if (nhl && mine >= 215) add('rec-p', { label: 'An NHL Record', big: mine, line: "You broke Gretzky's single-season points record of 215." });
+  if (nhl && isG && r.sho >= 15) add('rec-s', { label: 'An NHL Record', big: r.sho, line: "You broke Tony Esposito's modern single-season shutout record of 15." });
+
+  add('rival', theRival(player, r));
+  if (r.beatRivalRound && !r.lostToRival) add('beat', {
+    label: 'The Rivalry', crest: r.beatRivalId ? { team: r.beatRivalId, league: story.titleLg } : null,
+    line: `You put your arch-rivals, ${withTeamArticle(r.beatRivalName, story.titleLg)}, out in the ${r.beatRivalRound}.`
+  });
+  const stones = r.milestones || [];
+  if (stones.length) add('stones', { label: stones.length > 1 ? 'Milestones' : 'A Milestone', big: String(stones[0]).match(/\b(\d[\d,]*)(st|nd|rd|th)?\b/)?.[1], line: stones.join(' ') });
+  const books = (r.recordsBroken || []).filter(x => x.report);
+  if (books.length) add('book', { label: 'The Record Book', line: books.map(x => recordLine(x, getFullTeamName(x.club, x.league))).join(' ') });
+
+  // The scoring race, and the best goalie or defenceman in a year it was somebody else.
+  if (r.scoringBar && !isG && !isD) {
+    const bar = r.scoringBar, lg = bar.league || r.league, where = leagueWithArticle(lg), short = bar.total - mine;
+    add('race', short <= 0
+      ? { label: `You Led ${leagueWithArticle(lg)} in Scoring`, big: '1st', line: `Nobody in ${where} scored more than your ${points(mine)}.` }
+      : { label: `The ${formatLeagueName(lg)} Scoring Race`, big: `${mine}-${bar.total}`, line: bar.name ? `${bar.name}${whose(bar, lg)} led ${where} with ${points(bar.total)}, ${short} more than you.` : `It took ${points(bar.total)} to lead ${where}, ${short} more than you had.` });
+  }
+  if (r.topOfHis?.name) {
+    const top = r.topOfHis, trophy = awardsFor(top.league)[isG ? 'goalie' : 'dman'];
+    const sv = isG && r.shots > 0 ? r.saves / r.shots : null;
+    // His was better, over too few games to count.
+    const skip = (r.awards || []).includes(trophy) || (isG && (sv == null || pct(sv) >= pct(top.sv)));
+    const name = trophy.split(' (')[0], real = /Trophy|Award|Cup/.test(trophy);
+    if (!skip) add('top', isG
+      ? { label: `The Best Goalie in ${leagueWithArticle(top.league)}`, big: pct(top.sv), line: `${top.name}${whose(top, top.league)} led ${leagueWithArticle(top.league)} with a ${pct(top.sv)} save percentage. You finished at ${pct(sv)}.` }
+      : { label: real ? `The ${name}` : `The Best Defenceman in ${leagueWithArticle(top.league)}`, img: getAwardImage(trophy), line: `${top.name}${whose(top, top.league)} ${real ? 'won it' : `was named ${name}`}.` });
+  }
+  // The rookie award, when it went to someone else. A first NHL season always says.
+  if (r.rookieRace?.winner) {
+    const rr = r.rookieRace, w = rr.winner, from = w.team ? getFullTeamName(w.team, 'NHL') : null, more = w.pts - (rr.mine || 0);
+    add('rookie', {
+      label: `The ${rr.trophy.split(' (')[0]}`, img: getAwardImage(rr.trophy),
+      line: `${w.name}${w.classmate ? `, from your draft class${from ? ` and now with the ${from}` : ''},` : from ? ` of the ${from}` : ''} won it, with ${points(w.pts)} in ${games(w.gp)}. ${rr.goalie
+        ? 'A goalie has to be close to the best in the league to win it, and a first year almost never is.' : more > 0 ? `That's ${more} more than you had.` : ''}`.trim()
+    });
+  }
+
+  add('line', theLine(player));
+  add('season', regularSeason(player, r));
+  if (story.made && story.ncaaInLine) add('ncaa', { label: 'Making the Tournament', big: r.ncaa.bid === 'auto' ? null : ordinal(r.ncaa.npiRank), line: story.ncaaInLine });
+  if (r.bonusLines?.length) {
+    const names = r.bonusLines.map(b => b.label);
+    add('bonus', { label: 'Your Bonuses', big: formatMoney(r.bonusTotal), line: `On top of your salary, for ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`}.` });
+  }
+  if (r.wasWaived) add('waived', { label: 'Waivers', crest: { team: player.team, league: player.league }, line: `${club(player.team, player.league, true)} claimed you off waivers during the season.` });
+  const n = playoffDrought(player.leagueHistory, player.league, player.team);
+  if (n >= 2) add('drought', { label: 'Out Again', big: `${n} Years`, line: `${club(player.team, player.league, true)} have missed the playoffs ${WORDS[n] || n} years running.` });
+  // His club has already decided not to keep him (see clubVerdict): the second hint, after the one in February.
+  const intent = player.storylines?.clubIntent;
+  if (intent?.verdict && intent.team === player.team && intent.salary === (player.contract?.salary || 0)) add('next', {
+    label: 'Next Season', big: 'July 1',
+    line: intent.verdict === 'cap' ? `Your deal is up, and ${club(player.team, 'NHL')} don't have the cap room to pay you what you're worth.`
+      : `Your deal is up, and ${club(player.team, 'NHL')} still haven't talked to your agent about a new one.`
+  });
+  if (r.classNews) { const cw = classWord(player); add('class', { label: `Your ${cw.replace(/\b[a-z]/g, c => c.toUpperCase())}`, line: r.classNews.line }); }
+  return out;
+}
+

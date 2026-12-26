@@ -97,7 +97,7 @@ export const OUTLOOK = {
   contender: [
     'The club likes this group enough to pay up and make it better.',
     'They\'re buying. Somebody is arriving, and somebody is losing their spot.',
-    'A playoff spot and a GM willing to spend. The staff have made that much clear.',
+    'The GM is willing to spend, and the staff have made that much clear.',
     'The window is open and nobody wants to be the one who wasted it.',
     'Good teams get greedy in March. This one is no different.'
   ],
@@ -247,7 +247,7 @@ export const RUMOUR = {
     { label: 'MENTIONED IN PASSING', note: 'A selling club will listen on anyone, even the players it likes.' },
     { label: 'A LONG SHOT', note: "It would take a real offer, but the GM hasn't hung up on anybody." },
     { label: 'BURIED IN THE REPORTS', note: 'Your name is on the lists nobody reads out on television.' },
-    { label: 'WORTH A PHONE CALL', note: 'Somebody asked the question once. Nobody pushed it.' },
+    { label: 'WORTH A PHONE CALL', note: 'One club has called your GM about you. Nothing has come of it yet.' },
     { label: 'AN OUTSIDE CHANCE', note: 'Stranger things have happened in the last hour before a deadline.' }
   ],
   cold: [
@@ -265,7 +265,7 @@ export const RUMOUR = {
 export const STAKES = {
   inRace: [
     { label: 'PLAYING FOR SEEDING', note: 'Where you finish decides who you draw and where you play them.' },
-    { label: 'IN THE HUNT', note: 'Hold this spot and the postseason looks after itself.' },
+    { label: 'IN THE HUNT', note: 'Hold this spot in the standings and the playoffs look after themselves.' },
     { label: 'CONTROL YOUR OWN FATE', note: 'Nobody else has to lose for this to work out.' },
     { label: 'THE RUN IN', note: 'A handful of games between here and the part that counts.' },
     { label: 'WELL PLACED', note: 'Barring a collapse you\'re in. The draw is what is left to play for.' }

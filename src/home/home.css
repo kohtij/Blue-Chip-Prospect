@@ -1,0 +1,123 @@
+/* HOME ICE, THE LOOK OF VERSION 4.
+
+   The club's colour is where the game tells you something. Pale ice is where
+   you press. Black means press, yellow means picked, green is good and red is
+   bad. Everything is square but the button that carries you on.
+
+   A screen is written for a phone first, with web: for what changes when
+   there's room (1200px). home/kit.jsx has the pieces every screen is made of. */
+
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/Archivo-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+@theme {
+  --breakpoint-web: 1200px;
+  --color-ice: #EAF0F5;
+  --color-pale: #D5DFEE;
+  --color-ink: #14120E;
+  --color-picked: #FFC61A;
+  --color-good: #0A7A3D;
+  --color-bad: #C2122B;
+  --color-blue: #1443C4;
+  --color-navy: #0E318F;
+}
+
+:root {
+  --ice: #EAF0F5;
+  --ink: #14120E;
+  --picked: #FFC61A;
+  --good: #0A7A3D;
+  --bad: #C2122B;
+}
+
+/* The four ways a word is set: a title, a heading, a number like the ones on a
+   sweater, and the quiet name under a number, which is never as heavy or as
+   dark as the number. */
+@utility wide {
+  font-weight: 900;
+  font-stretch: 125%;
+  letter-spacing: -.03em;
+  text-wrap: balance;
+}
+@utility head {
+  font-weight: 800;
+  font-stretch: 110%;
+  letter-spacing: -.01em;
+  text-wrap: balance;
+}
+@utility worn {
+  font-weight: 900;
+  font-stretch: 104%;
+  letter-spacing: -.045em;
+  color: #fff;
+  paint-order: stroke fill;
+  -webkit-text-stroke: var(--worn, 10px) var(--edge, #14120E);
+}
+@utility label {
+  font-weight: 500;
+  color: color-mix(in srgb, currentColor var(--label, 66%), transparent);
+}
+.dark-ground { --label: 74%; }
+
+/* Anything you press. */
+@utility press {
+  background: var(--ink);
+  color: #fff;
+  cursor: pointer;
+  text-decoration: none;
+  &:disabled { cursor: default; }
+  &[aria-pressed=true] { background: var(--picked); color: var(--ink); }
+  &:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
+  @media (hover: hover) {
+    &:not(:disabled):hover { background: var(--picked); color: var(--ink); }
+  }
+}
+
+/* A band of colour runs to both edges of a wide screen, or to one of them. */
+@utility bleed { box-shadow: 0 0 0 100vmax var(--ground); clip-path: inset(0 -100vmax); }
+@utility bleed-left { box-shadow: 0 0 0 100vmax var(--ground); clip-path: inset(0 0 0 -100vmax); }
+@utility bleed-right { box-shadow: 0 0 0 100vmax var(--ground); clip-path: inset(0 -100vmax 0 0); }
+
+@layer base {
+  .home {
+    background: var(--ice);
+    color: var(--ink);
+    font-family: Archivo, Arial, sans-serif;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+  .home :is(b, strong) { font-weight: 800; }
+  .home :is(h1, h2, h3, p, ul, ol, dl, dd) { margin: 0; }
+  .home [tabindex="-1"]:focus { outline: none; }
+  .home button { text-align: left; touch-action: manipulation; }
+}
+
+/* One picked and the rest fade, for as long as the answer is on its way. */
+.picking > [aria-pressed=false] { opacity: .34; transition: opacity .2s; }
+
+/* A big moment has the page to itself. */
+:has(> main .alone) > .player-strip { display: none; }
+
+/* The Chosen One and the Hall of Fame plaque catch the light. */
+.sheen { position: absolute; top: -20%; bottom: -20%; left: 0; width: 22%; pointer-events: none; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .6), transparent); transform: translateX(-160%) skewX(-18deg); animation: sheen 6s ease-in-out 1s infinite; }
+@keyframes sheen { 35%, 100% { transform: translateX(620%) skewX(-18deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .home *, .home *::before { animation: none !important; transition: none !important; }
+  .sheen { display: none; }
+}
+
+/* A card turning over. */
+.turn { animation: turn .32s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes turn { from { transform: perspective(700px) rotateX(-92deg); } }
+
+/* The season review asks for feedback right above the footer. */
+#root:has(.no-foot-write) .foot-write { display: none; }
+/* The bike at the combine: a press is half a turn, and the wheel runs on for a moment. */
+.bike-turn { transform-origin: 0 0; transition: transform 220ms cubic-bezier(.2, .6, .4, 1); }
+@media (prefers-reduced-motion: reduce) { .bike-turn { transition: none; } }

@@ -1,14 +1,14 @@
 import  { useState, useEffect, useCallback, useRef } from 'react';
 
-import { nhlTeams, ohlTeams, whlTeams, qmjhlTeams, ushlTeams, shlTeams, liigaTeams, j20Teams, u20Teams, ncaaTeams, nationalities, juniorLeagues, euroLeagues, getTeamData, teamAccent, getOpponentPool, setClubMoves } from './data/teams';
+import { nhlTeams, ohlTeams, whlTeams, qmjhlTeams, ushlTeams, shlTeams, liigaTeams, j20Teams, u20Teams, ncaaTeams, nationalities, juniorLeagues, euroLeagues, getOpponentPool, setClubMoves } from './data/teams';
 import { skaterTrainingPool, goalieTrainingPool } from './data/economy';
 import { suitsPlayer } from './data/archetypes';
 import { isDefence } from './utils/production';
 import {
-  elcYears, getFanTier, recomputeOvr, statBucketOf
+  elcYears, getFanTier, recomputeOvr
 } from './utils/gameHelpers';
 import { createDraftClass } from './utils/peers';
-import { newWorld, openWorld, seasonsOf, worldTimes } from './utils/world';
+import { newWorld, openWorld, seasonsOf } from './utils/world';
 import { drawRelative } from './handlers/summer/relatives';
 import { warmImages } from './utils/images';
 import { elcBonuses } from './utils/bonuses';
@@ -19,11 +19,11 @@ import {
   MASTER_ACHIEVEMENTS, getTrainingQuality
 } from './utils/appHelpers';
 
-import TeamLogo from './components/TeamLogo';
-import CareerPanel from './components/CareerPanel';
-import Dashboard from './components/Dashboard';
+import Strip from './home/Strip';
+import { Footer, Toast } from './home/Bits';
 import { juniorDraftHistory } from './utils/juniorDrafts';
 import { AppContext } from './AppContext';
+import { NumberScreen, SignedScreen } from './screens/ArrivalScreen';
 import CreationScreen from './screens/CreationScreen';
 import ErrorBoundary from './components/ErrorBoundary';
 
@@ -59,13 +59,13 @@ import { clearSave, readSave, writeSave } from './utils/save';
 import { challengeProgress, challengeStart, fileChallenge } from './utils/challenges';
 import { openWhole } from './utils/store';
 import { withClub } from './utils/clubs';
-import { VERSION } from './version';
 import { makeCoachRecord } from './coach/record';
 import { hire as hireStaff, itemOf, letGo as letGoStaff, summerGroupTier } from './utils/staff';
 import { buyClub, sellClub } from './utils/juniorClub';
 import { buildOn } from './utils/legacyBuys';
 import { fanGain } from './utils/fame';
 import { lazyScreen, preloadScreens } from './utils/lazyScreen';
+import { numberIssue } from './utils/sweater';
 
 // Loaded when first needed, and in the background before that. See
 // utils/lazyScreen.js.
@@ -103,7 +103,8 @@ const PastCareer = lazyScreen(() => import('./screens/PastCareer'));
 const TransferScreen = lazyScreen(() => import('./screens/TransferScreen'));
 const CoachApp = lazyScreen(() => import('./coach/CoachApp'));
 const CoachDashboard = lazyScreen(() => import('./coach/CoachDashboard'));
-const CoachCareerCard = lazyScreen(() => import('./coach/CoachDashboard').then(m => ({ default: m.CoachCareerCard })));
+const CoachCareerPage = lazyScreen(() => import('./coach/CareerPage'));
+const CareerPage = lazyScreen(() => import('./screens/CareerPage'));
 // For testing: ?coach in the address skips straight to coaching, only under
 // npm run dev:coach:quick. The built game drops it.
 const SKIP_TO_COACH = import.meta.env.MODE === 'coach' && new URLSearchParams(window.location.search).has('coach');
@@ -143,10 +144,8 @@ function App() {
   }, [unlockedAchievements, unlockAchievement]);
 
 
-  const [isShopOpen, setIsShopOpen] = useState(false);
-  // On a phone the player card sits collapsed above the game: who you are and
-  // your attributes, with the rest a tap away. Desktop always shows it all.
-  const [sheetOpen, setSheetOpen] = useState(false);
+  // Your career or the shop, opened from the strip.
+  const [page, setPage] = useState(null);
   const [negotiation, setNegotiation] = useState(null);
   const [activeTrainings, setActiveTrainings] = useState([]);
   const [activeEvent, setActiveEvent] = useState(null);
@@ -363,8 +362,6 @@ function App() {
   const isJunior = safeJuniorLeagues.includes(player.league);
   // The European men's leagues are professional, so they count as pro seasons.
   const isAmateur = isJunior || player.league === 'NCAA';
-  const isAHL = player.league === 'AHL';
-  const lgKey = statBucketOf(player.league, player.age);
 
   const [pressAnswerKeys, setPressAnswerKeys] = useState([]);
 
@@ -424,7 +421,7 @@ function App() {
     setMinigameContext(s.minigameContext || 'season');
     setSeasonEvents(s.seasonEvents || []);
     setEventFeedback(s.eventFeedback || '');
-    setStatChanges(s.statChanges ?? null);
+    setStatChanges(null);
     setSeasonRecap(s.seasonRecap ?? null);
     setFreeAgencyOffers(s.freeAgencyOffers || []);
     setHasDemandedTrade(!!s.hasDemandedTrade);
@@ -854,7 +851,7 @@ function App() {
     BreakawayGame, BreakoutGame, CreaseGame, DeflectionGame, FaceoffGame,
     FilmRoomGame, OneTimerGame, ScreenedShotGame, ShootoutGame, ShotBlockGame, ZoneBattleGame,
     OpenIceHitGame, DekeGame, ReboundGame,
-    TeamLogo, activeEvent, activeMinigame, activePress,
+    activeEvent, activeMinigame, activePress, statChanges, tier,
     activeTrainings, advancePlayoffRound, advanceToOffseason, arbState,
     checkEarlyDemotion, combinePhase, combineScore, currentYear,
     eventFeedback, finishNegotiation, startHoldout, freeAgencyOffers, handleArbitration,
@@ -914,174 +911,86 @@ function App() {
     setSeasonEvents, setSeasonRecap, signContract, unlockAchievement
   };
 
-  // The card sits beside every screen of a career: the player's, or the coach's.
-  // A coach who has just retired gets the whole page, as a player does.
+  // The strip is on every screen of a career: the player's, or the coach's. A
+  // coach who has just retired gets the whole page, as a player does. The big
+  // moments leave it off themselves (home/kit.jsx, Page alone).
   const coaching = screen === 'coach' && player?.coach?.phase !== 'retired';
-  const showPlayerCard = !['creation', 'retirement', 'coach', 'past-career'].includes(screen) || coaching;
+  const inCareer = !['creation', 'retirement', 'coach', 'past-career'].includes(screen) || coaching;
+  // THE DAY HE GETS THERE. A club may have his number already, and a contract
+  // he's just signed gets a page of its own, before whatever screen is next.
+  // After a trade that's right away, and otherwise at his first camp there.
+  const settled = !inCareer || coaching || ['draft', 'combine', 'transfer', 'negotiation', 'arbitration_minigame', 'minigame'].includes(screen);
+  const justCame = player?.arrivedVia?.team === player?.team && player.arrivedVia?.season === (player.stats?.seasonsPlayed || 0);
+  const issue = !settled && (screen === 'preseason' || player.justSigned || justCame) ? numberIssue(player) : null;
+  const arrival = issue ? <NumberScreen key={issue.kind} player={player} issue={issue} onDone={(p) => { setPlayer(p); window.scrollTo(0, 0); }} />
+    : !settled && player.justSigned ? <SignedScreen player={player} next={screen === 'preseason' ? 'Go to Pre-Season' : 'Carry On'} onDone={() => { setPlayer(p => ({ ...p, justSigned: null })); window.scrollTo(0, 0); }} /> : null;
+  const openPage = (name) => { setPage(name); window.scrollTo(0, 0); };
+  const closePage = () => { setPage(null); window.scrollTo(0, 0); };
 
   return (
-      <AppContext.Provider value={contextValue}>
-    <div className="min-h-svh p-2 sm:p-6 flex flex-col font-sans bg-[#040505] text-white relative">
-      {/* Keeps iOS Safari from showing white past the edge of the page when it overscrolls */}
-      <style>{`
-        html, body { background-color: #040505; }
-      `}</style>
-      
-      {/* The toast is visual and slides away on its own, so a screen reader is
-          told about it here instead, in a region that is always present. */}
-      <div role="status" aria-live="polite" className="sr-only">
-        {achievementToast ? `${achievementToast.label || 'Achievement unlocked'}: ${achievementToast.name}. ${achievementToast.desc || ''}` : ''}
+    <AppContext.Provider value={contextValue}>
+      <div className="min-h-svh flex flex-col">
+        {/* The toast is visual and slides away on its own, so a screen reader is
+            told about it here instead, in a region that is always present. */}
+        <div role="status" aria-live="polite" className="sr-only">
+          {achievementToast ? `${achievementToast.label || 'Achievement Unlocked'}: ${achievementToast.name}. ${achievementToast.desc || ''}` : ''}
+        </div>
+        <a href="#main" className="press sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 font-bold">
+          Skip to the game
+        </a>
+        {achievementToast && <Toast toast={achievementToast} />}
+
+        {/* Your career and the shop are pages of their own, over whichever
+            screen you came from, which waits as you left it. */}
+        {inCareer && page === 'shop' && <Store player={player} shop={shop} onClose={closePage} />}
+        {inCareer && page === 'career' && (coaching ? <CoachCareerPage onClose={closePage} /> : <CareerPage onClose={closePage} />)}
+
+        <div className={`flex-1 flex flex-col ${inCareer && page ? 'hidden' : ''}`}>
+          <main id="main" ref={mainRef} tabIndex={-1} className="w-full min-w-0 outline-none">
+            {/* Every screen titles itself, some with a second-level heading,
+                so a career has one first-level heading above them all. */}
+            {inCareer && <p className="sr-only">Blue Chip Prospect</p>}
+            {arrival}
+            {!arrival && <ErrorBoundary key={screen} onRecover={() => setScreen(screen === 'coach' ? 'coach' : screen === 'past-career' ? 'creation' : 'preseason')}
+                           recoverLabel={screen === 'coach' ? 'Back to the Bench' : undefined}>
+              {screen === 'creation' && <CreationScreen />}
+              {screen === 'retirement' && <RetirementScreen />}
+              {screen === 'past-career' && pastCareer && (
+                <AppContext.Provider value={{ ...contextValue, player: pastCareer.player }}>
+                  <PastCareer past={pastCareer} onBack={() => setScreen('creation')} />
+                </AppContext.Provider>
+              )}
+              {/* A save from before 3.26 can still say press-result. */}
+              {(screen === 'press' || screen === 'press-result') && <PressScreen />}
+              {screen === 'combine' && <CombineScreen />}
+              {screen === 'draft' && <DraftScreen />}
+              {screen === 'preseason' && <PreseasonScreen />}
+              {screen === 'arbitration_minigame' && <ArbitrationScreen />}
+              {screen === 'trade-deadline' && <TradeDeadlineScreen />}
+              {screen === 'intl-tournament' && <IntlTournamentScreen />}
+              {screen === 'recap' && <RecapScreen />}
+              {screen === 'event' && <EventScreen />}
+              {screen === 'minigame' && <MinigameScreen />}
+              {screen === 'playoffs' && <PlayoffsScreen />}
+              {screen === 'memorial-cup' && <MemorialCupScreen />}
+              {screen === 'transfer' && <TransferScreen />}
+              {screen === 'negotiation' && <NegotiationScreen />}
+              {screen === 'all-star' && <AllStarScreen />}
+              {screen === 'coach' && <CoachApp />}
+            </ErrorBoundary>}
+          </main>
+          {/* Read after the screen, and drawn above it on a phone. */}
+          {inCareer && (
+            <div className="player-strip max-web:order-first">
+              {coaching
+                ? <CoachDashboard onCareer={() => openPage('career')} onOpenShop={() => openPage('shop')} />
+                : <Strip onCareer={() => openPage('career')} onShop={screen === 'event' ? null : () => openPage('shop')} onRetire={() => setScreen('retirement')} />}
+            </div>
+          )}
+          <Footer />
+        </div>
       </div>
-      <a href="#main"
-         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-lg focus:bg-[#3F6CF5] focus:px-4 focus:py-2 focus:text-sm focus:font-black focus:text-white">
-        Skip to the game
-      </a>
-
-      {achievementToast && (
-        // Top of the screen on a phone, dropping in from above, where a
-        // notification is expected and clear of the buttons under the player's
-        // thumb. On a wider screen it slides in at the top right, clear of the
-        // centred titles.
-        <div data-nosnippet aria-hidden="true"
-          className="achievement-toast fixed top-3 inset-x-3 mx-auto sm:top-6 sm:right-6 sm:left-auto sm:mx-0 z-50 max-w-sm sm:max-w-xs bg-[#101319] border border-[#F59E0B]/60 p-4 rounded-xl shadow-[0_18px_40px_-12px_rgba(0,0,0,0.8)] flex items-center gap-4 pointer-events-none"
-        >
-          <style>{`
-            .achievement-toast { animation: toastDrop 4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-            @media (min-width: 640px) { .achievement-toast { animation-name: toastSlide; } }
-            @keyframes toastDrop { 0% { transform: translateY(-140%); opacity: 0; } 10% { transform: translateY(0); opacity: 1; } 85% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-140%); opacity: 0; } }
-            @keyframes toastSlide { 0% { transform: translateX(120%); opacity: 0; } 10% { transform: translateX(0); opacity: 1; } 85% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(120%); opacity: 0; } }
-          `}</style>
-          <span className="text-3xl sm:text-4xl shrink-0">{achievementToast.icon}</span>
-          <div className="text-left">
-            <p className="text-[9px] font-bold text-[#F59E0B] uppercase tracking-widest font-sans">{achievementToast.label || 'Achievement unlocked'}</p>
-            <h4 className="text-sm sm:text-base font-black text-white sports-font uppercase">{achievementToast.name}</h4>
-            <p className="text-[10px] text-slate-300 font-sans">{achievementToast.desc}</p>
-          </div>
-        </div>
-      )}
-      {isShopOpen && (
-        <Store
-          player={player}
-          shop={shop}
-          onClose={() => setIsShopOpen(false)}
-        />
-      )}
-
-      {/* The club's colour, for every panel on the page. See .game-panel in
-          index.css: a strip across the top and a faint wash under it, so a
-          season with one club looks like that club, and a trade or a call-up
-          changes the room you're standing in. */}
-      <div className={`w-full mx-auto pb-10 flex-1 ${showPlayerCard ? `max-w-7xl 2xl:max-w-[1600px] flex flex-col lg:flex-row gap-2 lg:gap-6 items-stretch` : 'max-w-5xl'}`}
-           style={player?.team ? { '--club': teamAccent(getTeamData(player.team, player.league)) } : undefined}>
-        {showPlayerCard && (
-          <aside aria-label={coaching ? 'Your coach' : 'Your player'} className="w-full lg:w-[440px] shrink-0 z-40 flex flex-col lg:sticky lg:top-6 lg:self-start">
-            {coaching ? (
-              <CoachDashboard compact={!sheetOpen} onToggleCompact={() => setSheetOpen(o => !o)} onOpenShop={() => setIsShopOpen(true)} />
-            ) : (
-            <Dashboard
-              player={player} tier={tier} statChanges={statChanges} 
-              lgKey={lgKey} isAHL={isAHL} 
-              onOpenShop={screen === 'event' ? null : () => setIsShopOpen(true)} 
-              hasDemandedTrade={hasDemandedTrade} 
-              setHasDemandedTrade={setHasDemandedTrade} 
-              onRetire={() => setScreen('retirement')}
-              setActiveEvent={setActiveEvent}
-              setScreen={setScreen}
-              compact={!sheetOpen}
-              onToggleCompact={() => setSheetOpen(o => !o)}
-            />
-            )}
-          </aside>
-        )}
-
-        <main id="main" ref={mainRef} tabIndex={-1} className="w-full flex-1 min-w-0 flex flex-col gap-4 mt-0 outline-none">
-          {/* Every screen titles itself with a second-level heading, so the
-              page needs one first-level heading above them all. */}
-          {showPlayerCard && <h1 className="sr-only">Blue Chip Prospect</h1>}
-          <ErrorBoundary key={screen} onRecover={() => setScreen(screen === 'coach' ? 'coach' : screen === 'past-career' ? 'creation' : 'preseason')}
-                         recoverLabel={screen === 'coach' ? 'Back to the Bench' : undefined}>
-            {screen === 'creation' && <CreationScreen />}
-            {screen === 'retirement' && <RetirementScreen />}
-            {screen === 'past-career' && pastCareer && (
-            <AppContext.Provider value={{ ...contextValue, player: pastCareer.player }}>
-              <PastCareer past={pastCareer} onBack={() => setScreen('creation')} />
-            </AppContext.Provider>
-            )}
-            {/* A save from before 3.26 can still say press-result. */}
-            {(screen === 'press' || screen === 'press-result') && <PressScreen />}
-            {screen === 'combine' && <CombineScreen />}
-            {screen === 'draft' && <DraftScreen />}
-            {screen === 'preseason' && <PreseasonScreen />}
-            {screen === 'arbitration_minigame' && <ArbitrationScreen />}
-            {screen === 'trade-deadline' && <TradeDeadlineScreen />}
-            {screen === 'intl-tournament' && <IntlTournamentScreen />}
-            {screen === 'recap' && <RecapScreen />}
-            {screen === 'event' && <EventScreen />}
-            {screen === 'minigame' && <MinigameScreen />}
-            {screen === 'playoffs' && <PlayoffsScreen />}
-            {screen === 'memorial-cup' && <MemorialCupScreen />}
-            {screen === 'transfer' && <TransferScreen />}
-            {screen === 'negotiation' && <NegotiationScreen />}
-            {screen === 'all-star' && <AllStarScreen />}
-            {screen === 'coach' && <CoachApp />}
-          </ErrorBoundary>
-        </main>
-
-        {/* On a wide screen the career, played or coached, sits on its own on the right. */}
-        {showPlayerCard && (
-          <aside aria-label={coaching ? 'Your coaching career' : 'Your career'} className="hidden 2xl:flex w-[320px] shrink-0 flex-col self-start mt-1 lg:mt-2">
-            {coaching ? <CoachCareerCard /> : <CareerPanel />}
-          </aside>
-        )}
-      </div> 
-      {/* The footer: one quiet line, in the same place at every width.
-          `relative` keeps it above the creation screen's backdrop, which is
-          its own layer and would otherwise paint over it. */}
-      <footer className="relative mt-auto w-full px-4 pt-5 pb-7">
-        {window.location.search.includes('timing') && (
-          <p className="mb-3 text-center text-[11px] text-[#8c96a8]">
-            World: {Object.entries(worldTimes).map(([k, ms]) => `${k} in ${ms} ms`).join(', ') || 'nothing timed yet'}
-          </p>
-        )}
-        <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-0 sm:gap-y-2 text-[10px] font-black uppercase tracking-[0.18em] text-[#7f899b]">
-          <span>Blue Chip Prospect <span className="normal-case tabular-nums">v{VERSION}</span></span>
-          {/* On a phone the name and version get a line of their own. */}
-          <span aria-hidden="true" className="h-3 w-px bg-[rgba(255,255,255,0.1)] max-sm:hidden" />
-          <span aria-hidden="true" className="basis-full h-0 sm:hidden" />
-          {/* Feedback by email or on X: two small links, so nobody is sent
-              off to X who'd rather write an email. */}
-          <span className="inline-flex items-center gap-1 text-[#8c96a8]">
-            Send feedback
-            <a
-              href="mailto:ferreirahockey@gmail.com?subject=Blue%20Chip%20Prospect%20feedback"
-              aria-label="Send feedback by email"
-              title="ferreirahockey@gmail.com"
-              className="ml-1 px-1.5 py-2 text-[13px] leading-none normal-case tracking-normal transition-colors hover:text-[#9FB4FF]"
-            >
-              @
-            </a>
-            <a
-              href="https://x.com/ferreirahockey"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Send feedback on X"
-              title="@ferreirahockey on X"
-              className="px-1.5 py-2 text-[13px] leading-none normal-case tracking-normal transition-colors hover:text-[#9FB4FF]"
-            >
-              {'\u{1D54F}'}
-            </a>
-          </span>
-          {/* On a phone the two page links go on a line of their own. */}
-          <span aria-hidden="true" className="h-3 w-px bg-[rgba(255,255,255,0.1)] max-sm:hidden" />
-          <span aria-hidden="true" className="basis-full h-0 sm:hidden" />
-          <span className="inline-flex gap-x-3">
-            <a href="/privacy.html" className="py-2 text-[#8c96a8] transition-colors hover:text-[#9FB4FF]">Privacy</a>
-            <a href="/terms.html" className="py-2 text-[#8c96a8] transition-colors hover:text-[#9FB4FF]">Terms</a>
-          </span>
-        </div>
-      </footer>
-    </div>
-      </AppContext.Provider>
+    </AppContext.Provider>
   );
 }
 

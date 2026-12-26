@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useEffect } from '../utils/still';
 import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
@@ -27,6 +28,23 @@ const MEN = [
   { label: 'Back to\u00a0D', at: [50, 73], cover: [42, 67.5], off: [38, 58], to: 'back to your D' },
   { label: 'Right wing', at: [86, 52], cover: [75.5, 48.5], off: [83, 34], to: 'to your right wing' }
 ];
+// Every one of mine has a stick. The open one slaps the ice with his, and it rings out in green.
+function Tap({ at, side, on, beat }) {
+  const p = (beat / 600) % 1;
+  const k = on ? Math.max(0, Math.sin(p * 2 * Math.PI)) : 0.35;
+  const d = side || 1;
+  const tip = [at[0] - d * (side ? 11.5 : -10), at[1] - (side ? 4.4 : 3) - k * 5];
+  const blade = [tip[0] - d * (side ? 1.4 : -1.4), at[1] - (side ? 4 : 2.6)];
+  return (
+    <g fill="none" stroke={on ? '#14120E' : '#A9B7C4'} strokeLinecap="round" strokeLinejoin="round">
+      {on && [0, 0.3].map(late => {
+        const q = Math.min(1, Math.max(0, (((p + 0.5) % 1) - late) / 0.7));
+        return q > 0 && <ellipse key={late} cx={blade[0]} cy={blade[1]} rx={2 + q * 7} ry={(2 + q * 7) * 0.7} stroke="#0B8A43" strokeWidth="1.3" opacity={1 - q} />;
+      })}
+      <path d={`M ${at[0] - d * (side ? 3 : -3)} ${at[1] - 1.4} L ${tip[0]} ${tip[1]} l ${-d * (side ? 2.8 : -2.8)} 0.8`} strokeWidth={on ? 2.1 : 1.3} />
+    </g>
+  );
+}
 const pick3 = () => Math.floor(Math.random() * 3);
 
 export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
@@ -111,7 +129,8 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
   const landed = usePlay((live || (done && !tossed)) && 'landed', 420, true);
   const t = usePlay(done && !tossed && 'end');
   const shift = usePlay(`cover-${open.n}`, 220, true) / 220;
-  const feet = Math.sin(usePlay('feet', Infinity) / 130) * 0.5;
+  const beat = usePlay('feet', Infinity, true);
+  const feet = Math.sin(beat / 130) * 0.5;
 
   const down = live || (done && !tossed);
   const lift = down ? 0 : 1 - (fall / FALL) ** 2;
@@ -134,14 +153,12 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
       keys="Left, down or right arrow (or 1, 2, 3) to win it left, back or right"
       hud={
         <Hud
-          left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
+          left={<span className="hi-say">
             {`${dot === 'left' ? 'Left' : 'Right'} dot, your ${strong ? 'strong side' : 'backhand side'}`}
           </span>}
           right={
-            <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] ${
-              warned && !done ? 'text-[#F59E0B]' : 'text-[#7f899b]'
-            }`}>
-              {warned && !done ? 'Warned once' : 'Clean'}
+            <span className="hi-say">
+              {warned && !done ? 'Warned once' : ' '}
             </span>
           }
         />
@@ -158,8 +175,8 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
       caption={
         done ? null
           : warned
-            ? 'One more twitch before it lands and the linesman throws you out of the circle.'
-            : 'They keep switching who they cover. Wait for the puck to land, then pick the open man.'
+            ? 'Too early. Once more and the linesman throws you out.'
+            : 'Your open teammate is tapping his stick.'
       }
     >
       <Surface view={DOT_VIEW}>
@@ -168,10 +185,10 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
         {/* The lanes to my three men, the open one in green. */}
         {MEN.map((m, i) => {
           const from = along(DOT, m.at, 0.16);
-          const to = along(DOT, m.at, 0.8);
+          const to = along(DOT, m.at, i === open.now ? 0.8 : 0.5);
           return (
             <line key={m.label} x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} strokeDasharray="3 3" strokeLinecap="round"
-                  stroke={i === open.now ? 'rgba(34,231,72,0.75)' : 'rgba(255,255,255,0.12)'} strokeWidth={i === open.now ? 1.2 : 0.8} />
+                  stroke={i === open.now ? "#5E6E7E" : "#9FB2C4"} strokeWidth={i === open.now ? 1.5 : 0.8} />
           );
         })}
 
@@ -179,8 +196,8 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
         {MEN.map((m, i) => (
           <Press as="g" key={m.label} onPress={() => strike(i)} className={done ? '' : 'cursor-pointer'}>
             <circle cx={m.at[0]} cy={m.at[1]} r="8" fill="transparent" />
-            {i === open.now && <circle cx={m.at[0]} cy={m.at[1]} r="6.4" fill="none" stroke="#22E748" strokeWidth="1" />}
-            <Marker at={m.at} kind="mate" label={i === 1 ? 'D' : 'W'} r="4.2" />
+            <Tap at={m.at} side={i - 1} on={i === open.now && !done} beat={beat} />
+            <g opacity={done || i === open.now ? 1 : 0.4}><Marker at={m.at} kind="mate" label={i === 1 ? 'D' : 'W'} r={i === open.now && !done ? 5.4 : 4.2} /></g>
           </Press>
         ))}
 
@@ -191,7 +208,7 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
         ))}
 
         {/* The shadow the puck drops onto. */}
-        {!down && <circle cx={DOT[0] + 0.5} cy={DOT[1] + 0.6 + lift * 1.6} r={2.4 - lift * 0.5} fill="rgba(0,0,0,0.55)" />}
+        {!down && <circle cx={DOT[0] + 0.5} cy={DOT[1] + 0.6 + lift * 1.6} r={2.4 - lift * 0.5} fill="rgba(20,40,60,0.3)" />}
 
         {/* He steps back out of the way once it's down. */}
         <Linesman at={[mix(36, 29, step), mix(36.5, 28, step)]} />
@@ -203,15 +220,15 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
         <Marker at={[50, mix(60, 57, reach) + mine * 1.5]} kind="me" label="YOU" r="5.8" />
 
         {live && landed < 420 && (
-          <circle cx={DOT[0]} cy={DOT[1]} r={4 + 14 * span(landed, 0, 420)} fill="none" stroke="#22E748" strokeWidth="1.2" opacity={1 - span(landed, 0, 420)} />
+          <circle cx={DOT[0]} cy={DOT[1]} r={4 + 14 * span(landed, 0, 420)} fill="none" stroke="#0B8A43" strokeWidth="1.2" opacity={1 - span(landed, 0, 420)} />
         )}
         {go > 0 && go < 1 && (
-          <line x1={tail[0]} y1={tail[1]} x2={puck[0]} y2={puck[1]} stroke="rgba(255,255,255,0.35)" strokeWidth="3" strokeLinecap="round" />
+          <line x1={tail[0]} y1={tail[1]} x2={puck[0]} y2={puck[1]} stroke="rgba(20,18,14,0.25)" strokeWidth="3" strokeLinecap="round" />
         )}
         <Puck at={puck} r={2.4 + lift * 2} />
       </Surface>
 
-      <div className="flex gap-2 p-3">
+      <div className="hi-btns">
         {MEN.map((m, i) => (
           <ActionButton
             key={m.label}

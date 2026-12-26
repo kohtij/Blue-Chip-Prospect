@@ -656,7 +656,12 @@ export function handleTrain(ctx, t) {
     // The men's coach goes by his whole year with the juniors so far.
     const year = move.type !== 'MENS' ? seg : stints.filter(s => s.team === livePlayer.team).reduce((sum, s) =>
       Object.fromEntries(['games', 'g', 'a', 'saves', 'shots'].map(k => [k, (sum[k] || 0) + (s[k] || 0)])), {});
-    const ev = moveEvent(move, livePlayer, year, getFullTeamName, 1 - [0, 0.4, 0.733, 0.85][nextStage]);
+    const ev = {
+      ...moveEvent(move, livePlayer, year, getFullTeamName, 1 - [0, 0.4, 0.733, 0.85][nextStage]),
+      // The two crests the screen shows, unless the answer is still to come.
+      ...(move.type === 'MENS' || move.type === 'CLAIMED' || move.why === 'WAIVERS' ? {}
+        : { move: { from: { team: livePlayer.team, league: livePlayer.league }, to: { team: move.team, league: move.lg } } })
+    };
     if (move.type === 'MENS') {
       // The men's team asks, and he answers on the event.
       advanceTo(stints, nextStage);
@@ -1465,6 +1470,8 @@ export function handleTrain(ctx, t) {
          ctx.setActiveEvent({
              title: moveTitle,
              desc: moveDesc,
+             // The two crests the screen shows, unless the answer is still to come.
+             ...(/WAIVER WIRE/.test(moveTitle) ? {} : { move: { from: { team: player.team, league: player.league }, to: { team: updatedPlayer.team, league: updatedPlayer.league } } }),
              choices: moveChoices || [{
                  label: 'Take it on the chin',
                  subLabel: 'Nothing to decide here. Pack the bag and get to work.',

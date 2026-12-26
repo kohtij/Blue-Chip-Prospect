@@ -98,7 +98,7 @@ export const handleMinigameChoice = ({
     if (isWin) {
       setMemCup(prev => ({ ...prev, status: prev.round === 0 ? 'semi_won' : 'won', lastFeedback: msg }));
       if (memCup.round === 1) {
-        setPlayer(p => withMemorialCup({ ...p, stats: { ...p.stats, memCupBoost: 50, titles: (p.stats.titles || 0) + 1 } }));
+        setPlayer(p => withMemorialCup({ ...p, stats: { ...p.stats, titles: (p.stats.titles || 0) + 1 } }));
         unlockAchievement('mem_cup');
       }
     } else {
@@ -265,7 +265,7 @@ export const handleInteractiveResult = ({
   if (minigameContext === 'memcup') {
       if (isWin && memCup.round === 1) {
           updatedPlayer.fanStatus = fanGain(updatedPlayer.fanStatus || 0, 50);
-          updatedPlayer.stats = { ...updatedPlayer.stats, memCupBoost: 50, titles: (updatedPlayer.stats.titles || 0) + 1 };
+          updatedPlayer.stats = { ...updatedPlayer.stats, titles: (updatedPlayer.stats.titles || 0) + 1 };
           updatedPlayer = withMemorialCup(updatedPlayer);
           unlockAchievement('mem_cup');
       }

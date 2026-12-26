@@ -1,7 +1,7 @@
 // ==========================================
 // LEAGUE LOGOS & CONFIGURATION
 // ==========================================
-import { EXTRA_LEAGUES, mhlTeams } from './euroLeagues';
+import { EXTRA_LEAGUES, mhlTeams } from './euroLeagues.js';
 export { EXTRA_LEAGUES, mhlTeams };
 
 export const leagueLogos = {
@@ -344,7 +344,7 @@ export const nhlTeams = [
   { id: 'BOS', conf: 'East', div: 'Atlantic', city: 'Boston', name: 'Bruins', bg: '#000000', color: '#FFB81C', ahlId: 'PRO', rival: 'MTL', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/boston_bruins.png' },
   { id: 'BUF', conf: 'East', div: 'Atlantic', city: 'Buffalo', name: 'Sabres', bg: '#002654', color: '#FCB514', ahlId: 'ROC', rival: 'TOR', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/buffalo_sabres.png' },
   { id: 'DET', conf: 'East', div: 'Atlantic', city: 'Detroit', name: 'Red Wings', bg: '#CE1126', color: '#FFFFFF', ahlId: 'GR', rival: 'CHI', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/detroit_red_wings.png' },
-  { id: 'FLA', conf: 'East', div: 'Atlantic', city: 'Florida', name: 'Panthers', bg: '#041E42', color: '#C8102E', ahlId: 'CLT', rival: 'TBL', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/florida_panthers.png' },
+  { id: 'FLA', conf: 'East', div: 'Atlantic', city: 'Florida', name: 'Panthers', bg: '#C8102E', color: '#041E42', ahlId: 'CLT', rival: 'TBL', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/florida_panthers.png' },
   { id: 'MTL', conf: 'East', div: 'Atlantic', city: 'Montreal', name: 'Canadiens', bg: '#AF1E2D', color: '#192168', ahlId: 'LAV', rival: 'BOS', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/montreal_canadiens.png' },
   { id: 'OTT', conf: 'East', div: 'Atlantic', city: 'Ottawa', name: 'Senators', bg: '#C8102E', color: '#D69F3D', ahlId: 'BEL', rival: 'TOR', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/ottawa_senators.png' },
   { id: 'TBL', conf: 'East', div: 'Atlantic', city: 'Tampa Bay', name: 'Lightning', bg: '#002868', color: '#FFFFFF', ahlId: 'SYR', rival: 'FLA', logo: '/img/crests/tampa_bay_white.svg' },
@@ -356,7 +356,7 @@ export const nhlTeams = [
   { id: 'NYR', conf: 'East', div: 'Metropolitan', city: 'New York', name: 'Rangers', bg: '#0038A8', color: '#CE1126', ahlId: 'HFD', rival: 'NYI', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/new_york_rangers.png' },
   { id: 'PHI', conf: 'East', div: 'Metropolitan', city: 'Philadelphia', name: 'Flyers', bg: '#F74902', color: '#000000', ahlId: 'LVP', rival: 'PIT', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/philadelphia_flyers.png' },
   { id: 'PIT', conf: 'East', div: 'Metropolitan', city: 'Pittsburgh', name: 'Penguins', bg: '#000000', color: '#FCB514', ahlId: 'WBS', rival: 'PHI', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/pittsburgh_penguins.png' },
-  { id: 'WSH', conf: 'East', div: 'Metropolitan', city: 'Washington', name: 'Capitals', bg: '#041E42', color: '#C8102E', ahlId: 'HER', rival: 'PIT', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/washington_capitals.png' },
+  { id: 'WSH', conf: 'East', div: 'Metropolitan', city: 'Washington', name: 'Capitals', bg: '#C8102E', color: '#041E42', ahlId: 'HER', rival: 'PIT', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/washington_capitals.png' },
   { id: 'CHI', conf: 'West', div: 'Central', city: 'Chicago', name: 'Blackhawks', bg: '#CF0A2C', color: '#000000', ahlId: 'RFD', rival: 'STL', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/chicago_blackhawks.png' },
   { id: 'COL', conf: 'West', div: 'Central', city: 'Colorado', name: 'Avalanche', bg: '#6F263D', color: '#236192', ahlId: 'COL_AHL', rival: 'MIN', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/colorado_avalanche.png' },
   { id: 'DAL', conf: 'West', div: 'Central', city: 'Dallas', name: 'Stars', bg: '#006847', color: '#8F8F8C', ahlId: 'TEX', rival: 'NSH', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/dallas_stars.png' },
@@ -366,7 +366,7 @@ export const nhlTeams = [
   { id: 'UTA', conf: 'West', div: 'Central', city: 'Utah', name: 'Mammoth', bg: '#010101', color: '#6CACE4', ahlId: 'TUC', rival: 'VGK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/utah_mammoth.png' },
   { id: 'WPG', conf: 'West', div: 'Central', city: 'Winnipeg', name: 'Jets', bg: '#041E42', color: '#004C97', ahlId: 'MB', rival: 'MIN', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/winnipeg_jets.png' },
   { id: 'ANA', conf: 'West', div: 'Pacific', city: 'Anaheim', name: 'Ducks', bg: '#F47A38', color: '#000000', ahlId: 'SD', rival: 'LAK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/anaheim_ducks.png' },
-  { id: 'CGY', conf: 'West', div: 'Pacific', city: 'Calgary', name: 'Flames', bg: '#C8102E', color: '#F15A24', ahlId: 'CGY_AHL', rival: 'EDM', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/calgary_flames.png' },
+  { id: 'CGY', conf: 'West', div: 'Pacific', city: 'Calgary', name: 'Flames', bg: '#C8102E', color: '#FAAF19', ahlId: 'CGY_AHL', rival: 'EDM', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/calgary_flames.png' },
   { id: 'EDM', conf: 'West', div: 'Pacific', city: 'Edmonton', name: 'Oilers', bg: '#041E42', color: '#FF4C00', ahlId: 'BAK', rival: 'CGY', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/edmonton_oilers.png' },
   { id: 'LAK', conf: 'West', div: 'Pacific', city: 'Los Angeles', name: 'Kings', bg: '#111111', color: '#A2AAAD', ahlId: 'ONT', rival: 'ANA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/los_angeles_kings.png' },
   { id: 'SJS', conf: 'West', div: 'Pacific', city: 'San Jose', name: 'Sharks', bg: '#006D75', color: '#EA6D13', ahlId: 'SJS_AHL', rival: 'VGK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/san_jose_sharks.png' },
@@ -1130,46 +1130,4 @@ export const getPlayoffRounds = (league) => {
   // format. A mismatched list is ignored rather than shifting the ladder.
   if (!names || names.length !== rounds.length) return rounds;
   return rounds.map((r, i) => ({ ...r, name: names[i] }));
-};
-
-// The club colour that can actually be seen on a near-black card.
-//
-// Offer cards and the deadline screen both paint themselves in the home club's
-// colours, and both need the same answer, so the rule lives here rather than
-// being written twice. Prefer the primary; fall back to the secondary only when
-// the primary is too dark to register against the panel. Picking the brighter
-// of the two instead put a white stripe on Wisconsin, whose red is the whole
-// point of Wisconsin, and plenty of clubs are black-and-something.
-const luminance = (hex) => {
-  const h = String(hex || '').replace('#', '');
-  if (h.length !== 6) return 0;
-  const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
-  return (0.2126 * r) + (0.7152 * g) + (0.0722 * b);
-};
-
-export const teamAccent = (team) => {
-  const ok = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) && luminance(c) > 0.12;
-  if (ok(team?.bg)) return team.bg;
-  if (ok(team?.color)) return team.color;
-  return '#64748b';
-};
-
-// The same colour, lifted until it is readable as small text on the dark panel.
-//
-// teamAccent is tuned for a 3px strip and a soft glow, where a deep navy or a
-// dark red reads perfectly well. Set the same value as 9px uppercase tracking-
-// widest type and it disappears: "NHL · ATLANTIC" in Tri-City Storm purple or
-// Devils red is unreadable. This walks the colour toward white until it clears
-// a contrast floor against the card, so the club keeps its identity and the
-// text stays legible.
-export const readableAccent = (hex, floor = 0.42) => {
-  const h = String(hex || '').replace('#', '');
-  if (h.length !== 6) return '#94a3b8';
-  let [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
-  for (let i = 0; i < 24 && luminance(`#${[r, g, b].map(v => v.toString(16).padStart(2, '0')).join('')}`) < floor; i++) {
-    r = Math.min(255, Math.round(r + (255 - r) * 0.12) + 2);
-    g = Math.min(255, Math.round(g + (255 - g) * 0.12) + 2);
-    b = Math.min(255, Math.round(b + (255 - b) * 0.12) + 2);
-  }
-  return `#${[r, g, b].map(v => v.toString(16).padStart(2, '0')).join('')}`;
 };

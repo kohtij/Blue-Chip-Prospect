@@ -16,6 +16,7 @@ import { recomputeOvr } from './gameHelpers';
 import { juniorDraftHistory } from './juniorDrafts';
 import { advancePeers, createDraftClass } from './peers';
 import { FIRST_SEASON, elcSalaryFor } from './season';
+import { freeNumber } from './sweater';
 import { newWorld } from './world';
 
 const KEY = 'hockey_career_challenges';
@@ -169,7 +170,7 @@ export function challengeStart(id, name = '') {
   const { pos, past = [] } = c;
   const [shooting, skating, physicality, hockeyIQ, stamina] = c.ratings;
   const p = {
-    ...base, pos, number: { C: 97, LW: 13, RW: 88, LD: 77, RD: 8, G: 31 }[pos], shooting, skating, physicality, hockeyIQ, stamina,
+    ...base, pos, number: freeNumber({ C: 97, LW: 13, RW: 88, LD: 77, RD: 8, G: 31 }[pos], base.team, base.league), shooting, skating, physicality, hockeyIQ, stamina,
     startLeague: past[0]?.[1] || c.league, peers: classFor(c), family: drawRelative({ name: base.name, nat: c.nat }),
     seasonHistory: past.map(row => seasonRow(pos, row)), ...c.more
   };

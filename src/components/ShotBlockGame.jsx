@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useEffect } from '../utils/still';
 import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
@@ -180,9 +181,7 @@ export default function ShotBlockGame({ player, onComplete, difficulty = 0 }) {
           left={<Pips label="Blocked" filled={blocks} total={NEEDED} />}
           right={phase === 'live'
             ? <Clock msLeft={windowMs - shot} msTotal={windowMs} urgentAt={windowMs * 0.4} />
-            : <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
-                Defensive slot
-              </span>}
+            : <Clock msLeft={windowMs} msTotal={windowMs} urgentAt={0} />}
         />
       }
       verdict={
@@ -201,7 +200,7 @@ export default function ShotBlockGame({ player, onComplete, difficulty = 0 }) {
 
         {/* The three spots I can get to. */}
         {LANES.map(l => (
-          <circle key={l.id} cx={spotX(l.id)} cy={ROW} r="5.8" fill="none" stroke="rgba(255,255,255,0.16)"
+          <circle key={l.id} cx={spotX(l.id)} cy={ROW} r="5.8" fill="none" stroke="#8397A9"
                   strokeWidth="0.6" strokeDasharray="1.8 2" />
         ))}
 
@@ -222,23 +221,23 @@ export default function ShotBlockGame({ player, onComplete, difficulty = 0 }) {
             hitting me. */}
         {down > 0.05 && lean !== 0 && over && [-2.6, 0, 2.6].map(dy => (
           <line key={dy} x1={me[0] - lean * 7} y1={me[1] + 2 + dy} x2={me[0] - lean * (7 + 7 * (1 - span(t, 60, 380)))} y2={me[1] + 2 + dy * 1.3}
-                stroke="rgba(226,232,240,0.5)" strokeWidth="0.8" strokeLinecap="round" opacity={1 - span(t, 200, 400)} />
+                stroke="#8FA3B5" strokeWidth="0.8" strokeLinecap="round" opacity={1 - span(t, 200, 400)} />
         ))}
         <Stick from={[me[0] + side * 3, me[1] + 1]} to={[me[0] + side * mix(6, 11, down), me[1] - mix(6, 1, down)]} width={1.2} />
         <g transform={`translate(${me[0]} ${me[1]}) scale(${1 + down * 0.05} ${1 - down * 0.03})`}>
           <Marker at={[0, 0]} kind="me" label="YOU" r="5.2" />
         </g>
         {thud > 0 && thud < 1 && (
-          <circle cx={spot[0]} cy={spot[1]} r={2 + thud * 8} fill="none" stroke="#22E748" strokeWidth={1.6 * (1 - thud)} />
+          <circle cx={spot[0]} cy={spot[1]} r={2 + thud * 8} fill="none" stroke="#0B8A43" strokeWidth={1.6 * (1 - thud)} />
         )}
 
         <g opacity={over && hitLane ? 1 - span(t, 480, 640) : 1}>
-          {flying && <line x1={tail[0]} y1={tail[1]} x2={puck[0]} y2={puck[1]} stroke="rgba(255,255,255,0.35)" strokeWidth="2.6" strokeLinecap="round" />}
+          {flying && <line x1={tail[0]} y1={tail[1]} x2={puck[0]} y2={puck[1]} stroke="rgba(20,18,14,0.25)" strokeWidth="2.6" strokeLinecap="round" />}
           <Puck at={puck} r="2.1" />
         </g>
       </Surface>
 
-      <div className="flex gap-2 p-3">
+      <div className="hi-btns">
         {LANES.map(l => (
           <ActionButton
             key={l.id}

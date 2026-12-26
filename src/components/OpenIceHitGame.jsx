@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useEffect } from '../utils/still';
 import { lerpDifficulty } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
@@ -192,7 +193,7 @@ export default function OpenIceHitGame({ player, onComplete, difficulty = 0 }) {
       hud={
         <Hud
           left={<Pips label="Won" filled={won} total={RUSHES} />}
-          right={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
+          right={<span className="hi-say">
             Rush {Math.min(RUSHES, results.length + (over ? 0 : 1))} of {RUSHES}
           </span>}
         />
@@ -206,7 +207,7 @@ export default function OpenIceHitGame({ player, onComplete, difficulty = 0 }) {
           detail={`${won} of ${results.length} rushes won`}
         />
       }
-      caption={over ? HOW[how][1] : 'Hit him if his head stays down. If he looks up, hold your ground and let him come to you.'}
+      caption={over ? HOW[how][1] : 'Watch his head.'}
     >
       <Surface view={SLOT_VIEW}>
         <BlueLineSheet />
@@ -214,19 +215,19 @@ export default function OpenIceHitGame({ player, onComplete, difficulty = 0 }) {
           {/* How far a hit reaches. It lights green when he's in it with his
               head down, and red when he's in it having seen you. */}
           <circle cx={ME[0]} cy={ME[1]} r={reach} opacity={over ? 0.35 : 1}
-                  fill={inReach ? (headUp ? 'rgba(239,68,68,0.06)' : 'rgba(34,231,72,0.06)') : 'none'}
-                  stroke={inReach ? (headUp ? 'rgba(239,68,68,0.6)' : 'rgba(34,231,72,0.55)') : 'rgba(255,255,255,0.14)'}
+                  fill={inReach ? (headUp ? 'rgba(194,18,43,0.06)' : 'rgba(11,138,67,0.06)') : 'none'}
+                  stroke={inReach ? (headUp ? 'rgba(194,18,43,0.6)' : 'rgba(11,138,67,0.55)') : '#8397A9'}
                   strokeWidth="0.7" strokeDasharray="2.4 2.4" />
 
           {/* Where he's looking: at the puck, or straight at you. */}
           {live && (headUp
-            ? <line x1={him[0]} y1={him[1]} x2={me[0]} y2={me[1]} stroke="#ef4444" strokeWidth="0.9" strokeDasharray="1.8 1.6" />
-            : <line x1={him[0]} y1={him[1] + 4.6} x2={him[0] + 0.6} y2={him[1] + 5.6} stroke="rgba(255,255,255,0.5)" strokeWidth="0.9" />)}
+            ? <line x1={him[0]} y1={him[1]} x2={me[0]} y2={me[1]} stroke="#C2122B" strokeWidth="0.9" strokeDasharray="1.8 1.6" />
+            : <line x1={him[0]} y1={him[1] + 4.6} x2={him[0] + 0.6} y2={him[1] + 5.6} stroke="#5E6E7E" strokeWidth="0.9" />)}
 
           {onIce && (
             <>
               <Stick from={hisStick ? hisStick[0] : [him[0] + 2.6, him[1] + 3.4]} to={hisStick ? hisStick[1] : blade} />
-              {live && headUp && <circle cx={him[0]} cy={him[1]} r="7.4" fill="rgba(239,68,68,0.12)" stroke="#ef4444" strokeWidth="1.3" />}
+              {live && headUp && <circle cx={him[0]} cy={him[1]} r="7.4" fill="rgba(194,18,43,0.12)" stroke="#C2122B" strokeWidth="1.3" />}
               <g transform={`translate(${him[0]} ${him[1]}) rotate(${turn})`} opacity={fade}>
                 <Marker at={[0, 0]} kind="opp" label="F" r="4.6" />
               </g>
@@ -240,15 +241,15 @@ export default function OpenIceHitGame({ player, onComplete, difficulty = 0 }) {
 
           {live && (
             <text x={him[0] + beside} y={beside ? him[1] + 1.2 : him[1] > 14 ? him[1] - 8.6 : him[1] + 13}
-                  textAnchor={beside < 0 ? 'end' : beside ? 'start' : 'middle'} fontSize="3.4" fontWeight="900" textRendering="geometricPrecision"
-                  fill={headUp ? '#f87171' : '#22E748'} style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
-              {headUp ? 'HEAD UP' : 'HEAD DOWN'}
+                  textAnchor={beside < 0 ? 'end' : beside ? 'start' : 'middle'} fontSize="4" fontWeight="900" textRendering="geometricPrecision"
+                  fill={headUp ? '#C2122B' : '#0B8A43'} >
+              {headUp ? 'Head Up' : 'Head Down'}
             </text>
           )}
         </g>
       </Surface>
 
-      <div className="flex p-3">
+      <div className="hi-btns">
         <ActionButton
           wide
           onClick={hit}

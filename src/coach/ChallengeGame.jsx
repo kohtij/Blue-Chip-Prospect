@@ -1,8 +1,9 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useState } from 'react';
+import { useEffect } from '../utils/still';
 import { Surface } from '../components/rink/Ice';
 import { BLUE_LINE } from '../components/rink/geometry';
 import { Sides } from '../components/rink/sides';
-import { ActionButton, Clock, Hud, Stage, Verdict } from '../components/minigame/Shell';
+import { ActionButton, Arrow, Clock, Hud, Stage, Verdict } from '../components/minigame/Shell';
 import { useGameKeys } from '../utils/a11y';
 import { decisionMs, useCountdown } from '../utils/decisionClock';
 import { calm, easeBoth, mix, span, useNow } from '../utils/play';
@@ -96,11 +97,11 @@ export default function ChallengeGame({ onComplete, difficulty }) {
 
   return (
     <Stage
-      hud={<Hud left={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8] tabular-nums">Frame {f + 1} of {FRAMES}</span>}
+      hud={<Hud left={<span className="hi-say">Frame {f + 1} of {FRAMES}</span>}
                 right={<Clock msLeft={left} msTotal={ms} urgentAt={3000} />} />}
       caption="Offside if both skates are past the blue line while the puck is still on it."
       keys="Left and right arrows scrub the replay. C challenges, L lets it stand.">
-      <div className="relative">
+      <div className="hi-over">
         <Surface view="0 0 100 66">
           <defs>
             <linearGradient id="challenge-ice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#bccadb" /><stop offset="1" stopColor="#e4ebf3" /></linearGradient>
@@ -128,34 +129,25 @@ export default function ChallengeGame({ onComplete, difficulty }) {
             </g>
           </g>
           <g opacity={mark}>
-            <Tag y={3} ink={over ? '#fca5a5' : '#86efac'}>{over ? 'Both skates over' : 'Back skate on the line'}</Tag>
+            <Tag y={3} ink={over ? '#ff9aa6' : '#7fe0a5'}>{over ? 'Both skates over' : 'Back skate on the line'}</Tag>
             <Tag y={10} ink="#fde68a">Puck still on the line</Tag>
           </g>
           <rect x="3" y="3" width="21" height="6" rx="1.6" fill="rgba(10,13,18,0.85)" />
-          <circle cx="6.4" cy="6" r="1.1" fill="#ef4444" />
+          <circle cx="6.4" cy="6" r="1.1" fill="#C2122B" />
           <text x="9" y="7.2" fontSize="3.3" fontWeight="900" fill="#fff">REPLAY</text>
         </Surface>
         <Verdict show={!!call} won={call?.right} word={word} after={PLAY}
                  detail={!call ? null : !call.right && call.challenge ? 'Two minutes for delay of game' : entry.offside ? 'He was in before the puck' : 'The puck beat him in'} />
       </div>
-      <div className="p-3 sm:p-4 flex flex-col gap-2">
-        <div className="flex gap-1.5">
-          {Array.from({ length: FRAMES }, (_, i) => (
-            <button key={i} type="button" onClick={() => setPicked(i)} disabled={!!call} aria-label={`Frame ${i + 1}`} aria-current={i === f}
-                    className={`flex-1 h-8 flex items-center ${call ? 'cursor-default' : 'cursor-pointer'}`}>
-              <span className={`w-full h-2.5 rounded-full ${i === f ? 'bg-[#3F6CF5]' : i < f ? 'bg-[#3F6CF5]/40' : 'bg-[rgba(255,255,255,0.14)]'}`} />
-            </button>
-          ))}
+      <div className="hi-scrub">
+          <button type="button" onClick={step(-1)} disabled={!!call} aria-label="Back a frame"><Arrow back /></button>
+          {Array.from({ length: FRAMES }, (_, i) => <button key={i} type="button" onClick={() => setPicked(i)} disabled={!!call} aria-label={`Frame ${i + 1}`} aria-current={i === f}>{i + 1}</button>)}
+          <button type="button" onClick={step(1)} disabled={!!call} aria-label="Forward a frame"><Arrow /></button>
         </div>
-        <div className="flex gap-2">
-          <ActionButton wide onClick={step(-1)} disabled={!!call}>Back</ActionButton>
-          <ActionButton wide onClick={step(1)} disabled={!!call}>Forward</ActionButton>
-        </div>
-        <div className="flex gap-2">
-          <ActionButton wide state={call?.challenge === true ? (call.right ? 'right' : 'wrong') : 'warn'} onClick={() => decide(true)} disabled={!!call}>Challenge</ActionButton>
+        <div className="hi-btns">
+          <ActionButton wide state={call?.challenge === true ? (call.right ? 'right' : 'wrong') : 'idle'} onClick={() => decide(true)} disabled={!!call}>Challenge</ActionButton>
           <ActionButton wide state={call?.challenge === false ? (call.right ? 'right' : 'wrong') : 'idle'} onClick={() => decide(false)} disabled={!!call}>Let it stand</ActionButton>
         </div>
-      </div>
     </Stage>
   );
 }

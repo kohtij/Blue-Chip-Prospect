@@ -139,3 +139,21 @@ export function coachingTier(coach) {
   const reached = COACH_TIERS.findLastIndex(t => score >= t.from);
   return { ...COACH_TIERS[Math.max(reached, floor)], score };
 }
+
+/** The trophy case as the career pages draw it (home/Career): the year each one was won in, and which cup or medal it is. */
+export const shelfOf = (coach) => trophyCase(coach).map(t => ({
+  name: t.name.replace(/ [gsb](?=old$|ilver$|ronze$)/, m => m.toUpperCase()), years: t.years.map(y => y + 1),
+  cup: t.name === 'Memorial Cup' ? 'MEM' : (coach.history || []).some(s => s.champion && s.cup === t.name) ? t.league : null,
+  metal: (t.name.match(/gold|silver|bronze/i) || [])[0]?.toLowerCase()
+}));
+
+// A line for each run of seasons that key puts together, in the order he got there.
+export function sumBy(h, key) {
+  const by = new Map();
+  for (const s of h) {
+    const t = by.get(key(s)) || { team: s.team, league: s.league, seasons: 0, w: 0, l: 0, otl: 0, titles: 0 };
+    t.seasons += 1; t.w += s.w || 0; t.l += s.l || 0; t.otl += s.otl || 0; t.titles += s.champion ? 1 : 0;
+    by.set(key(s), t);
+  }
+  return [...by.values()];
+}

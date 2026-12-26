@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useEffect, useFirstMove } from '../utils/still';
 import { Marker, MovingPuck, Puck, Stick, Surface } from './rink/Ice';
 import { AllStarIce, GOLD } from './rink/AllStarIce';
 import { MOUTH, MOUTH_FAR_VIEW } from './rink/geometry';
 import { EventHeader, Stage, Verdict } from './minigame/Shell';
-import Press from './minigame/Press';
 import { along, calm, easeBoth, easeOut, mix, netGive, span, toward, useNow } from '../utils/play';
 import { useZoneKeys } from '../utils/a11y';
 
@@ -98,6 +98,8 @@ export default function AllStarAccuracy({ onComplete, strategy }) {
     setStart(performance.now());
   };
 
+  useFirstMove(startShooting);
+
   const shoot = (i) => {
     if (start === null || doneRef.current || shots.some(s => s.i === i)) return;
     const at = performance.now();
@@ -134,84 +136,73 @@ export default function AllStarAccuracy({ onComplete, strategy }) {
   const ms = result ? result.endTime * 1000 : start === null ? 0 : Math.max(0, now - start);
 
   return (
-    <div className="w-full max-w-xl mx-auto fade-up">
-      <EventHeader
-        event="Accuracy shooting"
-        buff={!!strategy}
-        readout={(ms / 1000).toFixed(2)}
-        unit="sec"
-        tone={result?.word === 'RECORD' ? GOLD : '#fff'}
-        note={start === null ? 'Four targets, one at a time'
+    <Stage
+      above={
+        <EventHeader
+          event="Accuracy shooting"
+          buff={!!strategy}
+          readout={(ms / 1000).toFixed(2)}
+          unit="sec"
+          tone={result?.word === 'RECORD' ? GOLD : '#fff'}
+          note={start === null ? 'Four targets, one at a time'
           : result ? (result.word === 'TIME' ? 'Time' : 'All four down') : `${left} target${left === 1 ? '' : 's'} left`}
-      />
-
-      <div className="mt-4">
-        <Stage
-          keys="Keyboard: 7 and 9 for the top corners, 1 and 3 for the low ones."
-          verdict={
-            <Verdict after={PLAY} show={!!result} won={result?.ovrBoost > 0} word={result?.word} detail={result?.msg} />
-          }
-          caption={result ? null : start === null ? 'They\'re hung in the four corners. Shoot them out as fast as you can.' : 'A pass comes out to you after every shot.'}
-        >
-          <Surface view={MOUTH_FAR_VIEW}>
-            <AllStarIce size={SIZE} top={TOP} hit={hit}>
-              {spots.map((p, i) => {
-                const s = shots.find(x => x.i === i);
-                const gone = s && since(s.at) >= FLY;
-                return (
-                  <g key={i}>
-                    <line x1={p[0]} y1={MOUTH.yTop} x2={p[0]} y2={p[1] - (gone ? 1.6 : r)} stroke="rgba(255,255,255,0.3)" strokeWidth="0.5" />
-                    {gone
-                      ? <circle cx={p[0]} cy={p[1]} r="1.6" fill="none" stroke="#22E748" strokeWidth="0.9" opacity="0.7" />
-                      : <>
-                        <circle cx={p[0]} cy={p[1]} r={r} fill="rgba(241,245,249,0.97)" stroke="#e8453f" strokeWidth="1.6" />
-                        <circle cx={p[0]} cy={p[1]} r={r * 0.46} fill="#e8453f" />
-                      </>}
-                  </g>
-                );
-              })}
-              {shots.map(s => {
-                const a = since(s.at) - FLY;
-                return a > 0 && (
-                  <g key={s.i}>
-                    <g opacity={1 - span(a, 380, 520)}>
-                      <Puck at={[spots[s.i][0], mix(spots[s.i][1], MOUTH.yBot - 2, easeBoth(span(a, 0, 420)) ** 2)]} r={1.9} />
-                    </g>
-                    <Shards at={spots[s.i]} k={span(a, 0, 520)} r={r} />
-                  </g>
-                );
-              })}
-            </AllStarIce>
-
-            {PASSERS.map((p, i) => (
+        />
+      }
+      keys="Keyboard: 7 and 9 for the top corners, 1 and 3 for the low ones."
+      verdict={
+        <Verdict after={PLAY} show={!!result} won={result?.ovrBoost > 0} word={result?.word} detail={result?.msg} />
+      }
+      caption={result ? null : start === null ? null : 'A pass comes out to you after every shot.'}
+    >
+      <Surface view={MOUTH_FAR_VIEW}>
+        <AllStarIce size={SIZE} top={TOP} hit={hit}>
+          {spots.map((p, i) => {
+            const s = shots.find(x => x.i === i);
+            const gone = s && since(s.at) >= FLY;
+            return (
               <g key={i}>
-                <Stick from={[p[0] + (i ? -2 : 2), p[1] + 2]} to={[p[0] + (i ? -4.5 : 4.5), p[1] + 3.5]} />
-                <Marker at={p} kind="mate" label="P" r="3.7" />
+                <line x1={p[0]} y1={MOUTH.yTop} x2={p[0]} y2={p[1] - (gone ? 1.6 : r)} stroke="#8397A9" strokeWidth="0.4" />
+                {gone
+                  ? <circle cx={p[0]} cy={p[1]} r="1.6" fill="none" stroke="#0B8A43" strokeWidth="0.9" opacity="0.7" />
+                  : <>
+                    <circle cx={p[0]} cy={p[1]} r={r} fill="rgba(241,245,249,0.97)" stroke="#e8453f" strokeWidth="1.6" />
+                    <circle cx={p[0]} cy={p[1]} r={r * 0.46} fill="#e8453f" />
+                  </>}
               </g>
-            ))}
-            <Stick from={[ME[0] + 3.4, ME[1] - 2.6]} to={blade} />
-            <Marker at={ME} kind="me" label="YOU" r="5" />
-            {feed}
-            {shots.map(s => since(s.at) < FLY && (
-              <MovingPuck key={s.i} from={BLADE} to={seen(spots[s.i])} k={since(s.at) / FLY} r={mix(2.2, 1.5, since(s.at) / FLY)} />
-            ))}
+            );
+          })}
+          {shots.map(s => {
+            const a = since(s.at) - FLY;
+            return a > 0 && (
+              <g key={s.i}>
+                <g opacity={1 - span(a, 380, 520)}>
+                  <Puck at={[spots[s.i][0], mix(spots[s.i][1], MOUTH.yBot - 2, easeBoth(span(a, 0, 420)) ** 2)]} r={1.9} />
+                </g>
+                <Shards at={spots[s.i]} k={span(a, 0, 520)} r={r} />
+              </g>
+            );
+          })}
+        </AllStarIce>
 
-            {/* Where a tap lands, bigger than the target. */}
-            {start !== null && !result && spots.map((p, i) => !shots.some(s => s.i === i) && (
-              <circle key={i} cx={seen(p)[0]} cy={seen(p)[1]} r={(r + 3.4) * SIZE} fill="transparent"
-                      className="cursor-pointer" onPointerDown={() => shoot(i)} />
-            ))}
-          </Surface>
-        </Stage>
-      </div>
+        {PASSERS.map((p, i) => (
+          <g key={i}>
+            <Stick from={[p[0] + (i ? -2 : 2), p[1] + 2]} to={[p[0] + (i ? -4.5 : 4.5), p[1] + 3.5]} />
+            <Marker at={p} kind="mate" label="P" r="3.7" />
+          </g>
+        ))}
+        <Stick from={[ME[0] + 3.4, ME[1] - 2.6]} to={blade} />
+        <Marker at={ME} kind="me" label="YOU" r="5" />
+        {feed}
+        {shots.map(s => since(s.at) < FLY && (
+          <MovingPuck key={s.i} from={BLADE} to={seen(spots[s.i])} k={since(s.at) / FLY} r={mix(2.2, 1.5, since(s.at) / FLY)} />
+        ))}
 
-      <Press
-        onPress={startShooting}
-        disabled={start !== null}
-        className={`mt-4 w-full py-4 rounded-xl text-base sm:text-lg sports-font tracking-[0.18em] ${start === null ? 'btn-primary cursor-pointer' : 'invisible'}`}
-      >
-        ON THE CLOCK
-      </Press>
-    </div>
+        {/* Where a tap lands, bigger than the target. */}
+        {start !== null && !result && spots.map((p, i) => !shots.some(s => s.i === i) && (
+          <circle key={i} cx={seen(p)[0]} cy={seen(p)[1]} r={(r + 3.4) * SIZE} fill="transparent"
+                  className="cursor-pointer" onPointerDown={() => shoot(i)} />
+        ))}
+      </Surface>
+    </Stage>
   );
 }

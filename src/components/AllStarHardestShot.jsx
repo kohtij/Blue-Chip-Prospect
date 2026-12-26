@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useEffect, useFirstMove } from '../utils/still';
 import { Burst, Marker, MovingPuck, Puck, Stick, Surface } from './rink/Ice';
 import { AllStarIce, GOLD } from './rink/AllStarIce';
 import { MOUTH, MOUTH_FAR_VIEW, bez } from './rink/geometry';
-import { EventHeader, Stage, Verdict } from './minigame/Shell';
-import Press from './minigame/Press';
+import { EventHeader, Stage, Verdict, ActionButton } from './minigame/Shell';
 import { along, calm, easeBoth, easeOut, mix, netGive, span, useNow } from '../utils/play';
 import { useGameKeys } from '../utils/a11y';
 
@@ -31,7 +31,7 @@ const ME = [49.5, 73.5];
 const PUCK = [57.5, 67];
 const BACK = [68.5, 71];
 
-const toneOf = (speed) => (speed >= 105 ? GOLD : speed >= 100 ? '#22E748' : '#fff');
+const toneOf = (speed) => (speed >= 105 ? GOLD : speed >= 100 ? '#0B8A43' : '#fff');
 
 export default function AllStarHardestShot({ onComplete, strategy }) {
   // idle, live with the meter running, or shot. at is when it began.
@@ -75,9 +75,8 @@ export default function AllStarHardestShot({ onComplete, strategy }) {
     }, 1700 + PLAY);
   };
 
-  // Space or Enter steps up, then lets each one go.
-  const swing = () => (play.phase === 'idle' ? step() : shoot());
-  useGameKeys({ ' ': swing, Enter: swing }, !result);
+  useFirstMove(step);
+  useGameKeys({ ' ': shoot, Enter: shoot }, !result);
 
   // --- the drawing ---------------------------------------------------------
   const { phase, aim } = play;
@@ -98,85 +97,60 @@ export default function AllStarHardestShot({ onComplete, strategy }) {
   const said = speed >= 105 ? 'Flush' : speed >= 100 ? 'Through the hundred' : speed >= 92 ? 'Not quite flush' : 'Off the heel';
 
   return (
-    <div className="w-full max-w-xl mx-auto fade-up">
-      <EventHeader
-        event="Hardest shot"
-        buff={!!strategy}
-        readout={(shot ? speed * easeOut(span(t, there, there + 520)) : best).toFixed(1)}
-        unit="mph"
-        tone={read ? toneOf(speed) : '#fff'}
-        note={phase === 'idle' ? 'Three shots, the best one counts' : shot ? (read ? said : 'On the gun') : best ? 'Your best so far' : 'Wind it up'}
-      />
+    <Stage
+      above={
+        <EventHeader
+          event="Hardest shot"
+          buff={!!strategy}
+          readout={(shot ? speed * easeOut(span(t, there, there + 520)) : best).toFixed(1)}
+          unit="mph"
+          tone={read ? toneOf(speed) : '#fff'}
+          note={phase === 'idle' ? 'Three shots, the best one counts' : shot ? (read ? said : 'On the gun') : best ? 'Your best so far' : 'Wind it up'}
+        />
+      }
+      keys="Space or Enter to shoot"
+      verdict={
+        <Verdict
+          after={PLAY}
+          show={!!result}
+          won={result?.ovrBoost > 0}
+          word={result?.best >= 105 ? 'RECORD' : result?.ovrBoost ? 'BIG SHOT' : 'THAT IS ALL'}
+          detail={result?.msg}
+        />
+      }
+      caption="Either side of the green leaks power."
+    >
+      <Surface view={MOUTH_FAR_VIEW}>
+        <g transform={`translate(${jolt} ${jolt * 0.5})`}>
+          <AllStarIce size={SIZE} top={TOP} circles hit={shot && landed > 0 ? [...aim, netGive(landed) * mix(0.8, 2, span(speed, 82, 106))] : null}>
+            {shot && landed > 0 && <Puck at={[aim[0], mix(aim[1], MOUTH.yBot - 2.4, easeBoth(landed) ** 2)]} r={2} />}
+          </AllStarIce>
+          {shot && t > HIT && (
+            <path d={`M ${PUCK.join(' ')} L ${along(PUCK, seen(aim), span(t, HIT, there)).join(' ')}`}
+                  stroke={ink} strokeWidth="2.6" strokeLinecap="round" opacity={0.5 * (1 - span(t, there, there + 260))} />
+          )}
+          <Stick from={[ME[0] + 3.8, ME[1] - 2.4]} to={blade} />
+          <Marker at={ME} kind="me" label="YOU" r="5" />
+          {(!shot || t < HIT) && <Puck at={PUCK} r={2.3} />}
+          {shot && t >= HIT && t < there && <MovingPuck from={PUCK} to={seen(aim)} k={span(t, HIT, there)} r={mix(2.3, 1.3, span(t, HIT, there))} />}
+          {shot && <Burst at={PUCK} k={span(t, HIT, HIT + 260)} />}
+        </g>
+      </Surface>
 
-      <div className="mt-4">
-        <Stage
-          keys="Space or Enter to step up and shoot"
-          verdict={
-            <Verdict
-              after={PLAY}
-              show={!!result}
-              won={result?.ovrBoost > 0}
-              word={result?.best >= 105 ? 'RECORD' : result?.ovrBoost ? 'BIG SHOT' : 'THAT IS ALL'}
-              detail={result?.msg}
-            />
-          }
-          caption="Let it go when the white bar is in the green. Either side of it leaks power."
-        >
-          <Surface view={MOUTH_FAR_VIEW}>
-            <g transform={`translate(${jolt} ${jolt * 0.5})`}>
-              <AllStarIce size={SIZE} top={TOP} circles hit={shot && landed > 0 ? [...aim, netGive(landed) * mix(0.8, 2, span(speed, 82, 106))] : null}>
-                {shot && landed > 0 && <Puck at={[aim[0], mix(aim[1], MOUTH.yBot - 2.4, easeBoth(landed) ** 2)]} r={2} />}
-              </AllStarIce>
-              {shot && t > HIT && (
-                <path d={`M ${PUCK.join(' ')} L ${along(PUCK, seen(aim), span(t, HIT, there)).join(' ')}`}
-                      stroke={ink} strokeWidth="2.6" strokeLinecap="round" opacity={0.5 * (1 - span(t, there, there + 260))} />
-              )}
-              <Stick from={[ME[0] + 3.8, ME[1] - 2.4]} to={blade} />
-              <Marker at={ME} kind="me" label="YOU" r="5" />
-              {(!shot || t < HIT) && <Puck at={PUCK} r={2.3} />}
-              {shot && t >= HIT && t < there && <MovingPuck from={PUCK} to={seen(aim)} k={span(t, HIT, there)} r={mix(2.3, 1.3, span(t, HIT, there))} />}
-              {shot && <Burst at={PUCK} k={span(t, HIT, HIT + 260)} />}
-            </g>
-          </Surface>
-
-          {/* the contact meter, and the three speeds */}
-          <div className="p-3">
-            <div className="relative h-9 rounded-xl border border-[rgba(255,255,255,0.1)] bg-[#0a0d12] overflow-hidden">
-              <div className="absolute inset-y-0 left-0 w-1/4 bg-[#ef4444]/15" />
-              <div className="absolute inset-y-0 left-1/4 w-[15%] bg-[#F59E0B]/15" />
-              <div className="absolute inset-y-0 left-[40%] w-[20%] bg-[#22E748]/20" />
-              <div className="absolute inset-y-0 left-[60%] w-[15%] bg-[#F59E0B]/15" />
-              <div className="absolute inset-y-0 right-0 w-1/4 bg-[#ef4444]/15" />
-              <div
-                className="absolute inset-y-1 w-[3px] rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.8)]"
-                style={{ left: `calc(${power}% - 1.5px)` }}
-              />
-            </div>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              {Array.from({ length: SHOTS }, (_, i) => {
-                const done = i < tries.length && (i < tries.length - 1 || !shot || read);
-                const top = done && tries[i] === best;
-                return (
-                  <div key={i} className={`h-10 px-3 rounded-[10px] border bg-[#0a0d12] flex items-center justify-between ${top ? 'border-[#F59E0B]/60' : 'border-[rgba(255,255,255,0.1)]'}`}>
-                    <span className="text-[11px] font-bold text-[#8c96a8]">Shot {i + 1}</span>
-                    <span className={`text-sm font-black tabular-nums ${top ? 'text-[#F59E0B]' : done ? 'text-slate-300' : 'text-[#7f899b]'}`}>{done ? tries[i].toFixed(1) : '--'}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </Stage>
+      {/* the contact meter, and the three speeds */}
+      <div className="hi-meter">
+        <div className="hi-power"><i /><i /><i /><i /><i /><b style={{ left: `${power}%` }} /></div>
+        <div className="hi-tries">
+          {Array.from({ length: SHOTS }, (_, i) => {
+            const done = i < tries.length && (i < tries.length - 1 || !shot || read);
+            const top = done && tries[i] === best;
+            return (
+              <div key={i} className={top ? 'top' : ''}>Shot {i + 1}<strong>{done ? tries[i].toFixed(1) : ''}</strong></div>
+            );
+          })}
+        </div>
       </div>
-
-      <Press
-        onPress={swing}
-        disabled={shot}
-        className={`mt-4 w-full py-4 rounded-xl border text-base sm:text-lg sports-font uppercase tracking-[0.18em] ${
-          shot ? 'border-[rgba(255,255,255,0.08)] bg-[#0a0d12] text-[#7f899b] font-black cursor-default' : 'btn-primary border-transparent cursor-pointer active:scale-[0.99]'
-        }`}
-      >
-        {phase === 'idle' ? 'Step up' : result ? 'Done' : shot ? 'On the gun' : 'Let it go'}
-      </Press>
-    </div>
+      <div className="hi-btns"><ActionButton onClick={shoot} disabled={shot} state={shot ? 'spent' : 'idle'}>{result ? 'Done' : shot ? 'On the gun' : 'Let it go'}</ActionButton></div>
+    </Stage>
   );
 }

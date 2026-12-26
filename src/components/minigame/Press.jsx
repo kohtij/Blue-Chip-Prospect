@@ -1,14 +1,20 @@
+import { useContext } from 'react';
+import { Still } from '../../utils/still';
+
 /**
  * Anything pressed in a minigame. It answers as the finger or the mouse button
- * goes down: a click only comes when it's let go, a tenth of a second later,
- * and never for a second thumb. The click stays for a keyboard or a screen
- * reader, which send one with a detail of 0.
+ * goes down, where a click waits for it to lift. It does nothing before the start.
  */
 export default function Press({ as: Tag = 'button', onPress, disabled, ...rest }) {
-  const button = Tag === 'button' ? { type: 'button', disabled } : null;
+  const still = useContext(Still);
+  const off = disabled || still;
+  const more = Tag === 'button' ? { type: 'button', disabled: off } : {
+    role: 'button', tabIndex: off ? undefined : 0,
+    onKeyDown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat && !off) { e.preventDefault(); onPress(); } }
+  };
   return (
-    <Tag {...button} {...rest}
-         onPointerDown={(e) => { if (e.button === 0 && !disabled) onPress(); }}
-         onClick={(e) => { if (e.detail === 0 && !disabled) onPress(); }} />
+    <Tag {...more} {...rest}
+         onPointerDown={(e) => { if (e.button === 0 && !off) onPress(); }}
+         onClick={(e) => { if (e.detail === 0 && !off) onPress(); }} />
   );
 }

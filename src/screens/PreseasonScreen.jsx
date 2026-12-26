@@ -1,12 +1,15 @@
-import { useState, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAppContext } from '../AppContext';
 import { getFullTeamName, getTrainingQuality, getTrainingTierLabel } from '../utils/appHelpers';
 import { cap, recomputeOvr, withTeamArticle } from '../utils/gameHelpers';
-import { statPillClass } from '../utils/statColors';
-import { CHOICE_ROW, kickerClass, TITLE_MD, TITLE_SM } from '../utils/ui';
 import { shuffleArray } from '../utils/luck';
 import { archetypeCards, suitsPlayer } from '../data/archetypes';
 import { withClub } from '../utils/clubs';
+import { clubLook } from '../utils/clubLook';
+import { Art, BigCrest, Choice, Choices, FromTo, Go, Moment, Page, Split, Story, Tag } from '../home/kit';
+import { RATINGS } from '../home/look';
+import { titled } from '../home/words';
+import bag from '../art/bag.svg?raw';
 
 // WHAT KIND OF PLAYER HE IS, PICKED BEFORE HIS FIRST GAME.
 //
@@ -36,33 +39,33 @@ export default function PreseasonScreen() {
     const ahl = () => getFullTeamName(move.team, 'AHL');
     switch (move.reason) {
       case 'CLAIMED':
-        return { title: '⏳ CLAIMED OFF WAIVERS', type: 'DEMOTION', label: 'Fresh start', sub: 'A club that wanted you badly enough to claim you.',
+        return { title: 'Claimed off Waivers', type: 'DEMOTION', label: 'Fresh start', sub: 'A club that wanted you badly enough to claim you.',
           desc: `At 2:04 your agent called. ${withTeamArticle(getFullTeamName(move.team, 'NHL'), 'NHL', true)} put in a claim before the deadline, and you play for them now. You're on a flight tonight.` };
       case 'WAIVERS':
-        return { title: '📉 CLEARED WAIVERS', type: 'DEMOTION', label: 'Head down, work', sub: 'Play your way back up.',
+        return { title: 'Cleared Waivers', type: 'DEMOTION', label: 'Head down, work', sub: 'Play your way back up.',
           desc: `2:00 came and went and the phone never rang. Nobody claimed you, so you report to the ${ahl()} to start the year.` };
       case 'DEVELOPMENT':
-        return { title: '📉 SENT DOWN TO THE AHL', type: 'DEMOTION', label: 'Head down, work', sub: 'Play your way back up.',
+        return { title: 'Sent Down to the AHL', type: 'DEMOTION', label: 'Head down, work', sub: 'Play your way back up.',
           desc: `The club would rather you played big minutes than sat in the press box. You start the year with the ${ahl()}. You're still waiver-exempt, so no other club got the chance to claim you.` };
       case '9_GAME_RULE':
-        return { title: '📉 RETURNED TO JUNIOR', type: 'DEMOTION', label: 'Head down, work', sub: 'Go back and make it impossible to send you down again.',
+        return { title: 'Returned to Junior', type: 'DEMOTION', label: 'Head down, work', sub: 'Go back and make it impossible to send you down again.',
           desc: `After training camp, the front office decided you need one more year of seasoning. You have been returned to ${withTeamArticle(getFullTeamName(move.team, move.lg), move.lg)}.` };
       case 'JUNIOR_ASSIGNMENT':
         // Not a demotion. He signed, he came to camp, and the club decided he
         // plays another year where he already is.
-        return { title: '🏒 BACK TO JUNIOR FOR A YEAR', type: 'ASSIGNMENT', label: 'Go and dominate it', sub: 'One more year as the best player in the league.',
+        return { title: 'Back to Junior for a Year', type: 'ASSIGNMENT', label: 'Go and dominate it', sub: 'One more year as the best player in the league.',
           desc: `You signed, you came to camp, and the staff told you what they tell most of their first-rounders: go and be the best player in your league for one more year. You're back with ${withTeamArticle(getFullTeamName(move.team, move.lg), move.lg)}, and they expect you to be the best man on the ice every night.` };
       case 'CAMP_ASSIGNMENT':
-        return { title: '📉 ASSIGNED TO THE AHL', type: 'DEMOTION', label: 'Head down, work', sub: 'Play your way back up.',
+        return { title: 'Assigned to the AHL', type: 'DEMOTION', label: 'Head down, work', sub: 'Play your way back up.',
           desc: `The list of cuts went up at camp and your name was on it. You have been assigned to the ${ahl()} to start the year. The team sees your potential. If they didn't, you would have been shipped off somewhere else by now.` };
       case 'ECHL_REASSIGNMENT':
-        return { title: '📉 SENT DOWN TO THE ECHL', type: 'DEMOTION', label: 'Head down, work', sub: 'Grind your way back up the depth chart.',
+        return { title: 'Sent Down to the ECHL', type: 'DEMOTION', label: 'Head down, work', sub: 'Grind your way back up the depth chart.',
           desc: `You have been reassigned from the AHL to the ${getFullTeamName(move.team, 'ECHL')} (ECHL). It's time to put your head down and grind your way back up the depth chart.` };
       case 'PROMOTION':
-        return { title: '📈 MADE THE ROSTER', type: 'PROMOTION', label: 'Hit the ice', sub: 'Now keep the spot.',
+        return { title: 'Made the Roster', type: 'PROMOTION', label: 'Hit the ice', sub: 'Now keep the spot.',
           desc: `You had a great camp and forced the coach's hand. You start the season on the ${getFullTeamName(move.team, move.lg)} roster.` };
       default:
-        return { title: '📉 SENT DOWN TO THE AHL', type: 'DEMOTION', label: 'Head down, work', sub: 'Play your way back up.',
+        return { title: 'Sent Down to the AHL', type: 'DEMOTION', label: 'Head down, work', sub: 'Play your way back up.',
           desc: `The front office has assigned you to the ${ahl()} (AHL) to start the season.` };
     }
   };
@@ -89,17 +92,18 @@ export default function PreseasonScreen() {
       ...(who.offseason ? { offseason: { ...who.offseason, campMoved: true } } : {})
     };
     setPlayer(moved);
+    const from = { team: who.team, league: who.league };
     // On waivers, the answer waits for the 2:00 PM deadline. The first screen
     // is the wait, and the result comes when he's done waiting.
     if (move.reason === 'CLAIMED' || move.reason === 'WAIVERS') {
       setRosterMoveNotice({
-        title: '⏳ THE WAIVER WIRE', label: 'Wait for 2:00 PM', sub: 'Every other club gets one day to claim you.',
-        desc: `Training camp came to an end and your name wasn't on the opening-night roster. You aren't waiver-exempt any more, so you went on the waiver wire at noon yesterday. Every other club in the league has until 2:00 PM today to put in a claim. If nobody does, you start the year in the AHL. If somebody does, you're on the first flight there.`,
-        then: { ...move, ...noticeFor(move) }, next: moved
+        title: 'The Waiver Wire', label: 'Wait for 2:00 PM', sub: 'Every other club gets one day to claim you.',
+        wait: true, desc: `Training camp came to an end and your name wasn't on the opening-night roster. You aren't waiver-exempt any more, so you went on the waiver wire at noon yesterday. Every other club in the league has until 2:00 PM today to put in a claim. If nobody does, you start the year in the AHL. If somebody does, you're on the first flight there.`,
+        from, then: { ...move, ...noticeFor(move), from }, next: moved
       });
       return;
     }
-    setRosterMoveNotice({ ...move, ...noticeFor(move), next: moved });
+    setRosterMoveNotice({ ...move, ...noticeFor(move), from, next: moved });
   };
 
   const handleAcknowledgeMove = () => {
@@ -113,160 +117,82 @@ export default function PreseasonScreen() {
   const trainingOptions = isArchetypeChoice ? randomizedArchetypes : activeTrainings;
   // What the club can actually offer this year, so the quality of the cards on
   // the table is legible instead of looking like a silent dice roll.
-  const trainingTier = getTrainingTierLabel(getTrainingQuality(player));
+  const note = getTrainingTierLabel(getTrainingQuality(player)).note;
 
+  // Camp pays out now, not next spring: the card is on him from the moment he
+  // picks it, and the season reads the raised rating straight off the player.
+  // The strip shows it for a moment first, on him as he'll be. He only becomes
+  // that when camp ends, so a page closed in between can't pick twice, and
+  // it's worked out again then, on whoever he is by that time: the shop is a
+  // tap away while he waits.
+  const [picked, setPicked] = useState(null);
+  const live = useRef(player);
+  useEffect(() => { live.current = player; });
+  const wait = useRef(null);
+  useEffect(() => () => clearTimeout(wait.current), []);
+  const afterCamp = (who, t) => {
+    const eff = t.effect || {};
+    const trained = {
+      ...who,
+      // Picking a card is work the coach sees, so it buys a little trust.
+      relationships: { ...who.relationships, coach: Math.min(100, (who.relationships?.coach ?? 50) + 5) },
+      // The first camp of a career also sets who you are, and the strip shows
+      // it from here on. Creation fills one in from the starting ratings, and
+      // showing that one read as a choice already made for you.
+      archetype: isArchetypeChoice ? (t.archetype || who.archetype) : who.archetype,
+      archetypeChosen: who.archetypeChosen || isArchetypeChoice,
+      ...Object.fromEntries(RATINGS.map(({ key }) => [key, cap((who[key] ?? 50) + (eff[key] || 0))]))
+    };
+    return { ...trained, ovr: recomputeOvr(trained) };
+  };
+  const pick = (t) => {
+    if (picked) return;
+    const next = afterCamp(player, t);
+    setPicked(t.id);
+    setStatChanges({ ...t.effect, ovr: next.ovr - player.ovr, coach: next.relationships.coach - (player.relationships?.coach ?? 50), next });
+    if (window.matchMedia('(max-width: 1199px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Mid-offseason the camp battle follows, now that the training is banked.
+    // The very first pre-season of a career has no offseason behind it, so
+    // that one starts the season. Either way the cuts are made first.
+    wait.current = setTimeout(() => { const applied = afterCamp(live.current, t); setStatChanges(null); setPlayer(applied); leaveCamp(applied); window.scrollTo(0, 0); }, 1600);
+  };
+
+  if (rosterMoveNotice) {
+    const n = rosterMoveNotice;
+    const go = <Go onClick={handleAcknowledgeMove}>{titled(n.label)}</Go>;
+    const from = { team: n.from.team, league: n.from.league };
+    if (n.wait) {
+      const look = clubLook(from.team, from.league);
+      return <Moment look={look} title={n.title} size={64} note={n.sub} go={go} art={<Art svg={bag} className="w-[250px] web:w-[460px]" style={{ '--bag': look.deep.bg }} />}>{n.desc}</Moment>;
+    }
+    const to = { team: n.team, league: n.lg || 'NHL' };
+    const look = clubLook(to.team, to.league);
+    return (
+      <Moment look={look} title={n.title} note={n.sub} go={go} art={<BigCrest {...to} look={look} off={to.league === 'NHL'} />}
+              before={from.team !== to.team && <FromTo from={from} to={to} look={look} />}>{n.desc}</Moment>
+    );
+  }
+
+  const look = clubLook(player.team, player.league);
   return (
-          <div className="game-panel mt-2 relative z-20">
-            {rosterMoveNotice ? (
-              /* THE SAME SCREEN AS EVERY OTHER ROSTER MOVE.
-                 Being sent down at the end of camp had a screen of its own, a
-                 big centred title and one large green button, while being sent
-                 down in December came through the event screen with the GM's
-                 message and a choice row. Same news, two looks. This draws the
-                 camp notice the way the event screen draws a move: the title
-                 with its icon, the message, and a row to answer it with. */
-              <div className="p-4 sm:p-10 relative overflow-hidden bg-gradient-to-br from-[#0f1115] to-[#050608]">
-                 <div className="bluechip-foil-overlay opacity-30 mix-blend-overlay grayscale absolute inset-0 pointer-events-none"></div>
-                 <div className="relative z-10">
-                   <h2 className={`${TITLE_SM} mb-3 sm:mb-4 text-left`}>
-                      {rosterMoveNotice.title}
-                   </h2>
-                   <p className="text-sm sm:text-lg text-slate-300 mb-6 sm:mb-8 text-left leading-relaxed pr-2 sm:pr-4">
-                      {rosterMoveNotice.desc}
-                   </p>
-                   <button type="button" onClick={handleAcknowledgeMove} className={`${CHOICE_ROW} w-full`}>
-                      <span className="font-bold leading-tight text-sm sm:text-base text-white">{rosterMoveNotice.label}</span>
-                      {rosterMoveNotice.sub && (
-                        <span className="text-[10px] sm:text-xs text-slate-400 font-medium mt-0.5">{rosterMoveNotice.sub}</span>
-                      )}
-                   </button>
-                 </div>
-              </div>
-            ) : (
-              <div className="p-6 sm:p-10">
-                 <div className="flex flex-col items-start pb-4 mb-6">
-                    {!isArchetypeChoice && (
-                      <span className={`${kickerClass('neutral')} mb-2`}>{trainingTier.tier}</span>
-                    )}
-                    <h2 className={TITLE_MD}>
-                      {isArchetypeChoice ? "WHAT KIND OF PLAYER ARE YOU?" : `PRE-SEASON ${currentYear}`}
-                    </h2>
-                    <p className="text-slate-400 text-sm sm:text-base font-sans mt-2">
-                      {isArchetypeChoice ? "Your choice shapes how your career develops from here." : trainingTier.note}
-                    </p>
-                  </div>
-
-                 {/* Side by side, the cards share their rows (a subgrid), so the
-                     flavour text and the boosts start at the same height on
-                     every card however many lines its title takes. */}
-                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 w-full pb-6 pt-2">
-                    {trainingOptions.map(t => (
-                      <button
-                        type="button"
-                        key={t.id}
-                        // Picking a card is work the coach sees, so it buys a little trust.
-                        onClick={() => {
-                            const bumped = (p) => ({
-                                ...p,
-                                relationships: { ...p.relationships, coach: Math.min(100, (p.relationships?.coach ?? 50) + 5) }
-                            });
-
-                            // Camp pays out now, not next spring.
-                            //
-                            // The card is applied the moment you choose it and
-                            // shows the same green highlight as any other stat
-                            // change, so every camp visibly does something.
-                            //
-                            // Nothing is double counted: the season then runs
-                            // with no training modifier, and the simulation
-                            // reads the boosted stat straight off the player.
-                            const eff = t.effect || {};
-                            const trained = bumped({
-                                ...player,
-                                // The first camp of a career also sets who you are.
-                                archetype: isArchetypeChoice ? (t.archetype || player.archetype) : player.archetype,
-                                // The dashboard shows the archetype from here on.
-                                // Creation fills one in from the starting stats,
-                                // and showing that one read as a choice already
-                                // made for you.
-                                archetypeChosen: player.archetypeChosen || isArchetypeChoice,
-                                shooting: cap((player.shooting ?? 50) + (eff.shooting || 0)),
-                                skating: cap((player.skating ?? 50) + (eff.skating || 0)),
-                                physicality: cap((player.physicality ?? 50) + (eff.physicality || 0)),
-                                hockeyIQ: cap((player.hockeyIQ ?? 50) + (eff.hockeyIQ || 0)),
-                                stamina: cap((player.stamina ?? 50) + (eff.stamina || 0))
-                            });
-                            const applied = { ...trained, ovr: recomputeOvr(trained) };
-                            setPlayer(applied);
-
-                            if (setStatChanges) {
-                                setStatChanges({ ...eff });
-                                setTimeout(() => setStatChanges(null), 3000);
-                            }
-
-                            // Mid-offseason, camp has not happened yet: hand back so
-                            // the camp battle fires now that the training is banked.
-                            // The very first pre-season of a career has no offseason
-                            // behind it, so that one starts the season directly.
-                            // Either way the cuts are made first. See leaveCamp.
-                            leaveCamp(applied);
-                        }}
-                        className={`bg-[#101319] border border-[rgba(255,255,255,0.065)] rounded-xl cursor-pointer transition-all hover:-translate-y-1 flex flex-col sm:grid sm:grid-rows-subgrid sm:row-span-3 sm:gap-y-0 p-5 sm:p-6 min-h-[12rem] text-left relative z-30 ${isArchetypeChoice ? 'hover:border-[#c084fc]' : t.rarity === 'Epic' ? 'hover:border-[#F59E0B]' : t.rarity === 'Rare' ? 'hover:border-[#3b82f6]' : 'hover:border-[#22E748]'}`}
-                      >
-                        <div className="contents pointer-events-none">
-                          <div className="contents">
-                            <div className="mb-3 flex flex-col items-start gap-1">
-                              {t.rarity && (
-                                <div className={`flex items-center gap-2 w-full ${
-                                  t.rarity === 'Epic' ? 'text-[#F59E0B]' :
-                                  t.rarity === 'Rare' ? 'text-[#3b82f6]' :
-                                  'text-[#22E748] opacity-80'
-                                }`}>
-                                  <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] leading-none">
-                                    {t.rarity}{!isArchetypeChoice && suitsPlayer(t, player) ? ' · Suits you' : ''}
-                                  </span>
-                                  <div className="flex-1 h-px bg-current opacity-30"></div>
-                                </div>
-                              )}
-                              <h3 className="text-lg xl:text-xl tracking-tight font-black text-white uppercase leading-tight text-left sports-font mt-1">
-                                {t.name}
-                              </h3>
-                            </div>
-                            <p className="text-xs sm:text-sm text-slate-400 leading-relaxed text-left font-sans mb-4">{t.flavor}</p>
-                          </div>
-
-                          <div className="mt-auto text-left pt-4 w-full flex flex-wrap items-center gap-1.5">
-                            {(t.desc || '').split(',').map((boost, idx) => {
-                              const trimmed = boost.trim();
-                              const parts = trimmed.split(/\s+/);
-                              const val = parts[0] || '';
-                              const stat = (parts[1] || '').toUpperCase();
-                              
-                              let displayStat = stat;
-                              if (player.pos === 'G') {
-                                 if (stat === 'PHY') displayStat = 'AGI';
-                                 if (stat === 'SHT') displayStat = 'REF';
-                                 if (stat === 'SKT') displayStat = 'POS';
-                              } else {
-                                 if (stat === 'PHY') displayStat = 'POW';
-                              }
-
-                              // The colour table is shared, so an attribute
-                              // comes out the same colour here and in the
-                              // store.
-                              return (
-                                <span key={idx} className={statPillClass(stat)}>
-                                  {val} {displayStat}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-              </div>
-            )}
-          </div>
+    <Page>
+      <Split look={look} story={(
+        <Story big={!isArchetypeChoice || player.league === 'NHL'} look={look} team={player.team} league={player.league} size={isArchetypeChoice ? 64 : 72} title={isArchetypeChoice ? 'What Kind of Player Are You?' : 'Pre-Season'}>
+          {isArchetypeChoice ? 'Your choice shapes how your career develops from here.' : `${note}${/Pick/.test(note) ? '' : ' Pick one.'}`}
+        </Story>
+      )}>
+        <Choices picking={!!picked}>
+          {trainingOptions.map(t => {
+            const outs = RATINGS.filter(r => t.effect?.[r.key]).map(r => ({ first: r.name(player.pos === 'G'), v: `+${t.effect[r.key]}`, bg: r.hue }));
+            return (
+              <Choice key={t.id} title={t.name} line={t.flavor} outs={outs} picked={picked ? picked === t.id : undefined} onClick={() => pick(t)} className="web:!min-h-[166px]"
+                      tag={t.rarity && !isArchetypeChoice && (
+                        <span className="flex gap-1.5 mb-[9px]"><Tag bg={{ Epic: '#6D3BD1', Rare: '#1F5FD0' }[t.rarity] || '#46505C'}>{t.rarity}</Tag>{suitsPlayer(t, player) && <Tag bg="#fff" fg="#14120E">Suits You</Tag>}</span>
+                      )} />
+            );
+          })}
+        </Choices>
+      </Split>
+    </Page>
   );
 }

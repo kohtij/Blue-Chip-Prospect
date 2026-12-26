@@ -133,7 +133,7 @@ export const signContract = ({
     // How he got here, so the first camp can say so. A July signing walks
     // into a room he's never seen; a draftee or a trade doesn't arrive the
     // same way. See "A new room" in advanceToOffseason.
-    ...(isNewTeam ? { arrivedVia: { how: 'signed', team: o.team, season: p.stats?.seasonsPlayed || 0 } } : {}),
+    ...(isNewTeam ? { arrivedVia: { how: o.type === 'TRADE' ? 'traded' : 'signed', team: o.team, season: p.stats?.seasonsPlayed || 0 } } : {}),
     isCaptain: isNewTeam ? false : p.isCaptain,
     isAlternate: isNewTeam ? false : p.isAlternate,
     // Signing ends the summer the rights lapsed in, so the club that let him
@@ -147,6 +147,8 @@ export const signContract = ({
       : withPerks.storylines
   };
 
+  // The signing gets a page of its own (screens/ArrivalScreen), before whatever comes next.
+  updatedPlayer.justSigned = { salary: o.salary, years: o.years, matched: o.type === 'MATCHED OFFER SHEET', traded: o.type === 'TRADE', isNew: isNewTeam };
   const fullyUpdatedPlayer = { ...updatedPlayer, ovr: recomputeOvr(updatedPlayer) };
   setPlayer(fullyUpdatedPlayer);
 

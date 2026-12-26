@@ -1,9 +1,9 @@
 export const interactiveMinigames = [
   {
     id: 'shootout_snipe',
-    title: 'THE SHOOTOUT SNIPE',
+    title: 'The Shootout Snipe',
     desc: 'The game is on your stick and there\'s nobody between you and him.',
-    read: 'Watch his depth and his feet. Down in the butterfly he seals the ice and gives you the top corners; standing tall he covers high and leaves the five hole. Take the one he has actually given you.',
+    read: 'When he drops, the top corners open up. When he stays tall, the five hole is there. Press a spot he isn’t covering.',
     stat: 'shooting',
     accent: 'blue',
     gameType: 'shootout',
@@ -14,9 +14,9 @@ export const interactiveMinigames = [
   },
   {
     id: 'faceoff_draw',
-    title: 'THE FACEOFF DRAW',
+    title: 'The Faceoff Draw',
     desc: 'Defensive zone draw, and the linesman is holding the puck.',
-    read: 'Two of your three men are covered, and they keep switching. Wait for the puck to land, then win it to the open one. Jump early and you get one warning, then you\'re thrown out of the circle.',
+    read: 'Two of your three men are covered, and they keep switching. Wait for the puck to land, then win it to the open one. Jump early twice and you’re thrown out of the circle.',
     stat: 'hockeyIQ',
     accent: 'amber',
     gameType: 'faceoff',
@@ -27,9 +27,9 @@ export const interactiveMinigames = [
   },
   {
     id: 'rapid_crease',
-    title: 'RAPID FIRE SHOOTOUT',
+    title: 'Rapid Fire Shootout',
     desc: 'They have you under siege and the shots are coming from everywhere.',
-    read: 'Five saves and the barrage is over. Three past you and it isn\'t. Get a piece of everything.',
+    read: 'Five saves and the barrage is over. Three past you and it isn’t. Get to the ring before the puck does.',
     stat: 'physicality',
     accent: 'red',
     gameType: 'crease',
@@ -40,9 +40,9 @@ export const interactiveMinigames = [
   },
   {
     id: 'film_room',
-    title: 'THE FILM ROOM',
+    title: 'The Film Room',
     desc: 'Three clips on the board, and the staff want to hear what you see.',
-    read: 'Each one is a game situation. Watch the clip and make the call a coach would want made.',
+    read: 'Three clips on the board. Watch each one and make the call a coach would want made.',
     stat: 'hockeyIQ',
     accent: 'emerald',
     gameType: 'film',
@@ -53,9 +53,9 @@ export const interactiveMinigames = [
   },
   {
     id: 'tip_in',
-    title: 'THE DEFLECTION',
+    title: 'The Deflection',
     desc: 'You\'re screening the goalie while your defenceman winds up from the point.',
-    read: 'You can\'t see the puck through the bodies. Your defenceman taps his stick before he shoots, at the speed of the shot. The puck reaches you one beat after he hits it: press TIP on that beat.',
+    read: 'You can’t see the puck through the bodies. Your defenceman taps his stick at the speed of the shot, and it reaches you one beat after he hits it. Press Tip on that beat.',
     stat: 'physicality',
     accent: 'emerald',
     gameType: 'deflect',
@@ -66,9 +66,9 @@ export const interactiveMinigames = [
   },
   {
     id: 'shot_block',
-    title: 'THE SHOT BLOCK',
+    title: 'The Shot Block',
     desc: 'Their point man is teeing one up and you\'re the last body in the lane.',
-    read: 'Three blocked and the puck is out of the zone. Pick the wrong lane and you have screened your own goalie.',
+    read: 'Their point man is teeing one up and you’re the last body in the lane. Three blocked and the puck is out of the zone.',
     stat: 'skating',
     accent: 'amber',
     gameType: 'block',
@@ -79,9 +79,9 @@ export const interactiveMinigames = [
   },
   {
     id: 'breakaway_deke',
-    title: 'THE BREAKAWAY',
+    title: 'The Breakaway',
     desc: 'He\'s through everybody and coming in alone on you.',
-    read: 'Cheat to a side and you take his deke away, but you have handed him half the net. Stay square and it\'s all on your hands.',
+    read: 'Cheat to a side and you take his deke away, but you’ve handed him half the net. Stay square and it’s all on your hands.',
     stat: 'hockeyIQ',
     accent: 'blue',
     gameType: 'breakaway',
@@ -92,9 +92,9 @@ export const interactiveMinigames = [
   },
   {
     id: 'one_timer',
-    title: 'THE ONE-TIMER',
+    title: 'The One-Timer',
     desc: 'A pass is coming across the seam into your wheelhouse.',
-    read: 'The window is your own stick blade, and you can see it. Swing when the puck is on it, not when it\'s on its way.',
+    read: 'A pass is coming across into your wheelhouse. Swing when the puck is on your stick, not when it’s on its way.',
     stat: 'shooting',
     accent: 'amber',
     gameType: 'onetimer',
@@ -112,9 +112,9 @@ export const interactiveMinigames = [
   // is one he would actually be judged on.
   {
     id: 'camp_battle',
-    title: 'CAMP BATTLE: THE LAST FORWARD SPOT',
+    title: 'The Last Forward Spot',
     desc: 'One roster spot left, a veteran in front of you, and the staff watching.',
-    read: 'It comes down to a draw. Wait for the puck to land, then win it to the man who\'s open. Jump early twice and you\'re thrown out of the circle.',
+    read: 'One roster spot left and a veteran in front of you, and it comes down to a draw. Wait for the puck to land, then win it to the open man. Jump early twice and you’re thrown out of the circle.',
     stat: 'hockeyIQ',
     accent: 'emerald',
     gameType: 'faceoff',
@@ -126,9 +126,9 @@ export const interactiveMinigames = [
   },
   {
     id: 'camp_battle_d',
-    title: 'CAMP BATTLE: THE LAST PAIRING',
+    title: 'The Last Pairing',
     desc: 'One pairing left to fill, a veteran ahead of you, and the staff watching.',
-    read: 'The coaches will have shooters firing from the point all camp. Get in the shooting lane and block them.',
+    read: 'One pairing left to fill and a veteran ahead of you. The coaches have shooters firing from the point all camp, so get in the lane and block them.',
     stat: 'physicality',
     accent: 'emerald',
     gameType: 'block',
@@ -140,9 +140,9 @@ export const interactiveMinigames = [
   },
   {
     id: 'camp_battle_g',
-    title: 'CAMP BATTLE: THE STARTING NET',
+    title: 'The Starting Net',
     desc: 'Two goalies, one net, and a staff that has to pick before opening night.',
-    read: 'Scrimmage after scrimmage, and every puck they put on you is part of the decision.',
+    read: 'Two goalies and one net, and the staff picks before opening night. Five saves and it’s yours. Get to the ring before the puck does.',
     stat: 'hockeyIQ',
     accent: 'emerald',
     gameType: 'crease',
@@ -154,9 +154,9 @@ export const interactiveMinigames = [
   },
   {
     id: 'breakout',
-    title: 'THE BREAKOUT',
+    title: 'The Breakout',
     desc: 'Pinned in your own end with two forecheckers closing on you.',
-    read: 'One of your wingers will come open. Hit him while he\'s open: a beat early and it dies on the wall, a beat late and the lane is shut.',
+    read: 'You’re pinned in your own end with two men closing on you. Your winger keeps changing lanes to lose his man. Pass the moment he’s open.',
     stat: 'hockeyIQ',
     accent: 'blue',
     gameType: 'breakout',
@@ -167,9 +167,9 @@ export const interactiveMinigames = [
   },
   {
     id: 'screened',
-    title: 'SCREENED SHOT',
+    title: 'Screened Shot',
     desc: 'A point shot is on its way and there\'s a body in front of you.',
-    read: 'You won\'t see the release. When it clears the screen you get one move, and guessing before then leaves you leaning the wrong way.',
+    read: 'There’s a body in front of you and you won’t see the release. When it clears the screen you get one move, so don’t guess.',
     stat: 'shooting',
     accent: 'emerald',
     gameType: 'screened',
@@ -180,7 +180,7 @@ export const interactiveMinigames = [
   },
   {
     id: 'zone_battle',
-    title: 'NET FRONT BATTLE',
+    title: 'Net Front Battle',
     desc: 'The puck is being worked around above the paint and a defenceman wants you out of it.',
     read: 'Hold the ice under the puck long enough and the tip is there. Get shoved off the spot and it goes through where you were standing.',
     stat: 'physicality',
@@ -193,9 +193,9 @@ export const interactiveMinigames = [
   },
   {
     id: 'penalty_shot',
-    title: 'THE PENALTY SHOT',
+    title: 'The Penalty Shot',
     desc: 'You were hauled down from behind on a breakaway, and the referee is pointing at centre ice.',
-    read: 'Everyone else is on the bench. Watch his depth and his feet, then take what he gives you before the clock runs out.',
+    read: 'You were hauled down on a breakaway, and everyone else is on the bench. When he drops, the top corners open up. When he stays tall, the five hole is there.',
     stat: 'shooting',
     accent: 'blue',
     gameType: 'shootout',
@@ -206,9 +206,9 @@ export const interactiveMinigames = [
   },
   {
     id: 'open_ice_hit',
-    title: 'THE OPEN-ICE HIT',
+    title: 'The Open-Ice Hit',
     desc: 'They keep coming over your blue line with their heads down.',
-    read: 'Four rushes. Hit a man who\'s looking at the puck. If he looks up and sees you, he\'ll step round a big hit, so hold your ground instead. Win three of the four.',
+    read: 'Hit a man who’s looking at the puck. If he looks up and sees you, hold your ground. Win three of the four.',
     stat: 'physicality',
     accent: 'red',
     gameType: 'hit',
@@ -219,9 +219,9 @@ export const interactiveMinigames = [
   },
   {
     id: 'end_to_end',
-    title: 'END TO END',
+    title: 'End to End',
     desc: 'You picked it up behind your own net and there\'s nothing but ice and three of them in front of you.',
-    read: 'Each man will reach for the puck. Wait for his stick to go one way, then take it the other. Move first and he just follows you.',
+    read: 'Each man will reach for the puck. Wait for his stick to go one way, then take it the other.',
     stat: 'skating',
     accent: 'blue',
     gameType: 'deke',
@@ -232,9 +232,9 @@ export const interactiveMinigames = [
   },
   {
     id: 'rebound_control',
-    title: 'REBOUND CONTROL',
+    title: 'Rebound Control',
     desc: 'Their point man is shooting for your pads, and a forward is crashing the net for whatever comes off them.',
-    read: 'It\'s low, so you can\'t catch it. Kick it to the corner he\'s not heading for. Watch him all the way, because he likes to cut back.',
+    read: 'It’s low, so you can’t catch it. Kick it to the corner he isn’t heading for, and watch him all the way, because he likes to cut back.',
     stat: 'hockeyIQ',
     accent: 'emerald',
     gameType: 'rebound',
@@ -245,19 +245,19 @@ export const interactiveMinigames = [
   },
   {
     id: 'six_attackers',
-    title: 'SIX ON FIVE',
+    title: 'Six on Five',
     // What the score is, drawn each time (MinigameScreen). The lead is how many
     // past you tie it. A team that's further behind pulls its goalie sooner.
     situations: [
       { lead: 1, saves: 4, clock: 60,
         desc: 'They\'ve pulled their goalie with a minute left, and you\'re a goal up.',
-        read: 'Six of them, and every one of them is shooting. Four saves and the clock runs out. One past you and it\'s tied.' },
+        read: 'They’ve pulled their goalie with a minute left, and you’re a goal up. Four saves and the clock runs out. One past you and it’s tied.' },
       { lead: 2, saves: 5, clock: 120,
         desc: 'They\'ve pulled their goalie with two minutes left, and you\'re two goals up.',
-        read: 'Six of them, and every one of them is shooting. Five saves and the clock runs out. You can give up one, but not two.' },
+        read: 'They’ve pulled their goalie with two minutes left, and you’re two goals up. Five saves and the clock runs out. You can give up one, but not two.' },
       { lead: 3, saves: 6, clock: 180,
         desc: 'They\'ve pulled their goalie with three minutes left, and you\'re three goals up.',
-        read: 'Six of them, and every one of them is shooting. Six saves and the clock runs out. You can give up two, but not three.' }
+        read: 'They’ve pulled their goalie with three minutes left, and you’re three goals up. Six saves and the clock runs out. You can give up two, but not three.' }
     ],
     stat: 'physicality',
     accent: 'red',
@@ -280,4 +280,4 @@ export const getMinigamePool = (pos, context = null) => {
 
 export const findMinigame = (id) => {
   return interactiveMinigames.find(m => m.id === id);
-};
+};

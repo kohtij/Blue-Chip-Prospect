@@ -60,11 +60,11 @@ export function leagueWords(league) {
 // players sour on him, Development what a young roster gets out of him, Game
 // Management his bench calls and minigames, Scouting the kids at the combine.
 export const ATTRS = [
-  { id: 'tac', code: 'TAC', name: 'Tactics', short: 'Tactics', color: '#3b82f6' },
-  { id: 'mot', code: 'MOT', name: 'Motivation', short: 'Motivation', color: '#22E748' },
-  { id: 'dev', code: 'DEV', name: 'Development', short: 'Development', color: '#F59E0B' },
-  { id: 'game', code: 'GAME', name: 'Game Management', short: 'Game Mgmt', color: '#c084fc' },
-  { id: 'sco', code: 'SCO', name: 'Scouting', short: 'Scouting', color: '#38bdf8' }
+  { id: 'tac', code: 'TAC', name: 'Tactics', short: 'Tactics', color: '#1F3B63' },
+  { id: 'mot', code: 'MOT', name: 'Motivation', short: 'Motivation', color: '#2F6F7E' },
+  { id: 'dev', code: 'DEV', name: 'Development', short: 'Development', color: '#9A4F26' },
+  { id: 'game', code: 'GAME', name: 'Game Management', short: 'Game Mgmt', color: '#6A3A55' },
+  { id: 'sco', code: 'SCO', name: 'Scouting', short: 'Scouting', color: '#5C6238' }
 ];
 
 // Where each archetype starts. Every one averages 50.
@@ -118,24 +118,24 @@ export const CAMP_CARDS = [
 export const ARCHETYPES = [
   { id: 'tactician', name: 'Tactician', strength: 'His system does more.', catch: 'The room is slow to buy in.',
     flavor: 'You win games on the whiteboard. Every opponent has a weakness, and your system goes looking for it.',
-    perks: [{ name: 'Tactics to start', effect: '+8 TAC' }, { name: 'Team boost from your system', effect: '+50%' }],
-    flaws: [{ name: 'Motivation to start', effect: '-4 MOT' }, { name: 'Dressing room, first season at a club', effect: '-4 ROOM' }] },
+    perks: [{ name: 'Tactics', effect: '+8 TAC' }, { name: 'Your system', effect: '+50%' }],
+    flaws: [{ name: 'Motivation', effect: '-4 MOT' }, { name: 'Room, year 1', effect: '-4 ROOM' }] },
   { id: 'players', name: "Players' Coach", strength: 'The room starts higher and falls slower.', catch: 'His system does less.',
     flavor: "Players want to play for you. Your door is open, and you'd rather talk a problem out than bench it.",
-    perks: [{ name: 'Motivation to start', effect: '+8 MOT' }, { name: 'Dressing room at a new club', effect: '+10 ROOM' }, { name: 'Dressing room and players\' trust you lose', effect: '-50%' }],
-    flaws: [{ name: 'Tactics to start', effect: '-4 TAC' }, { name: 'Team boost from your system', effect: '-40%' }] },
+    perks: [{ name: 'Motivation', effect: '+8 MOT' }, { name: 'Room, day one', effect: '+10 ROOM' }],
+    flaws: [{ name: 'Tactics', effect: '-4 TAC' }, { name: 'Your system', effect: '-40%' }] },
   { id: 'taskmaster', name: 'Taskmaster', strength: 'A jump in his first two seasons at a club.', catch: 'The room wears down after that.',
     flavor: 'Practice starts at seven, and the bag skate starts at seven-oh-one for anyone who is late.',
-    perks: [{ name: 'Tactics to start', effect: '+4 TAC' }, { name: 'Team rating, first two seasons at a club', effect: '+1 TEAM' }],
-    flaws: [{ name: 'Development to start', effect: '-4 DEV' }, { name: 'Dressing room, each season from the third', effect: '-6 ROOM' }] },
+    perks: [{ name: 'Tactics', effect: '+4 TAC' }, { name: 'Team, 2 years', effect: '+1 TEAM' }],
+    flaws: [{ name: 'Development', effect: '-4 DEV' }, { name: 'Room, year 3 on', effect: '-6 ROOM' }] },
   { id: 'developer', name: 'Developer', strength: 'Young rosters play up, and his OVR grows a little faster.', catch: 'Veteran rosters respond less.',
     flavor: "Give you a nineteen-year-old with good hands and you'll give back a player. Veterans set in their ways are another matter.",
-    perks: [{ name: 'Development to start', effect: '+8 DEV' }, { name: 'Team rating with a young roster', effect: '+1 TEAM' }, { name: 'Development after a good season with a young roster', effect: '+3 DEV' }],
-    flaws: [{ name: 'Game Management to start', effect: '-4 GAME' }, { name: 'Team rating with a veteran roster', effect: '-0.5 TEAM' }] },
+    perks: [{ name: 'Development', effect: '+8 DEV' }, { name: 'Young team', effect: '+1 TEAM' }],
+    flaws: [{ name: 'Game Mgmt', effect: '-4 GAME' }, { name: 'Older team', effect: '-0.5 TEAM' }] },
   { id: 'benchboss', name: 'Bench Boss', strength: 'Better odds in game moments and the playoffs.', catch: 'Little help over the regular season.',
     flavor: "You're at your best with two minutes left and the season on the line. October and November bore you.",
-    perks: [{ name: 'Game Management to start', effect: '+8 GAME' }, { name: 'Odds in bench calls', effect: '+10%' }, { name: 'Team rating in the playoffs', effect: '+1 TEAM' }],
-    flaws: [{ name: 'Development to start', effect: '-4 DEV' }, { name: 'Team boost from your Coach OVR, regular season', effect: '-40%' }] }
+    perks: [{ name: 'Game Mgmt', effect: '+8 GAME' }, { name: 'Bench calls', effect: '+10%' }],
+    flaws: [{ name: 'Development', effect: '-4 DEV' }, { name: 'Your rating', effect: '-40%' }] }
 ];
 
 // leans: the units it gets more out of. risk: the unit it leaves exposed.
@@ -951,22 +951,22 @@ export const OFFER_TRAITS = [
   { id: 'deeppockets', name: 'Deep Pockets', line: 'The best-paid bench in the league.', kind: 'good', pay: 1.4,
     perks: [{ name: 'Your salary', effect: '+40% PAY' }] },
   { id: 'youngcore', name: 'A Young Core', line: 'The best players are 21 and getting better.', kind: 'good', strength: 0.015,
-    perks: [{ name: 'Team rating, every season', effect: '+0.8 TEAM' }] },
+    perks: [{ name: 'Team, every season', effect: '+0.8 TEAM' }] },
   { id: 'bigmarket', name: 'Big Market', line: 'Every word you say is in the paper. Win here and everyone knows.', kind: 'mixed', press: -10, repScale: 1.3,
-    perks: [{ name: 'Reputation from winning', effect: '+30% REP' }], flaws: [{ name: 'Press & fans, from day one', effect: '-10 PRESS' }] },
+    perks: [{ name: 'Reputation from winning', effect: '+30% REP' }], flaws: [{ name: 'Press and fans, from day one', effect: '-10 PRESS' }] },
   { id: 'smallmarket', name: 'Small Market', line: "Nobody's watching, for better or worse.", kind: 'mixed', press: 15, repScale: 0.8,
-    perks: [{ name: 'Press & fans, from day one', effect: '+15 PRESS' }], flaws: [{ name: 'Reputation from winning', effect: '-20% REP' }] },
+    perks: [{ name: 'Press and fans, from day one', effect: '+15 PRESS' }], flaws: [{ name: 'Reputation from winning', effect: '-20% REP' }] },
   { id: 'rebuild', name: 'Rebuilding', line: "The owner knows it's a long job and won't ask much at first.", kind: 'good', targetShift: 2,
-    perks: [{ name: "Easier owner's target, first two seasons", effect: '+2 PLACES' }] },
+    perks: [{ name: "Easier target, two seasons", effect: '+2 PLACES' }] },
   { id: 'fractured', name: 'A Split Room', line: "Two cliques, and they don't talk to each other.", kind: 'bad', room: -15,
     flaws: [{ name: 'Dressing room, from day one', effect: '-15 ROOM' }] },
   { id: 'loyalroom', name: 'The Players Want You', line: 'The leadership group asked for you by name.', kind: 'good', room: 10,
     perks: [{ name: 'Dressing room, from day one', effect: '+10 ROOM' }] },
   { id: 'meddler', name: 'A Meddling Owner', line: 'He likes to pick the power play himself.', kind: 'bad', owner: -5, strength: -0.01,
-    flaws: [{ name: 'Team rating, every season', effect: '-0.5 TEAM' }, { name: 'Owner, from day one', effect: '-5 OWNER' }] },
+    flaws: [{ name: 'Team, every season', effect: '-0.5 TEAM' }, { name: 'Owner, from day one', effect: '-5 OWNER' }] },
   // The junior club he owns (ties.js). Never drawn for anybody else's.
   { id: 'own', name: 'You Own the Club', line: 'You gave yourself the job, and the papers bring it up every week.', kind: 'mixed', press: -15, repScale: 0.7,
-    flaws: [{ name: 'Press & fans, from day one', effect: '-15 PRESS' }, { name: 'Reputation from winning', effect: '-30% REP' }] }
+    flaws: [{ name: 'Press and fans, from day one', effect: '-15 PRESS' }, { name: 'Reputation from winning', effect: '-30% REP' }] }
 ];
 
 // A YEAR ON TV, after a firing: a little Reputation back, and one night a

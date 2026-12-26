@@ -62,7 +62,7 @@ export const proceedFromPlayoffs = ({
   // The team result still counts.
   if (playoffs.playerSidelined) playoffGames = 0;
 
-  let pG = 0, pA = 0, pSaves = 0, pShots = 0, pSho = 0;
+  let pG = 0, pA = 0, pSaves = 0, pShots = 0, pSho = 0, pBlk = 0, pSog = 0, pPm = 0;
   if (playoffGames > 0) {
       const impact = player.ovr >= 85 ? 1.1 : player.ovr >= 75 ? 0.75 : 0.45;
       if (player.pos === 'G') {
@@ -77,6 +77,14 @@ export const proceedFromPlayoffs = ({
           const goalRatio = isDefence(player.pos) ? 0.25 : 0.45;
           pG = Math.floor(points * goalRatio);
           pA = points - pG;
+          // Blocks and shots at the rate he had all year, a little up on it:
+          // everyone gets in front of one in the spring. Plus-minus goes with
+          // how the club did and what he scored himself.
+          const year = seasonRecap || {};
+          const rate = (v) => ((v || 0) / Math.max(1, year.games || 0)) * playoffGames;
+          pBlk = Math.round(rate(year.blk) * (1.05 + Math.random() * 0.25));
+          pSog = Math.max(pG, Math.round(rate(year.sog) * (0.9 + Math.random() * 0.25)));
+          pPm = Math.round((2 * totalWins - playoffGames) * 0.6 + points * 0.2 + rate(year.pm) * 0.4 + Math.random() * 4 - 2);
       }
   }
 
@@ -103,7 +111,7 @@ export const proceedFromPlayoffs = ({
     if (!m) return null;
     const meIsT1 = (m.team1?.id || m.team1) === myPoId;
     const oppId = meIsT1 ? (m.team2?.id || m.team2) : (m.team1?.id || m.team1);
-    return { rIdx, oppId, status: m.status, roundName: poRounds[rIdx]?.name || `Round ${rIdx + 1}` };
+    return { rIdx, oppId, status: m.status, games: (m.wins1 || 0) + (m.wins2 || 0), won: meIsT1 ? m.wins1 : m.wins2, roundName: poRounds[rIdx]?.name || `Round ${rIdx + 1}` };
   }).filter(Boolean);
 
   const poLoss = myPoMatches.find(x => x.status === 'lost') || null;
@@ -126,16 +134,18 @@ export const proceedFromPlayoffs = ({
   setSeasonRecap(r => ({
      ...(r || {}),
      awards: Array.from(new Set([...((r || {}).awards || []), ...(smytheEarned ? [poTrophy] : [])])),
-     playoffWins: totalWins, playoffGames, playoffG: pG, playoffA: pA, playoffSaves: pSaves,
+     playoffWins: totalWins, playoffGames, playoffG: pG, playoffA: pA, playoffBlk: pBlk, playoffSog: pSog, playoffPm: pPm, playoffSaves: pSaves,
      playoffShots: pShots, playoffSho: pSho, titleWon: isCupWon ? 1 : 0, titleLeague: playoffs.currentLg, confTitleWon: playoffs.confTitleWon || false,
      confName: playoffs.playerConf === 'East' ? 'Eastern Conference' : playoffs.playerConf === 'West' ? 'Western Conference' : `${playoffs.playerConf} Conference`,
      leagueChampion: champion,
      eliminatedByName: poLoss ? getFullTeamName(poLoss.oppId, playoffs.currentLg) : null,
      eliminatedRound: poLoss ? poLoss.roundName : null,
+     eliminatedBy: poLoss?.oppId || null, lostIn: poLoss?.games || null, sweptOut: !!poLoss && !poLoss.won,
      // A one-game round can't be a sweep, so the recap says it differently.
      eliminatedInOneGame: !!(poLoss && (poRounds[poLoss.rIdx]?.gamesPerMatchup || 7) === 1),
      lostToRival: !!(poLoss && rivalPoId && poLoss.oppId === rivalPoId),
      beatRivalRound: beatRival ? beatRival.roundName : null,
+     beatRivalId: beatRival?.oppId || null,
      beatRivalName: beatRival ? getFullTeamName(beatRival.oppId, playoffs.currentLg) : null,
      bronzeGame: bronze ? { won: bronze.won, oppName: bronze.oppId ? getFullTeamName(bronze.oppId, playoffs.currentLg) : null } : null
   }));
@@ -179,6 +189,7 @@ export const proceedFromPlayoffs = ({
               playoffRounds: roundsWon,
               playoffGoals: pG,
               playoffAssists: pA,
+              playoffBlocks: pBlk, playoffSog: pSog, playoffPlusMinus: pPm,
               // A goalie's playoffs, so the season-by-season table on the
               // retirement screen has something to show for a goalie who has
               // just won a cup.
@@ -226,7 +237,9 @@ export const proceedFromPlayoffs = ({
             [poBucket]: {
                games: (p.stats[poBucket]?.games || 0) + playoffGames, goals: (p.stats[poBucket]?.goals || 0) + pG,
                assists: (p.stats[poBucket]?.assists || 0) + pA, saves: (p.stats[poBucket]?.saves || 0) + pSaves,
-               shots: (p.stats[poBucket]?.shots || 0) + pShots, shutouts: (p.stats[poBucket]?.shutouts || 0) + pSho
+               shots: (p.stats[poBucket]?.shots || 0) + pShots, shutouts: (p.stats[poBucket]?.shutouts || 0) + pSho,
+               blocks: (p.stats[poBucket]?.blocks || 0) + pBlk, sog: (p.stats[poBucket]?.sog || 0) + pSog,
+               plusMinus: (p.stats[poBucket]?.plusMinus || 0) + pPm
             }
          }
       };

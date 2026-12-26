@@ -1,4 +1,5 @@
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useRef, useState } from 'react';
+import { useEffect } from '../utils/still';
 import { Disc, MovingPuck, Marker, Puck } from '../components/rink/Ice';
 import { Sides } from '../components/rink/sides';
 import { ActionButton, Hud, Pips, Stage, Verdict } from '../components/minigame/Shell';
@@ -18,7 +19,7 @@ import { SHIFTS, changeVerdict, makePlays, playAt } from './minigameLogic';
 
 const PLAY = 1450;    // a change played out
 const SHOT = 1010;    // when they shoot, on a bad one
-const legInk = (k) => (k > 0.5 ? '#e2e8f0' : k > 0.22 ? '#fbbf24' : '#f87171');
+const legInk = (k) => (k > 0.5 ? '#e2e8f0' : k > 0.22 ? '#D97900' : '#C2122B');
 
 // One of yours, with a ring round him that empties as his legs go.
 function Man({ at, legs, fresh = false }) {
@@ -126,12 +127,9 @@ export default function LineChangeGame({ onComplete, difficulty }) {
   return (
     <Stage
       hud={<Hud left={<Pips label="Clean changes" filled={good} total={SHIFTS} />}
-                right={<span className="flex items-center gap-2 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">Legs
-                  <span className="relative w-20 sm:w-24 h-2 rounded-full bg-[rgba(255,255,255,0.1)] overflow-hidden">
-                    <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${legs * 100}%`, background: legInk(legs) }} />
-                  </span></span>} />}
+                right={<div className="hi-row"><b>Legs</b><span className="hi-bar"><i className={legs < 0.35 ? 'bad' : ''} style={{ width: `${legs * 100}%` }} /></span></div>} />}
       verdict={<Verdict show={done} won={won} word={won ? 'FRESH LEGS' : 'CAUGHT OUT'} detail={`${good} of ${SHIFTS} changes right`} after={PLAY} />}
-      caption={v ? v.text : 'Change once it\'s dumped in deep, before their defenceman gets there.'}
+      caption={v ? v.text : 'Wait for the dump-in.'}
       keys="Space or Enter makes the change.">
       <BenchRink cam={camFor(puckX)} now={now} gate={[65, 97]} open={!!v && !v.tired} give={[give, 0]} beaten={[beaten, 0]}
                  say={v && !done ? { good: v.right, text: v.right ? 'GOOD CHANGE' : 'WRONG TIME' } : null}>
@@ -142,7 +140,7 @@ export default function LineChangeGame({ onComplete, difficulty }) {
         {extra && <Marker at={extra} label="F" kind="opp" r={5} />}
         {puck}
       </BenchRink>
-      <div className="p-3 sm:p-4 flex">
+      <div className="hi-btns">
         <ActionButton wide onClick={change} disabled={!!v} state={v ? (v.right ? 'right' : 'wrong') : 'idle'}>Change</ActionButton>
       </div>
     </Stage>

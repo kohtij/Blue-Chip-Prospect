@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useEffect } from '../utils/still';
 import { lerpDifficulty } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
@@ -183,9 +184,7 @@ export default function ReboundGame({ player, onComplete, difficulty = 0 }) {
       hud={
         <Hud
           left={<Pips label="Dead rebounds" filled={saves} total={NEEDED} />}
-          right={<span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
-            Low shot from the point
-          </span>}
+          
         />
       }
       verdict={
@@ -220,7 +219,7 @@ export default function ReboundGame({ player, onComplete, difficulty = 0 }) {
         {/* The forward crashing the net. */}
         {hisStick ? <Stick from={hisStick[0]} to={hisStick[1]} />
           : <Stick from={[him[0] + 2, him[1] + 4]} to={[him[0] + Math.sign(him[0] - 50) * 2.5, him[1] + 8]} />}
-        {cutting && <circle cx={him[0]} cy={him[1]} r="7.2" fill="none" stroke="#F59E0B" strokeWidth="1" />}
+        {cutting && <circle cx={him[0]} cy={him[1]} r="7.2" fill="none" stroke="#D97900" strokeWidth="1" />}
         <Marker at={him} kind="opp" label="F" r="4.6" />
 
         <GoaliePads at={me} left={left} right={right} />
@@ -230,7 +229,7 @@ export default function ReboundGame({ player, onComplete, difficulty = 0 }) {
 
       {cutting && <Callout text="Cutting back" tone="stop" y="12%" />}
 
-      <div className="flex gap-2 p-3">
+      <div className="hi-btns">
         {[{ side: -1, label: 'Kick it left' }, { side: 1, label: 'Kick it right' }].map(b => (
           <ActionButton
             key={b.side}

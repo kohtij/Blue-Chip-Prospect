@@ -3,14 +3,17 @@ import { useAppContext } from '../AppContext';
 import { getFullTeamName } from '../utils/appHelpers';
 import { keptByClub } from '../utils/challenges';
 import { isDefence } from '../utils/production';
-import { LEAGUE_CONFIG, LEAGUE_LEVEL, getOpponentPool, getTeamData, juniorLeagues, nhlTeams, readableAccent, teamAccent, tradeMarketOf } from '../data/teams';
+import { LEAGUE_CONFIG, LEAGUE_LEVEL, getOpponentPool, juniorLeagues, nhlTeams, tradeMarketOf } from '../data/teams';
 import { handleTradeRequest as _handleTradeRequest } from '../handlers/handleTradeRequest';
 import { handleTransferPortal as _handleTransferPortal } from '../handlers/handleTransferPortal';
-import { hasProContract as _hasProContract, leagueWithArticle, withTeamArticle } from '../utils/gameHelpers';
+import { hasProContract as _hasProContract, isRestricted, withTeamArticle } from '../utils/gameHelpers';
 import { leagueLabel } from '../utils/peers';
-import TeamLogo from '../components/TeamLogo';
 import { ACTION, CONTRACT, OUTLOOK, RUMOUR, SEASON, SEASON_AMATEUR, STAKES, SUBTITLE, TRADE_FEEDBACK, TRADE_TITLE, TRANSFER_TITLE, pickFlavor, tradeStanding, tradeStory } from '../data/deadlineFlavor';
-import { TITLE_MD } from '../utils/ui';
+import { Bit } from '../home/Strip';
+import { Go, Page, Press, Story } from '../home/kit';
+import { useLook } from '../home/look';
+import { Board, Tile } from '../home/Tiles';
+import { calm } from '../home/words';
 import { capFor } from '../utils/contracts';
 import { placeIn, projectedTable, teamStrengthOf } from '../utils/leagueState';
 import { capRoom } from '../utils/capSheets';
@@ -21,15 +24,12 @@ import { makeMan } from '../utils/roster';
 export default function TradeDeadlineScreen() {
   const [isProcessing, setIsProcessing] = useState(false);
   const { advanceToOffseason, handleTrain, hasDemandedTrade, pendingSeasonResult, player, runPostSeasonFlow, setActiveEvent, setHasDemandedTrade, setScreen, setSeasonRecap, unlockAchievement } = useAppContext();
+  const look = useLook();
   return (() => {
           const res = pendingSeasonResult;
           if (!res || !res.recap) {
              return (
-               <div className="game-panel p-6 sm:p-10 mt-2 text-center">
-                 <button onClick={() => advanceToOffseason()} className="btn-primary py-4 px-8 rounded-xl font-black sports-font">
-                   CONTINUE CAREER
-                 </button>
-               </div>
+               <Page className="p-4 web:p-10"><Go onClick={() => advanceToOffseason()}>Carry On</Go></Page>
              );
           }
           
@@ -114,13 +114,6 @@ export default function TradeDeadlineScreen() {
           const noMarket = !market && !isCollege;
           const isProgram = isCollege || res.currentTeam === 'NTDP' || noMarket;
           const canBeTraded = isPro && res.currentTeam !== 'NTDP';
-          const teamData = getTeamData(res.currentTeam, res.currentLg);
-          const accent = teamAccent(teamData);
-          // The strip and the glow can take the club's real colour; 9px
-          // uppercase text cannot. Tri-City purple and Devils red both vanish
-          // against the panel at that size.
-          const accentText = readableAccent(accent);
-
           // The same club in the same season reads the same way every time the
           // screen is drawn; a different season, club or league reads differently.
           // Seeding it rather than rolling means the copy does not flicker as the
@@ -141,56 +134,21 @@ export default function TradeDeadlineScreen() {
             }
           }
 
-          // "2G 9A, 11 PTS IN 23 GP" packed four numbers and four abbreviations
-          // into one run of text, so telling the goals from the assists meant
-          // reading it rather than glancing at it. Each number gets its own tile
-          // with its label underneath.
-          // A goalie's year to date, led by the thing a goalie is quoted by.
-          // The tiles were games, save percentage and shutouts, and the one
-          // number anybody asks a goalie about was not among them.
-          const seasonStats = player.pos === 'G'
-            ? [
-                // GP alongside the record, the way the skater line has carried
-                // it all along. A goalie had no games figure on this screen at
-                // all, so when his record read 0-0-0 there was nothing next to
-                // it to say whether he had played.
-                { label: 'GP', value: res.recap?.games || 0 },
-                { label: 'W-L-OTL', value: `${res.recap?.wins || 0}-${res.recap?.losses || 0}-${res.recap?.otl || 0}`, lead: true },
-                { label: 'SV%', value: ((res.recap?.saves || 0) / Math.max(1, res.recap?.shots || 0)).toFixed(3).replace('0.', '.') },
-                { label: 'GAA', value: (res.recap?.games || 0) > 0
-                    ? (((res.recap?.shots || 0) - (res.recap?.saves || 0)) / res.recap.games).toFixed(2)
-                    : '--' },
-                { label: 'SO', value: res.recap?.sho || 0 }
-              ]
-            // THE SKATER LINE WAS FOUR COLUMNS FOR THREE POSITIONS.
-            //
-            // A goalie has had his own tiles here for a while and every skater
-            // read the same four, so a defenceman's blocked shots and a
-            // centre's draws, which are now the numbers his position is
-            // actually judged by, were missing from the one screen that asks
-            // what he is worth. Points stays the lead everywhere, because
-            // that is still what a deadline conversation opens with.
-            : isDefence(player.pos)
-              ? [
-                  { label: 'GP', value: res.recap?.games || 0 },
-                  { label: 'PTS', value: (res.recap?.g || 0) + (res.recap?.a || 0), lead: true },
-                  { label: 'BLK', value: res.recap?.blk || 0 },
-                  { label: 'TOI', value: res.recap?.avgToi
-                      ? `${Math.floor(res.recap.avgToi)}:${Math.round((res.recap.avgToi % 1) * 60).toString().padStart(2, '0')}`
-                      : '--' }
-                ]
-              : [
-                  { label: 'GP', value: res.recap?.games || 0 },
-                  { label: 'G', value: res.recap?.g || 0 },
-                  { label: 'PTS', value: (res.recap?.g || 0) + (res.recap?.a || 0), lead: true },
-                  player.pos === 'C'
-                    ? { label: 'FO%', value: (res.recap?.fot || 0) > 0
-                        ? (((res.recap?.fow || 0) / res.recap.fot) * 100).toFixed(1)
-                        : '--' }
-                    : { label: 'S%', value: (res.recap?.sog || 0) > 0
-                        ? (((res.recap?.g || 0) / res.recap.sog) * 100).toFixed(1)
-                        : '--' }
-                ];
+          // His season so far, in the numbers his position is judged by.
+          const rc = res.recap;
+          const gaa = gp > 0 ? (((rc.shots || 0) - (rc.saves || 0)) / gp).toFixed(2) : '0.00';
+          const points = (rc.g || 0) + (rc.a || 0);
+          const seasonStats = [{ v: gp, l: 'Games' }, ...(player.pos === 'G' ? [
+            { v: `${rc.wins || 0}-${rc.losses || 0}-${rc.otl || 0}`, l: 'Record' },
+            { v: ((rc.saves || 0) / Math.max(1, rc.shots || 0)).toFixed(3).replace('0.', '.'), l: 'Save %' },
+            { v: gaa, l: 'GAA' }, { v: rc.sho || 0, l: 'Shutouts' }
+          ] : isDefence(player.pos) ? [
+            { v: rc.g || 0, l: 'Goals' }, { v: points, l: 'Points' }, { v: rc.blk || 0, l: 'Blocks' },
+            rc.avgToi && { v: `${Math.floor(rc.avgToi)}:${String(Math.round((rc.avgToi % 1) * 60)).padStart(2, '0')}`, l: 'Ice Time' }
+          ] : [
+            { v: rc.g || 0, l: 'Goals' }, { v: points, l: 'Points' },
+            player.pos === 'C' ? rc.fot > 0 && { v: `${(((rc.fow || 0) / rc.fot) * 100).toFixed(1)}%`, l: 'Faceoffs' } : rc.sog > 0 && { v: `${(((rc.g || 0) / rc.sog) * 100).toFixed(1)}%`, l: 'Shooting' }
+          ])].filter(Boolean);
 
           const rumour = pickFlavor(RUMOUR[rumourTier], seed, 'rumour');
 
@@ -370,6 +328,7 @@ export default function TradeDeadlineScreen() {
                         });
                     } else {
                         setActiveEvent({
+                           move: { from: { team: res.currentTeam, league: currentLg }, to: { team: targetTeamObj.id, league: targetLg } },
                            title: eventTitle,
                            desc: eventDesc,
                            choices: [
@@ -430,228 +389,47 @@ export default function TradeDeadlineScreen() {
              );
           };
 
+          const where = `${ordinal(standings)} in the ${leagueLabel(res.currentLg)}`;
+          const outlook = isProgram ? (isContender ? (noMarket ? 'Playoff Pace' : 'Tournament Pace') : 'On the Bubble')
+            : isContender ? 'Buying' : isBottomTier ? 'Selling' : 'Undecided';
+          const spot = isCollege ? (isContender ? 'in the field' : 'outside the field') : isContender ? 'in a playoff spot' : 'out of the playoffs';
+          const contractLine = contractKey === 'expiring' && res.currentLg === 'NHL' && !isRestricted(player)
+            ? 'On July 1 you’re a free agent, and any club can sign you.' : pickFlavor(CONTRACT[contractKey], seed, 'contract');
+          const tiles = [
+            { label: isProgram ? 'Where You Stand' : 'Your Club', big: outlook, line: `You’re ${where}, ${spot}.${isProgram ? '' : ` ${pickFlavor(outlookPool, seed, 'outlook')}`}` },
+            showRumour && { kind: 'main', label: 'The Rumour Mill', big: calm(rumour.label), line: rumour.note, heat: HEAT[rumourTier] },
+            showContract && { kind: 'pale', label: 'Your Contract', big: isExpiring ? 'Expiring' : `${player.contract.years} ${player.contract.years === 1 ? 'Year' : 'Years'} Left`, line: contractLine },
+            { kind: 'deep', label: 'What’s Left', big: calm(stakes.label), line: stakes.note }
+          ].filter(Boolean);
+          const leave = isCollege ? [handleTransferPortal, hasDemandedTrade ? 'Your Name Is In' : 'Enter the Portal']
+            : canBeTraded && [handleTradeRequest, hasDemandedTrade ? 'Request Submitted' : isFees ? 'Ask to Leave' : 'Demand a Trade'];
+
           return (
-  <div className="w-full max-w-[420px] md:max-w-4xl lg:max-w-5xl mx-auto game-panel p-5 sm:p-8 mt-2 text-center relative overflow-hidden">
-    {/* The club paints the whole panel: its colour along the top edge and
-        washed in behind the title, with no card of its own inside it. */}
-    <div
-      className="absolute inset-x-0 top-0 h-40 z-0 pointer-events-none opacity-[0.14]"
-      style={{ background: `radial-gradient(120% 100% at 50% 0%, ${accent} 0%, transparent 70%)` }}
-    />
-
-    <div className="relative z-10">
-    <h2 className={`${TITLE_MD} mb-2`}>
-      {isProgram ? 'THE STRETCH RUN' : isFees ? 'TRANSFER DEADLINE' : 'TRADE DEADLINE'}
-    </h2>
-    <p className="text-slate-300 mb-6 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-      {pickFlavor(SUBTITLE[isCollege ? 'college'
-        : noMarket ? (juniorLeagues.includes(res.currentLg) ? 'noMarketJunior' : 'noMarketPro')
-          : isProgram ? 'program' : outlookKey], seed, 'subtitle')}
-    </p>
-
-    {/* The club, its outlook and your place in it, straight on the panel. */}
-    <div className="mb-7 max-w-lg mx-auto text-left">
-      <div>
-        <div className="flex items-center gap-3 mb-5">
-          <div className="shrink-0">
-            <TeamLogo teamId={res.currentTeam} league={res.currentLg || 'NHL'} isAHL={res.currentLg === 'AHL'} size="small" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-sm sm:text-base font-black text-white sports-font leading-tight uppercase tracking-wide break-words">
-              {getFullTeamName(res.currentTeam, res.currentLg)}
-            </h3>
-            <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest block mt-1" style={{ color: accentText }}>
-              {[leagueLabel(res.currentLg), teamData?.ncaaConf || teamData?.div].filter(Boolean).join(' · ')}
-            </span>
-          </div>
-        </div>
-
-        {/* The outlook is the one thing on this screen that changes what today
-            means, so it gets the colour and the space rather than a grey label. */}
-        <div
-          className={`rounded-lg border px-4 py-3 ${isContender
-            ? 'bg-[#22E748]/[0.07] border-[#22E748]/25'
-            : isBottomTier
-              ? 'bg-[#ef4444]/[0.07] border-[#ef4444]/25'
-              : 'bg-[#F59E0B]/[0.07] border-[#F59E0B]/25'}`}
-        >
-          {/* The playoff position is the same fact as the standing, so it sits
-              on the standing's line and the outlook beside it gets the full
-              width. */}
-          <div className="min-w-0">
-            <p className="text-[10px] font-black text-[#8c96a8] uppercase tracking-widest mb-1">
-              {isProgram ? 'WHERE YOU STAND' : 'TEAM OUTLOOK'}
-            </p>
-            <p className={`text-xl sm:text-2xl font-black sports-font uppercase leading-tight ${isContender ? 'text-[#22E748]' : isBottomTier ? 'text-[#ef4444]' : 'text-[#F59E0B]'}`}>
-              {isProgram
-                ? (isContender ? (noMarket ? 'PLAYOFF PACE' : 'TOURNAMENT PACE') : 'ON THE BUBBLE')
-                : isContender ? 'BUYING / CONTENDING'
-                  : isBottomTier ? 'SELLING / REBUILDING'
-                    : 'UNDECIDED / ON THE EDGE'}
-            </p>
-            <p className="text-xs sm:text-sm font-bold uppercase text-slate-400 mt-0.5">
-              #{standings} in {leagueWithArticle(res.currentLg)}
-              {' · '}
-              <span className={isContender ? 'text-[#22E748]' : 'text-[#ef4444]'}>
-                {isCollege
-                  ? (isContender ? 'In the field' : 'Outside the field')
-                  : (isContender ? 'In playoffs' : 'Out of playoffs')}
-              </span>
-            </p>
-          </div>
-          {!isProgram && (
-            <p className="text-[11px] sm:text-xs text-slate-400 font-sans leading-snug mt-2">
-              {pickFlavor(outlookPool, seed, 'outlook')}
-            </p>
-          )}
-        </div>
-
-        {res.partial && (
-          <div className="mt-6">
-            <p className="text-[10px] font-black text-[#8c96a8] uppercase tracking-widest mb-2">
-              YOUR SEASON SO FAR
-            </p>
-            {/* Each tile is as wide as what's in it, and the spare width is
-                shared out after that, so a goalie's record (12-9-3, under a
-                W-L-OTL label) stays on one line on a phone. Nothing in the row
-                wraps, and a row of five sets its numbers a size smaller on a
-                phone. */}
-            <div className="flex gap-1.5 sm:gap-2">
-              {seasonStats.map(s => (
-                <div
-                  key={s.label}
-                  className={`flex-auto rounded-lg border px-1.5 sm:px-2 py-2 text-center ${s.lead
-                    ? 'bg-[rgba(255,255,255,0.08)] border-[rgba(255,255,255,0.22)]'
-                    : 'bg-[rgba(255,255,255,0.03)] border-[rgba(255,255,255,0.07)]'}`}
-                >
-                  <p className={`font-black sports-font leading-none text-white tracking-tight whitespace-nowrap ${
-                    String(s.value).length > 6 ? 'text-[15px] sm:text-base' : seasonStats.length >= 5 ? 'text-base sm:text-xl' : 'text-lg sm:text-xl'}`}>
-                    {s.value}
-                  </p>
-                  <p className="text-[9px] font-black uppercase tracking-wider sm:tracking-widest text-slate-400 mt-1.5 leading-none whitespace-nowrap">
-                    {s.label}
-                  </p>
+            <Page>
+              <Board look={look} className="web:grid-cols-2" foot={(
+                <div className="flex flex-col-reverse web:flex-row gap-2">
+                  {leave && (hasDemandedTrade ? <p className="web:w-[210px] shrink-0 min-h-14 flex items-center justify-center text-center text-[17px] font-bold bg-[#C9D3DE] text-[#46505C] px-4">{leave[1]}</p>
+                    : <Press onClick={leave[0]} className="web:w-[210px] shrink-0 !min-h-[60px]"><span className="w-fit mx-auto mb-1.5 block px-2 pt-0.5 pb-1 bg-bad text-white text-[14px] leading-none font-extrabold">Risky</span>{leave[1]}</Press>)}
+                  <Go onClick={handleSkip}>{calm(pickFlavor(ACTION[isProgram ? 'program' : outlookKey], seed, 'action'))}</Go>
                 </div>
-              ))}
-            </div>
-            <p className="text-[11px] sm:text-xs text-slate-400 font-sans leading-snug mt-2">
-              {pickFlavor((isProgram ? SEASON_AMATEUR : SEASON)[seasonTier], seed, 'season')}
-            </p>
-          </div>
-        )}
-
-        <div className={`grid gap-4 mt-6 ${showContract && showRumour ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
-          {showContract && (
-            <div>
-              <p className="text-[10px] font-black text-[#8c96a8] uppercase tracking-widest mb-1">
-                YOUR CONTRACT
-              </p>
-              <p className={`text-base sm:text-lg font-black sports-font uppercase leading-tight ${isExpiring ? 'text-[#F59E0B]' : 'text-white'}`}>
-                {isELC && <span className="text-[#3b82f6]">ELC · </span>}
-                {isExpiring ? 'EXPIRING' : `${player.contract.years} ${player.contract.years === 1 ? 'YEAR' : 'YEARS'} LEFT`}
-              </p>
-              <p className="text-[11px] sm:text-xs text-slate-400 font-sans leading-snug mt-0.5">
-                {pickFlavor(CONTRACT[contractKey], seed, 'contract')}
-              </p>
-            </div>
-          )}
-
-          {showRumour && (
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-1">
-                <p className="text-[10px] font-black text-[#8c96a8] uppercase tracking-widest">
-                  THE RUMOUR MILL
-                </p>
-                {/* How loud it actually is. The screen already knew the odds and
-                    only ever hinted at them in prose. */}
-                <span className="flex gap-[3px] shrink-0" title={`${Math.round(tradeChance * 100)}% chance of being moved`}>
-                  {[1, 2, 3, 4].map(n => (
-                    <span
-                      key={n}
-                      className={`w-3 h-[3px] rounded-full ${n <= HEAT[rumourTier]
-                        ? (HEAT[rumourTier] >= 3 ? 'bg-[#ef4444]' : 'bg-[#F59E0B]')
-                        : 'bg-[rgba(255,255,255,0.1)]'}`}
-                    />
-                  ))}
-                </span>
-              </div>
-              <p className={`text-base sm:text-lg font-black sports-font uppercase leading-tight ${HEAT[rumourTier] >= 3 ? 'text-[#ef4444]' : HEAT[rumourTier] === 2 ? 'text-[#F59E0B]' : 'text-slate-300'}`}>
-                {rumour.label}
-              </p>
-              <p className="text-[11px] sm:text-xs text-slate-400 font-sans leading-snug mt-0.5">
-                {rumour.note}
-              </p>
-            </div>
-          )}
-
-          {!showContract && !showRumour && (
-            <div>
-              <p className="text-[10px] font-black text-[#8c96a8] uppercase tracking-widest mb-1">
-                WHAT IS LEFT
-              </p>
-              <p className={`text-base sm:text-lg font-black sports-font uppercase leading-tight ${isContender ? 'text-white' : 'text-slate-300'}`}>
-                {stakes.label}
-              </p>
-              <p className="text-[11px] sm:text-xs text-slate-400 font-sans leading-snug mt-0.5">
-                {stakes.note}
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-
-    <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md sm:max-w-lg mx-auto">
-      <button
-        onClick={handleSkip}
-        className="btn-primary py-3.5 px-6 sm:px-8 rounded-xl sports-font tracking-widest text-lg w-full sm:w-auto flex-1 cursor-pointer"
-      >
-        {pickFlavor(ACTION[isProgram ? 'program' : outlookKey], seed, 'action')}
-      </button>
-
-      {/* The college equivalent of demanding a trade. A player who cannot be
-          traded still has a way out, and the portal is the one that exists in
-          his world. */}
-      {isCollege && (
-        <button
-          onClick={handleTransferPortal}
-          disabled={hasDemandedTrade}
-          className={`py-3 px-6 sm:px-8 rounded-xl font-black sports-font tracking-widest transition-all w-full sm:w-auto flex-1 flex flex-col items-center justify-center gap-1.5 ${
-            hasDemandedTrade
-              ? 'btn-secondary cursor-not-allowed opacity-50'
-              : 'btn-danger cursor-pointer'
-          }`}
-        >
-          <span className="text-lg leading-none">{hasDemandedTrade ? 'NAME IS IN' : 'ENTER THE PORTAL'}</span>
-          {!hasDemandedTrade && (
-            <span className="text-[10px] sm:text-xs font-bold tracking-[0.16em] uppercase leading-none opacity-80">
-              Risky, no guarantees
-            </span>
-          )}
-        </button>
-      )}
-
-      {canBeTraded && (
-        <button
-          onClick={handleTradeRequest}
-          disabled={hasDemandedTrade}
-          className={`py-3 px-6 sm:px-8 rounded-xl font-black sports-font tracking-widest transition-all w-full sm:w-auto flex-1 flex flex-col items-center justify-center gap-1.5 ${
-            hasDemandedTrade
-              ? 'btn-secondary cursor-not-allowed opacity-50'
-              : 'btn-danger cursor-pointer'
-          }`}
-        >
-          <span className="text-lg leading-none">{hasDemandedTrade ? 'REQUEST SUBMITTED' : isFees ? 'ASK TO LEAVE' : 'DEMAND TRADE'}</span>
-          {!hasDemandedTrade && (
-            <span className="text-[10px] sm:text-xs font-bold tracking-[0.16em] uppercase leading-none opacity-80">
-              Risky
-            </span>
-          )}
-        </button>
-      )}
-    </div>
-    </div>
-  </div>
-);
-})();
+              )} story={(
+                <Story big={res.currentLg === 'NHL'} look={look} team={res.currentTeam} league={res.currentLg} size={64}
+                       title={isProgram ? 'The Stretch Run' : isFees ? 'Transfer Deadline' : 'Trade Deadline'}
+                       after={res.partial && (
+                         <div className="mt-4 web:mt-6 flex justify-between gap-2">{seasonStats.map(b => <Bit key={b.l} {...b} />)}</div>
+                       )}>
+                  {pickFlavor(SUBTITLE[isCollege ? 'college' : noMarket ? (juniorLeagues.includes(res.currentLg) ? 'noMarketJunior' : 'noMarketPro') : isProgram ? 'program' : outlookKey], seed, 'subtitle')}
+                  {res.partial ? ` ${pickFlavor((isProgram ? SEASON_AMATEUR : SEASON)[seasonTier], seed, 'season')}` : ''}
+                </Story>
+              )}>
+                {tiles.map(({ heat, ...t }, i) => (
+                  <Tile key={t.label} look={look} {...t} className={`web:min-h-[200px] ${tiles.length % 2 && i === tiles.length - 1 ? 'web:col-span-2' : ''}`}>
+                    {/* How loud it is: the screen knows the odds. */}
+                    {heat && <div role="img" aria-label={`${Math.round(tradeChance * 100)}% chance of being moved`} className="mt-3 flex gap-[3px]">{[1, 2, 3, 4].map(n => <span key={n} className={`h-3 web:h-4 flex-1 ${n <= heat ? 'bg-picked' : 'bg-current/25'}`} />)}</div>}
+                  </Tile>
+                ))}
+              </Board>
+            </Page>
+          );
+        })();
 }

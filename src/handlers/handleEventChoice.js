@@ -278,6 +278,7 @@ export function handleEventChoice(ctx, choice) {
         updated.tradedAwayBy = tradedAway(player, teamId);
         updated.team = teamId;
         updated.league = choice.actionData?.lg || player.league;
+        updated.arrivedVia = { how: 'traded', team: teamId, season: player.stats?.seasonsPlayed || 0 };
         updated.teamsPlayedFor = withClub(updated.teamsPlayedFor, updated.team, updated.league);
         
         // The new club's place in the table, which the rest of the season
@@ -311,6 +312,7 @@ export function handleEventChoice(ctx, choice) {
         updated.tradedAwayBy = tradedAway(player, offTeamId);
         updated.team = offTeamId;
         updated.league = choice.actionData?.lg || 'NHL';
+        updated.arrivedVia = { how: 'traded', team: offTeamId, season: player.stats?.seasonsPlayed || 0 };
         updated.teamsPlayedFor = withClub(updated.teamsPlayedFor, updated.team, updated.league);
   } else if (actionStr === 'HOLDOUT_TRAIN') {
     // Training on his own while camp goes on without him.

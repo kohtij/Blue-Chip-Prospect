@@ -9,6 +9,7 @@
 // dashed line is a pass and a wavy line is a shot. Ice.jsx holds the drawing.
 
 import { ZoneSheet, Marker, Move, Puck, Surface, NetMouth, Goalie } from './rink/Ice';
+import { titled } from '../home/words';
 import { MOUTH, MOUTH_VIEW, ZONE_VIEW } from './rink/geometry';
 
 function Rink({ diagram, tone, myLabel, view }) {
@@ -83,68 +84,26 @@ function SaveRink({ save, tone, wears }) {
   );
 }
 
+const TAGS = { tape: ['On Tape', '#C2122B'], flagged: ['Scouted', '#C2122B'], favourite: ['Room’s Play', '#1443C4'] };
+
 /**
- * state: 'open' | 'tape' | 'flagged' | 'picked' | 'burned' | 'favourite'
+ * state: 'open' | 'tape' (they've watched it) | 'flagged' (the timeout found it) | 'favourite'
  * wears: the goalie's sweater (utils/kits), on a goaltender's plays
  */
-export default function PlayCard({ play, state = 'open', disabled, onPick, myLabel = '', view, wears = null }) {
-  // Lines are coloured by what they are (see INK in Ice.jsx). This is only the
-  // ring round you and anything that reflects the card's state.
-  const tone =
-    state === 'favourite' ? '#38bdf8'
-      : state === 'burned' ? '#ef4444'
-        : state === 'picked' ? '#3F6CF5'
-          : state === 'flagged' ? '#F59E0B'
-            : state === 'tape' ? 'dim'
-              : '#22E748';
-
-  const frame =
-    state === 'favourite' ? 'border-[#38bdf8]/70 bg-[#38bdf8]/[0.07] shadow-[0_0_12px_rgba(56,189,248,0.18)]'
-      : state === 'burned' ? 'border-[#ef4444] bg-[#ef4444]/[0.08]'
-        : state === 'picked' ? 'border-[#3F6CF5] bg-[#3F6CF5]/[0.08] shadow-[0_0_14px_rgba(63,108,245,0.25)]'
-          : state === 'flagged' ? 'border-[#F59E0B]/60 bg-[#F59E0B]/[0.05]'
-            : state === 'tape' ? 'border-[rgba(255,255,255,0.10)] bg-[#0a0d12] opacity-80'
-              : 'border-[rgba(255,255,255,0.10)] bg-[#0a0d12]';
-
-  const Tag = disabled ? 'div' : 'button';
-
-  // The line under the name, if the card has one.
-  const tag =
-    state === 'tape' ? { text: 'On tape', cls: 'text-[#8c96a8]' }
-      : state === 'flagged' ? { text: 'In their pre-scout', cls: 'text-[#F59E0B]' }
-        : state === 'favourite' ? { text: 'The room’s play', cls: 'text-[#38bdf8]' }
-          : state === 'burned' ? { text: 'Scouted', cls: 'text-[#ef4444]' }
-            : null;
-
-  // EVERY CARD THE SAME SHAPE.
-  //
-  // A card is a button, and a button centres what's in it. In a grid row
-  // stretched to its tallest card, that would move the rink down on any card
-  // whose name fit on one line and had no tag under it. So the content starts
-  // at the top, the name always has room for two lines, and the tag line is
-  // always there, empty or not.
+export default function PlayCard({ play, state = 'open', onPick, myLabel = '', view, wears = null }) {
+  // Lines are coloured by what they are (see INK in Ice.jsx). This is only the ring round you.
+  const seen = state === 'tape' || state === 'flagged';
+  const tone = state === 'favourite' ? '#1443C4' : seen ? 'dim' : '#0A7A3D';
+  const tag = TAGS[state];
   return (
-    <Tag
-      {...(disabled ? {} : { type: 'button', onClick: () => onPick?.(play) })}
-      title={play.blurb}
-      className={`group h-full w-full flex flex-col justify-start items-stretch rounded-xl border p-1.5 sm:p-2 text-left transition-all ${frame} ${
-        disabled ? '' : 'cursor-pointer hover:border-[#3F6CF5]/70 hover:scale-[1.03] active:scale-[0.99]'
-      }`}
-    >
-      <div className="rounded-lg overflow-hidden shrink-0">
+    <button type="button" data-choice onClick={() => onPick?.(play)} title={play.blurb} className="press group relative h-full w-full flex flex-col web:flex-row !p-0 items-stretch text-left">
+      <span className="block shrink-0 bg-white web:w-[56%]"><span className={`block ${seen ? 'opacity-45' : ''}`}>
         {play.save
           ? <SaveRink save={play.save} tone={tone} wears={wears} />
           : <Rink diagram={play.diagram} tone={tone} myLabel={myLabel} view={view} />}
-      </div>
-      <div className="mt-1.5 px-0.5 pb-0.5">
-        <p className="text-[8px] sm:text-[9px] font-black uppercase tracking-widest text-slate-300 leading-tight break-words min-h-[3.75em] sm:min-h-[2.5em]">
-          {play.name}
-        </p>
-        <p className={`text-[7px] sm:text-[8px] font-black uppercase tracking-widest leading-none mt-1 min-h-[1em] ${tag ? tag.cls : ''}`}
-           aria-hidden={tag ? undefined : true}>
-          {tag ? tag.text : ' '}
-        </p>
-      </div>
-    </Tag>
+      </span></span>
+      <span className="flex-1 min-w-0 flex items-center justify-center web:justify-start px-1 py-2 web:px-2 text-center web:text-left text-[14px] web:text-[14px] min-[1280px]:text-[15px] leading-[1.15] font-extrabold">{titled(play.name)}</span>
+      {tag && <span className="absolute left-0 top-0 whitespace-nowrap px-1.5 web:px-2 py-1 text-white text-[13px] web:text-[14px] leading-[1.1] font-extrabold" style={{ background: tag[1] }}>{tag[0]}</span>}
+    </button>
   );
 }

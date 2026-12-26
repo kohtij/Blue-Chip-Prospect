@@ -316,7 +316,6 @@ const compRow = (salary, year = 2026) => {
   const scale = capFor(year) / capFor(2026);
   return OFFER_SHEET_COMP.find(([top]) => salary <= top * scale) || OFFER_SHEET_COMP[6];
 };
-export const offerSheetComp = (salary, year) => compRow(salary, year)[1];
 export const offerSheetCompLong = (salary, year) => compRow(salary, year)[2];
 
 // Whether the club holding his rights matches an offer sheet. A sheet near

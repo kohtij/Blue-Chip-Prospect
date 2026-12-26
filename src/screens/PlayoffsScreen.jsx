@@ -1,13 +1,14 @@
 import  { useEffect } from 'react';
 import { useAppContext } from '../AppContext';
-import { championsOf, getFullTeamName, getGamesPerMatchup, getPlayoffTitles, getWinsNeeded } from '../utils/appHelpers';
+import { getFullTeamName, getGamesPerMatchup, getPlayoffTitles, getWinsNeeded } from '../utils/appHelpers';
 import { getPlayoffRounds, getPrimaryRival } from '../data/teams';
-import TeamLogo from '../components/TeamLogo';
 import PlayoffBracket from '../components/PlayoffBracket';
-import { seedMark } from '../utils/bracketTree';
 import TrophyImage from '../components/TrophyImage';
 import { applyOvrDelta, grudgeAgainst, recomputeOvr } from '../utils/gameHelpers';
-import { CHOICE_ROW, kickerClass, TAG_RED, TITLE_MD, TITLE_SM } from '../utils/ui';
+import { Band, Choice, Choices, Crest, Go, Page, Title, Verdict } from '../home/kit';
+import { ground } from '../home/look';
+import { calm, say, titled } from '../home/words';
+import { clubLook } from '../utils/clubLook';
 
 export default function PlayoffsScreen() {
   const { advancePlayoffRound, handleGridClick, player, playoffs, proceedFromPlayoffs, setPlayer, setPlayoffs, triggerMinigame } = useAppContext();
@@ -230,19 +231,11 @@ export default function PlayoffsScreen() {
   const myWins = activeMatch?.wins1 || 0;
   const oppWins = activeMatch?.wins2 || 0;
   const matchStatus = activeMatch?.status;
-  const statusLabel = matchStatus === 'won'
-    ? (isSingleGame ? 'Won' : 'Series won')
-    : matchStatus === 'lost'
-      ? 'Eliminated'
-      : (isSingleGame ? 'One game' : 'Series');
-  const statusTone = matchStatus === 'won' ? 'text-[#22E748]' : matchStatus === 'lost' ? 'text-[#ef4444]' : 'text-slate-400';
-  const scoreTone = matchStatus === 'won' ? 'text-[#22E748]' : matchStatus === 'lost' ? 'text-[#ef4444]' : (isSingleGame ? 'text-slate-400' : 'text-white');
   // The final is played on the cards too. Level going into its last game,
   // every card still face down is the final shift.
   const isSeriesFinal = isLastRound && !isSingleGame && !board;
   const isLastGameOfFinal = isSeriesFinal && matchStatus === 'playing'
     && myWins === roundWinsNeeded - 1 && oppWins === roundWinsNeeded - 1;
-  const finalDone = isSeriesFinal && !!matchStatus && matchStatus !== 'playing';
   const numberWord = (n) => ['zero', 'one', 'two', 'three', 'four', 'five'][n] || String(n);
   const pickLine = board
     ? (() => {
@@ -259,417 +252,140 @@ export default function PlayoffsScreen() {
           ? `Pick a card to play Game ${myWins + oppWins + 1}. Turn over a win and the final shift decides it.`
           : `Pick a card to play Game ${myWins + oppWins + 1}. First to ${numberWord(roundWinsNeeded)} wins.`;
 
-  // Each name gets two lines of room whether it needs them or not, so one
-  // that wraps (Blainville-Boisbriand Armada) sits beside a short one
-  // without pushing the cards down.
-  // His seed sits outside the crest, the same way round as in the bracket.
-  const renderSide = (teamId, seed, wins, pipClass, onLeft) => (
-    <div className="flex flex-col items-center gap-2 min-w-0 h-full">
-      <div className="relative">
-        <TeamLogo teamId={teamId} league={playoffs.currentLg} isAHL={playoffs.currentLg === 'AHL'} size="medium" />
-        {seed && <span aria-label={`Seed ${seed}`} className={`absolute top-1/2 -translate-y-1/2 text-[11px] min-[360px]:text-[13px] sm:text-base font-black leading-none text-[#8c96a8] ${onLeft ? 'right-full mr-1 min-[360px]:mr-1.5 sm:mr-3' : 'left-full ml-1 min-[360px]:ml-1.5 sm:ml-3'}`}>{seed}</span>}
-      </div>
-      <p className="min-h-[2.5em] flex items-center justify-center text-[12px] sm:text-sm font-black text-white uppercase sports-font leading-tight text-center break-words">
-        {getFullTeamName(teamId, playoffs.currentLg)}
-      </p>
-      {!isSingleGame && (
-        <div className="flex gap-1 mt-auto" aria-label={`${wins} of ${roundWinsNeeded} wins`}>
-          {Array.from({ length: roundWinsNeeded }, (_, k) => (
-            <span key={k} className={`w-2 h-2 rounded-full ${k < wins ? pipClass : 'bg-white/10'}`} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-
-  // What happened, once it has. Bad Blood feedback wins over the generic line:
-  // it is the result of a call the player actually made, and it carries the
-  // fan and trust swing.
-  const resultLine = !activeMatch ? null : activeMatch.badBloodFeedback ? (
-    <p className={`font-sans font-bold text-xs sm:text-sm text-center max-w-md mx-auto leading-relaxed animate-fade-in ${activeMatch.status === 'won' ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>
-      {activeMatch.badBloodFeedback}
-    </p>
-  ) : seriesFlavor && !finalResult ? (
-    <p className="text-slate-300 font-sans text-xs sm:text-sm text-center max-w-md mx-auto leading-relaxed animate-fade-in">
-      {seriesFlavor}
-    </p>
-  ) : null;
+  const lg = playoffs.currentLg;
+  const mine = clubLook(myTeamId, lg);
+  const theirs = clubLook(activeOpponentId, lg);
 
   // The way out once it's all over, and on to the next round before that.
-  const wayOut = playoffs.overallStatus === 'playing' ? (
-    <button onClick={advancePlayoffRound} className="btn-primary w-full py-3 px-6 rounded-xl font-black sports-font text-sm uppercase tracking-widest transition-transform hover:scale-105 cursor-pointer">
-      On to the {nextRoundName}
-    </button>
-  ) : (
-    <button
-      onClick={proceedFromPlayoffs}
-      className={`py-3 px-6 rounded-xl cursor-pointer sports-font tracking-widest w-full font-black text-sm uppercase transition-transform hover:scale-105 ${playoffs.overallStatus === 'eliminated' ? 'btn-secondary' : 'btn-primary'}`}
-    >
-      {playoffs.overallStatus === 'won_cup' ? 'LIFT THE TROPHY' : 'PROCEED TO RECAP'}
-    </button>
-  );
+  const cupName = titles.cupName?.replace(/^the /i, '') || 'Trophy';
+  const wayOut = playoffs.overallStatus === 'playing'
+    ? <Go onClick={advancePlayoffRound} className="web:!text-[23px]">On to the {titled(nextRoundName)}</Go>
+    : <Go onClick={proceedFromPlayoffs} className="web:!text-[23px]">{playoffs.overallStatus === 'won_cup' && !isSidelined ? `Lift the ${cupName}` : 'Season Review'}</Go>;
 
-  // THE FINAL, DECIDED: the trophy panel and the way out. A one-game final
-  // shows it where the shift was, and a series final where the cards were.
-  const finalDecided = (
-                   <div className="w-full flex-1 flex flex-col animate-fade-in">
-              {/* THE FINAL, DECIDED. Winning it gets the trophy, rising into a
-                  gold panel, and losing it gets a panel too, in red. It fills
-                  the room the cards had, down to the bracket. */}
-              {finalResult && (
-                <div className={`relative w-full flex-1 flex items-center justify-center overflow-hidden rounded-2xl border ${finalResult.won ? 'border-[#F59E0B]/50' : 'border-[#ef4444]/35'}`}
-                     style={{ background: finalResult.won
-                       ? 'radial-gradient(120% 110% at 50% 0%, rgba(245,158,11,0.34), rgba(245,158,11,0.07) 55%, transparent 85%), linear-gradient(180deg, #1c1405, #0b0906)'
-                       : 'radial-gradient(120% 110% at 50% 0%, rgba(239,68,68,0.18), transparent 70%), linear-gradient(180deg, #140909, #0a0707)' }}>
-                  {finalResult.won && (
-                    <span aria-hidden="true" className="champ-sheen absolute inset-y-0 left-0 w-1/3 pointer-events-none"
-                          style={{ background: 'linear-gradient(90deg, transparent, rgba(255,236,179,0.22), transparent)' }} />
-                  )}
-                  <div className="relative flex flex-col items-center text-center px-4 sm:px-8 py-3 sm:py-4">
-                    {/* Lost, it's the trophy he didn't get, in grey, and the
-                        panel is the same height either way. */}
-                    <div className={`${finalResult.won ? 'trophy-rise' : ''} w-16 h-16 sm:w-32 sm:h-28 flex items-end justify-center mb-2 sm:mb-3`}>
-                      <TrophyImage league={playoffs.currentLg} className={`max-w-full max-h-full object-contain ${finalResult.won ? 'drop-shadow-[0_0_26px_rgba(245,158,11,0.6)]' : 'grayscale opacity-30'}`} />
-                    </div>
-                    <h3 className={`text-[1.7rem] min-[380px]:text-3xl sm:text-4xl font-black sports-font uppercase leading-[0.95] tracking-tight ${finalResult.won ? 'text-[#F59E0B]' : 'text-slate-200'}`}
-                        style={finalResult.won ? { textShadow: '0 0 30px rgba(245,158,11,0.35)' } : undefined}>
-                      {finalResult.won ? championsOf(finalResult.cup) : `${finalResult.cup} Final`}
-                    </h3>
-                    {finalResult.score && (
-                      <p className={`mt-2 text-[12px] sm:text-sm font-black ${finalResult.won ? 'text-[#fcd34d]' : 'text-[#f87171]'}`}>{finalResult.score}</p>
-                    )}
-                    <p className={`mt-2 text-sm sm:text-base font-bold leading-snug max-w-md ${finalResult.won ? 'text-[#fef3c7]' : 'text-slate-300'}`}>
-                      {/* Against a rival or an old club, what the series meant is the line. */}
-                      {activeMatch?.badBloodFeedback || finalResult.line}
-                      {finalResult.trophyLine && <span className="block mt-1">{finalResult.trophyLine}</span>}
-                    </p>
-                  </div>
-                </div>
-              )}
-                   {!isSeriesFinal && (
-                   <div className={`w-full max-w-xs mx-auto ${finalResult ? 'mt-5 sm:mt-6' : 'mt-4'}`}>
-                     {resultLine && !finalResult && <div className="mb-4">{resultLine}</div>}
-                     {wayOut}
-                   </div>
-                   )}
-                   </div>
+  // What happened, once it has. What the bad blood came to wins over the
+  // general line: it's the result of a call he made.
+  const result = activeMatch?.badBloodFeedback || (finalResult ? [finalResult.line, finalResult.trophyLine].filter(Boolean).join(' ') : seriesFlavor);
+  const over = !!matchStatus && matchStatus !== 'playing';
+
+  // THE CAPTAIN'S SPEECH: one card he hasn't turned becomes a sure win, for a
+  // little of the coach's trust.
+  const speak = () => {
+    setPlayer(p => ({ ...p, relationships: { ...p.relationships, coach: Math.max(0, p.relationships.coach - 10) } }));
+    const rig = (cards, seen) => {
+      const at = cards.findIndex((c, i) => !seen.includes(i) && !c.isWin && !c.win);
+      const target = at !== -1 ? at : cards.findIndex((c, i) => !seen.includes(i));
+      return cards.map((c, i) => (i === target ? { ...c, isWin: true, win: true, rigged: true } : c));
+    };
+    // On a tournament board the speech is spent once for the whole run, and
+    // the card waits until he decides to cash it.
+    if (board) { setPlayoffs({ ...playoffs, board: { ...board, deck: rig(board.deck, revealedIdx), speechUsed: true } }); return; }
+    setPlayoffs({
+      ...playoffs,
+      bracket: playoffs.bracket.map((round, ri) => (ri !== playoffs.activeRoundIndex ? round
+        : round.map((m, mi) => (mi !== playerMatchIndex ? m : { ...m, deck: rig(m.deck, m.revealed || []), speechUsed: true }))))
+    });
+  };
+
+  // THE CARDS. A series deals nine squares holding exactly the wins the format
+  // needs, and single elimination deals sixteen once for the whole tournament.
+  // Pick a square, and whichever one comes back decides the game.
+  const small = isSingleGame;
+  const card = (item, i) => {
+    const seen = revealedIdx.indexOf(i);
+    const turned = seen !== -1;
+    const isWin = item && (item.isWin || item.win);
+    const box = `flex items-center justify-center ${small ? 'h-[74px] web:h-[92px]' : 'h-[118px] web:h-32'}`;
+    if (turned) {
+      const look = isWin ? null : theirs;
+      const score = small && item?.score1 != null ? `${item.score1}-${item.score2}${item.ot ? ' OT' : ''}` : isWin ? 'Win' : 'Loss';
+      return (
+        <div key={i} role="img" aria-label={`${isWin ? 'Win' : 'Loss'}, game ${seen + 1}`} className={`turn ${box} flex-col web:flex-row gap-1 web:gap-4 ${isWin ? 'bg-white' : ''}`} style={look ? ground(look) : undefined}>
+          <Crest team={isWin ? myTeamId : activeOpponentId} league={lg} on={look || 'light'} className={small ? 'w-7 h-6 web:w-12 web:h-10' : 'w-14 h-11 web:w-[74px] web:h-[61px]'} />
+          <span className="max-web:text-center"><b className={`wide block leading-none ${small ? 'text-[15px] web:text-[22px]' : 'text-[19px] web:text-[30px]'}`}>{score}</b>
+            {!small && <span className="block mt-0.5 web:mt-1 text-[14px] web:text-[17px] leading-[1.15] font-semibold">{item?.shift ? 'Final Shift' : `Game ${seen + 1}`}</span>}</span>
+        </div>
+      );
+    }
+    // The rest turn over when it's done, except on a title won off the board:
+    // he never finds out what he walked past.
+    if (over && !(board && !revealAll)) return (
+      <div key={i} className={`${box} bg-[#D3DFEA]`}><Crest team={isWin ? myTeamId : activeOpponentId} league={lg} className={`opacity-30 ${small ? 'w-8 h-7 web:w-12 web:h-10' : 'w-12 h-10 web:w-[74px] web:h-[61px]'}`} alt="" /></div>
+    );
+    const pick = () => handleGridClick(playoffs.activeRoundIndex, playerMatchIndex, i);
+    // Level going into the last game of the final, every card left is the final shift.
+    if (isLastGameOfFinal) return <button key={`${i}-shift`} type="button" data-card onClick={pick} className={`press wide w-full ${box} !text-center text-[19px] web:text-[30px] leading-[1.02]`}>Final<br />Shift</button>;
+    if (item?.rigged) return <button key={i} type="button" data-card onClick={pick} disabled={over} aria-label={`Card ${i + 1}, a sure win`} className={`head w-full ${box} !text-center bg-picked cursor-pointer hover:brightness-95 text-[17px] web:text-[25px] leading-[1.1]`}>Sure<br />Win</button>;
+    return (
+      <button key={i} type="button" data-card onClick={pick} disabled={over} aria-label={`Card ${i + 1}`} className={`press relative overflow-hidden w-full ${box}`}>
+        <span className={`head absolute inset-x-0 text-center leading-none ${small ? 'top-3 web:top-4 text-[16px] web:text-[20px]' : 'top-5 text-[20px] web:text-[25px]'}`}>Pick</span>
+        <span aria-hidden="true" className={`absolute inset-x-0 bg-white ${small ? 'bottom-3 h-[18px] border-y-[6px]' : 'bottom-[18px] web:bottom-5 h-[29px] web:h-8 border-y-[9px] web:border-y-[10px]'}`} style={{ borderColor: mine.bg }} />
+      </button>
+    );
+  };
+
+  const half = (teamId, look, n, flip) => (
+    <div className={`flex-1 min-w-0 flex items-center justify-center gap-3 web:gap-11 h-[128px] web:h-[206px] ${flip ? 'flex-row-reverse' : ''}`} style={{ ...ground(look), boxShadow: `${flip ? '' : '-'}100vmax 0 0 ${flip ? '' : '-'}0px ${look.bg}` }}>
+      <Crest team={teamId} league={lg} on={look} className="w-[72px] h-[62px] web:w-[170px] web:h-[136px]" />
+      {n != null && <span className="worn text-[84px] web:text-[200px] leading-[.8] min-w-[52px] web:min-w-[130px] text-center" style={{ '--worn': 'clamp(8px, 1.25vw, 16px)', '--edge': look.edge }}>{n}</span>}
+    </div>
   );
+  // One game has a score once it's played, and nothing to count before that.
+  const [scoreA, scoreB] = isSingleGame ? (over && activeMatch.score1 != null ? [activeMatch.score1, activeMatch.score2] : [null, null]) : [myWins, oppWins];
+
+  const speech = player.isCaptain && !over && !isLastGameOfFinal && !badBloodPending && (speechUsed
+    ? <p className="mt-4 web:mt-6 text-[16px] web:text-[18px] leading-[1.4] font-bold">You’ve given your speech. The yellow card is a win.</p>
+    : (
+      <button type="button" onClick={speak} className="press mt-4 web:mt-6 w-full flex items-stretch">
+        <span className="flex-1 px-4 py-3 web:px-5 web:py-4"><b className="head block text-[18px] web:text-[21px] leading-[1.15]">Captain’s Speech</b><span className="block mt-1 text-[15px] web:text-[16px] leading-[1.35] font-medium">Turns one card into a sure win.</span></span>
+        <span className="bg-bad text-white w-[92px] web:w-[110px] flex flex-col justify-center px-3.5"><b className="wide text-[22px] web:text-[26px] leading-none">-10</b><span className="mt-1 text-[14px] web:text-[15px] font-medium leading-none">Coach</span></span>
+      </button>
+    ));
+
+  // What's on the left of the ice, and what's said about it on the right.
+  let main, heading = titled(calm(roundName)), line = over ? result : pickLine, action = over && wayOut;
+  if (!activeMatch) main = null;
+  else if (isSidelined) {
+    heading = 'From the Press Box';
+    line = seriesFlavor;
+    action = wayOut;
+    main = <div className="flex flex-col gap-2 web:gap-3">{sidelinedRuns.map(run => <Verdict key={run.key} good={run.won} title={titled(calm(run.roundName))} line={`Against ${getFullTeamName(run.opponentId, lg)}`} word={run.score} />)}</div>;
+  } else if (badBloodPending) {
+    heading = 'Bad Blood';
+    line = `You’re facing ${badBloodWho.text} in the playoffs. Reporters are crowded round your stall, looking for a headline. What do you give them?`;
+    main = (
+      <Choices>
+        <Choice title="Guarantee a series win" line="Win it and the city loves you. Lose it and they never let you forget." risk="" outs={[{ v: '+50', l: 'Fans if you win' }, { v: '-50', l: 'Fans if you lose', bad: true }]} onClick={() => handleBadBloodAnswer('guarantee')} />
+        <Choice title="Play it safe" line="The usual answers. Talk about hockey." onClick={() => handleBadBloodAnswer('safe')} />
+      </Choices>
+    );
+  } else if (isLastRound && !isSeriesFinal) {
+    // A final that's one game is one shift.
+    if (!over) {
+      heading = 'The Final Shift';
+      line = 'Third period, tie game, and the winner takes the title. You have one shift to settle it.';
+      action = <Go onClick={() => triggerMinigame('finals')}>Take the Ice</Go>;
+    }
+    main = <TrophyImage league={lg} className={`mx-auto h-[190px] web:h-[340px] ${matchStatus === 'lost' ? 'grayscale opacity-30' : ''}`} />;
+  } else main = <div className={small ? 'grid grid-cols-4 gap-1.5 web:gap-2.5' : 'grid grid-cols-3 gap-2 web:gap-3'}>{deck.map(card)}</div>;
 
   return (
-    <div className="game-panel p-3 sm:p-6 mt-2 flex flex-col items-center relative">
-      
-      {/* CARD MINIGAME GRID & NEXT ROUND PROCEED BUTTON. It sits straight on
-          the panel, the same as the bracket below it. */}
+    <Page>
       {activeMatch && (
-          <div className="max-w-md sm:max-w-lg md:max-w-xl w-full text-center mx-auto mb-4 shrink-0">
-
-            {/* MATCHUP HEADER */}
-            <div className="flex flex-col items-center w-full mb-4">
-              <h2 className="flex items-center justify-center gap-2 mb-4 text-base sm:text-lg leading-tight font-black text-white text-center">
-                <TrophyImage league={playoffs.currentLg} className="w-5 h-6 shrink-0 object-contain" />
-                {roundName}
-              </h2>
-              {/* The middle column has a fixed width, wide enough for its longest
-                  label ("Series won"), so the label and score changing never
-                  pushes the team names around. */}
-              <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_6rem_minmax(0,1fr)] items-stretch gap-2 sm:gap-4 w-full">
-                {renderSide(myTeamId, seedMark(activeMatch.team1?.seedLabel, activeMatch.team1?.seed), myWins, 'bg-[#22E748]', true)}
-                <div className="flex flex-col items-center self-start pt-3 sm:pt-4">
-                  <span className={`text-[10px] font-black uppercase tracking-widest whitespace-nowrap ${statusTone}`}>{statusLabel}</span>
-                  <span className={`sports-font font-black text-3xl sm:text-4xl leading-none mt-1.5 whitespace-nowrap tabular-nums ${scoreTone}`}>
-                    {isSingleGame ? 'VS' : `${myWins}-${oppWins}`}
-                  </span>
-                </div>
-                {renderSide(activeOpponentId, seedMark(activeMatch.team2?.seedLabel, activeMatch.team2?.seed), oppWins, 'bg-[#ef4444]')}
-              </div>
-
-              {/* In the press box there is no button row below to carry the
-                  result line, so it goes here. The slot is held open the
-                  whole round so the bracket below doesn't move when the line
-                  appears. The final carries it in its own block below. */}
-              {isSidelined && (
-                <div className="w-full min-h-[40px] sm:min-h-[48px] flex items-center justify-center mt-3 px-2">{resultLine}</div>
-              )}
-
+        <>
+          <div role="img" aria-label={`${getFullTeamName(myTeamId, lg)} ${scoreA ?? 'against'} ${scoreB ?? ''} ${getFullTeamName(activeOpponentId, lg)}`} className="w-full max-w-[1280px] mx-auto flex">{half(myTeamId, mine, scoreA)}{half(activeOpponentId, theirs, scoreB, true)}</div>
+          <Band inner="py-4 web:py-[18px] flex flex-col-reverse web:flex-row web:items-center gap-4 web:gap-12">
+            <div className="web:w-[700px] shrink-0">{main}
+              <div className="web:hidden">{action && <div className="mt-4">{action}</div>}{speech}</div>
             </div>
-
-           {isSidelined ? (
-               <div className="w-full flex flex-col items-center pb-3 animate-fade-in">
-                  <h3 className={`${TITLE_SM} mb-3`}>From the press box</h3>
-                  <div className="w-full flex flex-col gap-2 mb-5">
-                    {sidelinedRuns.map(run => (
-                      <div key={run.key} className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-[rgba(255,255,255,0.08)] bg-[#0d1016] text-left">
-                        <div className="min-w-0">
-                          <p className="text-[10px] font-bold text-[#8c96a8] uppercase tracking-wider">{run.roundName}</p>
-                          <p className="text-xs sm:text-sm text-slate-300 font-sans break-words">vs. {getFullTeamName(run.opponentId, playoffs.currentLg)}</p>
-                        </div>
-                        <span className={`shrink-0 font-black sports-font text-sm ${run.won ? 'text-[#22E748]' : 'text-[#ef4444]'}`}>
-                          {run.won ? 'W' : 'L'} {run.score}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="w-full max-w-xs mx-auto">
-                    {wayOut}
-                  </div>
-               </div>
-            ) : isLastRound && !isSeriesFinal ? (
-              <div className="grid w-full">
-                {/* The Bad Blood question shares this space with what comes
-                    after it, stacked in one grid cell. The cards are taller
-                    than the question, so the cell is as tall as the taller of
-                    the two for the whole round and answering it doesn't push
-                    the bracket down. */}
-                {isBadBlood && (
-               <div className={`[grid-area:1/1] w-full flex flex-col items-center pb-2 ${badBloodPending ? '' : 'opacity-0'}`} inert={!badBloodPending}>
-                  <span className={`${kickerClass('red')} mb-2`}>{badBloodWho.kicker}</span>
-                  <h2 className={`${TITLE_SM} mb-3`}>Bad blood</h2>
-                  <p className="text-slate-300 font-sans text-sm sm:text-base mb-6 text-center">
-                     You are facing {badBloodWho.text} in the playoffs. Reporters are crowded round your stall, looking for a headline. What do you give them?
-                  </p>
-                  <div className="flex flex-col gap-3 w-full">
-                     {/* The same choice rows as every event in the game. */}
-                     <button onClick={() => handleBadBloodAnswer('guarantee')} className={CHOICE_ROW}>
-                       <span className="flex justify-between items-start gap-4 w-full">
-                         <span className="flex flex-col min-w-0">
-                           <span className="font-bold leading-tight text-sm sm:text-base text-white">Guarantee a series win</span>
-                           <span className="text-[10px] sm:text-xs text-slate-400 font-medium mt-0.5">Win it and the city loves you. Lose it and they never let you forget.</span>
-                         </span>
-                         <span className={TAG_RED}>RISKY</span>
-                       </span>
-                     </button>
-                     <button onClick={() => handleBadBloodAnswer('safe')} className={CHOICE_ROW}>
-                       <span className="flex flex-col min-w-0">
-                         <span className="font-bold leading-tight text-sm sm:text-base text-white">Play it safe</span>
-                         <span className="text-[10px] sm:text-xs text-slate-400 font-medium mt-0.5">The usual answers. Talk about hockey.</span>
-                       </span>
-                     </button>
-                  </div>
-               </div>
-                )}
-              {/* The final holds no empty space for cards it doesn't have: the
-                  bracket moves up once, into its place for the last shift, and
-                  the minigame screen sits between the shift and the result. */}
-              <div className={`[grid-area:1/1] w-full ${badBloodPending ? 'opacity-0' : ''}`} inert={badBloodPending}>
-              <div className="w-full flex flex-col items-center pb-3 animate-fade-in">
-                 {activeMatch.status === 'playing' ? (
-                   <>
-                     <h2 className={`${TITLE_MD} mb-3`}>The final shift</h2>
-                     <p className="text-slate-300 font-sans text-sm sm:text-base mb-6 max-w-md mx-auto">
-                        Third period, tie game, winner takes the title. One shift between you and eternal glory.
-                     </p>
-                     <button 
-                       onClick={() => triggerMinigame('finals')} 
-                       className="btn-primary py-4 px-10 rounded-xl text-lg sm:text-xl cursor-pointer sports-font tracking-[0.18em]"
-                     >
-                       TAKE THE ICE
-                     </button>
-                   </>
-                 ) : (
-                   finalDecided
-                 )}
-              </div>
-              </div>
-              </div>
-            ) : (
-              <div className="grid w-full">
-                {/* The Bad Blood question shares this space with what comes
-                    after it, stacked in one grid cell. The cards are taller
-                    than the question, so the cell is as tall as the taller of
-                    the two for the whole round and answering it doesn't push
-                    the bracket down. Whichever isn't up is hidden with
-                    opacity: the cards animate their own visibility, and stayed
-                    on top of the question for a moment. */}
-                {isBadBlood && (
-               <div className={`[grid-area:1/1] w-full flex flex-col items-center pb-2 ${badBloodPending ? '' : 'opacity-0'}`} inert={!badBloodPending}>
-                  <span className={`${kickerClass('red')} mb-2`}>{badBloodWho.kicker}</span>
-                  <h2 className={`${TITLE_SM} mb-3`}>Bad blood</h2>
-                  <p className="text-slate-300 font-sans text-sm sm:text-base mb-6 text-center">
-                     You are facing {badBloodWho.text} in the playoffs. Reporters are crowded round your stall, looking for a headline. What do you give them?
-                  </p>
-                  <div className="flex flex-col gap-3 w-full">
-                     {/* The same choice rows as every event in the game. */}
-                     <button onClick={() => handleBadBloodAnswer('guarantee')} className={CHOICE_ROW}>
-                       <span className="flex justify-between items-start gap-4 w-full">
-                         <span className="flex flex-col min-w-0">
-                           <span className="font-bold leading-tight text-sm sm:text-base text-white">Guarantee a series win</span>
-                           <span className="text-[10px] sm:text-xs text-slate-400 font-medium mt-0.5">Win it and the city loves you. Lose it and they never let you forget.</span>
-                         </span>
-                         <span className={TAG_RED}>RISKY</span>
-                       </span>
-                     </button>
-                     <button onClick={() => handleBadBloodAnswer('safe')} className={CHOICE_ROW}>
-                       <span className="flex flex-col min-w-0">
-                         <span className="font-bold leading-tight text-sm sm:text-base text-white">Play it safe</span>
-                         <span className="text-[10px] sm:text-xs text-slate-400 font-medium mt-0.5">The usual answers. Talk about hockey.</span>
-                       </span>
-                     </button>
-                  </div>
-               </div>
-                )}
-              {/* A series final, once it's decided, puts the trophy panel where
-                  the cards were. The cards keep holding the space, so nothing
-                  below moves. */}
-              {finalDone && (
-                <div className="[grid-area:1/1] w-full flex flex-col items-center pb-3">{finalDecided}</div>
-              )}
-              <div className={`[grid-area:1/1] w-full ${badBloodPending || finalDone ? 'opacity-0' : ''}`} inert={badBloodPending || finalDone}>
-                {/* CARD GRID. A series deals nine squares holding exactly the
-                    wins the format needs: four in a best-of-seven, three in a
-                    best-of-five, two in a best-of-three. Single elimination
-                    deals sixteen (a 4x4 grid) instead of nine, since there is
-                    no series to grind out, but the mechanic is the same: pick
-                    a square, and whichever one comes back decides the game.
-                    Each square shows the actual score once turned over,
-                    rather than a plain win/loss letter, since one game is
-                    worth seeing the final score of. */}
-                <div className={isSingleGame ? 'grid grid-cols-4 gap-1.5 sm:gap-2' : 'grid grid-cols-3 gap-2 sm:gap-3'}>
-                  {deck.map((item, cIndex) => {
-                    const isRevealed = revealedIdx.includes(cIndex);
-                    const isOver = ['won', 'lost'].includes(activeMatch.status);
-                    const showForcefully = revealAll && !isRevealed;
-                    const isWinCard = item && (item.isWin || item.win);
-                    const isRigged = item && item.rigged && !isRevealed;
-                    // Level going into the last game of the final, every
-                    // card still face down turns into the final shift.
-                    const isShiftCard = isLastGameOfFinal && !isRevealed;
-                    const cardLabel = isSingleGame && item && item.score1 != null
-                      ? `${item.score1}-${item.score2}${item.ot ? ' OT' : ''}`
-                      : (isWinCard ? 'W' : 'L');
-
-                    let btnClass = (isSingleGame
-                      ? 'h-14 sm:h-16 text-[11px] sm:text-sm '
-                      : 'h-16 sm:h-20 text-2xl sm:text-3xl ')
-                      + 'font-black rounded-xl border transition-all duration-200 flex items-center justify-center sports-font ';
-
-                    if (isShiftCard) {
-                      btnClass = 'h-16 sm:h-20 rounded-xl border flex items-center justify-center text-center font-black uppercase sports-font text-[11px] sm:text-sm tracking-[0.12em] leading-tight transition-all duration-200 animate-fade-in bg-[#F59E0B]/10 border-[#F59E0B]/60 text-[#F59E0B] hover:bg-[#F59E0B]/20 hover:scale-105 active:scale-95 cursor-pointer';
-                    } else if (isRevealed || showForcefully) {
-                      btnClass += isWinCard
-                        ? 'bg-[#22E748]/20 border-[#22E748] text-[#22E748]'
-                        : 'bg-[#ef4444]/20 border-[#ef4444] text-[#ef4444]';
-                    } else if (isRigged) {
-                      btnClass += 'bg-[#F59E0B]/20 border-[#F59E0B] text-[#F59E0B] animate-pulse cursor-pointer hover:scale-105 active:scale-95';
-                    } else {
-                      btnClass += 'bg-[#151a22] border-[rgba(255,255,255,0.12)] text-slate-400 hover:border-[#3F6CF5]/60 hover:text-white hover:scale-105 active:scale-95 cursor-pointer';
-                    }
-
-                    return (
-                      <button
-                        key={`card-${cIndex}${isShiftCard ? '-shift' : ''}`}
-                        onClick={() => handleGridClick(playoffs.activeRoundIndex, playerMatchIndex, cIndex)}
-                        className={btnClass}
-                        disabled={isOver || isRevealed}
-                      >
-                        {isShiftCard ? 'Final Shift'
-                          : (isRevealed || showForcefully) ? (item?.shift
-                            // A card the final shift decided says so.
-                            ? <span className="flex flex-col items-center leading-none">{cardLabel}<span className="mt-1 text-[9px] sm:text-[10px] tracking-[0.12em] uppercase">Final Shift</span></span>
-                            : cardLabel)
-                          : (isRigged ? '⭐' : '?')}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* BOTTOM ACTION AREA. All the text about the series lives
-                    here, under the cards: what to do while it's on, and the
-                    result once it's over. The two share one cell, and a
-                    captain's speech keeps its room all series, so the bracket
-                    below stays put. */}
-                <div className="mt-2 grid w-full">
-                    <div className={`[grid-area:1/1] w-full flex flex-col items-center ${activeMatch.status === 'playing' ? '' : 'opacity-0'}`} inert={activeMatch.status !== 'playing'}>
-                      <p className="min-h-[46px] flex items-center justify-center text-xs sm:text-sm text-slate-400 font-sans text-center text-balance w-full px-2">{pickLine}</p>
-                      {/* CAPTAINCY ACTION */}
-                      {/* Only the captain of the club he's at gives it. */}
-                      {player.isCaptain && (
-                      <div className="grid items-center w-full mt-1 mb-4">
-                        <div className={`[grid-area:1/1] w-full ${speechUsed || isLastGameOfFinal ? 'opacity-0' : ''}`} inert={!!speechUsed || isLastGameOfFinal}>
-                            <button 
-                              onClick={() => {
-                                setPlayer(p => ({
-                                  ...p, relationships: { ...p.relationships, coach: Math.max(0, p.relationships.coach - 10) }
-                                }));
-                                
-                                // On a tournament board the rig is spent once
-                                // for the whole run and the starred square sits
-                                // there until he decides to cash it, which is a
-                                // better perk than one guaranteed win per round
-                                // would be on a four-press tournament.
-                                if (board) {
-                                  const newDeck = [...board.deck];
-                                  let targetIdx = newDeck.findIndex((c, i) => !revealedIdx.includes(i) && !c.isWin && !c.win);
-                                  if (targetIdx === -1) targetIdx = newDeck.findIndex((c, i) => !revealedIdx.includes(i));
-                                  if (targetIdx !== -1) {
-                                    newDeck[targetIdx] = { ...newDeck[targetIdx], isWin: true, win: true, rigged: true };
-                                  }
-                                  setPlayoffs({ ...playoffs, board: { ...board, deck: newDeck, speechUsed: true } });
-                                  return;
-                                }
-
-                                const updatedBracket = playoffs.bracket.map((r, ri) => {
-                                    if (ri === playoffs.activeRoundIndex) {
-                                        return r.map((m, mi) => {
-                                            if (mi === playerMatchIndex) {
-                                                const newDeck = [...m.deck];
-                                                let targetIdx = newDeck.findIndex((c, i) => !(m.revealed || []).includes(i) && !c.isWin && !c.win);
-                                                
-                                                if (targetIdx === -1) {
-                                                    targetIdx = newDeck.findIndex((c, i) => !(m.revealed || []).includes(i));
-                                                }
-                                                
-                                                if (targetIdx !== -1) {
-                                                    newDeck[targetIdx] = { ...newDeck[targetIdx], isWin: true, win: true, rigged: true };
-                                                }
-                                                return { ...m, deck: newDeck, speechUsed: true };
-                                            }
-                                            return m;
-                                        });
-                                    }
-                                    return r;
-                                });
-                                
-                                setPlayoffs({ ...playoffs, bracket: updatedBracket });
-                              }}
-                              className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left bg-[#F59E0B]/10 hover:bg-[#F59E0B]/20 border border-[#F59E0B]/40 rounded-xl font-sans transition-colors cursor-pointer"
-                            >
-                              <span className="min-w-0">
-                                <span className="block text-sm sm:text-base font-bold leading-tight text-[#F59E0B]">📢 Captain's Speech</span>
-                                <span className="block text-xs text-slate-300 mt-0.5">Turns one card into a sure win.</span>
-                              </span>
-                              <span className={`${TAG_RED} shrink-0`}>-10 Coach Trust</span>
-                            </button>
-                        </div>
-                        {speechUsed && (
-                          <div className="[grid-area:1/1] w-full border border-[#F59E0B]/30 bg-[#F59E0B]/10 py-2 rounded-xl">
-                            <p className="text-[#F59E0B] font-black uppercase tracking-widest text-[10px] sm:text-xs">
-                                📢 Speech given. The glowing card is a win.
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                      )}
-                    </div>
-                    {activeMatch.status !== 'playing' && (
-                      <div className="[grid-area:1/1] w-full px-2 flex items-center justify-center animate-fade-in">{resultLine}</div>
-                    )}
-                </div>
-              </div>
-              </div>
-            )}
-          </div>
+            <div className="flex-1 min-w-0" aria-live="polite">
+              <Title size={54} phone={27}>{heading}</Title>
+              <p className="mt-1.5 web:mt-2.5 text-[16px] web:text-[20px] leading-[1.42] font-semibold">{say(line)}</p>
+              <div className="max-web:hidden">{action && <div className="mt-6">{action}</div>}{speech}</div>
+            </div>
+          </Band>
+        </>
       )}
-
       <PlayoffBracket playoffs={playoffs} player={player} />
-
-      {/* The way on, under the bracket. Its room is kept from the start, so
-          nothing moves when a round ends. A one-game final and the press box
-          have theirs further up. */}
-      {activeMatch && !isSidelined && (!isLastRound || isSeriesFinal) && (
-        <div className="w-full max-w-xs min-h-[60px] flex items-end">
-          {activeMatch.status !== 'playing' && wayOut}
-        </div>
-      )}
-    </div>
+    </Page>
   );
 }

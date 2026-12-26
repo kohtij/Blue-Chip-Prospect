@@ -1,6 +1,7 @@
 // The men in front of the net, in the sweaters their clubs wear (utils/kits).
 import { useState } from 'react';
 import { remoteImage } from '../../utils/images';
+import { FACES } from './faces';
 
 const EDGE = 'rgba(0,0,0,0.6)';
 
@@ -44,14 +45,77 @@ function Glove({ at }) {
   );
 }
 
+function Face({ of, face, look = 0, happy }) {
+  const f = FACES[face];
+  const mouth = happy === undefined ? f.mouth : happy ? (f.mouth === 'gap' ? 'gap' : 'smile') : 'frown';
+  const dark = '#5b2a22';
+  return (
+    <g transform="translate(0 -37.6) scale(1.3) translate(0 37.6)">
+      {f.flow && <path d="M -3.6 -43.4 Q -5.6 -40.6 -5 -37 Q -3.6 -36.4 -2.8 -37.8 L 2.8 -37.8 Q 3.6 -36.4 5 -37 Q 5.6 -40.6 3.6 -43.4 Z" fill={f.hair} stroke={EDGE} strokeWidth="0.3" />}
+      <path d="M -3.1 -43 Q -3.4 -38.4 -1.6 -37 Q 0 -36.1 1.6 -37 Q 3.4 -38.4 3.1 -43 Z" fill={f.skin} stroke={EDGE} strokeWidth="0.35" />
+      {f.beard === 'full' && <path d="M -3.2 -41 Q -3.7 -37.6 -1.8 -36.1 Q 0 -34.9 1.8 -36.1 Q 3.7 -37.6 3.2 -41 Q 2.6 -39.5 1.5 -39.4 Q 0 -39.8 -1.5 -39.4 Q -2.6 -39.5 -3.2 -41 Z" fill={f.hair} stroke={EDGE} strokeWidth="0.25" />}
+      {f.beard === 'stubble' && <path d="M -3.1 -40.6 Q -3.2 -38.2 -1.6 -37 Q 0 -36.1 1.6 -37 Q 3.2 -38.2 3.1 -40.6 Q 2.2 -39.3 0 -39.4 Q -2.2 -39.3 -3.1 -40.6 Z" fill={f.hair} opacity="0.35" />}
+      {f.beard === 'goatee' && <path d="M -1.7 -39.3 Q 0 -39.9 1.7 -39.3 L 1.5 -37 Q 0 -35.7 -1.5 -37 Z" fill={f.hair} />}
+      {mouth === 'gap' && <g><path d="M -1.4 -38.9 Q 0 -39.2 1.4 -38.9 Q 1.2 -37.4 0 -37.3 Q -1.2 -37.4 -1.4 -38.9 Z" fill={dark} /><path d="M -1.2 -38.9 L -0.35 -39 V -38.3 H -1.1 Z M 0.45 -39 L 1.2 -38.9 L 1.1 -38.3 H 0.45 Z" fill="#fff" /></g>}
+      {mouth === 'guard' && <path d="M -1.1 -38.7 H 1.1 L 0.9 -37.9 H -0.9 Z" fill="#fff" stroke={dark} strokeWidth="0.25" />}
+      {mouth === 'grit' && <g><rect x="-1.4" y="-38.9" width="2.8" height="1" rx="0.3" fill="#fff" stroke={dark} strokeWidth="0.3" /><path d="M -0.7 -38.9 v 1 M 0 -38.9 v 1 M 0.7 -38.9 v 1" stroke={dark} strokeWidth="0.18" /></g>}
+      {mouth === 'smirk' && <path d="M -1 -38.1 Q 0.4 -37.8 1.4 -38.8" fill="none" stroke={dark} strokeWidth="0.45" strokeLinecap="round" />}
+      {mouth === 'smile' && <path d="M -1.4 -38.9 H 1.4 Q 1.1 -37.4 0 -37.4 Q -1.1 -37.4 -1.4 -38.9 Z" fill="#fff" stroke={dark} strokeWidth="0.3" strokeLinejoin="round" />}
+      {mouth === 'frown' && <path d="M -1.1 -37.8 Q 0 -38.8 1.1 -37.8" fill="none" stroke={f.beard === 'goatee' ? '#e8c9b4' : dark} strokeWidth="0.45" strokeLinecap="round" />}
+      {f.beard === 'moustache' && <path d="M 0 -39.7 Q -1.2 -40 -2 -38.7 Q -1 -38.8 0 -39.1 Q 1 -38.8 2 -38.7 Q 1.2 -40 0 -39.7 Z" fill={f.hair} stroke={EDGE} strokeWidth="0.15" />}
+      <path d="M 0.1 -41.2 Q 0.7 -40.2 0.5 -39.9 Q 0 -39.6 -0.5 -39.9" fill="none" stroke="rgba(70,30,15,0.6)" strokeWidth="0.32" strokeLinecap="round" />
+      {f.extra === 'freckles' && <path d="M -2.2 -40.3 h 0.01 M -1.6 -40 h 0.01 M -1.9 -39.8 h 0.01 M 2.2 -40.3 h 0.01 M 1.6 -40 h 0.01 M 1.9 -39.8 h 0.01" stroke="#b46a42" strokeWidth="0.35" strokeLinecap="round" />}
+      {f.extra === 'plaster' && <path d="M 1.4 -39.9 L 2.7 -40.4" stroke="#fff" strokeWidth="0.8" />}
+      {[-1.35, 1.35].map((x, i) => (
+        <g key={x}>
+          <ellipse cx={x} cy="-41.2" rx="0.78" ry="0.62" fill="#fff" />
+          <circle cx={x + look * 0.32} cy="-41.15" r="0.42" fill="#1b1b1f" />
+          <path d={`M ${x - 0.85} ${-42.2 + (i ? f.brow[1] : -f.brow[1])} L ${x + 0.85} ${-42.2 + (i ? f.brow[0] : -f.brow[0]) + 0.1}`} stroke={f.hair} strokeWidth="0.55" strokeLinecap="round" />
+        </g>
+      ))}
+      <path d="M -3.5 -43 H 3.5 L 3.1 -40.3 Q 0 -39.6 -3.1 -40.3 Z" fill="rgba(186,214,245,0.2)" stroke="rgba(226,238,250,0.7)" strokeWidth="0.25" />
+      <path d="M -3.7 -42.8 L -3 -38.6 M 3.7 -42.8 L 3 -38.6" stroke="#0d1117" strokeWidth="0.45" />
+      <path d="M -4 -42.4 Q -4.2 -47.2 0 -47.4 Q 4.2 -47.2 4 -42.4 Q 0 -43.8 -4 -42.4 Z" fill={of.helmet} stroke={of.line} strokeWidth="0.45" />
+      <path d="M -1.2 -47 V -43.4 M 1.2 -47 V -43.4" stroke={of.line} strokeWidth="0.35" />
+    </g>
+  );
+}
+
+// A wooden stick: tape wound round the blade with the wood showing at both ends, and a grip with a knob on top.
+function TapedStick({ s, high, heel, tape }) {
+  const at = k => mid(high, heel, k);
+  const seam = tape === '#ffffff' ? '#8d9aa8' : '#6a6a74';
+  const turn = Math.atan2(heel[1] - high[1], heel[0] - high[0]) * 180 / Math.PI;
+  const wood = '#c9a46a';
+  return (
+    <g strokeLinejoin="round">
+      <path d={`M ${to(at(-0.2))} L ${to(heel)}`} fill="none" stroke={EDGE} strokeWidth="1.9" />
+      <g transform={`translate(${to(heel)}) scale(${s} 1)`}>
+        <path d="M -1.1 -1 Q -0.5 0.9 1.2 1 L 7.4 1 Q 9.1 0.9 9.1 -0.6 Q 9 -1.9 7.7 -1.8 L 2.2 -1.4 Q 1 -1.4 0.3 -2.1 Z" fill={wood} stroke={EDGE} strokeWidth="0.35" />
+      </g>
+      <path d={`M ${to(at(-0.2))} L ${to(heel)}`} fill="none" stroke={wood} strokeWidth="1.3" strokeLinecap="round" />
+      <g transform={`translate(${to(heel)}) scale(${s} 1)`}>
+        {[0, 1, 2, 3, 4, 5].map(i => (
+          <path key={i} d={`M ${1.1 + i} 1.25 L ${1.7 + i} ${-1.65 - i * 0.075} H ${2.95 + i} L ${2.35 + i} 1.25 Z`} fill={tape} stroke={seam} strokeWidth="0.28" />
+        ))}
+      </g>
+      <g transform={`translate(${to(at(-0.2))}) rotate(${turn.toFixed(1)})`} fill={tape} stroke={seam} strokeWidth="0.28">
+        {[3.6, 2.6, 1.6, 0.6].map(x => <path key={x} d={`M ${x} -0.95 H ${x + 1.2} L ${x + 0.8} 0.95 H ${x - 0.4} Z`} />)}
+        <rect x="-0.8" y="-1.4" width="1.7" height="2.8" rx="0.6" />
+      </g>
+    </g>
+  );
+}
+
 /**
  * A skater facing the play: his face, his crest, both hands on a stick that's
  * down in front of him. Drawn about his feet. side is the side his blade's on.
  */
-export function SkaterFront({ of, transform, side = 1 }) {
+export function SkaterFront({ of, transform, side = 1, face = 0, look = 0, happy, tape = '#1b1b1f' }) {
   const s = side;
   const high = [-s * 4.6, -23.6];
-  const low = [s * 7.2, -15.8];
+  const heel = [s * 13, -1];
+  const low = mid(high, heel, 0.44);   // both hands are on the shaft
   return (
     <g transform={transform}>
       <ellipse cx="0" cy="0.8" rx="10" ry="1.6" fill="rgba(0,0,0,0.45)" />
@@ -72,19 +136,11 @@ export function SkaterFront({ of, transform, side = 1 }) {
       <path d="M -2.8 -38.4 L 0 -35.8 L 2.8 -38.4" fill="none" stroke={of.trim} strokeWidth="0.9" />
       <Crest of={of} at={[0, -29.6]} />
       <Arm of={of} x={-s * 7.4} elbow={[-s * 10.6, -27.4]} hand={high} />
-      <path d={`M ${high[0] - s * 1.6} ${high[1] - 1.2} L ${s * 13.4} -1.2 L ${s * 19.4} 0`} fill="none" stroke="#c9a46a" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-      <Arm of={of} x={s * 7.4} elbow={[s * 11, -26.4]} hand={low} />
+      <TapedStick s={s} high={high} heel={heel} tape={tape} />
+      <Arm of={of} x={s * 7.4} elbow={[s * 11.4, -25]} hand={low} />
       <Glove at={high} />
       <Glove at={low} />
-      {/* his face, behind the visor */}
-      <path d="M -3.1 -42.6 Q -3.2 -38.2 0 -37.4 Q 3.2 -38.2 3.1 -42.6 Z" fill="#d8b89a" stroke={EDGE} strokeWidth="0.4" />
-      <path d="M -1 -38.9 H 1" stroke="#8a5f49" strokeWidth="0.5" strokeLinecap="round" />
-      <path d="M -3 -42.4 L -2.7 -39.4 M 3 -42.4 L 2.7 -39.4" stroke="#0d1117" strokeWidth="0.5" />
-      <circle cx="-1.3" cy="-41.1" r="0.45" fill="#1b1b1f" />
-      <circle cx="1.3" cy="-41.1" r="0.45" fill="#1b1b1f" />
-      <path d="M -3.5 -43 H 3.5 L 3.1 -40 Q 0 -39.3 -3.1 -40 Z" fill="rgba(186,214,245,0.32)" stroke="rgba(226,238,250,0.6)" strokeWidth="0.3" />
-      <path d="M -4 -42.4 Q -4.2 -47.2 0 -47.4 Q 4.2 -47.2 4 -42.4 Q 0 -43.8 -4 -42.4 Z" fill={of.helmet} stroke={of.line} strokeWidth="0.5" />
-      <path d="M -1.2 -47 V -43.4 M 1.2 -47 V -43.4" stroke={of.line} strokeWidth="0.35" />
+      <Face of={of} face={face} look={look} happy={happy} />
     </g>
   );
 }

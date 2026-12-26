@@ -1,95 +1,51 @@
 import { Component } from 'react';
+import stuck from '../art/stuck.svg';
+import { WriteTo } from '../home/Bits';
+import { Band, Go, Lead, Page, Press, Title } from '../home/kit';
+import { BLUE } from '../home/look';
 
-// ErrorBoundary wraps the main screen router. If any screen component throws
-// during render, this catches it and shows a recoverable error card instead of
-// silently blanking the right panel of the app. Provides the error message and
-// a "Return to Preseason" button so a crash never traps the player.
+// Wraps the screens, and the whole app (main.jsx). If something throws while
+// it draws, this shows what happened, where to send it and a way on, instead
+// of a blank page. onRecover puts the game back on a screen that works.
 //
 // React error boundaries have to be class components, this is one of the
 // few things you literally can't do with hooks. Do not convert to a function.
-
 export default class ErrorBoundary extends Component {
-  constructor(props) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
+  state = { error: null };
 
   static getDerivedStateFromError(error) {
-    return { hasError: true, error };
+    return { error: error || new Error('Unknown error') };
   }
 
-  componentDidCatch(error, errorInfo) {
-    // Log the crash to the browser console with a distinctive prefix so it's
-    // easy to spot in dev tools. The full component stack is often the most
-    // useful part for tracing which screen actually threw.
+  componentDidCatch(error, info) {
+    // The component stack says which screen it was.
     console.error('[ErrorBoundary] Screen crashed:', error);
-    console.error('[ErrorBoundary] Component stack:', errorInfo?.componentStack);
+    console.error('[ErrorBoundary] Component stack:', info?.componentStack);
   }
-
-  handleRecover = () => {
-    // Clear the error state, then hand back control by triggering the recover
-    // callback provided by the parent (which resets the screen back to a safe
-    // default like preseason).
-    this.setState({ hasError: false, error: null });
-    if (this.props.onRecover) {
-      this.props.onRecover();
-    }
-  };
-
-  handleReload = () => {
-    // Nuclear option, reload the whole page. Loses in-memory state but the
-    // player's save should persist if the app writes to localStorage.
-    window.location.reload();
-  };
 
   render() {
-    if (!this.state.hasError) {
-      return this.props.children;
-    }
-
-    const errorMsg = this.state.error?.message || String(this.state.error) || 'Unknown error';
-    const errorName = this.state.error?.name || 'Error';
-
+    const { error } = this.state, { children, onRecover, recoverLabel = 'Back to Pre-Season' } = this.props;
+    if (!error) return children;
+    const what = `${error.name || 'Error'}: ${error.message || error}`;
+    const reload = () => window.location.reload();
     return (
-      <div className="game-panel p-6 sm:p-10 mt-2 border-t-2 border-t-[#ef4444] shadow-[0_0_40px_rgba(239,68,68,0.2)]">
-        <div className="max-w-2xl mx-auto text-center">
-          <div className="text-5xl sm:text-6xl mb-4">⚠️</div>
-          <h2 className="text-2xl sm:text-3xl font-black sports-font uppercase tracking-tighter text-[#ef4444] mb-3">
-            Something Went Wrong
-          </h2>
-          <p className="text-sm sm:text-base text-slate-300 mb-6 font-sans leading-relaxed">
-            The screen you were on hit an error and stopped rendering. Your career progress isn't lost, but the current screen can't recover on its own.
-          </p>
-
-          <div className="bg-[#101319] border border-[#ef4444]/30 rounded-xl p-4 sm:p-5 mb-6 text-left overflow-hidden">
-            <div className="text-[10px] sm:text-xs font-black text-[#ef4444] uppercase tracking-widest mb-2 font-sans">
-              Error Details (share these with Claude to help debug)
-            </div>
-            <div className="font-mono text-xs sm:text-sm text-slate-200 break-words whitespace-pre-wrap">
-              <span className="text-[#ef4444] font-bold">{errorName}:</span> {errorMsg}
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <button
-              onClick={this.handleRecover}
-              className="btn-primary py-3 px-6 rounded-xl font-black sports-font tracking-widest text-sm sm:text-base uppercase shadow-lg cursor-pointer transition-transform hover:scale-105"
-            >
-              {this.props.recoverLabel || 'Return to Preseason'}
-            </button>
-            <button
-              onClick={this.handleReload}
-              className="bg-[#101319] hover:bg-[#151a22] border border-[rgba(255,255,255,0.15)] text-slate-300 hover:text-white py-3 px-6 rounded-xl font-black sports-font tracking-widest text-sm sm:text-base uppercase cursor-pointer transition-colors"
-            >
-              Reload Page
-            </button>
-          </div>
-
-          <p className="text-[10px] sm:text-xs text-[#8c96a8] mt-6 font-sans italic">
-            Open browser dev tools (F12) → Console tab for a full stack trace.
-          </p>
-        </div>
-      </div>
+      <Page>
+        <Band look={BLUE} inner="py-6 web:py-0 web:h-[560px] flex flex-col web:flex-row-reverse web:items-center web:justify-between gap-4 web:gap-8">
+          <img src={stuck} alt="" className="w-[210px] web:w-[460px] max-web:mx-auto shrink-0" />
+          <div className="web:max-w-[630px]"><Title size={76}>Something Went Wrong</Title>
+            <Lead>{onRecover ? 'This screen hit an error and stopped. Your career isn\'t lost, but the screen can\'t carry on by itself.' : 'The game hit an error and stopped. Your career is saved, and loading the page again brings it back.'}</Lead></div>
+        </Band>
+        <Band inner="py-4 web:py-[26px] flex flex-col-reverse web:flex-row web:justify-end gap-2 web:gap-6">
+          {onRecover ? <>
+            <Press onClick={reload} className="web:w-[220px] web:min-h-[88px]">Reload the Page</Press>
+            <Go onClick={() => { this.setState({ error: null }); onRecover(); }} className="web:!w-[480px]">{recoverLabel}</Go>
+          </> : <Go onClick={reload} className="web:!w-[480px]">Reload the Page</Go>}
+        </Band>
+        <Band as="aside" className="bg-pale" style={{ '--ground': 'var(--color-pale)' }} inner="min-h-[104px] py-4 flex items-center justify-between gap-4">
+          <p className="min-w-0 text-[16px] web:text-[18px] leading-[1.45] font-semibold">Send me this and I’ll fix it.<span className="block font-medium [overflow-wrap:anywhere]">{what}</span></p>
+          <WriteTo about="error" body={what} className="shrink-0 -mr-3 [&_span]:!text-[30px] [&_svg]:!w-[23px] [&_svg]:!h-[23px]" />
+        </Band>
+      </Page>
     );
   }
 }

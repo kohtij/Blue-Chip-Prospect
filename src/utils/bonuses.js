@@ -122,11 +122,6 @@ export function earnedBonuses(ids, s) {
   return { lines, total: a + b + gp };
 }
 
-// The bonus targets, in words, for the contract panels.
-export function bonusLabels(ids) {
-  return (ids || []).map(id => BONUS_TABLE[id]?.label).filter(Boolean);
-}
-
 // How a season's salary is split between the July lump and the cheques.
 export function salaryParts(contract) {
   const salary = contract?.salary || 0;

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useEffect } from '../utils/still';
 import { lerpDifficulty, MIN_REACTION_MS } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
@@ -50,7 +51,7 @@ export default function CreaseGame({ player, onComplete, difficulty = 0, six = n
   // be reachable by a person.
   const pace = lerpDifficulty(1.0, 0.7, difficulty);
   const gap = Math.max(420, (700 + iq * 4) * pace);
-  const life = Math.max(MIN_REACTION_MS + 150, (900 + physicality * 3) * pace);
+  const life = Math.max(MIN_REACTION_MS + 150, (790 + physicality * 2.6) * pace);
 
   // Every puck in play: which hole, who's shooting, who passed it to him, when,
   // and, once it's settled, how (out) and when (hit).
@@ -188,7 +189,7 @@ export default function CreaseGame({ player, onComplete, difficulty = 0, six = n
         <Hud
           left={<Pips label="Saves" filled={saves} total={needed} />}
           right={<>
-            {six && <span className={`text-[9px] sm:text-[10px] font-black tracking-[0.16em] tabular-nums ${clock < 15 ? 'text-[#f87171]' : 'text-slate-300'}`}>
+            {six && <span className="hi-say">
               {Math.floor(clock / 60)}:{String(clock % 60).padStart(2, '0')}
             </span>}
             {six ? <Pips label="Up by" filled={allowed - beaten} total={allowed} />
@@ -213,7 +214,7 @@ export default function CreaseGame({ player, onComplete, difficulty = 0, six = n
             ? flash.kind === 'save'
               ? `Turned that one aside, ${flash.label.toLowerCase()}.`
               : `That one found the ${flash.label.toLowerCase()}.`
-            : 'They\'re teeing up. Get to the amber ring before the puck does.'
+            : 'They\'re teeing up.'
       }
     >
       <Surface view={MOUTH_FAR_VIEW}>
@@ -232,7 +233,7 @@ export default function CreaseGame({ player, onComplete, difficulty = 0, six = n
           return (
             <circle key={z.id} cx={z.x} cy={z.y} fill="none"
                     r={s && !s.out ? mix(8.6, 5.4, span(now - s.born, 0, life)) : 6.4}
-                    stroke={called ? (s.out === 'save' ? '#22E748' : '#ef4444') : s ? '#fbbf24' : 'rgba(255,255,255,0.14)'}
+                    stroke={called ? (s.out === 'save' ? '#0B8A43' : '#C2122B') : s ? '#D97900' : '#8397A9'}
                     strokeWidth={s ? 1.2 : 0.6} strokeDasharray={s ? undefined : '2.2 2.4'} opacity={called ? 1 - span(e, 420, 700) : 1} />
           );
         })}

@@ -25,6 +25,8 @@ import {
 import { along, easeOut, mix } from '../../utils/play';
 import { Sides } from './sides';
 import { Crest } from './Sweaters';
+import Arena from './Arena';
+import { Game } from '../minigame/frame';
 
 
 // Hash marks sit outside the circle, two pairs per circle, 3ft long.
@@ -83,11 +85,11 @@ export function Net({ x = GOAL_LINE, cy = MID, half = NET_HALF, depth = 4.2, giv
   return (
     <g>
       <path d={`M ${x} ${cy - half} H ${x + depth} Q ${x + depth + give * 5} ${cy} ${x + depth} ${cy + half} H ${x} Z`}
-            fill="rgba(255,255,255,0.22)" stroke="rgba(245,245,245,0.9)" strokeWidth="1" />
+            fill="#E3EAF0" stroke="#5E6E7E" strokeWidth="1" />
       <line x1={x + depth / 2} y1={cy - half} x2={x + depth / 2} y2={cy + half}
-            stroke="rgba(255,255,255,0.45)" strokeWidth="0.4" />
+            stroke="#A9B7C4" strokeWidth="0.4" />
       <line x1={x} y1={cy} x2={x + depth} y2={cy}
-            stroke="rgba(255,255,255,0.45)" strokeWidth="0.4" />
+            stroke="#A9B7C4" strokeWidth="0.4" />
       <line x1={x} y1={cy - half} x2={x} y2={cy + half}
             stroke="rgba(240,70,70,1)" strokeWidth="1.4" />
     </g>
@@ -108,7 +110,7 @@ export function ZoneSheet({ give = 0 }) {
       <line x1={GOAL_LINE} y1="7" x2={GOAL_LINE} y2={H - 7} stroke={RED} strokeWidth="0.9" />
       <path
         d={`M ${GOAL_LINE} ${MID - CREASE_R} A ${CREASE_R} ${CREASE_R} 0 0 0 ${GOAL_LINE} ${MID + CREASE_R}`}
-        fill="rgba(56,120,220,0.18)" stroke={BLUE} strokeWidth="0.6"
+        fill="rgba(56,120,220,0.2)" stroke={BLUE} strokeWidth="0.6"
       />
       <path
         d={`M ${GOAL_LINE} ${MID - 7} L ${W - 1.5} ${MID - 13} M ${GOAL_LINE} ${MID + 7} L ${W - 1.5} ${MID + 13}`}
@@ -149,8 +151,9 @@ export function NetMouth({ children, hit = null, depth = 72, bare = false }) {
     <g>
       {/* the ice behind, and the crease paint running out of the mouth */}
       {!bare && <rect x="0" y="0" width="100" height={depth} fill={ICE} />}
+      {!bare && <Arena />}
       <path d={`M ${x1 - 7} ${yBot} L ${x1 + 2} ${yBot + 13} L ${x2 - 2} ${yBot + 13} L ${x2 + 7} ${yBot} Z`}
-            fill="rgba(56,120,220,0.14)" stroke={BLUE} strokeWidth="0.7" />
+            fill="rgba(56,120,220,0.2)" stroke={BLUE} strokeWidth="0.7" />
       <line x1="0" y1={yBot} x2="100" y2={yBot} stroke={RED} strokeWidth="1.2" />
 
       {/* the mesh, drawn as a grid clipped to the mouth */}
@@ -159,10 +162,10 @@ export function NetMouth({ children, hit = null, depth = 72, bare = false }) {
           <rect x={x1} y={yTop} width={x2 - x1} height={yBot - yTop} />
         </clipPath>
         <pattern id="mesh" width="4.2" height="4.2" patternUnits="userSpaceOnUse">
-          <path d="M 0 0 L 4.2 4.2 M 4.2 0 L 0 4.2" stroke="rgba(255,255,255,0.13)" strokeWidth="0.45" />
+          <path d="M 0 0 L 4.2 4.2 M 4.2 0 L 0 4.2" stroke="#A9B9C7" strokeWidth="0.45" />
         </pattern>
       </defs>
-      <rect x={x1} y={yTop} width={x2 - x1} height={yBot - yTop} fill="rgba(6,10,9,0.72)" />
+      <rect x={x1} y={yTop} width={x2 - x1} height={yBot - yTop} fill="rgba(226,235,242,0.9)" />
       {hit?.[2]
         ? <path d={pulledMesh(hit)} fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="0.45" clipPath="url(#mouthClip)" />
         : <rect x={x1} y={yTop} width={x2 - x1} height={yBot - yTop} fill="url(#mesh)" clipPath="url(#mouthClip)" />}
@@ -254,7 +257,7 @@ export function Goalie({ shift = 0, down = false, reach = null, wears = null, cr
   return (
     <g>
       {/* his shadow on the ice */}
-      <ellipse cx={cx} cy={ice + 0.4} rx={mix(12, 24, d)} ry="1.5" fill="rgba(0,0,0,0.45)" />
+      <ellipse cx={cx} cy={ice + 0.4} rx={mix(12, 24, d)} ry="1.5" fill="rgba(20,40,60,0.22)" />
 
       {[-1, 1].map(side => (
         <g key={side} transform={`translate(${cx} 0) scale(${side} 1)`}>{pad}</g>
@@ -352,25 +355,25 @@ export function SlotSheet({ seams = true, give = 0 }) {
           stand on top of. */}
       <line x1="0" y1={goalLine} x2="100" y2={goalLine} stroke={RED} strokeWidth="1.1" />
       <path d={`M ${50 - creaseHalf} ${goalLine} A ${creaseHalf} ${creaseHalf} 0 0 1 ${50 + creaseHalf} ${goalLine}`}
-            fill="rgba(56,120,220,0.16)" stroke={BLUE} strokeWidth="0.7" />
+            fill="rgba(56,120,220,0.2)" stroke={BLUE} strokeWidth="0.7" />
       <line x1="0" y1={blueLine} x2="100" y2={blueLine} stroke={BLUE} strokeWidth="2.4" />
       {/* lane seams, faint, so the three channels read without becoming
           columns, and drawn between the lane centres rather than at even
           fractions of the width, so they stay between the lanes. */}
       {seams && SLOT_SEAMS.map(x => (
         <line key={x} x1={x} y1={blueLine + 1} x2={x} y2={goalLine - 1}
-              stroke="rgba(255,255,255,0.055)" strokeWidth="0.6" strokeDasharray="2 3" />
+              stroke="#C5D2DD" strokeWidth="0.6" strokeDasharray="2 3" />
       ))}
       {/* The net, from above, drawn the way the Net component draws one rather
           than as a filled grey slab sitting under the goal line looking like a
           shelf. Posts on the line, the bag behind it, mesh across it. */}
       <g>
         <path d={`M ${netL} ${goalLine} V ${goalLine + netDepth} Q 50 ${goalLine + netDepth + give * 6} ${netR} ${goalLine + netDepth} V ${goalLine} Z`} strokeLinejoin="round"
-              fill="rgba(255,255,255,0.16)" stroke="rgba(245,245,245,0.85)" strokeWidth="0.75" />
+              fill="#E3EAF0" stroke="#5E6E7E" strokeWidth="0.75" />
         <line x1={netL} y1={goalLine + netDepth * 0.52} x2={netR} y2={goalLine + netDepth * 0.52}
-              stroke="rgba(255,255,255,0.4)" strokeWidth="0.35" />
+              stroke="#A9B7C4" strokeWidth="0.35" />
         <line x1="50" y1={goalLine} x2="50" y2={goalLine + netDepth}
-              stroke="rgba(255,255,255,0.4)" strokeWidth="0.35" />
+              stroke="#A9B7C4" strokeWidth="0.35" />
         <line x1={netL} y1={goalLine} x2={netR} y2={goalLine} stroke="#e8453f" strokeWidth="1.5" />
         <circle cx={netL} cy={goalLine} r="0.95" fill="#e8453f" />
         <circle cx={netR} cy={goalLine} r="0.95" fill="#e8453f" />
@@ -432,7 +435,7 @@ export function Disc({ of, r, tired = 0 }) {
     <>
       <circle r={r} fill={of.body} stroke="rgba(0,0,0,0.55)" strokeWidth="0.6" />
       <circle r={r * 0.87} fill="none" stroke={of.ring} strokeWidth={r * 0.17} />
-      {tired > 0 && <circle r={r} fill={ICE} opacity={tired * 0.55} />}
+      {tired > 0 && <circle r={r} fill="#14120E" opacity={tired * 0.45} />}
     </>
   );
 }
@@ -473,14 +476,14 @@ export function Puck({ at, r = 1.8, glow }) {
   r = Number(r);
   return (
     <g>
-      {glow && <circle cx={at[0]} cy={at[1]} r={r * 2.6} fill="rgba(255,255,255,0.14)" />}
-      <circle cx={at[0]} cy={at[1]} r={r} fill="#fff" stroke="rgba(0,0,0,0.6)" strokeWidth={r * 0.28} />
+      {glow && <circle cx={at[0]} cy={at[1]} r={r * 2.6} fill="rgba(20,18,14,0.09)" />}
+      <circle cx={at[0]} cy={at[1]} r={r} fill="#14120E" stroke="#ffffff" strokeWidth={r * 0.28} />
     </g>
   );
 }
 
 /** A short stick from a player's side to where its blade is, for a pass, a shot or a check. */
-export function Stick({ from, to, tone = 'rgba(203,213,225,0.9)', width = 1 }) {
+export function Stick({ from, to, tone = '#5B6673', width = 1 }) {
   const a = Math.atan2(to[1] - from[1], to[0] - from[0]);
   return (
     <path d={`M ${from[0]} ${from[1]} L ${to[0]} ${to[1]} l ${Math.cos(a - 1.2) * 2.4} ${Math.sin(a - 1.2) * 2.4}`}
@@ -490,11 +493,20 @@ export function Stick({ from, to, tone = 'rgba(203,213,225,0.9)', width = 1 }) {
 
 /** Your goalie's pads from above, under his marker. left and right are how far each has slid out along the ice, 0 to 1. */
 export function GoaliePads({ at, left = 0, right = 0 }) {
-  const d = [[-1, left], [1, right]].map(([side, k]) => `M ${side * 1.6} -4.6 L ${side * mix(5.4, 13.4, k)} ${mix(-7.2, -4.4, k)}`).join(' ');
+  const { mine } = useContext(Sides);
+  const pad = 'M 0 -2.7 H 7.4 Q 9.7 -2.7 9.7 -0.4 V 0.9 Q 9.7 2.7 7.8 2.7 H 0 Z';
   return (
-    <g transform={`translate(${at[0]} ${at[1]})`} fill="none" strokeLinecap="round">
-      <path d={d} stroke="#0b1220" strokeWidth="4.8" />
-      <path d={d} stroke="#e8edf3" strokeWidth="3.6" />
+    <g transform={`translate(${at[0]} ${at[1]})`} stroke="#14120E" strokeWidth="0.7" strokeLinejoin="round">
+      {[[-1, left], [1, right]].map(([side, k]) => (
+        <g key={side} transform={`scale(${side} 1) translate(${mix(2.6, 5.4, k)} ${mix(1.4, -3.4, k)}) rotate(${mix(14, 0, k)})`}>
+          <path d={pad} fill="#ffffff" />
+          <path d="M 2.4 -2.7 V 2.7 H 4.2 V -2.7 Z M 5.8 -2.7 V 2.7 H 6.7 V -2.7 Z" fill={mine.ring} stroke="none" />
+          <path d={pad} fill="none" />
+        </g>
+      ))}
+      <path d="M 6.6 -3.4 L 3.4 -7.6 L -4.4 -7.2" fill="none" strokeWidth="2" />
+      <rect x="4.4" y="-5.8" width="3.8" height="5" rx="0.6" fill="#ffffff" transform="rotate(12 6 -3)" />
+      <path d="M -5 -1.6 Q -8.6 -1.4 -8.9 -4.2 Q -8.9 -6.8 -6.6 -7 Q -4 -6.8 -3.8 -4.4 Z" fill={mine.ring} />
     </g>
   );
 }
@@ -504,7 +516,7 @@ export function Burst({ at, k, size = 1 }) {
   if (k <= 0 || k >= 1) return null;
   const n = 5 + 11 * easeOut(k);
   return (
-    <g transform={`translate(${at[0]} ${at[1]}) scale(${size})`} opacity={1 - k} fill="none" stroke="#e2e8f0" strokeLinecap="round">
+    <g transform={`translate(${at[0]} ${at[1]}) scale(${size})`} opacity={1 - k} fill="none" stroke="#7F93A6" strokeLinecap="round">
       <circle r={3 + 13 * easeOut(k)} />
       {[20, 75, 130, 200, 255, 320].map(a => <line key={a} x1={n} x2={n + 3} transform={`rotate(${a})`} />)}
     </g>
@@ -512,12 +524,13 @@ export function Burst({ at, k, size = 1 }) {
 }
 
 /** The linesman, from above: one of the circles, in stripes. */
-export function Linesman({ at, r = 5.2 }) {
+export function Linesman({ at, r = 5.8 }) {
   return (
-    <g transform={`translate(${at[0]} ${at[1]})`} stroke="#f1f5f9">
-      <circle r={r} fill="#0b0d12" stroke="none" />
-      <path d={`M ${-r * 0.62} ${-r * 0.75} V ${r * 0.75} M 0 ${-r} V ${r} M ${r * 0.62} ${-r * 0.75} V ${r * 0.75}`} strokeWidth={r * 0.31} />
-      <circle r={r} fill="none" strokeWidth="0.8" />
+    <g transform={`translate(${at[0]} ${at[1]})`}>
+      <defs><clipPath id="lsm"><circle r={r - 0.2} /></clipPath></defs>
+      <circle r={r} fill="#ffffff" stroke="rgba(0,0,0,0.55)" strokeWidth="0.6" />
+      <g clipPath="url(#lsm)"><rect x="-6" y="-6" width="12" height="3.1" fill="#14120E" /><rect x="-6" y="2.9" width="12" height="3.1" fill="#14120E" /></g>
+      <text y="1.5" textAnchor="middle" fontSize="4.2" fontWeight="900" fill="#14120E" style={{ letterSpacing: '-0.2px' }}>REF</text>
     </g>
   );
 }
@@ -528,7 +541,7 @@ export function MovingPuck({ from, to, k, r = 1.9 }) {
   const back = along(from, to, Math.max(0, k - 0.22));
   return (
     <g>
-      {k > 0 && k < 1 && <line x1={back[0]} y1={back[1]} x2={at[0]} y2={at[1]} stroke="rgba(255,255,255,0.3)" strokeWidth={r * 1.3} strokeLinecap="round" />}
+      {k > 0 && k < 1 && <line x1={back[0]} y1={back[1]} x2={at[0]} y2={at[1]} stroke="rgba(20,18,14,0.22)" strokeWidth={r * 1.3} strokeLinecap="round" />}
       <Puck at={at} r={r} />
     </g>
   );
@@ -538,7 +551,7 @@ export function MovingPuck({ from, to, k, r = 1.9 }) {
 
 export function Move({ move, tone, stops = [], scale = 1 }) {
   const { type, from, curve } = move;
-  const ink = tone === 'dim' ? '#8ea0b5' : (move.ink || INK[type] || INK.skate);
+  const ink = tone === 'dim' ? '#0B8A43' : (move.ink || INK[type] || INK.skate);
   // An arrow aimed at a player should land on him, not under him.
   const near = stops.find(s => Math.hypot(s[0] - move.to[0], s[1] - move.to[1]) < 5.5 * scale);
   let to = move.to;
@@ -587,15 +600,14 @@ export function Move({ move, tone, stops = [], scale = 1 }) {
   );
 }
 
-// The frame every surface sits in, so a game is one element and not a div stack.
-// The drawing's height is capped against the window, leaving room for the
-// score bar above it and the buttons below. Scaled by width alone, the square
-// zone views came out as tall as the stage was wide and the button you play
-// with sat below the fold. An earlier cap of 46% of the window went too far the
-// other way: the rink shrank and sat between two black bars.
-export function Surface({ view, children, className = '' }) {
+// The frame every surface sits in. Its height is the stage's (minigame.css), so
+// every game's buttons are in the same place. A tall one has fifteen more units
+// of crowd over the net, which a phone's lower frame crops off again.
+export function Surface({ view, children }) {
+  const { tall } = useContext(Game);
+  const [x, y, w, h] = view.split(' ').map(Number);
   return (
-    <svg viewBox={view} className={`w-full h-auto max-h-[calc(100svh-12rem)] block ${className}`} preserveAspectRatio="xMidYMid meet">
+    <svg viewBox={tall ? `${x} ${y - 15} ${w} ${h + 15}` : view} className="hi-svg" preserveAspectRatio={tall ? 'xMidYMax slice' : 'xMidYMid meet'}>
       {children}
     </svg>
   );
@@ -642,10 +654,10 @@ export function FullSheet({ give = [0, 0] }) {
       ))}
 
       {/* creases and nets at both ends */}
-      <path d="M 12 44 A 6 6 0 0 0 12 56" fill="rgba(56,120,220,0.18)" stroke={BLUE} strokeWidth="0.5" />
-      <path d="M 188 44 A 6 6 0 0 1 188 56" fill="rgba(56,120,220,0.18)" stroke={BLUE} strokeWidth="0.5" />
+      <path d="M 12 44 A 6 6 0 0 0 12 56" fill="rgba(56,120,220,0.2)" stroke={BLUE} strokeWidth="0.5" />
+      <path d="M 188 44 A 6 6 0 0 1 188 56" fill="rgba(56,120,220,0.2)" stroke={BLUE} strokeWidth="0.5" />
       <path d={`M 12 47 H 8 Q ${8 - give[0] * 5} 50 8 53 H 12 Z M 188 47 H 192 Q ${192 + give[1] * 5} 50 192 53 H 188 Z`}
-            fill="rgba(255,255,255,0.2)" stroke="rgba(245,245,245,0.85)" strokeWidth="0.7" />
+            fill="#E3EAF0" stroke="#5E6E7E" strokeWidth="0.7" />
     </g>
   );
 }

@@ -16,13 +16,8 @@ export default function PastCareer({ past, onBack }) {
   const turn = (to) => { setCoaching(to); window.scrollTo(0, 0); };
   return (
     <>
-      <div className="w-full max-w-4xl mx-auto px-3 sm:px-8 pt-3">
-        <button type="button" onClick={onBack} className="btn-secondary rounded-lg px-4 min-h-[40px] text-[11px] font-black uppercase tracking-widest cursor-pointer">Back</button>
-      </div>
       {coaching ? (
-        <div className="px-3 py-4 sm:p-8 w-full max-w-4xl mx-auto">
-          <CoachRetirement player={past.coach} coach={past.coach.coach} past={{ onBack, onOther: past.player ? () => turn(false) : null }} />
-        </div>
+        <CoachRetirement player={past.coach} coach={past.coach.coach} past={{ onBack, onOther: past.player ? () => turn(false) : null }} />
       ) : <RetirementScreen past={{ onBack, onOther: past.coach ? () => turn(true) : null }} />}
     </>
   );

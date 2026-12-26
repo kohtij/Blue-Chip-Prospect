@@ -17,17 +17,17 @@
 // disc.
 
 // --- the palette ----------------------------------------------------------
-export const ICE = '#0c121d';
-export const RED = 'rgba(214,52,52,0.55)';
-export const BLUE = 'rgba(56,120,220,0.55)';
-export const BOARD = 'rgba(255,255,255,0.14)';
+export const ICE = '#F5F9FC';
+export const RED = 'rgba(214,40,52,0.5)';
+export const BLUE = 'rgba(30,98,200,0.62)';
+export const BOARD = '#9FB2C4';
 
 // A diagram is unreadable if skating, passing and shooting are all one colour.
 export const INK = {
-  skate: '#4ade80',
-  carry: '#22E748',
-  pass: '#60a5fa',
-  shot: '#fbbf24'
+  skate: '#0B8A43',
+  carry: '#0B8A43',
+  pass: '#1D5FD6',
+  shot: '#D97900'
 };
 
 // --- zone geometry, all from one scale: 0.917 units per foot ---------------
@@ -50,7 +50,7 @@ export const BOT_DOT = MID + DOT_OFF;
 // What a shooter sees: six feet by four. Everything that shoots at a net in
 // these games is drawn against this, so the shootout, the rapid-fire crease and
 // the screened shot share one goal mouth instead of three.
-export const MOUTH_VIEW = '0 0 100 72';
+export const MOUTH_VIEW = '0 -8 100 80';
 // The same net with room for the men shooting at it, outside the crease.
 export const MOUTH_FAR_VIEW = '0 0 100 80';
 export const MOUTH = { x1: 15, x2: 85, yTop: 12, yBot: 55 };

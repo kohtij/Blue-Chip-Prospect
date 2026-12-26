@@ -3,11 +3,16 @@ import { useAppContext } from '../AppContext';
 import { applyOvrDelta, recomputeOvr, capFanStatus } from '../utils/gameHelpers';
 import AllStarAccuracy from '../components/AllStarAccuracy';
 import { Sides } from '../components/rink/sides';
+import { GameFrame } from '../components/minigame/Shell';
+import { SHAPES } from '../components/minigame/frame';
+import { clubLook } from '../utils/clubLook';
 import { ALL_STARS } from '../utils/kits';
 import AllStarHardestShot from '../components/AllStarHardestShot';
 import AllStarFastestSkater from '../components/AllStarFastestSkater';
 import AllStarSaveStreak from '../components/AllStarSaveStreak';
-import { CHOICE_ROW, TAG_AMBER, TAG_BLUE, TAG_GREEN, TAG_RED, TITLE_LG } from '../utils/ui';
+import { Choice, Choices, Gains, Go, Lead, Page, Press, Split, Steps, Tag, Title } from '../home/kit';
+import { BLUE } from '../home/look';
+import { signed } from '../home/words';
 
 const getHostCities = (league) => {
     switch(league) {
@@ -22,6 +27,13 @@ const getHostCities = (league) => {
         case 'LIIGA': return ['Helsinki', 'Tampere', 'Oulu', 'Turku', 'Rauma'];
         default: return ['The Host City'];
     }
+};
+
+const SKILLS = {
+  accuracy: { Play: AllStarAccuracy, name: 'Accuracy Shooting', story: 'Four targets hang in the corners. Press them as fast as you can.' },
+  hardestShot: { Play: AllStarHardestShot, name: 'Hardest Shot', story: 'Three shots, and the best one counts. Let it go when the marker is in the green.' },
+  fastestSkater: { Play: AllStarFastestSkater, name: 'Fastest Skater', story: 'One lap against the record. Left, right, left, right, and don’t break the rhythm.' },
+  saveStreak: { Play: AllStarSaveStreak, name: 'Save Streak', story: 'Ten of the best come down one at a time. Get to the ring before the puck does.' }
 };
 
 export default function AllStarScreen() {
@@ -94,7 +106,7 @@ export default function AllStarScreen() {
      setPhase('declined');
   };
 
-const handleQuickSim = () => {
+  const handleQuickSim = () => {
      setCarpetFeedback({ msg: "You kept a low profile and saved your energy for the regular season.", fanHit: 5, mediaHit: 0, coachHit: 0 });
      // No event was entered and no score was posted, so the result panel
      // doesn't report one.
@@ -161,207 +173,98 @@ const handleQuickSim = () => {
     finishSeason(after);
   };
 
+  const [onIce, setOnIce] = useState(false);
+  if (phase === 'skills-comp') {
+    const { Play, name, story } = SKILLS[minigameType];
+    return (
+      <Sides.Provider value={ALL_STARS}>
+        <GameFrame name={name} story={story} when="All-Star Weekend, the Skills Night" club={clubLook(player.team, player.league)} shape={SHAPES[minigameType]}
+                   started={onIce} onStart={() => setOnIce(true)} onComplete={handleMinigameComplete}>
+          {(onComplete) => <Play onComplete={onComplete} strategy={captainStrategy} />}
+        </GameFrame>
+      </Sides.Provider>
+    );
+  }
+
   const eventName = asgLeague === 'NCAA' ? 'NCAA All-American Game' : `${asgLeague} All-Star Game`;
+  const steps = <Steps look={BLUE} at={phase === 'intro' ? 0 : 2} steps={[{ name: 'Friday', sub: 'Red Carpet' }, { name: 'Saturday', sub: 'Skills' }, { name: 'Sunday', sub: 'The Game' }]} />;
+  const stars = (
+    <div aria-hidden="true" className="flex gap-2 web:gap-3.5 mb-3 web:mb-8">
+      {[0, 1, 2].map(i => <svg key={i} viewBox="0 0 24 24" className="w-9 h-9 web:w-[90px] web:h-[90px]"><path d="M12 1L15.4 8.6L23.6 9.4L17.4 14.9L19.2 23L12 18.7L4.8 23L6.6 14.9L.4 9.4L8.6 8.6Z" fill="#FFC61A" /></svg>)}
+    </div>
+  );
+
+  if (phase === 'declined') {
+    return (
+      <Page>
+        <Split look={BLUE} className="web:flex web:flex-col web:justify-center" story={<><Title size={66}>Invitation Declined</Title><Lead>You skipped the All-Star Weekend to rest. The league suspends you for one game for that, and the media wonder how much you care.</Lead></>}>
+          <Gains items={[{ v: '+1', l: 'Stamina' }, { v: '-5', l: 'Fans', bad: true }, { v: '-15', l: 'Media', bad: true }]} />
+          <Go className="mt-4 web:mt-6" onClick={() => finishSeason(player)}>Back to the Season</Go>
+        </Split>
+      </Page>
+    );
+  }
+
+  if (phase === 'result' && skillsFeedback && carpetFeedback) {
+    const fans = Math.min(50, carpetFeedback.fanHit + skillsFeedback.fanBoost);
+    const score = minigameType === 'saveStreak' ? [skillsFeedback.time, 'Saves in a Row']
+      : skillsFeedback.time ? [skillsFeedback.time.toFixed(2), 'Seconds'] : [skillsFeedback.speed?.toFixed(1), 'Miles an Hour'];
+    const gains = [
+      fans && { v: signed(fans), l: 'Fans', bad: fans < 0 },
+      skillsFeedback.ovrBoost > 0 && { v: `+${Math.min(2, skillsFeedback.ovrBoost)}`, l: 'OVR' },
+      carpetFeedback.mediaHit && { v: signed(carpetFeedback.mediaHit), l: 'Media', bad: carpetFeedback.mediaHit < 0 },
+      carpetFeedback.coachHit > 0 && { v: `+${carpetFeedback.coachHit}`, l: 'Coach' }
+    ].filter(Boolean);
+    return (
+      <Page>
+        {steps}
+        <Split look={BLUE} className="web:flex web:flex-col web:justify-center" story={(
+          <>
+            {stars}
+            <Title size={skillsFeedback.simmed ? 60 : 54}>{skillsFeedback.simmed ? 'Your Weekend' : skillsFeedback.eventName}</Title>
+            {!skillsFeedback.simmed && <p className="mt-3 web:mt-6"><b className="wide block text-[56px] web:text-[104px] leading-[.9]">{score[0]}</b><span className="label text-[17px] web:text-[20px]">{score[1]}</span></p>}
+          </>
+        )}>
+          <div className="bg-white px-4 py-3.5 web:px-6 web:py-5 flex flex-col gap-2 web:gap-3 text-[17px] web:text-[20px] leading-[1.4] font-medium">
+            <p>{carpetFeedback.msg}</p><p>{skillsFeedback.msg}</p>
+          </div>
+          <Gains items={gains} className="mt-2 web:mt-3" />
+          <Go className="mt-4 web:mt-6" onClick={finishAllStar}>Back to the Season</Go>
+        </Split>
+      </Page>
+    );
+  }
 
   return (
-    // The weekend wears gold, not the club's colour: it's the one time of the
-    // year he isn't playing for his club.
-    <div className="game-panel p-6 sm:p-10 mt-2 text-center flex flex-col items-center min-h-[500px]" style={{ '--club': '#F59E0B' }}>
-
-      {/* THE MARQUEE.
-          The design pass left this as a grey label and a white title, the
-          same as a press conference. It's the league's showcase weekend, so
-          it gets a header that looks like one: the stars, the city, and
-          whether he's going as a captain or a selection. */}
-      <div className="mb-7 flex flex-col items-center">
-         <span aria-hidden="true" className="pop-in flex items-end gap-2 sm:gap-3 text-[#F59E0B] leading-none mb-3">
-           <span className="text-lg sm:text-2xl opacity-70">★</span>
-           <span className="text-3xl sm:text-5xl">★</span>
-           <span className="text-lg sm:text-2xl opacity-70">★</span>
-         </span>
-         <span className="text-[11px] sm:text-xs font-black uppercase tracking-[0.22em] text-[#F59E0B]">
-            Live from {city}
-         </span>
-         <h2 className={`mt-2 ${TITLE_LG}`}>
-           {player.league === 'NCAA' ? 'All-American' : 'All-Star'} weekend
-         </h2>
-         <p className="mt-3 text-sm sm:text-base text-slate-300">
-           {isCaptain ? <><strong className="text-[#F59E0B]">Captain.</strong> One of the league's top vote-getters.</> : <>You're one of the league's best, and {city} wants to see it.</>}
-         </p>
-      </div>
-
-      {/* The weekend, in order, with where he is in it lit up. */}
-      {['intro', 'skills-comp', 'result'].includes(phase) && (
-        <ol className="w-full max-w-3xl grid grid-cols-3 gap-2 sm:gap-3 mb-6">
-          {[
-            { day: 'Friday', what: 'Red carpet', on: phase === 'intro' },
-            { day: 'Saturday', what: 'Skills competition', on: phase === 'skills-comp' },
-            { day: 'Sunday', what: 'The game', on: phase === 'result' }
-          ].map(st => (
-            <li key={st.day} aria-current={st.on ? 'step' : undefined}
-                className={`rounded-xl border px-2 py-3 text-center transition-colors ${st.on
-                  ? 'border-[#F59E0B]/70 bg-[#F59E0B]/[0.10]'
-                  : 'border-[rgba(255,255,255,0.08)] bg-[#0a0d12]'}`}>
-              <p className={`text-[9px] sm:text-[10px] font-black uppercase tracking-[0.18em] ${st.on ? 'text-[#F59E0B]' : 'text-[#8c96a8]'}`}>{st.day}</p>
-              <p className={`mt-1 text-xs sm:text-sm font-black sports-font uppercase leading-tight ${st.on ? 'text-white' : 'text-slate-400'}`}>{st.what}</p>
-            </li>
-          ))}
-        </ol>
-      )}
-
-      {phase === 'intro' && (
-         <div className="max-w-3xl w-full mt-2 animate-fade-in flex flex-col gap-5">
-           {/* One screen.
-               The invitation, the captain's call and the entrance all belong
-               together: pick an entrance and you are on the ice. */}
-           {isCaptain && (
-           <div className="bg-[#101319] border border-[#F59E0B]/30 p-5 sm:p-6 rounded-xl text-left">
-             <h3 className="text-lg sm:text-xl font-black sports-font uppercase mb-1 text-[#F59E0B]">
-               Pick your team
-             </h3>
-             <p className="text-slate-300 font-sans text-sm">
-               As captain of the {eventName} you draft a squad as well as play for it.
-             </p>
-               <div className="mt-4">
-                 <p className="text-[10px] font-black uppercase tracking-widest text-[#8c96a8] mb-2">
-                   Draft philosophy · buffs your skills event
-                 </p>
-                 <div className="grid grid-cols-3 gap-2">
-                   {[
-                     { key: 'speed', label: 'Speed', accent: '#F59E0B' },
-                     { key: 'power', label: 'Power', accent: '#F59E0B' },
-                     { key: 'grit', label: '200-foot', accent: '#F59E0B' }
-                   ].map(opt => (
-                     <button
-                       key={opt.key}
-                       onClick={() => handleCaptainDraft(opt.key)}
-                       aria-pressed={captainStrategy === opt.key}
-                       className="py-2.5 px-2 rounded-lg font-black sports-font uppercase text-[11px] sm:text-xs tracking-widest transition-colors cursor-pointer border"
-                       style={captainStrategy === opt.key
-                         ? { borderColor: opt.accent, background: `${opt.accent}1f`, color: '#fff' }
-                         : { borderColor: 'rgba(255,255,255,0.1)', background: '#0a0d12', color: '#94a3b8' }}
-                     >
-                       {opt.label}
-                     </button>
-                   ))}
-                 </div>
-               </div>
-           </div>
-           )}
-
-           <div className="text-left">
-             <p className="text-sm sm:text-base text-slate-300 mb-3 font-sans">
-               The carpet outside the arena in {city} is swarming with media. How do you turn up?
-             </p>
-             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-               {[
-                 { key: 'safe', tag: 'Safe', tagCls: TAG_GREEN, title: 'Sign autographs', blurb: "Sign hockey sticks and posters for the kids until the Sharpie runs out." },
-                 { key: 'risky', tag: 'RISKY', tagCls: TAG_RED, title: 'Drip check', blurb: 'Wear an absurdly flashy designer outfit.' },
-                 { key: 'classy', tag: 'Classy', tagCls: TAG_GREEN, title: 'Charity gala', blurb: 'Attend the host city hospital fundraiser.' },
-                 { key: 'spicy', tag: 'Spicy', tagCls: TAG_AMBER, title: 'Rivalry banter', blurb: 'Talk some trash about your division rivals.' }
-               ].map(opt => (
-                 <button
-                   key={opt.key}
-                   onClick={() => handleCarpetChoice(opt.key)}
-                   className={CHOICE_ROW}
-                 >
-                   <span className="flex justify-between items-start gap-4 w-full">
-                     <span className="flex flex-col min-w-0">
-                       <span className="font-bold leading-tight text-sm sm:text-base text-white">{opt.title}</span>
-                       <span className="text-[10px] sm:text-xs text-slate-400 font-medium mt-0.5">{opt.blurb}</span>
-                     </span>
-                     <span className={opt.tagCls}>{opt.tag}</span>
-                   </span>
-                 </button>
-               ))}
-             </div>
-           </div>
-
-           <div className="flex flex-col sm:flex-row gap-3">
-             <button onClick={handleQuickSim} className="btn-secondary flex-1 py-3 px-6 rounded-xl sports-font text-sm tracking-widest cursor-pointer">
-                Quick sim the weekend
-             </button>
-             {player.age >= 32 && (
-                <button onClick={handleDecline} className="btn-secondary flex-1 py-3 px-6 rounded-xl sports-font text-sm tracking-widest cursor-pointer">
-                   Decline and rest
-                </button>
-             )}
-           </div>
-         </div>
-      )}
-
-      {phase === 'declined' && (
-         // On the panel itself, not in a box inside it.
-         <div className="max-w-2xl w-full mt-2 animate-fade-in flex flex-col items-center">
-            <h3 className="text-3xl font-black text-[#ef4444] sports-font uppercase mb-4">INVITATION DECLINED</h3>
-            <p className="text-lg text-slate-300 mb-6 font-sans">
-              You skipped the All-Star weekend to rest. Under league rules, that means an automatic <strong>1-game suspension</strong>. The media is questioning your commitment, and you got the rest you needed (+1 Stamina).
-            </p>
-            <button onClick={() => finishSeason(player)} className="btn-primary w-full py-4 rounded-xl font-black sports-font tracking-widest text-lg uppercase transition-transform hover:scale-105 cursor-pointer">
-              SERVE SUSPENSION & RETURN
-            </button>
-         </div>
-      )}
-      
-      {phase === 'skills-comp' && (
-        <div className="w-full flex flex-col items-center justify-center">
-            <Sides.Provider value={ALL_STARS}>
-            {minigameType === 'accuracy' && <AllStarAccuracy onComplete={handleMinigameComplete} strategy={captainStrategy} />}
-            {minigameType === 'hardestShot' && <AllStarHardestShot onComplete={handleMinigameComplete} strategy={captainStrategy} />}
-            {minigameType === 'fastestSkater' && <AllStarFastestSkater onComplete={handleMinigameComplete} strategy={captainStrategy} />}
-            {minigameType === 'saveStreak' && <AllStarSaveStreak onComplete={handleMinigameComplete} strategy={captainStrategy} />}
-            </Sides.Provider>
-        </div>
-      )}
-
-      {phase === 'result' && skillsFeedback && carpetFeedback && (
-        <div className="max-w-2xl w-full mt-2 animate-fade-in flex flex-col items-center">
-           
-           <p className="text-[10px] font-bold text-[#8c96a8] uppercase tracking-widest mb-1">{skillsFeedback.simmed ? 'YOUR WEEKEND' : 'SKILLS COMPETITION RESULT'}</p>
-           <p className="text-3xl font-black text-white mb-4 sports-font uppercase text-center leading-snug">{skillsFeedback.msg}</p>
-           
-           {!skillsFeedback.simmed && (
-             <div className="bg-[#151a22] border border-slate-700 w-full py-4 rounded-lg flex justify-center divide-x divide-slate-600 mb-6">
-                <div className="px-6 text-center">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">EVENT</p>
-                    <p className="text-lg font-black text-white sports-font">{skillsFeedback.eventName}</p>
-                </div>
-                <div className="px-6 text-center">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">SCORE</p>
-                    <p className="text-lg font-black text-[#F59E0B] sports-font">
-                       {minigameType === 'saveStreak' ? `${skillsFeedback.time} SAVES`
-                          : skillsFeedback.time ? `${skillsFeedback.time.toFixed(2)} SEC`
-                          : `${skillsFeedback.speed.toFixed(1)} MPH`}
-                    </p>
-                </div>
-             </div>
-           )}
-           {skillsFeedback.simmed && <div className="mb-2" />}
-           
-           <p className="text-[10px] font-bold text-[#8c96a8] uppercase tracking-widest mb-3">WEEKEND REWARDS EARNED</p>
-           <div className="flex flex-wrap justify-center gap-1.5 w-full">
-             {(carpetFeedback.fanHit + skillsFeedback.fanBoost) > 0 && (
-               <span className={TAG_GREEN}>
-                 +{Math.min(50, carpetFeedback.fanHit + skillsFeedback.fanBoost)} FANS
-               </span>
-             )}
-             {skillsFeedback.ovrBoost > 0 && (
-               <span className={TAG_BLUE}>
-                 +{Math.min(2, skillsFeedback.ovrBoost)} OVR
-               </span>
-             )}
-             {carpetFeedback.mediaHit > 0 && (
-               <span className={TAG_BLUE}>
-                 +{carpetFeedback.mediaHit} MEDIA TRUST
-               </span>
-             )}
-           </div>
-
-           <button onClick={finishAllStar} className="mt-8 btn-primary w-full py-4 rounded-xl font-black sports-font tracking-widest text-lg uppercase transition-transform hover:scale-105 cursor-pointer">
-             RETURN TO SEASON
-           </button>
-        </div>
-      )}
-    </div>
+    <Page>
+      {steps}
+      <Split look={BLUE} story={(
+        <>
+          {stars}
+          <Title size={80}>{player.league === 'NCAA' ? 'All-American Weekend' : 'All-Star Weekend'}</Title>
+          <Lead>{isCaptain ? 'You’re a captain, one of the league’s top vote-getters. ' : ''}The carpet outside the arena in {city} is swarming with media. How do you turn up?</Lead>
+          {isCaptain && (
+            <div className="mt-4 web:mt-7 bg-navy px-4 py-3.5 web:px-[22px] web:py-5">
+              <h2 className="head text-[18px] web:text-[21px] leading-[1.12]">Pick Your Team</h2>
+              <p className="mt-1 text-[15px] web:text-[17px] leading-[1.4] font-medium">You draft a squad for the {eventName}. What you go for helps you in the skills on Saturday.</p>
+              <div role="group" aria-label="What you go for" className="mt-3 grid grid-cols-3 gap-1.5">
+                {[['speed', 'Speed'], ['power', 'Power'], ['grit', '200-Foot']].map(([key, label]) => <Press key={key} on={captainStrategy === key} onClick={() => handleCaptainDraft(key)} className="!px-2">{label}</Press>)}
+              </div>
+            </div>
+          )}
+        </>
+      )}>
+        <Choices>
+          <Choice title="Sign autographs" line="Sign hockey sticks and posters for the kids until the Sharpie runs out." tag={<span className="block mb-[9px]"><Tag>Safe</Tag></span>} onClick={() => handleCarpetChoice('safe')} />
+          <Choice title="Drip check" line="Wear an absurdly flashy designer outfit." risk={0.6} onClick={() => handleCarpetChoice('risky')} />
+          <Choice title="Charity gala" line="Attend the host city hospital fundraiser." tag={<span className="block mb-[9px]"><Tag bg="#1F5FD0">Classy</Tag></span>} onClick={() => handleCarpetChoice('classy')} />
+          <Choice title="Rivalry banter" line="Talk some trash about your division rivals." tag={<span className="block mb-[9px]"><Tag bg="#8A5208">Spicy</Tag></span>} onClick={() => handleCarpetChoice('spicy')} />
+          <div className="flex gap-2">
+            <Press onClick={handleQuickSim} className="flex-1 !min-h-[56px]">Skip to Sunday Night</Press>
+            {player.age >= 32 && <Press onClick={handleDecline} className="flex-1 !min-h-[56px]">Decline and Rest</Press>}
+          </div>
+        </Choices>
+      </Split>
+    </Page>
   );
 }

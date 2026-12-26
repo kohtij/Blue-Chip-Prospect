@@ -1,105 +1,71 @@
 // THE SHOOTOUT ON SCREEN (rules in shootout.js): six men to pick three from,
 // numbered in the order he taps them, then what each one did and who took it
-// badly. His design, 24 December.
-import { TAG_GREEN, TAG_RED, TITLE_MD } from '../utils/ui';
-import PerkChip from '../components/PerkChip';
+// badly.
+import { Go, Page, Split, Steps, Title } from '../home/kit';
+import { say } from '../home/words';
+import { boxes } from './boxes';
 import { MOODS } from './shootout';
 
-const Panel = ({ top, kicker, tone, text, children }) => (
-  <section className="game-panel p-5 sm:p-10 flex flex-col gap-5 sm:gap-6">
-    {top}
-    <div className="sm:min-h-[118px]">
-      <span className="block text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.12em] mb-2" style={{ color: tone }}>{kicker}</span>
-      <h2 className={TITLE_MD}>Shootout</h2>
-      <p className="mt-2.5 text-sm sm:text-lg leading-relaxed text-slate-300">{text}</p>
-    </div>
-    {children}
-  </section>
+const Frame = ({ look, steps, at, story, children }) => (
+  <Page><Steps steps={steps} at={at} look={look} /><Split look={look} width="web:w-[440px]" className="web:flex web:flex-col web:justify-center" story={story}>{children}</Split></Page>
 );
 
-const Chips = ({ works, fails, leads }) => {
-  const group = (lead, list = [], isFlaw = false) => !!list.length && (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {leads && <span className="text-[13px] font-bold text-[#aab4c8]">{lead}</span>}
-      {list.map(p => <PerkChip key={p.name} perk={p} isFlaw={isFlaw} cell />)}
-    </div>
-  );
-  return <div className="flex flex-wrap items-center gap-x-4 gap-y-2">{group('Win', works?.perks)}{group('Lose', fails?.flaws, true)}</div>;
-};
-
-export function ShootoutPick({ top, kicker, tone, text, six, order, stakes, onOrder, onGo }) {
+export function ShootoutPick({ look, steps, at, before, text, six, order, stakes, onOrder, onGo }) {
   const need = 3 - order.length;
   const tap = (id) => (order.includes(id) ? onOrder(order.filter(x => x !== id)) : need && onOrder([...order, id]));
+  const both = [...boxes(stakes.works).filter(x => !x.bad).map(x => ({ ...x, l: `${x.l} if You Win` })), ...boxes(stakes.fails).filter(x => x.bad).map(x => ({ ...x, l: `${x.l} if You Lose` }))];
   return (
-    <Panel top={top} kicker={kicker} tone={tone} text={text}>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+    <Frame look={look} steps={steps} at={at} story={(
+      <>
+        <p className="mb-1.5 text-[16px] web:text-[19px] leading-[1.25] font-bold">{before}</p>
+        <Title size={60} phone={36}>Shootout</Title>
+        <p className="mt-2.5 web:mt-3.5 text-[17px] web:text-[21px] leading-[1.45] font-medium">{say(text)}</p>
+        <div className="mt-4 web:mt-[34px] flex flex-wrap gap-x-8 gap-y-3 web:gap-x-10 web:gap-y-6">{both.map(x => <div key={x.l}><b className="wide block text-[27px] web:text-[44px] leading-[.95]">{x.v}</b><span className="label block mt-0.5 text-[15px] web:text-[18px] leading-[1.2] font-medium">{x.l}</span></div>)}</div>
+      </>
+    )}>
+      <div className="grid gap-2 web:grid-cols-2">
         {six.map(m => {
-          const at = order.indexOf(m.id);
-          const on = at >= 0;
-          const mood = MOODS[m.mood];
+          const n = order.indexOf(m.id) + 1, mood = MOODS[m.mood];
           return (
-            <button key={m.id} type="button" aria-pressed={on} data-play={!on && need ? '' : undefined} onClick={() => tap(m.id)}
-                    className={`rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3.5 min-h-[78px] sm:min-h-[100px] flex items-center gap-3 sm:gap-3.5 text-left cursor-pointer transition-colors ${on ? 'bg-[rgba(63,108,245,0.34)]' : 'bg-white/[0.045] hover:bg-white/[0.09]'}`}>
-              <span className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-base font-black text-white ${on ? 'bg-[#3F6CF5]' : 'bg-white/[0.07]'}`}>{on ? at + 1 : ''}</span>
-              <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                <span className="text-[15px] sm:text-base font-extrabold leading-tight text-white break-words">{m.name}</span>
-                <span className="text-[13px] font-semibold leading-snug text-[#c3cbdb]">{m.pos}, {m.ovr} OVR, {m.archetype}</span>
-                {mood && <span className={`text-[13px] font-bold leading-snug ${mood.good ? 'text-[#22E748]' : 'text-[#F59E0B]'}`}>{mood.text}</span>}
-              </span>
-              <span className="shrink-0 flex flex-col items-end gap-1">
-                <span className="text-[22px] font-black leading-none text-white tabular-nums">{m.chance}%</span>
-                <span className="text-xs font-semibold text-[#c3cbdb]">to score</span>
-              </span>
+            <button key={m.id} type="button" aria-pressed={n > 0} data-play={!n && need ? '' : undefined} onClick={() => tap(m.id)} className="press w-full min-h-[86px] web:min-h-[116px] px-3 web:px-[18px] py-2.5 flex items-center gap-3 web:gap-4">
+              <span className={`wide w-11 h-11 web:w-[58px] web:h-[58px] shrink-0 flex items-center justify-center text-[27px] web:text-[36px] leading-none ${n ? 'bg-ink text-white' : 'bg-[#3A3733]'}`}>{n || ''}</span>
+              <span className="flex-1 min-w-0"><b className="head block text-[18px] web:text-[21px] leading-[1.1]">{m.name}</b><span className="block mt-1 text-[15px] leading-[1.25] font-semibold">{m.pos}, {m.ovr}, {m.archetype}</span>{mood && <span className="block mt-0.5 text-[15px] leading-[1.2] font-extrabold">{mood.text}</span>}</span>
+              <span className="shrink-0 text-right"><b className="wide block text-[27px] web:text-[36px] leading-[.9]">{m.chance}%</b><span className="text-[14px] font-medium opacity-80">to score</span></span>
             </button>
           );
         })}
       </div>
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-        <div className="h-14 flex items-center justify-center sm:justify-start sm:w-56 shrink-0">
-          {need
-            ? <span className="text-base font-bold text-[#aab4c8]">Pick {need} {order.length ? 'more' : 'shooters'}</span>
-            : <button type="button" data-play onClick={onGo} className="btn-primary w-full h-14 rounded-xl text-base sports-font tracking-widest uppercase cursor-pointer">Send Them Out</button>}
-        </div>
-        <Chips {...stakes} leads />
+      <div className="mt-4 web:mt-7 min-h-[66px] web:min-h-[88px] flex items-center">
+        {need ? <p className="head text-[20px] web:text-[27px]">Pick {need} {order.length ? 'More' : 'Shooters'}</p> : <Go onClick={onGo}>Send Them Out</Go>}
       </div>
-    </Panel>
+    </Frame>
   );
 }
 
-function Mark({ scored }) {
-  if (scored === null) return <span className="w-9 h-9 shrink-0 rounded-full bg-white/[0.07]" />;
-  return (
-    <span className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center ${scored ? 'bg-[#22E748]' : 'bg-[#ef4444]'}`}>
-      <svg role="img" aria-label={scored ? 'Scored' : 'Missed'} width="18" height="18" viewBox="0 0 18 18" fill="none" stroke={scored ? '#07130a' : '#ffffff'} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-        <path d={scored ? 'M3.5 9.5 L7.5 13.5 L14.5 5' : 'M4.5 4.5 L13.5 13.5 M13.5 4.5 L4.5 13.5'} />
-      </svg>
-    </span>
-  );
-}
-const View = ({ n }) => (n ? <span className={`${n > 0 ? TAG_GREEN : TAG_RED} shrink-0`}>{n > 0 ? '+' : ''}{n} VIEW</span> : null);
+const Took = ({ n }) => (n ? <span className="shrink-0 px-3 web:px-4 self-stretch flex flex-col justify-center text-white" style={{ background: n > 0 ? '#0A7A3D' : '#C2122B' }}><b className="wide text-[20px] web:text-[25px] leading-none">{n > 0 ? '+' : ''}{n}</b><span className="mt-0.5 text-[14px] font-medium">His View</span></span> : null);
 
-export function ShootoutResult({ top, result: r, chips, children }) {
+export function ShootoutResult({ look, steps, at, result: r, chips, go, onGo }) {
+  const gave = boxes(chips);
   return (
-    <Panel top={top} kicker={`You ${r.won ? 'won' : 'lost'} it ${r.won ? `${r.us}-${r.them}` : `${r.them}-${r.us}`}`} tone={r.won ? '#22E748' : '#f87171'} text={r.text}>
-      <div className="flex flex-col gap-2 sm:min-h-[316px]">
+    <Frame look={look} steps={steps} at={at} story={(
+      <>
+        <Title size={60} phone={36}>{r.won ? 'You Won It' : 'You Lost It'}</Title>
+        <b className="wide block mt-4 web:mt-[30px] text-[74px] web:text-[150px] leading-[.85]">{r.us}-{r.them}</b>
+        <p className="mt-3 web:mt-[18px] text-[17px] web:text-[21px] leading-[1.45] font-medium">{say(r.text)}</p>
+        {gave.length > 0 && <div className="mt-4 web:mt-7 flex flex-wrap gap-x-8 gap-y-3 web:gap-x-10">{gave.map(x => <div key={x.l}><b className="wide block text-[27px] web:text-[40px] leading-[.95]">{x.v}</b><span className="label block mt-0.5 text-[15px] web:text-[17px] leading-[1.2] font-medium">{x.l}</span></div>)}</div>}
+      </>
+    )}>
+      <ol className="list-none flex flex-col gap-2">
         {r.shots.map(s => (
-          <div key={s.id} className={`rounded-xl px-3.5 sm:px-4 py-3 bg-white/[0.045] flex items-center gap-3 sm:gap-3.5`}>
-            <Mark scored={s.scored} />
-            <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-              <span className="text-[15px] sm:text-base font-extrabold leading-tight text-white break-words">{s.name}</span>
-              <span className="text-[13px] font-semibold leading-snug text-[#aab4c8]">{s.line}</span>
-            </span>
-            <View n={s.view} />
-          </div>
+          <li key={s.id} className="bg-white min-h-[70px] web:min-h-[84px] flex items-center">
+            <b className="head self-stretch w-[86px] web:w-[120px] shrink-0 flex items-center justify-center text-white text-[16px] web:text-[21px]" style={{ background: s.scored === null ? '#46505C' : s.scored ? '#0A7A3D' : '#C2122B' }}>{s.scored === null ? 'Not Needed' : s.scored ? 'Scored' : 'Missed'}</b>
+            <span className="flex-1 min-w-0 px-3.5 web:px-5 py-2"><b className="head block text-[17px] web:text-[21px] leading-[1.15]">{s.name}</b><span className="block mt-0.5 text-[15px] web:text-[17px] leading-[1.3] font-medium">{s.line}</span></span>
+            <Took n={s.view} />
+          </li>
         ))}
-        {r.sat && (
-          <div className="rounded-xl px-3.5 sm:px-4 py-3 bg-[#ef4444]/[0.09] flex items-center gap-3 sm:gap-3.5">
-            <span className="flex-1 min-w-0 text-sm sm:text-[15px] font-semibold leading-relaxed text-slate-300">{r.sat.name} sat and watched. He wanted one of those.</span>
-            <View n={r.sat.view} />
-          </div>
-        )}
-      </div>
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4">{children}<Chips works={chips} fails={chips} /></div>
-    </Panel>
+        {r.sat && <li className="bg-white min-h-[70px] flex items-center"><span className="flex-1 min-w-0 px-3.5 web:px-5 py-3 text-[16px] web:text-[18px] leading-[1.35] font-semibold">{r.sat.name} sat and watched. He wanted one of those.</span><Took n={r.sat.view} /></li>}
+      </ol>
+      <Go onClick={onGo} className="mt-4 web:mt-7">{go}</Go>
+    </Frame>
   );
 }

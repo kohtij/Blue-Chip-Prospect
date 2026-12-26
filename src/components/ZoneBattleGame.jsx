@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useEffect } from '../utils/still';
 import { lerpDifficulty } from '../utils/stakes';
 import { getActiveStat } from '../utils/gameHelpers';
 import { momentEdge } from '../data/archetypes';
 import { SlotSheet, Marker, Puck, Stick, Surface } from './rink/Ice';
 import { SLOT, SLOT_VIEW } from './rink/geometry';
-import { Stage, Hud, Clock, Verdict } from './minigame/Shell';
+import { Stage, Hud, Clock, Verdict, ActionButton } from './minigame/Shell';
 import { PLAY_MS, along, easeBoth, easeOut, mix, netGive, span, usePlay } from '../utils/play';
-import { isPress, useGameKeys } from '../utils/a11y';
+import { useGameKeys } from '../utils/a11y';
 
 // The net-front battle.
 //
@@ -198,7 +199,7 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
     : status === 'lost' ? along([puck, PUCK_ROW], [goalie[0], goalie[1] - 3.4], span(t, 60, 360))
       : [puck, PUCK_ROW];
   const tail = won && t >= TIP ? along(blade, at, 0.6) : along([puck, PUCK_ROW], at, 0.6);
-  const ice = inLane ? '34,231,72' : '245,158,11';
+  const ice = inLane ? '11,138,67' : '217,121,0';
 
   // The arrow keys (or A and D) work the two sides, one shove a press, the
   // same as a tap on the buttons. Holding a key down doesn't repeat it.
@@ -215,20 +216,7 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
                standing. It measures how close the tip is: it climbs only while
                you are under the puck, and filling it wins the shift. The label
                says that now. */
-            <div className="flex items-center gap-2 min-w-[150px]">
-              <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] text-[#8c96a8]">
-                Tip
-              </span>
-              <span className="relative h-1.5 w-20 rounded-full bg-[rgba(255,255,255,0.08)] overflow-hidden">
-                <span
-                  className={`absolute inset-y-0 left-0 rounded-full ${inLane ? 'bg-[#22E748]' : 'bg-[#F59E0B]'}`}
-                  style={{ width: `${hold}%`, transition: 'width 60ms linear' }}
-                />
-              </span>
-              <span className={`text-[9px] sm:text-[10px] font-black number-font tabular-nums ${inLane ? 'text-[#22E748]' : 'text-[#8c96a8]'}`}>
-                {Math.round(hold)}%
-              </span>
-            </div>
+            <div className="hi-row"><b>Tip</b><span className="hi-bar"><i className={inLane ? 'good' : ''} style={{ width: `${hold}%` }} /></span><strong>{Math.round(hold)}%</strong></div>
           }
           right={status === 'live' ? <Clock msLeft={msLeft} msTotal={RUN_MS} /> : null}
         />
@@ -265,8 +253,8 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
                 <stop offset="1" stopColor={`rgb(${ice})`} stopOpacity="0.26" />
               </linearGradient>
             </defs>
-            <rect x={me - REACH} y="38" width={REACH * 2} height="28" rx="4" fill="url(#my-ice)"
-                  stroke={`rgba(${ice},0.5)`} strokeWidth="0.7" />
+            <path d={`M ${me} 63 L ${me - REACH - 1} 41 A ${REACH + 16} ${REACH + 16} 0 0 1 ${me + REACH + 1} 41 Z`} fill={`rgba(${ice},0.24)`} />
+            <path d={`M ${me - REACH - 1} 41 A ${REACH + 16} ${REACH + 16} 0 0 1 ${me + REACH + 1} 41`} fill="none" stroke={`rgb(${ice})`} strokeWidth="1.6" />
             <line x1={puck} y1={PUCK_ROW + 3.5} x2={puck} y2="66" stroke={`rgba(${ice},0.6)`} strokeWidth="0.8" strokeDasharray="2 2.4" />
             {!inLane && (
               <line x1={puck} y1="43" x2={me + Math.sign(puck - me) * REACH} y2="43" stroke={`rgba(${ice},0.8)`} strokeWidth="0.9" />
@@ -294,39 +282,20 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
         <Stick from={[mine[0] + 1.5, MY_ROW - 1]} to={blade} width={1.2} />
         <Marker at={mine} kind="me" label="YOU" r="5.2" />
         <line x1={mix(his[0], mine[0], 0.35)} y1={his[1] + 4.6} x2={mix(his[0], mine[0], 1.1)} y2={MY_ROW + 4.4}
-              stroke="rgba(203,213,225,0.9)" strokeWidth="1.2" strokeLinecap="round" />
+              stroke="#5B6673" strokeWidth="1.2" strokeLinecap="round" />
         {status === 'live' && [0, 3].map(d => (
           <path key={d} d={`M ${mine[0] + lean * (8.2 + d) - lean * 1.6} ${MY_ROW - 2.4} l ${lean * 2.2} 2.4 l ${-lean * 2.2} 2.4`}
-                stroke={`rgba(239,68,68,${d ? 0.5 : 0.95})`} strokeWidth="1.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                stroke={`rgba(194,18,43,${d ? 0.5 : 0.95})`} strokeWidth="1.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
         ))}
 
         {/* The puck, worked around above the paint. */}
         {status !== 'live' && t > 0 && t < THERE && (
-          <line x1={tail[0]} y1={tail[1]} x2={at[0]} y2={at[1]} stroke="rgba(255,255,255,0.35)" strokeWidth="2.8" strokeLinecap="round" />
+          <line x1={tail[0]} y1={tail[1]} x2={at[0]} y2={at[1]} stroke="rgba(20,18,14,0.25)" strokeWidth="2.8" strokeLinecap="round" />
         )}
         <Puck at={at} r="2.3" glow={status === 'live' && inLane} />
       </Surface>
 
-      <div className="flex gap-2 p-3 select-none">
-        <button
-          type="button"
-          onPointerDown={() => shove(-1)}
-          onKeyDown={e => { if (isPress(e)) shove(-1); }}
-          disabled={status !== 'live'}
-          className="flex-1 py-4 rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#101319] text-slate-200 font-black text-[11px] sm:text-xs uppercase tracking-[0.16em] hover:border-[#3F6CF5]/70 hover:text-white transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default"
-        >
-          Work left
-        </button>
-        <button
-          type="button"
-          onPointerDown={() => shove(1)}
-          onKeyDown={e => { if (isPress(e)) shove(1); }}
-          disabled={status !== 'live'}
-          className="flex-1 py-4 rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#101319] text-slate-200 font-black text-[11px] sm:text-xs uppercase tracking-[0.16em] hover:border-[#3F6CF5]/70 hover:text-white transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default"
-        >
-          Work right
-        </button>
-      </div>
+      <div className="hi-btns">{[-1, 1].map(d => <ActionButton key={d} onClick={() => shove(d)} disabled={status !== 'live'}>{d < 0 ? 'Work left' : 'Work right'}</ActionButton>)}</div>
     </Stage>
   );
 }

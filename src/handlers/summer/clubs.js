@@ -127,7 +127,7 @@ export function promotionAndRelegation({
       const expiring = !(player.contract?.years > 0);
       if (pr.mine.dir === 'up') {
         setActiveEvent({
-          title: '⬆️ PROMOTED',
+          title: '⬆️ PROMOTED', to: pr.mine.to,
           desc: `${club} won promotion. Next season they play in ${where}, and so do you.${expiring ? ' Your contract is up, so the club will have to sign you again first.' : ''}`,
           choices: [{
             label: 'Go up with them',
@@ -141,7 +141,7 @@ export function promotionAndRelegation({
         });
       } else {
         setActiveEvent({
-          title: '⬇️ RELEGATED',
+          title: '⬇️ RELEGATED', to: pr.mine.to,
           desc: expiring
             ? `${club} are going down to ${where}. Your contract is up, so where you play next season is decided in free agency.`
             : `${club} are going down to ${where}. The club wants to keep the group together and come straight back up, and you're under contract for ${player.contract.years === 1 ? 'one more year' : `${['two', 'three', 'four', 'five'][player.contract.years - 2] || player.contract.years} more years`}.`,

@@ -27,16 +27,6 @@ export function formOf(seg) {
   return { key: 'steady', label: 'Steady', tone: 'text-slate-300' };
 }
 
-// What the last stretch looked like, as a stat line.
-export function stretchLine(seg, pos) {
-  if (!seg || !(seg.games > 0)) return null;
-  if (pos === 'G') {
-    const sv = seg.shots > 0 ? (seg.saves / seg.shots).toFixed(3).replace('0.', '.') : '.000';
-    return { value: sv, label: `SV% in ${seg.games} GP` };
-  }
-  return { value: `${(seg.g || 0) + (seg.a || 0)} pts`, label: `in ${seg.games} GP` };
-}
-
 // Coaches notice. A hot stretch earns a few more shifts in the third period,
 // a cold one costs a few. Small, because one stretch is one stretch.
 export function formTrust(seg) {

@@ -1,141 +1,86 @@
-import 'react';
 import { useAppContext } from '../AppContext';
 import { pressHits } from '../handlers/pressConference';
+import { Choices, Crest, Gains, Go, Page, Split, Steps, Story, Tag, Verdict } from '../home/kit';
+import { ground, useLook } from '../home/look';
+import { say } from '../home/words';
 import { PRESS_VIBES } from '../utils/appHelpers';
-import { TAG, TITLE_MD } from '../utils/ui';
 
 // What the room made of him, by how many answers landed.
 const VERDICTS = [
-  { title: 'PR Disaster', color: 'text-[#f87171]', text: 'You alienated everyone.', pills: ['-15 Fans', '-1 OVR'] },
-  { title: 'Mixed Reception', color: 'text-[#F59E0B]', text: 'They twisted your words.', pills: ['-5 Fans'] },
-  { title: 'Good Conference', color: 'text-[#60a5fa]', text: 'Solid, measured answers.', pills: ['+5 Fans'] },
-  { title: 'Flawless Conference', color: 'text-[#22E748]', text: 'You read every one of them right.', pills: ['+15 Fans', '+1 OVR'] }
+  { title: 'PR Disaster', text: 'You alienated everyone. None of the three landed.', gains: [{ v: '-15', l: 'Fans', bad: true }, { v: '-1', l: 'OVR', bad: true }] },
+  { title: 'Mixed Reception', text: 'They twisted your words. One of the three landed.', gains: [{ v: '-5', l: 'Fans', bad: true }] },
+  { title: 'Good Conference', text: 'Solid, measured answers. Two of the three landed.', gains: [{ v: '+5', l: 'Fans' }] },
+  { title: 'Flawless Conference', text: 'You read every one of them right.', gains: [{ v: '+15', l: 'Fans' }, { v: '+1', l: 'OVR' }] }
 ];
+const VIBE = { professional: '#1F5FD0', passionate: '#C2122B', humble: '#0A7A3D', cocky: '#8A5208' };
 
 export default function PressScreen() {
   const { activePress, handleEndPress, handlePressAnswer, player, pressAnswerKeys } = useAppContext();
-  return (() => {
-          const q = activePress.questions[activePress.currentQ];
-          const journalist = activePress.journalists[activePress.currentQ];
-          const answerKeys = pressAnswerKeys;
-          const over = activePress.answers.length === 3;
-          const verdict = VERDICTS[pressHits(activePress)];
+  const look = useLook();
+  const { currentQ, answers, journalists = [], questions } = activePress;
+  const hit = (i) => answers[i] === journalists[i]?.id;
+  const label = (id) => (PRESS_VIBES[id]?.label || '').toLowerCase();
 
-          return (
-            <div className="game-panel p-4 sm:p-8 mt-2 text-left">
-              <h2 className={`${TITLE_MD} mb-5 sm:mb-7`}>The press conference</h2>
+  if (answers.length === 3) {
+    const v = VERDICTS[pressHits(activePress)];
+    return (
+      <Page>
+        <Split look={look} className="web:flex web:flex-col web:justify-center" story={(
+          <Story look={look} team={player.team} league={player.league} title={v.title} size={66} after={<Gains items={v.gains} className="mt-4 web:mt-7" />}>{v.text}</Story>
+        )}>
+          <div role="status" className="flex flex-col gap-2 web:gap-3">
+            {answers.map((ans, i) => (
+              <Verdict key={i} good={hit(i)} word={hit(i) ? 'Match' : 'Miss'}
+                       title={[journalists[i]?.name, journalists[i]?.outlet].filter(Boolean).join(', ') || `Question ${i + 1}`}
+                       line={`Called for ${label(journalists[i]?.id)}, got ${hit(i) ? 'it' : label(ans)}.`} />
+            ))}
+          </div>
+          <Go onClick={handleEndPress} className="mt-4 web:mt-6">Back to the Season</Go>
+        </Split>
+      </Page>
+    );
+  }
 
-              {/* The question and the verdict share the same space, so the
-                  panel keeps its size when the verdict comes up. */}
-              <div className="grid">
-              <div key={activePress.answers.length} inert={over} className={`[grid-area:1/1] min-w-0 ${over ? 'invisible' : 'fade-up'}`}>
-              
-              <div className="bg-[#101319] border border-[rgba(255,255,255,0.065)] rounded-xl p-4 sm:p-5 mb-4 sm:mb-6 flex flex-col justify-center min-h-[100px]">
-                <p className="text-[10px] sm:text-xs font-bold text-[#F59E0B] tracking-widest uppercase mb-1 font-sans">QUESTION {activePress.currentQ + 1} FROM:</p>
-                
-                {player.hockeyIQ >= 75 ? (
-                  <>
-                    <p className="text-sm sm:text-base font-black text-white mb-1 flex items-center flex-wrap gap-2">
-                      🎙️ {journalist?.name}
-                      {journalist?.outlet && <span className={`${TAG} text-[#c084fc]`}>{journalist.outlet}</span>}
-                    </p>
-                  </>
-                ) : player.hockeyIQ >= 60 ? (
-                  <>
-                    <p className="text-sm sm:text-base font-black text-white mb-1 flex items-center flex-wrap gap-2">
-                      🎙️ {journalist?.name}
-                      {journalist?.outlet && <span className={`${TAG} text-[#c084fc]`}>{journalist.outlet}</span>}
-                    </p>
-                    <p className="text-xs sm:text-sm text-[#8c96a8]">You can't quite tell what they're after. The question itself might give it away.</p>
-                  </>
-                ) : (
-                  <>
-                    <p className="text-sm sm:text-base font-black text-white mb-1">🎙️ Unfamiliar Reporter</p>
-                    <p className="text-xs sm:text-sm text-[#8c96a8]">You have no idea who this is or what they want to hear.</p>
-                  </>
-                )}
-              </div>
-
-              {player.hockeyIQ >= 75 && (
-                <div className="bg-[#3F6CF5]/10 border border-[#3F6CF5]/30 p-3 sm:p-4 rounded-xl mb-4 sm:mb-6 flex items-center gap-3">
-                  <span className="text-xl sm:text-3xl">🧠</span>
-                  <div>
-                    <p className="text-[#9FB4FF] text-[9px] sm:text-[10px] font-black tracking-widest uppercase mb-1">HIGH IQ INSIGHT</p>
-                    <p className="text-slate-300 text-[10px] sm:text-sm font-medium">This one wants a <span className="font-bold text-white uppercase">{journalist?.id}</span> answer.</p>
-                  </div>
-                </div>
-              )}
-
-              <p className="text-[9px] sm:text-[10px] font-bold text-[#3b82f6] tracking-widest uppercase mb-2">QUESTION {activePress.currentQ + 1} OF 3</p>
-              <h3 className="text-lg sm:text-2xl font-bold text-white mb-4 sm:mb-6 leading-snug">"{q?.q}"</h3>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-6">
-                {answerKeys.map((vibeKey) => {
-                  const vibe = PRESS_VIBES[vibeKey];
-                  
-                  // Pick a string deterministically to satisfy React purity rules
-                  const seed = (player.age || 18) + activePress.currentQ + (player.stats?.seasonsPlayed || 0);
-                  const answerText = Array.isArray(q.answers[vibeKey]) 
-                    ? q.answers[vibeKey][seed % q.answers[vibeKey].length]
-                    : q.answers[vibeKey];
-
-                  return (
-                    <button key={vibeKey} onClick={() => handlePressAnswer(vibeKey)} className="bg-[#101319] hover:bg-[#151a22] border border-[rgba(255,255,255,0.065)] text-left p-4 sm:p-5 rounded-xl transition-colors group flex flex-col justify-center cursor-pointer h-auto">
-                       <p className="text-sm sm:text-base text-slate-300 font-medium group-hover:text-white transition-colors italic leading-relaxed">
-                         "{answerText}"
-                       </p>
-                       
-                       {player.hockeyIQ >= 75 && (
-                         <div className="flex items-center gap-2 mt-3 opacity-40 group-hover:opacity-100 transition-opacity">
-                           <span className={`${TAG} ${vibe.color}`}>
-                             {vibe.icon} {vibe.label}
-                           </span>
-                         </div>
-                       )}
-                    </button>
-                  )
-                })}
-              </div>
-              </div>
-
-              {over && (
-                <div role="status" className="fade-up [grid-area:1/1] min-w-0 mb-6 flex flex-col gap-5 sm:gap-7">
-                  <div className="flex-1 flex flex-col items-center justify-center text-center">
-                    <h3 className={`text-2xl sm:text-4xl font-black uppercase tracking-tight leading-none text-balance ${verdict.color}`}>{verdict.title}</h3>
-                    <p className="mt-2 text-sm sm:text-base text-slate-300">{verdict.text}</p>
-                    <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                      {verdict.pills.map(t => <span key={t} className={`${TAG} ${t.startsWith('-') ? 'text-[#f87171]' : 'text-[#22E748]'}`}>{t}</span>)}
-                    </div>
-                  </div>
-                  <ul className="flex flex-col gap-2">
-                    {activePress.answers.map((ans, i) => {
-                      const hit = ans === activePress.journalists?.[i]?.id;
-                      const wanted = PRESS_VIBES[activePress.journalists?.[i]?.id];
-                      return (
-                        <li key={i} className={`grid grid-cols-[minmax(0,1fr)_auto] gap-3 items-center rounded-xl px-4 py-3 ${hit ? 'bg-[#22E748]/10' : 'bg-[#f87171]/10'}`}>
-                          <span className="min-w-0">
-                            <span className="block text-sm font-bold text-white break-words">{activePress.journalists?.[i]?.name || `Question ${i + 1}`}</span>
-                            <span className="block mt-0.5 text-xs text-slate-300">
-                              {hit ? `Called for ${wanted?.label}, got it.` : `Called for ${wanted?.label}, got ${PRESS_VIBES[ans]?.label}.`}
-                            </span>
-                          </span>
-                          <span className={`text-sm font-black uppercase ${hit ? 'text-[#22E748]' : 'text-[#f87171]'}`}>{hit ? 'Match' : 'Miss'}</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  <button type="button" onClick={handleEndPress} className="btn-primary w-full py-3.5 rounded-xl text-base sm:text-lg cursor-pointer">Continue</button>
-                </div>
-              )}
-              </div>
-
-              <div className="flex gap-2 w-full h-1 mt-auto">
-                 {[0,1,2].map(step => {
-                    const ans = activePress.answers[step];
-                    return <div key={step} className={`flex-1 rounded-full transition-colors ${ans && over ? (ans === activePress.journalists?.[step]?.id ? 'bg-[#22E748]' : 'bg-[#f87171]') : step <= activePress.currentQ ? 'bg-[#3b82f6]' : 'bg-[#1c222c]'}`}></div>;
-                 })}
-              </div>
-            </div>
-          );
-        })();
+  const q = questions[currentQ];
+  const who = journalists[currentQ];
+  // How well he reads the room: a clever player knows what the reporter is
+  // after, an average one knows who's asking, and the rest know neither.
+  const reads = player.hockeyIQ >= 75, knows = player.hockeyIQ >= 60;
+  // One wording for the whole question, whatever redraws the screen.
+  const seed = (player.age || 18) + currentQ + (player.stats?.seasonsPlayed || 0);
+  return (
+    <Page>
+      <Steps look={look} at={currentQ} steps={[0, 1, 2].map(i => ({ name: `Question ${i + 1}`, sub: i < currentQ ? (hit(i) ? 'Match' : 'Miss') : i === currentQ ? 'Now' : 'Next' }))} />
+      <Split look={look} width="web:w-[500px]" story={(
+        <>
+          <Crest team={player.team} league={player.league} on={look} className="max-web:hidden w-[126px] h-[100px]" />
+          <div className="flex items-center justify-between gap-3 web:mt-8">
+            <h1 tabIndex={-1} className="wide text-[30px] web:text-[52px] leading-[.98]">The Press Conference</h1>
+            <Crest team={player.team} league={player.league} on={look} className="web:hidden w-[76px] h-[64px]" />
+          </div>
+          <div className="mt-4 web:mt-7 px-4 py-3.5 web:px-[22px] web:py-5" style={ground(look.deep)}>
+            <b className="head block text-[19px] web:text-[23px] leading-[1.15]">{knows ? who?.name : 'Unfamiliar Reporter'}</b>
+            {knows && who?.outlet && <b className="block text-[15px] web:text-[17px]">{who.outlet}</b>}
+            <p className="mt-2 text-[16px] web:text-[17px] leading-[1.4] font-medium">
+              {reads ? <>Looking for {/^[aeiou]/.test(who?.id) ? 'an' : 'a'} <b>{who?.id}</b> answer.</>
+                : knows ? 'You can’t quite tell what they’re after. The question itself might give it away.' : 'You have no idea who this is or what they want to hear.'}
+            </p>
+          </div>
+        </>
+      )}>
+        <h2 key={currentQ} tabIndex={-1} className="head text-[21px] web:text-[27px] leading-[1.22]">{say(`"${q?.q}"`)}</h2>
+        <Choices className="mt-4 web:mt-5">
+          {pressAnswerKeys.map(key => {
+            const words = q.answers[key];
+            return (
+              <button key={key} type="button" data-choice onClick={() => handlePressAnswer(key)} className="press w-full px-4 py-3.5 web:px-6 web:py-[18px] web:min-h-[92px]">
+                {reads && <span className="block mb-2"><Tag bg={VIBE[key]}>{PRESS_VIBES[key]?.label}</Tag></span>}
+                <span className="block text-[17px] web:text-[19px] leading-[1.35] font-semibold">{say(Array.isArray(words) ? words[seed % words.length] : words)}</span>
+              </button>
+            );
+          })}
+        </Choices>
+      </Split>
+    </Page>
+  );
 }
