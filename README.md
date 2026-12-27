@@ -1,46 +1,78 @@
 # Blue Chip Prospect
 
-A text-based hockey career simulator that runs in your browser. You start as a 16-year-old prospect and play out a whole career, from junior hockey and draft night to the NHL, the Olympics and retirement.
+A hockey career simulator you play in the browser. You start at 16 in junior hockey and decide everything from there: the draft, the contracts, the trades, and when to stop. Then you can go behind the bench and do it again as a coach.
 
-**Play it at [blue-chip-prospect.com](https://blue-chip-prospect.com)**
+It's free, there's no account to make, and a career takes about half an hour.
 
-![Blue Chip Prospect](BlueChipProspectLogo.jpg)
+**[Play it at blue-chip-prospect.com](https://blue-chip-prospect.com)**
 
-## What it is
+![The first screen, where you pick a name, position, number, country and junior league](screenshots/create.webp)
 
-You make every decision in a hockey career. Where to play junior, how to train, which contract to sign, what to say to the media, whether to ask for a trade, and when to hang up the skates. Each season is played through choices, short events and position-specific minigames. The game is built to be as close to real hockey as possible, so leagues, playoff formats, contracts, the draft and international hockey follow the real rules.
+## The Game
 
-## Features
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/draft.webp" alt="Draft night, first overall to Ottawa"><br><b>Get drafted.</b> Seven rounds and 224 picks, with a lottery and general managers who each have their own taste.</td>
+    <td width="50%"><img src="screenshots/minigame.webp" alt="The shootout minigame, with a goalie in the net"><br><b>Play the moments.</b> Shootouts, faceoffs, one-timers, shot blocks and more, with their own set for goalies.</td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/playoffs.webp" alt="A first round series with the full bracket underneath"><br><b>Win in the spring.</b> Every league plays its real playoff format, and junior champions go to the Memorial Cup.</td>
+    <td><img src="screenshots/intl.webp" alt="A World Championship group game, with nine plays to pick from"><br><b>Play for your country.</b> World Juniors, World Championships and the Olympics, with promotion and relegation.</td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/coach.webp" alt="A coach deciding whether to call a timeout in a playoff game"><br><b>Coach.</b> Pick a system, make the calls, and answer to an owner who sets a target every season.</td>
+    <td><img src="screenshots/champions.webp" alt="The Stanley Cup champions screen"><br><b>Lift something.</b> Trophies and awards go by their real names, wherever I could find them.</td>
+  </tr>
+</table>
 
-**Getting there**
-- Create a skater or a goalie, pick a nationality and choose a route: the CHL, the USHL, the NCAA or the junior leagues in Sweden and Finland
-- Combine testing, a scouting board that moves during your draft year, and a full seven-round, 224-pick NHL Draft with a lottery
-- Every NHL club drafts with its own general manager's habits, its prospect pool and its team needs, so where you go depends on more than your ranking
+It plays the same on a phone.
 
-**Playing it**
-- Preseason training and camp battles for a roster spot
-- Position-specific minigames for breakaways, faceoffs, one-timers, shot blocks, open-ice hits, shootouts and more
-- Press conferences, dressing room storylines, rivalries and coaching changes
-- A trade deadline, mid-season call-ups and send-downs, injuries and slumps
-- Playoffs that use each league's real format, including play-in rounds, plus the Memorial Cup and All-Star weekend
+<p>
+  <img src="screenshots/phone-draft.webp" width="32%" alt="The draft on a phone">
+  <img src="screenshots/phone-playoffs.webp" width="32%" alt="A playoff series on a phone">
+  <img src="screenshots/phone-coach.webp" width="32%" alt="A coaching decision on a phone">
+</p>
 
-**Contracts and business**
-- Entry-level deals, restricted and unrestricted free agency, qualifying offers, offer sheets and salary arbitration
-- Offers are priced against comparable players from your own draft class
-- Contract negotiation, signing bonuses, no-trade and no-movement clauses, and buyouts
-- Agents, trainers and lifestyle purchases in the store
+## What's in It
 
-**International hockey**
-- World Juniors, World Championships and the Olympics
-- IIHF divisions with promotion and relegation, group tables and medal rounds
+**As a player**
 
-**Behind the bench**
-- Retire at 25 or older and carry on as a coach, from junior hockey and the ECHL up to the NHL and Europe's top leagues
-- Pick an archetype and a system, make the calls in games and in the dressing room, and answer to an owner who sets a target every season
-- Junior drafts, USHL tenders and the CHL Import Draft follow each league's real rules and calendar
+- Skaters and goalies from 24 countries, starting in junior hockey in North America or Europe
+- 44 leagues and 776 clubs, each with a full roster of players who have careers of their own
+- A combine, a scouting list and a draft class you're measured against for as long as you play
+- Entry-level deals, free agency, offer sheets, arbitration, no-trade clauses and buyouts
+- Camp battles, call-ups, injuries, press conferences, rivals and trouble in the dressing room
+- Numbers you can't wear, because the club has them in the rafters
+- Real records to chase, awards, achievements and a Hall of Fame case
 
-**The long game**
-- Aging, declining ratings, career-ending injuries and forced retirement
-- Real club and league records you can break, sourced from published record books
-- Awards, All-Star teams, achievements and a Hall of Fame case
-- A retirement screen with your Career Score, every season you played and how your career compares to the rest of your
+**As a coach**
+
+- Retire as a player at 25 or older and carry on, or start as a coach at 30
+- Jobs from junior hockey and the ECHL up to the NHL and Europe's top leagues
+- Junior drafts, USHL tenders and the CHL Import Draft by each league's own rules
+
+## Running It Yourself
+
+You need [Node.js](https://nodejs.org) 22.12 or newer.
+
+```
+npm install
+npm run dev
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run build` | Builds the site into `dist` |
+| `npm run lint` | Checks the code |
+| `npm run test:coach` | Runs the tests for both careers |
+| `npm run check` | Plays whole careers in a browser and looks for errors |
+| `npm run check:coach` | Does the same for coaching careers |
+| `npm run images` | Downloads any logo, flag or crest that's missing |
+
+It's built with React, Vite and Tailwind CSS. Careers are saved in the browser, so there's no server to set up.
+
+## Who Made It
+
+Antonio Ferreira. Found a bug or have an idea? Write to [@ferreirahockey](https://x.com/ferreirahockey) on X or ferreirahockey@gmail.com.
+
+Blue Chip Prospect is an independent fan project. It isn't endorsed by or connected with the NHL, the NHLPA, the IIHF, the CHL, the NCAA, or any league, club or federation in it. Team names, logos and trademarks belong to their owners.

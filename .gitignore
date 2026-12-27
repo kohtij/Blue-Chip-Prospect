@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Notes and originals that stay on this computer
+/docs/
+/MDs/
+/HANDOVER*.md
+/Coaching Career Roadmap*.md
+/BlueChipProspectLogo.jpg
+*.code-workspace
