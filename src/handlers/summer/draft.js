@@ -62,7 +62,7 @@ export function draftEntry({
     // wherever he plays.
     if ((player.nat === 'RUS' || currentLeague === 'KHL') && !player.storylines?.russianFactorHandled) {
       setActiveEvent({
-        title: '🇷🇺 THE RUSSIAN FACTOR',
+        title: 'THE RUSSIAN FACTOR',
         desc: 'Every club that sits down with you before the draft asks the same thing: will you come over to North America, or stay home and play in the KHL? What do you tell them?',
         choices: [
           { label: 'Commit to the NHL', subLabel: 'Clubs feel safer spending a high pick on you.', isRisky: false,

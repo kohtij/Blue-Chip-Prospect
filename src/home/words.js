@@ -23,7 +23,7 @@ export const say = (s) => (Array.isArray(s) ? s.map(say) : typeof s !== 'string'
   : s.replace(/(^|[\s([])"/g, '$1“').replace(/"/g, '”').replace(/(^|[\s([“])'(?=\S)(?!\d\ds?\b)/g, '$1‘').replace(/'/g, '’'));
 
 /** The emoji a story's title used to start with, taken off. */
-export const plainTitle = (s) => String(s || '').replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, '').trim();
+export const plainTitle = (s) => String(s || '').replace(/^[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D\s]+/u, '').trim();
 
 /** An event's title as the screen writes it: "📉 SENT DOWN TO THE AHL" is Sent Down to the AHL. */
 export const eventTitle = (s) => {

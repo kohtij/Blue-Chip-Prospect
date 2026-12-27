@@ -42,7 +42,7 @@ export function chlImportDraft({
       ovr: acc.ovr + (x.ovr || 0), fans: acc.fans + (x.fanStatus || 0), money: acc.money + (x.money || 0)
     }), { ovr: 0, fans: 0, money: 0 });
     return {
-      title: '🇨🇦 THE CHL IMPORT DRAFT',
+      title: 'THE CHL IMPORT DRAFT',
       desc: `${withTeamArticle(fullName, lg, true)} took you ${ordinal(pick)} overall in the CHL Import Draft. They want you to leave Europe and play major junior in North America, on the smaller ice you'd play on as a pro.`,
       choices: [
         {

@@ -103,9 +103,9 @@ export default function Review({ coach, outgrown, wanted, onNext, onOffers, onEn
   return (
     <Page className="no-foot-write">
       <Board look={look} story={(
-        <div className="flex items-center web:h-full web:flex-col web:items-stretch gap-4">
+        <div className="flex items-center web:sticky web:top-9 web:h-[min(100%,100svh_-_172px,640px)] web:flex-col web:items-stretch gap-4">
           <div className="max-web:order-2 shrink-0 web:flex-1 relative flex items-center justify-center" aria-hidden="true">
-            {won ? <img src={cup} alt="" className="h-[150px] max-w-[110px] web:h-[330px] web:max-w-[280px] object-contain" /> : (
+            {won ? <img src={cup} alt="" className="h-[150px] max-w-[110px] web:h-[min(330px,34svh)] web:max-w-[280px] object-contain" /> : (
               <>
                 <Crest team={r.team} league={r.league} on={look} className="w-[104px] h-[92px] web:w-[320px] web:h-[250px] web:mb-16" />
                 <span className="max-web:hidden worn absolute bottom-0 left-0 text-[138px] leading-[.8]" style={{ '--worn': '13px', '--edge': look.deep.bg }}>{ordinal(r.place)}</span>

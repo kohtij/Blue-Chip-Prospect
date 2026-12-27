@@ -1,9 +1,9 @@
 import { Crest, Band } from '../home/kit';
 import { ground } from '../home/look';
-import { calm, say, titled } from '../home/words';
-import { LEAGUE_CONFIG, getPlayoffRounds, getPrimaryRival } from '../data/teams';
+import { calm, titled } from '../home/words';
+import { LEAGUE_CONFIG, getPlayoffRounds } from '../data/teams';
 import { getGamesPerMatchup, getWinsNeeded } from '../utils/appHelpers';
-import { bracketTree, nextLine, seriesWinner, winsOf } from '../utils/bracketTree';
+import { bracketTree, seriesWinner, winsOf } from '../utils/bracketTree';
 import { clubLook } from '../utils/clubLook';
 import TrophyImage from './TrophyImage';
 
@@ -98,21 +98,12 @@ function TheFinal({ series, teams, name, league, me, look, need, showWins }) {
 export default function PlayoffBracket({ playoffs, player }) {
   const { bracket, activeRoundIndex: now, currentLg: lg } = playoffs;
   const me = playoffs.currentTeamId || player.team;
-  const rival = getPrimaryRival(player.team, player.league)?.id || null;
   const needs = (r) => getWinsNeeded(lg, r);
   const over = playoffs.overallStatus !== 'playing';
   const reseeds = !!LEAGUE_CONFIG[lg]?.reseed;
   const tree = bracketTree(bracket, needs, reseeds);
   const look = clubLook(me, lg);
 
-  // The city on its own, unless two clubs in the bracket share it.
-  const field = bracket.slice(0, 2).flat().flatMap(m => [m.team1, m.team2]).filter(t => t?.city);
-  const nameOf = (t) => {
-    if (!t.city) return t.name || t.id;
-    const shared = field.some(o => o.city === t.city && o.id !== t.id);
-    return shared && !t.name.includes(t.city) ? `${t.city} ${t.name}` : t.city;
-  };
-  const note = nextLine(playoffs, me, rival, needs, nameOf, reseeds).map(p => p.text || p).join('');
   const props = { league: lg, me, look, needs, single: (r) => getGamesPerMatchup(lg, r) === 1, started: (k) => k <= now || over, reseeds };
   const last = bracket.length - 1;
   const sides = [tree.left, tree.right].map(s => s.slice(0, -1)).filter(s => s.length && s.some(r => r.teams.some(Boolean)));
@@ -127,12 +118,10 @@ export default function PlayoffBracket({ playoffs, player }) {
         {sides[0] && <Side rounds={sides[0]} W={470} {...props} />}
         <div className="flex-1 min-w-0 flex flex-col items-center text-center">
           {final}
-          <p className="mt-2 min-h-5 text-[16px] leading-[1.25] font-semibold">{say(note)}</p>
         </div>
         {sides[1] && <Side rounds={sides[1]} W={470} flip {...props} />}
       </div>
       <div className="web:hidden flex flex-col gap-6">
-        {note && <p className="head text-[18px] leading-[1.2]">{titled(note.replace(/\.$/, ''))}</p>}
         {sides[0] && <Side rounds={sides[0]} W={358} phone {...props} />}
         {final}
         {sides[1] && <Side rounds={sides[1]} W={358} phone {...props} />}

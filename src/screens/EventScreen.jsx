@@ -3,11 +3,12 @@ import { useAppContext } from '../AppContext';
 import bag from '../art/bag.svg?raw';
 import crutches from '../art/crutches.svg?raw';
 import silverStick from '../art/silver-stick.svg?raw';
+import torch from '../art/torch.svg?raw';
 import { LEAGUE_CONFIG, getPrimaryRival, getTeamData } from '../data/teams';
 import { Art, BigCrest, Choice, Choices, Crest, FromTo, Go, Moment, OFF, Onward, Page, Split, Story } from '../home/kit';
 import Offer, { OfferPage, Stay } from '../home/Offer';
 import { outOf } from '../home/perks';
-import { eventTitle, titled } from '../home/words';
+import { eventTitle, say, titled } from '../home/words';
 import { ENDINGS, endingArt } from '../home/endings';
 import { leagueLabel } from '../utils/peers';
 import { getFullTeamName } from '../utils/appHelpers';
@@ -17,7 +18,7 @@ import { isDefence } from '../utils/production';
 
 /** **bold** and *quiet* inside a story. */
 const words = (text) => String(text || '').split(/(\*\*.*?\*\*|\*.*?\*)/g).map((part, i) => (
-  part.startsWith('**') ? <b key={i}>{part.slice(2, -2)}</b> : part.startsWith('*') && part.length > 1 ? <em key={i}>{part.slice(1, -1)}</em> : part
+  part.startsWith('**') ? <b key={i}>{say(part.slice(2, -2))}</b> : part.startsWith('*') && part.length > 1 ? <em key={i}>{say(part.slice(1, -1))}</em> : say(part)
 ));
 
 const GROUPS = { biz: 'Business', health: 'Health', dev: 'Development' };
@@ -209,13 +210,23 @@ export default function EventScreen() {
       </Moment>
     );
   }
+  // The old captain wants him to have the C.
+  if (raw.includes('PASSING THE TORCH') && only) {
+    return (
+      <Moment look={look} title={title} go={carryOn(only)} gains={[{ v: '+100', l: 'Fans' }, { v: '+2', l: 'OVR' }]}
+              before={<div className="mb-3 web:mb-6"><Crest {...who} on={look} className="w-12 h-11 web:w-[84px] web:h-[70px]" /></div>}
+              art={<Art svg={torch} className="w-[164px] h-[180px] web:w-[420px] web:h-[462px]" />}>
+        <p>{words(activeEvent.desc)}</p>
+      </Moment>
+    );
+  }
   // A thousand games in the NHL: the award itself, on its stand.
   if (raw.includes('SILVER STICK') && only) {
     return (
       <Moment look={look} title={title} size={76} go={carryOn(only)} gains={[{ v: '+150', l: 'Fans' }, { v: '+1', l: 'OVR' }]}
               before={<div className="mb-3 web:mb-6"><Crest {...who} on={look} className="w-12 h-11 web:w-[84px] web:h-[70px]" /></div>}
               art={<Art svg={silverStick} className="w-[290px] h-[214px] web:w-[540px] web:h-[400px]" />}>
-        {words(activeEvent.desc)}
+        <p>{words(activeEvent.desc)}</p>
       </Moment>
     );
   }
@@ -229,7 +240,7 @@ export default function EventScreen() {
               before={from && from.team !== to.team && <FromTo from={from} to={to} look={l} />}
               art={waiting ? <Art svg={bag} className="w-[230px] web:w-[460px]" style={{ '--bag': l.deep.bg }} /> : <BigCrest {...to} look={l} />}
               note={plain ? only.choice.subLabel : null} go={plain && carryOn(only)} choices={plain ? null : prepared.map(row)} picking={picked !== null}>
-        {words(activeEvent.desc)}
+        <p>{words(activeEvent.desc)}</p>
       </Moment>
     );
   }
@@ -240,7 +251,7 @@ export default function EventScreen() {
     return (
       <Moment look={look} title={title} lettered={ENDINGS[moved]} note={only?.choice.subLabel} go={only && carryOn(only)} choices={only ? null : prepared.map(row)} picking={picked !== null}
               art={<Art svg={endingArt[moved].replaceAll('__CREST__', crestOn(player.team, player.league, false) || '').replaceAll('__LG__', leagueLabel(moved === 'up' ? activeEvent.to || player.league : player.league))} className="w-[190px] h-[190px] web:w-[420px] web:h-[440px]" style={{ '--club': look.bg }} />}>
-        {activeEvent.desc}
+        <p>{words(activeEvent.desc)}</p>
       </Moment>
     );
   }

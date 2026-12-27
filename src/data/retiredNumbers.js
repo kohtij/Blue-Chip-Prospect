@@ -8,7 +8,7 @@
 // and Los Angeles. Kopitar's goes up on 24 February 2027, before any career in
 // the game can end. Germany's is eishockey-statistiken.de's of the same month,
 // without Krefeld's. The AHL's is Wikipedia's club pages', also of December
-// 2026, numbers retired and not only honoured.
+// 2026, numbers retired and not only honoured, and so is the OHL's.
 const CLUBS = {
   NHL: {
     ANA: '8 Selanne;9 Kariya;27 Niedermayer',
@@ -52,6 +52,19 @@ const CLUBS = {
     PRO: '25 Cave',
     ROC: '6 Armstrong;9 Gage;9 Gamble',
     TEX: '23 Morin'
+  },
+  OHL: {
+    BAR: '10 Hawerchuk;13 Clifford;18 Little',
+    ERI: '97 McDavid',
+    GUE: '18 Fendley',
+    KGN: '29 Clifford',
+    KIT: '1 The Fans',
+    LDN: '5 Ramage;8 Ciccarelli;9 Sittler;19 Shanahan;22 Marsh;61 Nash;88 Kane;91 Bolland;94 Perry',
+    OSH: '2 Orr;9 Andreychuk;9 Tilson;17 O’Reilly;22 Tanti;27 Savard;88 Lindros;91 Tavares',
+    OWS: '14 Snyder',
+    SAR: '91 Stamkos',
+    SUD: '6 Carlyle;8 Schutt;10 Duguay;14 Staal;15 Hunter;17 Foligno',
+    WIN: '18 Renaud'
   },
   DEL: {
     AUG: '5 Ambros;7 Moeser;13 Tölzer',

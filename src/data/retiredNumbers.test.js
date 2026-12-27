@@ -18,12 +18,12 @@ test('a number the whole league has retired is retired everywhere in it', () => 
 });
 
 test('a club without a list stops nobody', () => {
-  assert.equal(retiredFor(8, 'LON', 'OHL'), null);
+  assert.equal(retiredFor(8, 'PBO', 'OHL'), null);
   assert.deepEqual(bannersOf('UTA', 'NHL'), []);
 });
 
 test('every list belongs to a club in the game and runs from low to high', () => {
-  for (const [league, teams, some] of [['NHL', nhlTeams, 29], ['AHL', getOpponentPool('AHL'), 9], ['DEL', delTeams, 12]]) {
+  for (const [league, teams, some] of [['NHL', nhlTeams, 29], ['AHL', getOpponentPool('AHL'), 9], ['OHL', getOpponentPool('OHL'), 11], ['DEL', delTeams, 12]]) {
     const lists = teams.map(t => bannersOf(t.id, league)).filter(l => l.length);
     assert.ok(lists.length >= some, league);
     for (const l of lists) assert.ok(l.every((b, i) => b.number >= 1 && b.number <= 99 && b.name && (!i || b.number >= l[i - 1].number)));
