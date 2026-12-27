@@ -388,10 +388,10 @@ export default function IntlTournamentScreen() {
   const heading = titled(/^(group|game)/i.test(round?.label || '') ? round.label : `The ${String(round?.label || '').replace(/^the /i, '')}`);
   // The board and how a game went stand on a page of the same height, so the strip stays where it is from one to the other.
   return (
-    <Page className="web:!min-h-[800px]" turn={!!outcome}>
+    <Page className="web:!min-h-[800px]">
       <div className="web:flex-1 web:flex web:justify-center w-full">
         <div ref={matchupRef} className="scroll-mt-3 w-full web:max-w-[1280px] web:flex web:flex-row-reverse">
-          <div data-slide className="flex-1 min-w-0 web:flex web:flex-col">
+          <div className="flex-1 min-w-0 web:flex web:flex-col">
           <header className="px-4 py-5 web:px-10 web:pt-8 web:pb-0 max-web:bg-blue max-web:text-white flex flex-col-reverse web:flex-row web:items-start web:justify-between gap-4">
             <div className="min-w-0 web:flex-1">
               <Title size={40} phone={34} className={heading.length > 18 ? 'max-web:whitespace-nowrap' : 'whitespace-nowrap'}>{heading}</Title>
@@ -452,7 +452,7 @@ export default function IntlTournamentScreen() {
           </div>
           </div>
 
-          <aside data-slide className="bleed-left bg-blue text-white px-4 py-6 web:w-[520px] web:shrink-0 web:px-10 web:py-9 web:grid web:grid-cols-[136px_minmax(0,1fr)] web:gap-6 web:items-start" style={{ '--ground': BLUE.bg }}>
+          <aside className="bleed-left bg-blue text-white px-4 py-6 web:w-[520px] web:shrink-0 web:px-10 web:py-9 web:grid web:grid-cols-[136px_minmax(0,1fr)] web:gap-6 web:items-start" style={{ '--ground': BLUE.bg }}>
             <div className="web:order-2">
               {run.group && <GroupTable run={run} nations={safeNationalities} />}
               <Road run={run} book={book} goalie={isG} next={!!outcome} ahead={outcome ? nextRound : round} />

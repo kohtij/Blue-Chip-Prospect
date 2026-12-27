@@ -13,7 +13,6 @@ import { crestOn } from '../utils/clubLook';
 import { getFullTeamName } from '../utils/appHelpers';
 import { flagFor } from '../utils/peers';
 import { BLUE, ground } from './look';
-import { slideIn } from './turn';
 import { oddsWord, say, titled } from './words';
 
 export const Arrow = ({ className = '', back }) => (
@@ -25,18 +24,16 @@ export const Tick = ({ className = 'w-5 h-5' }) => (
   <svg aria-hidden="true" viewBox="0 0 20 20" className={`shrink-0 ${className}`}><path d="M3 10.5L8 15.5L17 5" fill="none" stroke="currentColor" strokeWidth="3.4" /></svg>
 );
 
-/** The page. alone leaves the player strip off it. It slides in when it opens, when its title changes, and when turn does. */
-export function Page({ alone, turn, className = '', children, ...rest }) {
-  const ref = useRef(null);
-  useLayoutEffect(() => slideIn(ref.current), [turn]);
-  return <div ref={ref} className={`home w-full overflow-x-clip web:flex-1 web:flex web:flex-col ${alone ? 'alone' : 'web:min-h-[620px]'} ${className}`} {...rest}>{children}</div>;
+/** The page. alone leaves the player strip off it. */
+export function Page({ alone, className = '', children, ...rest }) {
+  return <div className={`home w-full overflow-x-clip web:flex-1 web:flex web:flex-col ${alone ? 'alone' : 'web:min-h-[620px]'} ${className}`} {...rest}>{children}</div>;
 }
 
 /** A band across the page in one colour, with the page's own margins inside it. */
 export function Band({ look, className = '', inner = '', style, children, as: Tag = 'section', ...rest }) {
   return (
     <Tag className={`relative bleed ${className}`} style={{ '--ground': 'var(--ice)', ...(look && ground(look)), ...style }} {...rest}>
-      <div data-slide className={`relative w-full max-w-[1280px] mx-auto px-4 web:px-10 ${inner}`}>{children}</div>
+      <div className={`relative w-full max-w-[1280px] mx-auto px-4 web:px-10 ${inner}`}>{children}</div>
     </Tag>
   );
 }
@@ -46,8 +43,8 @@ export function Split({ look, story, storyClass = '', width = 'web:w-[520px]', c
   return (
     <div className="web:flex-1 web:flex web:justify-center w-full">
       <div className="web:flex web:w-full web:max-w-[1280px]">
-        <section data-slide className={`relative overflow-hidden web:overflow-visible bleed-left shrink-0 px-4 py-5 web:px-10 web:py-9 ${width} ${storyClass}`} style={ground(look)}>{story}</section>
-        <section data-slide className={`flex-1 min-w-0 px-4 py-4 web:px-10 web:py-9 web:flex web:flex-col ${className}`}>{children}</section>
+        <section className={`relative overflow-hidden web:overflow-visible bleed-left shrink-0 px-4 py-5 web:px-10 web:py-9 ${width} ${storyClass}`} style={ground(look)}>{story}</section>
+        <section className={`flex-1 min-w-0 px-4 py-4 web:px-10 web:py-9 web:flex web:flex-col ${className}`}>{children}</section>
       </div>
     </div>
   );
@@ -71,8 +68,6 @@ export function Title({ children, size = 88, phone = 36, className = '', as: Tag
     document.fonts?.ready.then(fit);
     return () => seen.disconnect();
   }, [children, size]);
-  const words = String(children);
-  useLayoutEffect(() => { if (Tag === 'h1') slideIn(ref.current.closest('.home')); }, [words, Tag]);
   return <Tag ref={ref} tabIndex={-1} className={`wide leading-[.98] web:leading-[.95] text-[length:var(--phone)] web:text-[length:var(--size)] ${className}`} style={{ '--size': `${size}px`, '--phone': `${phone}px` }}>{say(children)}</Tag>;
 }
 

@@ -205,12 +205,15 @@ const yearsOf = (list) => (list.length > 4 ? `${list.length} times` : list.lengt
 
 const pic = (t) => (t.cup ? getPlayoffTrophyImage(t.cup) : t.metal ? MEDAL_IMAGES[t.metal] : getAwardImage(t.raw) || getAwardImage(t.name));
 
-/** The same trophies, small enough for the side of a page. */
+// HockeyAllsvenskan is too long a word to stand under a trophy.
+const nameOf = (t) => say(t.name.replace('HockeyAllsvenskan', 'Allsvenskan'));
+
+/** The same trophies, small enough for the side of a page. A name with a long word in it is set smaller, so it stays in its column. */
 export const Shelf = ({ items, empty = 'Empty, for now.' }) => (items.length ? (
   <ul className="list-none mt-5 grid grid-cols-3 gap-x-2 gap-y-5">
     {items.map(t => (
-      <li key={t.name} className="text-center"><span className="h-[92px] web:h-[118px] flex items-end justify-center">{pic(t) && <img src={pic(t)} alt="" className="max-h-full max-w-[96px] object-contain" />}</span>
-        <b className="head block mt-2.5 text-[15px] web:text-[17px] leading-[1.1]">{say(t.name)}</b><span className="block mt-1 text-[14px] web:text-[16px] leading-[1.2] font-semibold">{yearsOf(t.years)}</span></li>
+      <li key={t.name} className="min-w-0 text-center"><span className="h-[92px] web:h-[118px] flex items-end justify-center">{pic(t) && <img src={pic(t)} alt="" className="max-h-full max-w-[96px] object-contain" />}</span>
+        <b className={`head block mt-2.5 leading-[1.1] ${/\S{11}/.test(nameOf(t)) ? 'text-[13px] web:text-[14px]' : 'text-[15px] web:text-[17px]'}`}>{nameOf(t)}</b><span className="block mt-1 text-[14px] web:text-[16px] leading-[1.2] font-semibold">{yearsOf(t.years)}</span></li>
     ))}
   </ul>
 ) : <p className="mt-3 text-[17px] web:text-[19px] leading-[1.45] font-medium">{empty}</p>);
@@ -234,7 +237,7 @@ export function TrophyCase({ items, empty }) {
               {others.map(t => (
                 <li key={t.name} className="flex items-center gap-4 web:block web:text-center">
                   <span className="w-[62px] web:w-auto h-[66px] web:h-[134px] shrink-0 flex items-center web:items-end justify-center">{pic(t) && <img src={pic(t)} alt="" className="max-h-full max-w-full web:max-w-[130px] object-contain" />}</span>
-                  <span className="min-w-0"><b className="head block web:mt-4 text-[17px] web:text-[20px] leading-[1.1]">{say(t.name)}</b><span className="block mt-1 text-[15px] web:text-[18px] leading-[1.25] font-semibold">{yearsOf(t.years)}</span></span>
+                  <span className="min-w-0"><b className="head block web:mt-4 text-[17px] web:text-[20px] leading-[1.1]">{nameOf(t)}</b><span className="block mt-1 text-[15px] web:text-[18px] leading-[1.25] font-semibold">{yearsOf(t.years)}</span></span>
                 </li>
               ))}
             </ul>

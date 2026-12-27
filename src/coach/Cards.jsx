@@ -134,12 +134,12 @@ export function StandingsTable({ rows, team, league, spots, field, look, target 
 function Half({ club, note, n, flip }) {
   const look = clubLook(club.team, club.league);
   return (
-    <div className={`flex-1 min-w-0 h-[124px] web:h-[214px] px-2.5 web:px-10 flex items-center justify-between gap-2 web:gap-3 ${flip ? 'bleed-right flex-row-reverse text-right' : 'bleed-left'}`} style={ground(look)}>
-      <div className="min-w-0 max-w-[86px] web:max-w-none">
-        <Crest team={club.team} league={club.league} on={look} className={`w-[62px] h-[54px] web:w-[136px] web:h-[114px] ${flip ? 'ml-auto' : ''}`} />
-        {note && <p className="mt-1.5 text-[13.5px] web:text-[17px] leading-[1.2] font-bold">{note}</p>}
+    <div className={`flex-1 min-w-0 h-[124px] web:h-[clamp(80px,10svh,130px)] px-2.5 web:px-10 flex items-center justify-between gap-2 web:gap-3 ${flip ? 'bleed-right flex-row-reverse text-right' : 'bleed-left'}`} style={ground(look)}>
+      <div className={`min-w-0 max-w-[86px] web:max-w-none web:h-full web:flex web:items-center web:gap-5 ${flip ? 'web:flex-row-reverse' : ''}`}>
+        <Crest team={club.team} league={club.league} on={look} className={`w-[62px] h-[54px] web:w-[120px] web:h-[80%] ${flip ? 'max-web:ml-auto' : ''}`} />
+        {note && <p className="mt-1.5 web:mt-0 text-[13.5px] web:text-[17px] leading-[1.2] font-bold">{note}</p>}
       </div>
-      {n != null && <span className="worn text-[74px] web:text-[160px] leading-[.8]" style={{ '--worn': 'clamp(7px, 1vw, 12px)', '--edge': look.edge }}>{n}</span>}
+      {n != null && <span className="worn text-[74px] web:text-[clamp(84px,10.5svh,130px)] leading-[.8]" style={{ '--worn': '7px', '--edge': look.edge }}>{n}</span>}
     </div>
   );
 }
@@ -154,7 +154,7 @@ export function SeriesPage({ mine, theirs, score, games = [], bestOf, now, round
   const look = clubLook(mine.team, mine.league), their = clubLook(theirs.team, theirs.league);
   const size = Math.max(...title.split(' ').map(w => w.length)) > 10 || title.length > 26 ? 44 : 56;
   return (
-    <Page turn={now == null}>
+    <Page>
       <div role="img" aria-label={`${getFullTeamName(mine.team, mine.league)} ${score ? score[0] : 'against'} ${score ? score[1] : ''} ${getFullTeamName(theirs.team, theirs.league)}`} className="w-full max-w-[1280px] mx-auto flex overflow-visible">
         <Half club={mine} note={mine.seed} n={score?.[0]} /><Half club={theirs} note={theirs.seed} n={score?.[1]} flip />
       </div>
@@ -164,16 +164,16 @@ export function SeriesPage({ mine, theirs, score, games = [], bestOf, now, round
             {Array.from({ length: bestOf }, (_, i) => {
               const g = games[i], here = now === i + 1;
               return (
-                <li key={i} className="flex-1 min-w-0 py-1.5 web:pt-2.5 web:pb-3 min-h-[46px] web:min-h-[66px] text-center" style={here ? { background: '#FFC61A', color: '#14120E' } : g === 'W' ? { background: '#fff', color: '#14120E' } : g ? { background: their.bg, color: their.fg } : { background: look.bg, color: look.fg }}>
+                <li key={i} className="flex-1 min-w-0 py-1.5 min-h-[46px] web:min-h-[54px] text-center" style={here ? { background: '#FFC61A', color: '#14120E' } : g === 'W' ? { background: '#fff', color: '#14120E' } : g ? { background: their.bg, color: their.fg } : { background: look.bg, color: look.fg }}>
                   <span className="block text-[13px] web:text-[15px] leading-[1.2] font-semibold"><span className="web:hidden">G</span><span className="max-web:hidden">Game </span>{i + 1}</span>
-                  <b className="head text-[14px] web:text-[20px] leading-[1.1]">{here ? 'Now' : g === 'W' ? 'Win' : g ? 'Loss' : ''}</b>
+                  <b className="head text-[14px] web:text-[19px] leading-[1.1]">{here ? 'Now' : g === 'W' ? 'Win' : g ? 'Loss' : ''}</b>
                 </li>
               );
             })}
           </ol>
         </div>
       )}
-      <Split look={look} story={(
+      <Split look={look} storyClass="web:!py-4" className="web:!py-4" story={(
         <>
           {before && <p className="mb-1.5 web:mb-2 text-[16px] web:text-[19px] leading-[1.25] font-bold">{say(before)}</p>}
           <Title size={size} phone={31}>{title}</Title>

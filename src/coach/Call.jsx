@@ -68,7 +68,7 @@ const sizeOf = (t) => { const long = Math.max(...t.split(' ').map(w => w.length)
 /** The page of a call. Give it options and onPick, or children for the right side. */
 export function CallPage({ look, team, league, vs, steps, at, title, text, before, after, options, onPick, children }) {
   return (
-    <Page turn={!children}>
+    <Page>
       {steps && <Steps steps={steps} at={at} look={look} />}
       <Split look={look} story={(
         <Story look={look} team={team} league={league} vs={vs} title={title} size={sizeOf(title)} before={before} after={after}>{text}</Story>

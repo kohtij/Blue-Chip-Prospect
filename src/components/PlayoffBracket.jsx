@@ -21,8 +21,10 @@ const label = (t) => String(t.abbr || t.id).slice(0, 3).toUpperCase();
 
 /** One side of it: { teams, series } a round, as bracketTree gives them. */
 function Side({ rounds, flip, phone, W, league, me, look, needs, single, started, reseeds }) {
-  const rowH = phone ? 34 : rounds.length <= 2 ? 50 : 37;
-  const boxH = phone ? 29 : 32;
+  // A short window gets shorter rows, so the whole bracket is in it.
+  const short = window.innerHeight < 880;
+  const rowH = phone ? 34 : rounds.length <= 2 ? 50 : short ? 31 : 37;
+  const boxH = phone ? 29 : short ? 27 : 32;
   const n = rounds.length;
   const gap = phone ? 23 : 30;
   const w = Math.min(phone ? 160 : 150, (W - gap * (n - 1)) / n);
@@ -74,14 +76,14 @@ function TheFinal({ series, teams, name, league, me, look, need, showWins }) {
   const winner = seriesWinner(series, need);
   return (
     <div role="group" aria-label={name} className="w-full flex flex-col items-center text-center">
-      <TrophyImage league={league} className="h-[104px] web:h-[170px] max-w-[110px] web:max-w-[150px]" />
-      <h3 className="head mt-2.5 web:mt-4 mb-3 text-[18px] web:text-[20px] leading-[1.15]">{name}</h3>
+      <TrophyImage league={league} className="h-[104px] web:h-[clamp(76px,10.5svh,130px)] max-w-[110px]" />
+      <h3 className="head mt-2.5 mb-3 web:mb-2 text-[18px] web:text-[20px] leading-[1.15]">{name}</h3>
       <div className="w-full flex web:flex-col gap-2 web:gap-1.5">
         {teams.map((t, i) => {
-          if (!t) return <span key={i} className="max-web:flex-1 h-[52px] web:h-10 bg-current/10" />;
+          if (!t) return <span key={i} className="max-web:flex-1 h-[52px] web:h-9 bg-current/10" />;
           const mine = t.id === me, out = !!winner && winner.id !== t.id;
           return (
-            <div key={i} title={t.name} className={`max-web:flex-1 min-w-0 h-[52px] web:h-10 px-3 flex items-center gap-2 ${i ? 'max-web:flex-row-reverse' : ''} ${mine || out ? '' : 'bg-white text-ink'} ${out && !mine ? 'opacity-70' : ''}`} style={mine ? ground(look) : undefined}>
+            <div key={i} title={t.name} className={`max-web:flex-1 min-w-0 h-[52px] web:h-9 px-3 flex items-center gap-2 ${i ? 'max-web:flex-row-reverse' : ''} ${mine || out ? '' : 'bg-white text-ink'} ${out && !mine ? 'opacity-70' : ''}`} style={mine ? ground(look) : undefined}>
               <Crest team={t.id} league={league} on={mine ? look : out ? 'dark' : 'light'} alt="" className="w-9 h-8 web:w-7 web:h-6" />
               <b className={`flex-1 text-[17px] web:text-[16px] leading-none !font-extrabold text-left ${i ? 'max-web:text-right' : ''}`}>{label(t)}</b>
               {showWins && series?.wins1 != null && <b className="text-[22px] web:text-[18px] leading-none !font-black tabular-nums">{winsOf(series, t.id)}</b>}
@@ -120,12 +122,12 @@ export default function PlayoffBracket({ playoffs, player }) {
   );
 
   return (
-    <Band look={look.deep} as="div" role="region" aria-label="Playoff bracket" className="web:flex-1" inner="py-5 web:py-7">
-      <div className="max-web:hidden flex items-center justify-between gap-4 min-h-[260px]">
+    <Band look={look.deep} as="div" role="region" aria-label="Playoff bracket" className="web:flex-1" inner="py-5 web:py-3.5">
+      <div className="max-web:hidden flex items-center justify-between gap-4">
         {sides[0] && <Side rounds={sides[0]} W={470} {...props} />}
         <div className="flex-1 min-w-0 flex flex-col items-center text-center">
           {final}
-          <p className="mt-3 min-h-10 text-[16px] leading-[1.25] font-semibold">{say(note)}</p>
+          <p className="mt-2 min-h-5 text-[16px] leading-[1.25] font-semibold">{say(note)}</p>
         </div>
         {sides[1] && <Side rounds={sides[1]} W={470} flip {...props} />}
       </div>

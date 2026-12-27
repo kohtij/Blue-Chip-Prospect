@@ -1,4 +1,4 @@
-import  { useState, useEffect, useCallback, useRef } from 'react';
+import  { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 
 import { nhlTeams, ohlTeams, whlTeams, qmjhlTeams, ushlTeams, shlTeams, liigaTeams, j20Teams, u20Teams, ncaaTeams, nationalities, juniorLeagues, euroLeagues, getOpponentPool, setClubMoves } from './data/teams';
 import { skaterTrainingPool, goalieTrainingPool } from './data/economy';
@@ -23,6 +23,7 @@ import Strip from './home/Strip';
 import { Footer, Toast } from './home/Bits';
 import { juniorDraftHistory } from './utils/juniorDrafts';
 import { AppContext } from './AppContext';
+import { slideIn } from './home/turn';
 import { NumberScreen, SignedScreen } from './screens/ArrivalScreen';
 import CreationScreen from './screens/CreationScreen';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -925,12 +926,21 @@ function App() {
   const issue = !settled && (screen === 'preseason' || player.justSigned || justCame) ? numberIssue(player) : null;
   const arrival = issue ? <NumberScreen key={issue.kind} player={player} issue={issue} onDone={(p) => { setPlayer(p); window.scrollTo(0, 0); }} />
     : !settled && player.justSigned ? <SignedScreen player={player} next={screen === 'preseason' ? 'Go to Pre-Season' : 'Carry On'} onDone={() => { setPlayer(p => ({ ...p, justSigned: null })); window.scrollTo(0, 0); }} /> : null;
+  // A different screen slides in (home/turn).
+  const root = useRef(null);
+  const shown = [page, arrival?.key ?? !!arrival, screen, screen === 'coach' && player.coach?.phase].join();
+  const lastShown = useRef(shown);
+  useLayoutEffect(() => {
+    if (lastShown.current === shown) return;
+    lastShown.current = shown;
+    slideIn(root.current.querySelector(':scope > .home') || mainRef.current);
+  }, [shown]);
   const openPage = (name) => { setPage(name); window.scrollTo(0, 0); };
   const closePage = () => { setPage(null); window.scrollTo(0, 0); };
 
   return (
     <AppContext.Provider value={contextValue}>
-      <div className="min-h-svh flex flex-col">
+      <div ref={root} className="min-h-svh flex flex-col overflow-x-clip">
         {/* The toast is visual and slides away on its own, so a screen reader is
             told about it here instead, in a region that is always present. */}
         <div role="status" aria-live="polite" className="sr-only">

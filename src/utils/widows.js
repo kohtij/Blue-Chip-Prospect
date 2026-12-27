@@ -21,9 +21,14 @@ function joinLastWords(el) {
   const nodes = textNodes(el);
   // From the end: skip trailing whitespace, then the last word, then the gap
   // before it.
-  let seenWord = false;
+  let seenWord = false, box = null;
   for (let n = nodes.length - 1; n >= 0; n--) {
     const text = nodes[n].nodeValue;
+    // The last word has a line of its own already, a year under a name: the name isn't its paragraph.
+    if (seenWord) {
+      for (box ||= nodes[n + 1].parentElement; box !== el && getComputedStyle(box).display === 'inline';) box = box.parentElement;
+      if (!box.contains(nodes[n])) return;
+    }
     for (let i = text.length - 1; i >= 0; i--) {
       const ch = text[i];
       if (ch === NBSP) return;

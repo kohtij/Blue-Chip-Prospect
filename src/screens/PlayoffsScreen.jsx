@@ -294,7 +294,7 @@ export default function PlayoffsScreen() {
     const seen = revealedIdx.indexOf(i);
     const turned = seen !== -1;
     const isWin = item && (item.isWin || item.win);
-    const box = `flex items-center justify-center ${small ? 'h-[74px] web:h-[92px]' : 'h-[118px] web:h-32'}`;
+    const box = `flex items-center justify-center ${small ? 'h-[74px] web:h-[clamp(56px,8.5svh,92px)]' : 'h-[118px] web:h-[clamp(74px,10.5svh,120px)]'}`;
     if (turned) {
       const look = isWin ? null : theirs;
       const score = small && item?.score1 != null ? `${item.score1}-${item.score2}${item.ot ? ' OT' : ''}` : isWin ? 'Win' : 'Loss';
@@ -317,16 +317,16 @@ export default function PlayoffsScreen() {
     if (item?.rigged) return <button key={i} type="button" data-card onClick={pick} disabled={over} aria-label={`Card ${i + 1}, a sure win`} className={`head w-full ${box} !text-center bg-picked cursor-pointer hover:brightness-95 text-[17px] web:text-[25px] leading-[1.1]`}>Sure<br />Win</button>;
     return (
       <button key={i} type="button" data-card onClick={pick} disabled={over} aria-label={`Card ${i + 1}`} className={`press relative overflow-hidden w-full ${box}`}>
-        <span className={`head absolute inset-x-0 text-center leading-none ${small ? 'top-3 web:top-4 text-[16px] web:text-[20px]' : 'top-5 text-[20px] web:text-[25px]'}`}>Pick</span>
-        <span aria-hidden="true" className={`absolute inset-x-0 bg-white ${small ? 'bottom-3 h-[18px] border-y-[6px]' : 'bottom-[18px] web:bottom-5 h-[29px] web:h-8 border-y-[9px] web:border-y-[10px]'}`} style={{ borderColor: mine.bg }} />
+        <span className={`head absolute inset-x-0 text-center leading-none ${small ? 'top-3 web:top-4 text-[16px] web:text-[20px]' : 'top-5 web:top-[14%] text-[20px] web:text-[25px]'}`}>Pick</span>
+        <span aria-hidden="true" className={`absolute inset-x-0 bg-white ${small ? 'bottom-3 h-[18px] border-y-[6px]' : 'bottom-[18px] web:bottom-[14%] h-[29px] web:h-[30%] border-y-[9px] web:border-y-[10px]'}`} style={{ borderColor: mine.bg }} />
       </button>
     );
   };
 
   const half = (teamId, look, n, flip) => (
-    <div className={`flex-1 min-w-0 flex items-center justify-center gap-3 web:gap-11 h-[128px] web:h-[206px] ${flip ? 'bleed-right flex-row-reverse' : 'bleed-left'}`} style={ground(look)}>
-      <Crest team={teamId} league={lg} on={look} className="w-[72px] h-[62px] web:w-[170px] web:h-[136px]" />
-      {n != null && <span className="worn text-[84px] web:text-[200px] leading-[.8] min-w-[52px] web:min-w-[130px] text-center" style={{ '--worn': 'clamp(8px, 1.25vw, 16px)', '--edge': look.edge }}>{n}</span>}
+    <div className={`flex-1 min-w-0 flex items-center justify-center gap-3 web:gap-11 h-[128px] web:h-[clamp(84px,10.5svh,130px)] ${flip ? 'bleed-right flex-row-reverse' : 'bleed-left'}`} style={ground(look)}>
+      <Crest team={teamId} league={lg} on={look} className="w-[72px] h-[62px] web:w-[130px] web:h-[80%]" />
+      {n != null && <span className="worn text-[84px] web:text-[clamp(84px,10.5svh,130px)] leading-[.8] min-w-[52px] web:min-w-[90px] text-center" style={{ '--worn': '8px', '--edge': look.edge }}>{n}</span>}
     </div>
   );
   // One game has a score once it's played, and nothing to count before that.
@@ -373,7 +373,7 @@ export default function PlayoffsScreen() {
       {activeMatch && (
         <>
           <div role="img" aria-label={`${getFullTeamName(myTeamId, lg)} ${scoreA ?? 'against'} ${scoreB ?? ''} ${getFullTeamName(activeOpponentId, lg)}`} className="w-full max-w-[1280px] mx-auto flex">{half(myTeamId, mine, scoreA)}{half(activeOpponentId, theirs, scoreB, true)}</div>
-          <Band inner="py-4 web:py-[18px] flex flex-col-reverse web:flex-row web:items-center gap-4 web:gap-12">
+          <Band inner="py-4 web:py-3.5 flex flex-col-reverse web:flex-row web:items-center gap-4 web:gap-12">
             <div className="web:w-[700px] shrink-0">{main}
               <div className="web:hidden">{action && <div className="mt-4">{action}</div>}{speech}</div>
             </div>

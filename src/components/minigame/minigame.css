@@ -163,12 +163,12 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
   .hi .hi-row strong { font-size: 38px; min-width: 86px; text-align: right; }
   .hi .hi-blocks i, .hi .hi-bar { height: 26px; }
   .hi .hi-ice { order: 1; width: min(62.5%, calc((100svh - var(--below)) / (var(--r) + var(--also))), 800px); gap: 6px; }
-  .hi .hi-btns { height: 116px; }
+  .hi .hi-btns { height: 88px; }
   .hi .hi-btn { font-size: 25px!important; padding: 0 14px; gap: 14px; }
   .hi .hi-ask { order: 2; }
   .hi .hi-ask .hi-line { margin: 0!important; padding: 18px 24px; min-height: 0; background: #fff; font-size: 24px; line-height: 1.2; margin-bottom: -6px!important; }
-  .hi .hi-answers { flex: 1 0 140px; height: auto; }
-  .hi .hi-answers .hi-btn { font-size: 17px!important; font-stretch: 100%; font-weight: 700!important; line-height: 1.25; padding: 0 16px; text-align: left; justify-content: flex-start; }
+  .hi .hi-answers { height: auto; }
+  .hi .hi-answers .hi-btn { font-size: 17px!important; font-stretch: 100%; font-weight: 700!important; line-height: 1.25; padding: 16px; text-align: left; justify-content: flex-start; }
   .hi .hi-verdict { padding: 26px 32px 28px; }
   .hi .hi-verdict b { font-size: 78px; }
   .hi .hi-verdict span { font-size: 21px; margin-top: 12px; }
@@ -222,7 +222,7 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
   .hi .hi-btns { padding: 14px 16px 24px; min-height: 130px; }
   .hi .hi-btn { font-size: 17px!important; padding: 0 4px; gap: 8px; min-height: 92px; }
   .hi .hi-answers { flex-direction: column; }
-  .hi .hi-answers .hi-btn { min-height: 76px; font-size: 16px!important; font-stretch: 100%; font-weight: 700!important; line-height: 1.25; padding: 10px 16px; text-align: left; justify-content: flex-start; }
+  .hi .hi-answers .hi-btn { min-height: 54px; font-size: 16px!important; font-stretch: 100%; font-weight: 700!important; line-height: 1.25; padding: 10px 16px; text-align: left; justify-content: flex-start; }
   .hi .hi-verdict { padding: 16px 16px 18px; }
   .hi .hi-verdict b { font-size: 42px; }
   .hi .hi-verdict span { font-size: 16px; margin-top: 8px; }
