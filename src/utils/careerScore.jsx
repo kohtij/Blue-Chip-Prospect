@@ -40,6 +40,9 @@ const nhlCareerToi = (player) => {
   return games > 0 && mins > 0 ? mins / games : null;
 };
 
+// What a medal is worth: the event, its name in the breakdown, then gold, silver and bronze.
+const MEDALS = [['Olympics', 'Olympic', 250, 120, 80], ['World Championship', 'World Championship', 100, 50, 30], ['World Juniors', 'World Juniors', 100, 50, 30]];
+
 export function computeCareerScore(player) {
   let score = 0;
   const breakdown = [];
@@ -102,8 +105,6 @@ export function computeCareerScore(player) {
   const calderCup = countMatch('Calder Cup');
   const memCup = countMatch('Memorial Cup');
   const ncaaTitle = countMatch('National Championship');
-  const olyGold = awards.filter(a => a.includes('Gold') && a.includes('Olympics')).length;
-  const wjcGold = awards.filter(a => a.includes('Gold') && a.includes('World Juniors')).length;
   const minorAwards = countMatch('Player of the Year') + countMatch('Red Tilson') + countMatch('All-American');
 
   if (hart > 0) addPoints(hart * 400, times(hart, 'Hart Trophy'));
@@ -131,8 +132,16 @@ export function computeCareerScore(player) {
   };
   const repeats = streakBonus('Stanley Cup', 200) + streakBonus('Calder Cup', 35) + streakBonus('Memorial Cup', 35);
   if (repeats > 0) addPoints(repeats, 'Back-to-back championships');
-  if (olyGold > 0) addPoints(olyGold * 250, times(olyGold, 'Olympic Gold'));
-  if (wjcGold > 0) addPoints(wjcGold * 100, times(wjcGold, 'World Juniors Gold'));
+  for (const [event, name, gold, silver, bronze] of MEDALS) {
+    for (const [metal, worth] of [['Gold', gold], ['Silver', silver], ['Bronze', bronze]]) {
+      const won = awards.filter(a => a.includes(metal) && a.includes(event)).length;
+      if (won > 0) addPoints(won * worth, times(won, `${name} ${metal}`));
+    }
+  }
+  // A club's trophies more than his own, so they're worth little.
+  const jennings = countMatch('Jennings'), presidents = countMatch("Presidents' Trophy");
+  if (jennings > 0) addPoints(jennings * 50, times(jennings, 'William M. Jennings Trophy'));
+  if (presidents > 0) addPoints(presidents * 25, times(presidents, "Presidents' Trophy"));
   if (minorAwards > 0) addPoints(minorAwards * 50, times(minorAwards, 'Junior or College Award'));
 
   // 2. LONGEVITY & SEASONAL MILESTONES

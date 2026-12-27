@@ -1,6 +1,6 @@
 import { useAppContext } from '../AppContext';
 import { pressHits } from '../handlers/pressConference';
-import { Choices, Crest, Gains, Go, Onward, Page, Split, Steps, Story, Tag, Verdict } from '../home/kit';
+import { Choices, Gains, Go, Onward, Page, Split, Story, Tag, Verdict } from '../home/kit';
 import { ground, useLook } from '../home/look';
 import { say } from '../home/words';
 import { PRESS_VIBES } from '../utils/appHelpers';
@@ -41,24 +41,15 @@ export default function PressScreen() {
     );
   }
 
-  const q = questions[currentQ];
   const who = journalists[currentQ];
   // How well he reads the room: a clever player knows what the reporter is
   // after, an average one knows who's asking, and the rest know neither.
   const reads = player.hockeyIQ >= 75, knows = player.hockeyIQ >= 60;
-  // One wording for the whole question, whatever redraws the screen.
-  const seed = (player.age || 18) + currentQ + (player.stats?.seasonsPlayed || 0);
   return (
     <Page>
-      <Steps look={look} at={currentQ} steps={[0, 1, 2].map(i => ({ name: `Question ${i + 1}`, sub: i < currentQ ? (hit(i) ? 'Match' : 'Miss') : i === currentQ ? 'Now' : 'Next' }))} />
       <Split look={look} story={(
-        <>
-          <Crest team={player.team} league={player.league} on={look} className="max-web:hidden w-[126px] h-[100px]" />
-          <div className="flex items-center justify-between gap-3 web:mt-8">
-            <h1 tabIndex={-1} className="wide text-[30px] web:text-[52px] leading-[.98]">The Press Conference</h1>
-            <Crest team={player.team} league={player.league} on={look} className="web:hidden w-[76px] h-[64px]" />
-          </div>
-          <div className="mt-4 web:mt-7 px-4 py-3.5 web:px-[22px] web:py-5" style={ground(look.deep)}>
+        <Story look={look} team={player.team} league={player.league} title="The Press Conference" size={52} after={<>
+          <div className="mt-4 web:mt-6 px-4 py-3.5 web:px-[22px] web:py-5" style={ground(look.deep)}>
             <b className="head block text-[19px] web:text-[23px] leading-[1.15]">{knows ? who?.name : 'Unfamiliar Reporter'}</b>
             {knows && who?.outlet && <b className="block text-[15px] web:text-[17px]">{who.outlet}</b>}
             <p className="mt-2 text-[16px] web:text-[17px] leading-[1.4] font-medium">
@@ -66,20 +57,35 @@ export default function PressScreen() {
                 : knows ? 'You can’t quite tell what they’re after. The question itself might give it away.' : 'You have no idea who this is or what they want to hear.'}
             </p>
           </div>
-        </>
+          <ol aria-label="The questions" className="list-none mt-2 flex gap-2">
+            {[0, 1, 2].map(i => (
+              <li key={i} aria-current={i === currentQ ? 'step' : undefined} className="flex-1 px-3 py-2 web:px-4 web:py-2.5" style={i === currentQ ? { background: '#fff', color: '#14120E' } : ground(look.deep)}>
+                <span className="block text-[14px] web:text-[15px] leading-[1.2] font-semibold">Question {i + 1}</span>
+                <b className="head block text-[15px] web:text-[18px] leading-[1.2]">{i < currentQ ? (hit(i) ? 'Match' : 'Miss') : i === currentQ ? 'Now' : 'Next'}</b>
+              </li>
+            ))}
+          </ol>
+        </>} />
       )}>
-        <h2 key={currentQ} tabIndex={-1} className="head text-[21px] web:text-[27px] leading-[1.22]">{say(`"${q?.q}"`)}</h2>
-        <Choices className="mt-4 web:mt-5">
-          {pressAnswerKeys.map(key => {
-            const words = q.answers[key];
-            return (
-              <button key={key} type="button" data-choice onClick={() => handlePressAnswer(key)} className="press w-full px-4 py-3.5 web:px-6 web:py-[18px] web:min-h-[92px]">
-                {reads && <span className="block mb-2"><Tag bg={VIBE[key]}>{PRESS_VIBES[key]?.label}</Tag></span>}
-                <span className="block text-[17px] web:text-[19px] leading-[1.35] font-semibold">{say(Array.isArray(words) ? words[seed % words.length] : words)}</span>
-              </button>
-            );
-          })}
-        </Choices>
+        {/* All three questions take up their room from the start, so nothing moves from one to the next. */}
+        <div className="grid">{questions.map((x, i) => (
+          <h2 key={i} tabIndex={-1} aria-hidden={i !== currentQ} className={`[grid-area:1/1] head text-[21px] web:text-[27px] leading-[1.22] ${i === currentQ ? '' : 'invisible'}`}>{say(`"${x.q}"`)}</h2>
+        ))}</div>
+        <div className="grid mt-4 web:mt-5">{questions.map((x, i) => (
+          <Choices key={i} className={`[grid-area:1/1] ${i === currentQ ? '' : 'invisible'}`}>
+            {pressAnswerKeys.map(key => {
+              const words = x.answers[key];
+              // One wording for the whole question, whatever redraws the screen.
+              const seed = (player.age || 18) + i + (player.stats?.seasonsPlayed || 0);
+              return (
+                <button key={key} type="button" data-choice disabled={i !== currentQ} onClick={() => handlePressAnswer(key)} className="press w-full px-4 py-3.5 web:px-6 web:py-4">
+                  {reads && <span className="block mb-2"><Tag bg={VIBE[key]}>{PRESS_VIBES[key]?.label}</Tag></span>}
+                  <span className="block text-[17px] web:text-[19px] leading-[1.35] font-semibold">{say(Array.isArray(words) ? words[seed % words.length] : words)}</span>
+                </button>
+              );
+            })}
+          </Choices>
+        ))}</div>
       </Split>
     </Page>
   );

@@ -98,7 +98,7 @@ function Road({ run, book, ahead, next, goalie }) {
         {ahead && (
           <li className="flex items-center min-h-[50px] pr-3 py-1 bg-white text-ink">
             <b className={STOP}>{short(ahead.short)}</b>{ahead.opponent && <Flag nation={ahead.opponent} />}
-            <span className="flex-1 min-w-0 ml-[9px] text-[16px] leading-[1.2] font-bold">{ahead.opponent ? (ahead.opponent.name || ahead.opponent.id) : titled(ahead.label)}</span><b className="head text-[16px]">{next ? 'Next' : 'Tonight'}</b>
+            <span className="flex-1 min-w-0 ml-[9px] text-[16px] leading-[1.2] font-bold">{ahead.opponent ? (ahead.opponent.name || ahead.opponent.id) : titled(ahead.label)}<span className="block text-[14px] font-medium">{next ? 'Next' : 'Tonight'}</span></span>
           </li>
         )}
       </ol>
@@ -452,7 +452,7 @@ export default function IntlTournamentScreen() {
           </div>
           </div>
 
-          <aside className="bleed-left bg-blue text-white px-4 py-6 web:w-[520px] web:shrink-0 web:px-10 web:py-9 web:grid web:grid-cols-[136px_minmax(0,1fr)] web:gap-6 web:items-start" style={{ '--ground': BLUE.bg }}>
+          <aside className="bleed-left bg-blue text-white px-4 py-6 web:w-[520px] web:shrink-0 web:px-10 web:py-9 web:grid web:grid-cols-[176px_minmax(0,1fr)] web:gap-6 web:items-start" style={{ '--ground': BLUE.bg }}>
             <div className="web:order-2">
               {run.group && <GroupTable run={run} nations={safeNationalities} />}
               <Road run={run} book={book} goalie={isG} next={!!outcome} ahead={outcome ? nextRound : round} />

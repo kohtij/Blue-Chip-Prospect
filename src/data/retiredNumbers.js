@@ -7,7 +7,8 @@
 // The NHL's is Wikipedia's of December 2026, checked against NHL.com for Boston
 // and Los Angeles. Kopitar's goes up on 24 February 2027, before any career in
 // the game can end. Germany's is eishockey-statistiken.de's of the same month,
-// without Krefeld's.
+// without Krefeld's. The AHL's is Wikipedia's club pages', also of December
+// 2026, numbers retired and not only honoured.
 const CLUBS = {
   NHL: {
     ANA: '8 Selanne;9 Kariya;27 Niedermayer',
@@ -41,6 +42,17 @@ const CLUBS = {
     VGK: '58 Vegas Strong',
     WSH: '5 Langway;7 Labre;11 Gartner;32 Hunter'
   },
+  AHL: {
+    CHI_AHL: '1 Young;11 Maltais',
+    COL_AHL: '12 Nelson;17 Tobler;23 Schneekloth;27 Williamson;89 Pankewicz',
+    GR: '7 Picard;10 Hoggan;24 Richards',
+    HER: '3 Keller;3 Mathers;8 Nykoluk;9 Kullman;9 Tookey;16 Lamoureux;16 Marshall;17 Bourque',
+    MB: '12 Keane;21 Roy',
+    MIL: '9 Wittliff;14 Berry;14 McNeill;20 Haydar;26 Hrkac;27 Lecours;44 Cavallini;44 Willison',
+    PRO: '25 Cave',
+    ROC: '6 Armstrong;9 Gage;9 Gamble',
+    TEX: '23 Morin'
+  },
   DEL: {
     AUG: '5 Ambros;7 Moeser;13 Tölzer',
     MAN: '2 Lorenz;3 Kreis;10 Sepp;12 Guttowski;15 Kuhl;17 Kink;20 Corbet;25 Richer;47 Ullmann;55 Hecht;57 Arendt',
@@ -58,7 +70,7 @@ const CLUBS = {
 };
 
 // Retired by the whole league.
-const EVERYWHERE = { NHL: '99 Gretzky', DEL: '80 Robert Müller' };
+const EVERYWHERE = { NHL: '99 Gretzky', QMJHL: '4 Lafleur;87 Crosby', DEL: '80 Robert Müller' };
 
 const read = (list) => (list || '').split(';').filter(Boolean).map(x => {
   const at = x.indexOf(' ');

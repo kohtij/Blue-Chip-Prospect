@@ -60,3 +60,12 @@ test('the retirement screen counts everything in the trophy case', async () => {
   assert.deepEqual(count([s(2029, 'OHL', ['2030 Memorial Cup'], { titleWon: true }), s(2036, 'NHL', ['2037 Stanley Cup'], { titleWon: true })]), [3, 0]);
   assert.deepEqual(countCase(shelfOf({ history: [{ year: 2036, league: 'NHL', place: 1, champion: true, cup: 'Stanley Cup' }], awards: [{ year: 2036, name: 'Jack Adams Award', league: 'NHL' }] })), { titles: 1, awards: 2 });
 });
+
+test('every medal adds to the career score, and a club trophy a little', async () => {
+  const { computeCareerScore } = await server.ssrLoadModule('/src/utils/careerScore.jsx');
+  const score = (...awards) => computeCareerScore({ pos: 'G', ovr: 80, stats: {}, seasonHistory: [{ year: 2036, team: 'TOR', league: 'NHL', games: 50, awards }] }).total;
+  const none = score();
+  assert.equal(score('Silver, Winter Olympics') - none, 120);
+  assert.equal(score('Bronze, World Juniors', 'Gold, World Championship') - none, 130);
+  assert.equal(score('William M. Jennings Trophy', "Presidents' Trophy") - none, 75);
+});

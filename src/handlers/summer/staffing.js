@@ -161,6 +161,7 @@ export function ownersReport({ done, mark, marks, player, setActiveEvent, setPla
   });
   setActiveEvent({
     title: '🏟️ YOUR CLUB',
+    from: { team: player.club.team, league: player.club.league },
     desc: `${placed}${won}.${drafted} ${money} Your stake is worth about ${formatMoney(r.value)}. How do you run it this season?`,
     choices: [plan('win'), plan('build'), {
       label: 'Sell your stake', subLabel: 'Take the money and step away.', isRisky: false,
@@ -185,6 +186,7 @@ export function clubOffer({ done, player, setActiveEvent, setPlayer, setScreen, 
   const name = withTeamArticle(club.name, club.league);
   setActiveEvent({
     title: '🏟️ A CLUB FOR SALE',
+    from: { team: club.team, league: club.league },
     desc: `${club.mine
       ? `The owner of ${name} called. He's selling, and since you played there he wanted to ask you before anybody else.`
       : `The owner of ${name} is selling, and he'd like it to go to somebody who has played the game. Your agent gave him your number.`} He wants ${formatMoney(club.price)} for 51% of the club, and you have ${formatMoney(player.stats?.earnings || 0)} in the bank.`,

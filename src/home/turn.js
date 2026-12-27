@@ -4,5 +4,5 @@
 export function slideIn(page) {
   if (!page?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   page.animate([{ opacity: 0, transform: `translateX(${window.innerWidth >= 1200 ? 96 : 48}px)` }, { opacity: 1, transform: 'none' }],
-    { duration: 380, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+    { duration: 750, easing: 'cubic-bezier(.22, 1, .36, 1)' });
 }

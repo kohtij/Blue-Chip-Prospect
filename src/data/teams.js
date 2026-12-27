@@ -325,7 +325,7 @@ export const nationalities = [
   { id: 'BLR', name: 'Belarus', sentenceName: 'Belarus', img: '/img/flags/by.svg', iihfRank: 16, tier: 2, division: 'Top Division' },
   
   // TIER 3: Division I-A (6 Teams fighting to reach Top Division)
-  { id: 'GBR', name: 'United Kingdom', sentenceName: 'the United Kingdom', img: '/img/flags/gb.svg', iihfRank: 17, tier: 3, division: 'Division I-A' },
+  { id: 'GBR', name: 'Great Britain', sentenceName: 'Great Britain', img: '/img/flags/gb.svg', iihfRank: 17, tier: 3, division: 'Division I-A' },
   { id: 'SVN', name: 'Slovenia', sentenceName: 'Slovenia', img: '/img/flags/si.svg', iihfRank: 18, tier: 3, division: 'Division I-A' },
   { id: 'ITA', name: 'Italy', sentenceName: 'Italy', img: '/img/flags/it.svg', iihfRank: 19, tier: 3, division: 'Division I-A' },
   { id: 'KOR', name: 'South Korea', sentenceName: 'South Korea', img: '/img/flags/kr.svg', iihfRank: 20, tier: 3, division: 'Division I-A' },
