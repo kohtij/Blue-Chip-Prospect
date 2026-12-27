@@ -175,7 +175,7 @@ export default function ShotBlockGame({ player, onComplete, difficulty = 0 }) {
 
   return (
     <Stage
-      keys="Left, up or right arrow (or 1, 2, 3) to drop into a lane"
+      keys={'Left, up and right arrows, or 1,\u00a02\u00a0and\u00a03'}
       hud={
         <Hud
           left={<Pips label="Blocked" filled={blocks} total={NEEDED} />}

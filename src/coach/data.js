@@ -33,11 +33,12 @@ export const MARKET = {
 // director does what an owner and a GM do. Coach chips have no league of their own:
 // shortcut: CoachApp sets it each render, pass the league in if chips render elsewhere.
 let bossLeague = null;
-// At the junior club he owns himself, the man to answer to is the co-owner.
+// At the junior club he owns himself, the man to answer to is the co-owner,
+// with a hyphen a line never breaks at.
 let bossOwn = false;
 export const setBossLeague = (league, own = false) => { bossLeague = league; bossOwn = own; };
 export const boss = (t, league = bossLeague) => typeof t !== 'string' ? t
-  : bossOwn ? t.replace(/\b(a|A)n owner\b/g, '$1 co-owner').replace(/(?<!co-)\bowner\b/g, 'co-owner').replace(/\bOwner\b/g, 'Co-Owner')
+  : bossOwn ? t.replace(/\b(a|A)n owner\b/g, '$1 co‑owner').replace(/(?<!co‑)\bowner\b/g, 'co‑owner').replace(/(?<!Co‑)\bOwner\b/g, 'Co‑Owner')
   : league !== 'NCAA' ? t
   : t.replace(/\bowner\b/g, 'athletic director').replace(/\bOwner\b/g, 'Athletic Director').replace(/\bOWNER\b/g, 'AD').replace(/\bGM\b/g, 'athletic director');
 
@@ -934,7 +935,7 @@ export const FILM_CALL = {
 };
 export const PREP_CALL = {
   id: 'prep', title: 'Scouting the First Round', game: 'whiteboard', gameTitle: 'The Game Plan',
-  blurb: 'The scouts have watched them all week, and they play the same way every night. Draw up the play that beats it.',
+  blurb: 'Your scouts have followed {opp} all season, and they play the same way every night. Draw up the play that beats it.',
   gameWin: { text: "You found what they like to do, and your players know how to take it away." },
   gameLose: { text: "The tape didn't tell you much. You'll have to work them out as you go." }
 };

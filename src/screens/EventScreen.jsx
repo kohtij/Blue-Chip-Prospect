@@ -221,12 +221,12 @@ export default function EventScreen() {
     );
   }
   // A thousand games in the NHL: the award itself, on its stand.
-  if (raw.includes('SILVER STICK') && only) {
+  if (raw.includes('SILVER STICK')) {
     return (
-      <Moment look={look} title={title} size={76} go={carryOn(only)} gains={[{ v: '+150', l: 'Fans' }, { v: '+1', l: 'OVR' }]}
+      <Moment look={look} title={title} size={64} text="web:max-w-[620px]" choices={prepared.map(row)} picking={picked !== null}
               before={<div className="mb-3 web:mb-6"><Crest {...who} on={look} className="w-12 h-11 web:w-[84px] web:h-[70px]" /></div>}
               art={<Art svg={silverStick} className="w-[290px] h-[214px] web:w-[540px] web:h-[400px]" />}>
-        <p>{words(activeEvent.desc)}</p>
+        {activeEvent.desc.split('\n').map(p => <p key={p}>{words(p)}</p>)}
       </Moment>
     );
   }

@@ -64,7 +64,8 @@ const NATION = {
   SVK: ['#0B4EA2', '#EE1C25'], RUS: ['#C8102E', '#1C3F94'], SUI: ['#D52B1E', '#FFFFFF'], GER: ['#111111', '#FFCC00'], LAT: ['#8C1D2F', '#FFFFFF'],
   DEN: ['#C8102E', '#FFFFFF'], NOR: ['#BA0C2F', '#00205B'], AUT: ['#C8102E', '#FFFFFF'], FRA: ['#1F3F8F', '#EF4135'], BLR: ['#B3202A', '#00843D'],
   KAZ: ['#00AFCA', '#FEC50C'], SVN: ['#1E5AA8', '#FFFFFF'], GBR: ['#012169', '#C8102E'], ITA: ['#1B5FAA', '#FFFFFF'], CHN: ['#C8102E', '#FFCC00'],
-  AUS: ['#0B6B3A', '#FFCD00'], UKR: ['#0057B7', '#FFD700'], JPN: ['#111827', '#BC002D'], KOR: ['#C8102E', '#0A2A66']
+  AUS: ['#0B6B3A', '#FFCD00'], UKR: ['#0057B7', '#FFD700'], JPN: ['#111827', '#BC002D'], KOR: ['#C8102E', '#0A2A66'],
+  HUN: ['#C8102E', '#1B7A43'], POL: ['#DC143C', '#FFFFFF'], LTU: ['#1B7A43', '#FDB913'], EST: ['#0072CE', '#111111'], ROU: ['#FCD116', '#002B7F'], NED: ['#F36C21', '#21468B']
 };
 
 /** A national team's sweater, from the nation's id and its flag. */

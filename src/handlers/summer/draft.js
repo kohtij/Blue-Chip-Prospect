@@ -63,13 +63,13 @@ export function draftEntry({
     if ((player.nat === 'RUS' || currentLeague === 'KHL') && !player.storylines?.russianFactorHandled) {
       setActiveEvent({
         title: 'THE RUSSIAN FACTOR',
-        desc: 'Every club that sits down with you before the draft asks the same thing: will you come over to North America, or stay home and play in the KHL? What do you tell them?',
+        desc: 'Every club that sits down with you before the draft asks the same thing: will you come over to North America, or stay home and play in KHL? What do you tell them?',
         choices: [
           { label: 'Commit to the NHL', subLabel: 'Clubs feel safer spending a high pick on you.', isRisky: false,
             feedback: 'You told every club the Stanley Cup is the dream. They wrote it down, and your stock went up.',
             effect: { fanStatus: 20, ovr: 0, money: 0 }, action: 'RUSSIAN_FACTOR', actionData: { choice: 'NHL' } },
-          { label: 'Keep the KHL open', subLabel: 'You\'ll drop down boards, but KHL clubs will come calling with big offers later.', isRisky: false,
-            feedback: 'You told them you were keeping your options open. A few clubs crossed you off their lists, and the KHL took note.',
+          { label: 'Keep KHL open', subLabel: 'You\'ll drop down boards, but KHL clubs will come calling with big offers later.', isRisky: false,
+            feedback: 'You told them you were keeping your options open. A few clubs crossed you off their lists, and KHL took note.',
             effect: { fanStatus: 35, ovr: 0, money: 0 }, action: 'RUSSIAN_FACTOR', actionData: { choice: 'KHL' } }
         ],
         isOffseasonEvent: true

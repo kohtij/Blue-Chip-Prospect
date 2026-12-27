@@ -27,5 +27,5 @@ export const SHAPES = {
   whiteboard: { narrow: 1, wide: 0.675, below: 74, also: 0.33, start: 'Take the Timeout' },
   linechange: { narrow: 113 / 136, start: 'Behind the Bench' },
   pullgoalie: { narrow: 113 / 136, start: 'Behind the Bench' },
-  matchups: { narrow: 100 / 136, wide: 0.675, below: 122, also: 0.21, start: 'Behind the Bench' }
+  matchups: { narrow: 100 / 136, wide: 0.675, below: 128, also: 0.21, start: 'Behind the Bench' }
 };

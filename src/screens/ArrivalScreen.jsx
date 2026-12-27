@@ -2,7 +2,7 @@
 // the contract he's just signed. App puts these over whatever comes next.
 import { useState } from 'react';
 import { getTeamData } from '../data/teams';
-import { Arrow, Band, Choice, Choices, Crest, Go, Lead, Page, Split, Stat, Title } from '../home/kit';
+import { Arrow, Band, Choice, Choices, Crest, Go, Lead, Moment, Page, Split, Stat, Title } from '../home/kit';
 import { ground } from '../home/look';
 import { say } from '../home/words';
 import Sweater from '../home/Sweater';
@@ -149,5 +149,27 @@ export function SignedScreen({ player, next, onDone }) {
         </div>
       </section>
     </Page>
+  );
+}
+
+/** The day the letter goes on, the club's or his country's: who he is, and the front of the sweater. */
+export function LetterScreen({ player, letter, country = null, next, onDone }) {
+  const { team, league } = player;
+  const look = country ? country.look : clubLook(team, league), captain = letter === 'C';
+  const whose = country ? country.name : withTeamArticle(getFullTeamName(team, league), league);
+  const art = (
+    <div className="relative w-[250px] web:w-[540px]">
+      <Sweater letter={letter} look={look} className="w-full h-auto" />
+      {country ? <img src={look.flag} alt="" className="absolute left-1/2 -translate-x-1/2 top-[47%] w-[27%] border-2 border-white" />
+        : <Crest team={team} league={league} on={look} alt="" className="absolute left-1/2 -translate-x-1/2 top-[44%] w-[34%] h-[24%]" />}
+    </div>
+  );
+  return (
+    <Moment look={country ? look.deep : { ...look, ...look.deep }} title={captain ? `Captain of ${country ? country.name : cityOf(team, league)}` : 'You Wear the A'} art={art}
+            note={captain ? (country ? 'Everybody back home will know who’s wearing it.' : 'The C stays on for as long as you’re here.') : 'An alternate speaks to the officials when the captain is off the ice.'} go={<Go onClick={onDone}>{next}</Go>}>
+      <p>{country ? (captain ? `The federation gave you the C, so you lead ${whose} at this tournament. The coaches told the room at the first practice, and nobody looked surprised.` : `The federation gave you an A. You're one of the men ${whose} will be looking to at this tournament.`)
+        : captain ? `You're the new captain of ${whose}. The equipment manager had the letter sewn on before you got to your stall, and he wouldn't let you see it until the room was full.`
+        : `You're an alternate captain of ${whose}. The A was already on your sweater when you got to your stall this morning.`}</p>
+    </Moment>
   );
 }

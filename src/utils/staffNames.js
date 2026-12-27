@@ -159,6 +159,6 @@ export function staffFor(league, avoid = []) {
 // The league a coach from each country most likely played and coached in
 // before this job, for the line that introduces him.
 export const HOME_LEAGUE = {
-  SWE: 'the SHL', FIN: 'the Liiga', RUS: 'the KHL', BLR: 'the Belarusian league', CZE: 'the Czech Extraliga',
-  SVK: 'the Slovak Extraliga', GER: 'the DEL', AUT: 'the ICE Hockey League', SUI: 'the National League'
+  SWE: 'SHL', FIN: 'Liiga', RUS: 'KHL', BLR: 'the Belarusian league', CZE: 'Czech Extraliga',
+  SVK: 'Slovak Extraliga', GER: 'DEL', AUT: 'ICE Hockey League', SUI: 'National League'
 };

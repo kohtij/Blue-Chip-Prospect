@@ -150,7 +150,7 @@ function OneBreakaway({ tally,  player, onComplete, difficulty = 0 }) {
   return (
     <Stage
       above={tally}
-      keys="Left, down or right (or 1, 2, 3) to choose, then left and right for the pads"
+      keys={'Left, down and right arrows, or 1,\u00a02\u00a0and\u00a03, then left and right for the pads'}
       hud={
         <Hud
           left={<span className="hi-say">

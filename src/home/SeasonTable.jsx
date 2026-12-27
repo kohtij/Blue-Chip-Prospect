@@ -12,7 +12,7 @@ import { say } from './words';
 const plural = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
 const COLS = (goalie) => (goalie
   ? [{ h: 'GP' }, { h: 'Record' }, { h: 'SV%', bold: true }, { h: 'GAA' }, { h: 'SO' }, { h: 'GP', gap: true }, { h: 'SV%', bold: true }, { h: 'GAA' }, { h: 'SO' }]
-  : [{ h: 'GP' }, { h: 'G' }, { h: 'A' }, { h: 'PTS', bold: true }, { h: 'GP', gap: true }, { h: 'G' }, { h: 'A' }, { h: 'PTS', bold: true }]);
+  : [{ h: 'GP' }, { h: 'G' }, { h: 'A' }, { h: 'PTS', bold: true }, { h: 'PIM' }, { h: 'GP', gap: true }, { h: 'G' }, { h: 'A' }, { h: 'PTS', bold: true }]);
 
 /** What a year won, by name, with an All-Star nod as a star. */
 function won(r) {
@@ -34,16 +34,16 @@ export default function SeasonTable({ career: c }) {
   const po = (n, cells) => (n > 0 ? cells : cells.map(() => ''));
   if (!c.clubRows.length) return null;
   return (
-    <Ledger hint="Swipe for the playoffs and awards." last="Awards" cols={COLS(g)} groups={[{ h: 'Regular Season', span: g ? 5 : 4 }, { h: 'Playoffs', span: 4 }]}
+    <Ledger hint="Swipe for the playoffs and awards." last="Awards" cols={COLS(g)} groups={[{ h: 'Regular Season', span: 5 }, { h: 'Playoffs', span: 4 }]}
             rows={c.clubRows.map((r, i) => ({
               key: `${r.year}-${r.team}-${i}`, year: r.year, team: r.team, league: r.league, cup: !!r.titleWon, letter: r.isCaptain ? 'C' : r.isAlternate ? 'A' : null,
-              cells: [...(g ? [r.games || 0, `${r.wins}-${r.losses}-${r.otl}`, sv3(r.saves, r.shots), gaa2(r.saves, r.shots, r.games), r.shutouts] : [r.games || 0, r.goals, r.assists, r.goals + r.assists]),
+              cells: [...(g ? [r.games || 0, `${r.wins}-${r.losses}-${r.otl}`, sv3(r.saves, r.shots), gaa2(r.saves, r.shots, r.games), r.shutouts] : [r.games || 0, r.goals, r.assists, r.goals + r.assists, r.pim]),
                 ...po(r.playoffGames, g ? [r.playoffGames, sv3(r.playoffSaves, r.playoffShots), gaa2(r.playoffSaves, r.playoffShots, r.playoffGames), r.playoffShutouts] : [r.playoffGames, r.playoffGoals, r.playoffAssists, r.playoffGoals + r.playoffAssists])],
               extra: won(r).map(w => <Won key={w.name} {...w} />)
             }))}
             totals={c.leagueTotals.filter(t => t.games > 0).map(t => ({
               label: leagueLabel(t.league), n: plural(t.seasons.size, 'season'), hue: leagueHue(t.league),
-              cells: [...(g ? [t.games, `${t.wins}-${t.losses}-${t.otl}`, sv3(t.saves, t.shots), gaa2(t.saves, t.shots, t.games), t.shutouts] : [t.games, t.goals, t.assists, t.goals + t.assists]),
+              cells: [...(g ? [t.games, `${t.wins}-${t.losses}-${t.otl}`, sv3(t.saves, t.shots), gaa2(t.saves, t.shots, t.games), t.shutouts] : [t.games, t.goals, t.assists, t.goals + t.assists, t.pim]),
                 ...po(t.poGames, g ? [t.poGames, sv3(t.poSaves, t.poShots), gaa2(t.poSaves, t.poShots, t.poGames), t.poShutouts] : [t.poGames, t.poGoals, t.poAssists, t.poGoals + t.poAssists])]
             }))} />
   );

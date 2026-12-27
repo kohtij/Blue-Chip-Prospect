@@ -9,6 +9,7 @@ import { Band, Choice, Choices, Crest, Go, Page, Title, Verdict } from '../home/
 import { ground } from '../home/look';
 import { calm, say, titled } from '../home/words';
 import { clubLook } from '../utils/clubLook';
+import { seedMark } from '../utils/bracketTree';
 
 export default function PlayoffsScreen() {
   const { advancePlayoffRound, handleGridClick, player, playoffs, proceedFromPlayoffs, setPlayer, setPlayoffs, triggerMinigame } = useAppContext();
@@ -323,9 +324,16 @@ export default function PlayoffsScreen() {
     );
   };
 
+  // His seed is on the outside of the crest: A1 or WC2 in the NHL, #3 anywhere else.
+  const seedOf = (teamId) => {
+    const t = [activeMatch?.team1, activeMatch?.team2].find(x => x && idOf(x) === teamId);
+    const mark = seedMark(t?.seedLabel, t?.seed);
+    return /^\d/.test(mark) ? `#${mark}` : mark;
+  };
   const half = (teamId, look, n, flip) => (
-    <div className={`flex-1 min-w-0 flex items-center justify-center gap-3 web:gap-11 h-[128px] web:h-[clamp(84px,10.5svh,130px)] ${flip ? 'bleed-right flex-row-reverse' : 'bleed-left'}`} style={ground(look)}>
-      <Crest team={teamId} league={lg} on={look} className="w-[72px] h-[62px] web:w-[130px] web:h-[80%]" />
+    <div className={`flex-1 min-w-0 flex items-center justify-center gap-2.5 web:gap-11 h-[128px] web:h-[clamp(84px,10.5svh,130px)] ${flip ? 'bleed-right flex-row-reverse' : 'bleed-left'}`} style={ground(look)}>
+      {seedOf(teamId) && <b aria-label={`Seed ${seedOf(teamId).replace('#', '')}`} className="wide text-[20px] web:text-[38px] leading-none">{seedOf(teamId)}</b>}
+      <Crest team={teamId} league={lg} on={look} className="w-[60px] h-[54px] web:w-[130px] web:h-[80%]" />
       {n != null && <span className="worn text-[84px] web:text-[clamp(84px,10.5svh,130px)] leading-[.8] min-w-[52px] web:min-w-[90px] text-center" style={{ '--worn': '8px', '--edge': look.edge }}>{n}</span>}
     </div>
   );
@@ -352,8 +360,9 @@ export default function PlayoffsScreen() {
   } else if (badBloodPending) {
     heading = 'Bad Blood';
     line = `You’re facing ${badBloodWho.text} in the playoffs. Reporters are crowded round your stall, looking for a headline. What do you give them?`;
+    // As tall as the cards that follow it, so the bracket below doesn't move.
     main = (
-      <Choices>
+      <Choices className="h-[370px] web:h-[calc(3*clamp(74px,10.5svh,120px)+24px)] [&>*]:flex-1">
         <Choice title="Guarantee a series win" line="Win it and the city loves you. Lose it and they never let you forget." risk="" outs={[{ v: '+50', l: 'Fans if you win' }, { v: '-50', l: 'Fans if you lose', bad: true }]} onClick={() => handleBadBloodAnswer('guarantee')} />
         <Choice title="Play it safe" line="The usual answers. Talk about hockey." onClick={() => handleBadBloodAnswer('safe')} />
       </Choices>

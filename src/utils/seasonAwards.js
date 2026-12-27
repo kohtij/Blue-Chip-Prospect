@@ -140,7 +140,7 @@ export function _computeAwards({ player, rating, g, a, saves, shots, games, stan
   const rel = player.relationships || {};
   const teammates = rel.teammates ?? 50;
   const media = rel.media ?? 50;
-  const wearsALetter = !!player.isCaptain || !!player.alternateGiven;
+  const wearsALetter = !!player.isCaptain || !!player.isAlternate;
   const fullish = games >= Math.round(sched * 0.65);
 
   // THE PLAYERS' AWARD.

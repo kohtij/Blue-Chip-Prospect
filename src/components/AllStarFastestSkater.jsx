@@ -152,7 +152,7 @@ export default function AllStarFastestSkater({ onComplete, strategy }) {
           : crossed ? 'Over the line' : `${left} stride${left === 1 ? '' : 's'} to the line`}
         />
       }
-      keys="Left and right arrows (or A and D) to stride"
+      keys={'Left and right arrows, or A\u00a0and\u00a0D, to stride'}
       hud={
         <div className="hi-key">
           <span><Swatch of={ALL_STARS.mine} className="w-6 h-6" />You</span>

@@ -146,7 +146,7 @@ export function HallOfRecords({ onBack }) {
   const line = (c) => {
     const b = c.coaching;
     return [
-      !c.coachOnly && [`${c.games} games`, `${c.points}${c.pos === 'G' ? '' : ' points'}`, c.cups ? plural(c.cups, 'Cup') : 'no Cups', !!c.awards && plural(c.awards, 'trophy', 'trophies'), formatMoney(c.earnings)].filter(Boolean).join(', '),
+      !c.coachOnly && [`${(c.games || 0).toLocaleString('en-US')} games`, `${c.points}${c.pos === 'G' ? '' : ' points'}`, c.cups ? plural(c.cups, 'Cup') : 'no Cups', !!c.awards && plural(c.awards, 'trophy', 'trophies'), formatMoney(c.earnings)].filter(Boolean).join(', '),
       b && [`${c.coachOnly ? '' : 'Coach, '}${plural(b.seasons, 'season')}`, `${b.w}-${b.l}-${b.otl}`, b.titles && plural(b.titles, 'title'), b.awards && plural(b.awards, 'award'), b.tier].filter(Boolean).join(', ')
     ].filter(Boolean);
   };

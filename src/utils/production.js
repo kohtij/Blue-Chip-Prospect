@@ -165,11 +165,10 @@ const JUNIOR_ENV = ['OHL', 'WHL', 'QMJHL', 'USHL', 'J20', 'U20', 'NCAA',
 // which has stood since 1983.
 const CURVE_SCHEDULE = { nhl: 82, junior: 68, minor: 72 };
 
-export function curvesFor(league, schedule = null) {
+export function curvesFor(league, schedule = null, share = 1) {
   const kind = league === 'NHL' ? 'nhl' : JUNIOR_ENV.includes(league) ? 'junior' : 'minor';
   const base = CURVES[kind];
-  if (!schedule) return base;
-  const k = Math.min(1.05, Math.max(0.5, schedule / CURVE_SCHEDULE[kind]));
+  const k = (schedule ? Math.min(1.05, Math.max(0.5, schedule / CURVE_SCHEDULE[kind])) : 1) * Math.min(1, share);
   const scale = (c) => ({ soft: c.soft * k, hard: c.hard * k });
   return { goals: scale(base.goals), assists: scale(base.assists) };
 }

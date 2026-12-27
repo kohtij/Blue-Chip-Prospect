@@ -19,7 +19,7 @@ import { SHIFTS, changeVerdict, makePlays, playAt } from './minigameLogic';
 
 const PLAY = 1450;    // a change played out
 const SHOT = 1010;    // when they shoot, on a bad one
-const legInk = (k) => (k > 0.5 ? '#e2e8f0' : k > 0.22 ? '#D97900' : '#C2122B');
+const legInk = (k) => (k > 0.5 ? '#0A7A3D' : k > 0.22 ? '#D97900' : '#C2122B');
 
 // One of yours, with a ring round him that empties as his legs go.
 function Man({ at, legs, fresh = false }) {
@@ -32,7 +32,7 @@ function Man({ at, legs, fresh = false }) {
       <Disc of={mine} r={r} tired={fresh || legs > 0.5 ? 0 : legs > 0.22 ? 0.5 : 1} />
       {ring > 1 && (
         <path d={`M 0 ${-ring} A ${ring} ${ring} 0 ${legs > 0.5 ? 1 : 0} 1 ${Math.sin(a) * ring} ${-Math.cos(a) * ring}`}
-              fill="none" stroke={fresh ? '#fff' : legInk(legs)} strokeWidth="1.3" strokeLinecap="round" />
+              fill="none" stroke={legInk(legs)} strokeWidth="1.3" strokeLinecap="round" />
       )}
       {at[1] < 98 && <text y="1.9" textAnchor="middle" fontSize="5.4" fontWeight="900" fill={mine.ink}>F</text>}
     </g>

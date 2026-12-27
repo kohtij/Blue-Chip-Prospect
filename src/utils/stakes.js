@@ -121,23 +121,29 @@ export function applyStakesToReward(payout, rewardMulti = 1) {
 // home ice, or a run out of it that can still ruin someone else's. The other
 // side is often the rival, and otherwise a club from the same race. `pool` is
 // the league's clubs and `rival` the club's rival, both from data/teams, passed
-// in so this file stays free of it. Null where a table means something else
-// (the NCAA picks its tournament by index), or with nothing to read.
-export function seasonMoment({ league, team, standings, spots, pool = [], rival = null }) {
+// in so this file stays free of it. div is his place in his own division, in a
+// league that has them: first place is the division's there, and the club he's
+// racing for it is in it. The recap prints the same table, so nothing here says
+// a thing the table won't. Null where a table means something else (the NCAA
+// picks its tournament by index), or with nothing to read.
+export function seasonMoment({ league, team, standings, spots, pool = [], rival = null, div = null }) {
   if (!league || !team || !standings || league === 'NCAA') return null;
-  const others = pool.filter(t => t && t !== team);
+  const place = div ? div.place : standings;
+  const racing = place <= 3;
+  const mine = pool.find(t => t.id === team)?.div;
+  const others = pool.filter(t => t.id !== team && (!div || !racing || t.div === mine)).map(t => t.id);
   if (!others.length) return null;
   const opp = rival && others.includes(rival) && Math.random() < 0.4
     ? rival
     : others[Math.floor(Math.random() * others.length)];
   const top = spots || 16;
   const inside = standings <= top;
-  const kind = standings === 1 ? 'first'
-    : inside && standings <= 3 ? 'chase'
+  const kind = place === 1 ? 'first'
+    : inside && racing ? 'chase'
       : inside && standings >= top - 1 ? 'spot'
         : inside ? 'home'
           : standings <= top + 2 ? 'hopes' : 'spoiler';
-  return { opp, kind, label: MOMENT_LABEL[kind] };
+  return { opp, kind, label: MOMENT_LABEL[kind], race: div && racing ? `first in the ${div.name} Division` : 'first place' };
 }
 
 const MOMENT_LABEL = {
@@ -147,10 +153,10 @@ const MOMENT_LABEL = {
 
 // One sentence, with the other club's name in it: opp as it's said mid
 // sentence and Opp at the start of one, since only some clubs take a "the".
-export function momentLine(kind, opp, Opp) {
+export function momentLine(kind, opp, Opp, race = 'first place') {
   return {
-    first: `Last week of the regular season, and ${opp} are level with you for first place. This is the game that decides it.`,
-    chase: `Last week of the regular season, two points behind ${opp} for first place. A win puts you level.`,
+    first: `Last week of the regular season, and ${opp} are two points behind you for ${race}. Beat them and they can't catch you.`,
+    chase: `Last week of the regular season, two points behind ${opp} for ${race}. A win puts you level.`,
     spot: `Last week of the regular season, and you're holding one of the last playoff spots. ${Opp} are a point behind you and want it.`,
     home: `Last week of the regular season. ${Opp} are right behind you, and the winner starts the playoffs at home.`,
     hopes: `Last week of the regular season, two points out of the last playoff spot. ${Opp} are the team holding it.`,

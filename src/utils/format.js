@@ -72,12 +72,9 @@ export const formatLeagueName = (league) => {
 export const NO_ARTICLE_LEAGUES = ['SHL', 'LIIGA', 'KHL', 'SWISS', 'DEL', 'ICEHL', 'CZECH', 'SLOVAK', 'J20', 'U20',
   ...Object.keys(EXTRA_LEAGUES).filter(id => !['EIHL', 'AIHL'].includes(id))];
 
-// The league's own name is a separate question from its clubs'. Leksands IF
-// takes no "the", but you play in the SHL, the KHL and the Czech Extraliga.
-// The names that are a word rather than an initialism go without: in Liiga,
-// in HockeyAllsvenskan, in Mestis.
-const LEAGUE_NAME_NO_THE = ['LIIGA', 'ALLSV', 'ETTAN', 'MESTIS', 'SUOMI', 'U20M', 'U18M', 'METAL', 'MAGNUS',
-  'DEN1', 'DENU20', 'DENU18', 'NORU20', 'NORU18'];
+// His rule for the leagues over there as well: in SHL, in KHL, in Czech
+// Extraliga, and the NHL with its "the".
+const LEAGUE_NAME_NO_THE = [...NO_ARTICLE_LEAGUES, 'EIHL'];
 
 export const leagueWithArticle = (league) => {
   const formatted = formatLeagueName(league);

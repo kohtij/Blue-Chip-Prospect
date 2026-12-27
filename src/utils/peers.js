@@ -4,6 +4,7 @@ import {
   ushlTeams, ncaaTeams, j20Teams, u20Teams, czechTeams, slovakTeams,
   swissTeams, delTeams, khlTeams, nationalities, EXTRA_LEAGUES, mhlTeams, juniorLeagues
 } from '../data/teams';
+import { ordinal } from './format';
 import { draftOrder } from './leagueState';
 import { ageFactor, BLOCK_WORTH, curvesFor, D_TOI_REF, D_WEIGHT, defensiveHalf, drawLeagueBest, drawLeagueBestDman, drawLeagueBestSv, faceoffs, gaussianNoise, goalieAgeAdjust, isDefence, NHLE_STAR, nhlePerGame, paceOf, POS_PACE, rateSeason, seasonForm, shotsOnGoal, soften } from './production';
 
@@ -1732,7 +1733,7 @@ export function classNews(peers, player) {
     const extra = relationTo({ ...player, team: null }, m, peers);
     candidates.push({
       weight: 4, id: m.id, kind: 'teammate',
-      line: `${m.name} signed here${extra ? `, ${extra}` : ''}. You were drafted the same summer and now you share a room.`
+      line: `${m.name} signed here${extra ? `, ${extra}` : ''}. ${m.pick ? `He went ${ordinal(m.pick)} in the draft you came out of` : 'You came out of the same draft'}, and now you share a room.`
     });
   }
 

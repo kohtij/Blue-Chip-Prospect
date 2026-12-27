@@ -25,7 +25,7 @@ import { formatRecord, RECORD_LABEL } from '../utils/records';
 import { seasonYear } from '../utils/season';
 import { numberAt } from '../utils/sweater';
 
-const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const plural = (n, one, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 /** The player's own position, or just D for either side of the defence. */
 const spotOf = (pos) => (isDefence(pos) ? 'D' : pos);
 
@@ -71,7 +71,7 @@ export const Halves = ({ look, halves }) => (
     {halves.map(({ title, cells, none }, i) => (
       <section key={title} className="flex-1 min-w-0" style={ground(i ? look.deep : look)}>
         <div className={`px-4 py-4 web:px-10 web:py-9 web:max-w-[640px] ${i ? '' : 'web:ml-auto'}`}><h2 className="head text-[18px] web:text-[26px] leading-[1.1]">{title}</h2>
-          {none ? <p className="mt-3 text-[16px] web:text-[19px] leading-[1.4] font-medium">{none}</p> : <div className="mt-3 web:mt-5 flex justify-between gap-2">{cells.map(([v, l]) => <Stat key={l} v={v} l={l} size="text-[27px] web:text-[46px]" />)}</div>}</div>
+          {none ? <p className="mt-3 text-[16px] web:text-[19px] leading-[1.4] font-medium">{none}</p> : <div className="mt-3 web:mt-5 flex justify-between gap-2">{cells.map(([v, l]) => <Stat key={l} v={v} l={l} size={cells.reduce((n, [x]) => n + (typeof x === 'number' ? x.toLocaleString('en-US') : String(x)).length, 0) > 16 ? 'text-[19px] web:text-[34px]' : 'text-[24px] web:text-[42px]'} />)}</div>}</div>
       </section>
     ))}
   </div>
@@ -145,7 +145,7 @@ export default function RetirementScreen({ past = null }) {
 
   const t = headline || all;
   const regular = isGoalie ? [[t.games, 'Games'], [t.wins, 'Wins'], [sv3(t.saves, t.shots), 'Save %'], [gaa2(t.saves, t.shots, t.games), 'GAA'], [t.shutouts, 'Shutouts']]
-    : [[t.games, 'Games'], [t.goals, 'Goals'], [t.assists, 'Assists'], [t.goals + t.assists, 'Points']];
+    : [[t.games, 'Games'], [t.goals, 'Goals'], [t.assists, 'Assists'], [t.goals + t.assists, 'Points'], [t.pim, 'PIM']];
   const playoffs = isGoalie ? [[t.poGames, 'Games'], [sv3(t.poSaves, t.poShots), 'Save %'], [gaa2(t.poSaves, t.poShots, t.poGames), 'GAA'], [t.poShutouts, 'Shutouts']]
     : [[t.poGames, 'Games'], [t.poGoals, 'Goals'], [t.poAssists, 'Assists'], [t.poGoals + t.poAssists, 'Points']];
   const ended = player.storylines?.endedByInjury?.label;
@@ -176,7 +176,7 @@ export default function RetirementScreen({ past = null }) {
       <ChallengeBand player={player} ended past={!!past} />
       {hof?.inducted && (
         <HallPlaque name={player.name} inducted={`Inducted ${hof.classYear}, ${hof.ballot}`}>
-          {`${POS_NAME[player.pos] || player.pos}, ${span}. ${all.games} games across ${plural(history.length, 'season')}${titles > 0 ? `, ${plural(titles, 'championship')}` : ''}${awards > 0 ? `, ${plural(awards, 'trophy', 'trophies')}` : ''}. You made your name with ${theClub}.`}
+          {`${POS_NAME[player.pos] || player.pos}, ${span}. ${plural(all.games, 'game')} across ${plural(history.length, 'season')}${titles > 0 ? `, ${plural(titles, 'championship')}` : ''}${awards > 0 ? `, ${plural(awards, 'trophy', 'trophies')}` : ''}. You made your name with ${theClub}.`}
         </HallPlaque>
       )}
       {hof?.nearMiss && <Part title="So Close to the Hall" bg="#D5DFEE"><p className="mt-3 max-w-[760px] text-[17px] web:text-[20px] leading-[1.45] font-medium">{say(`You were on the ballot from ${hof.eligible} and never got in. There's a space on the wall that stayed empty.`)}</p></Part>}
@@ -264,7 +264,7 @@ function DraftClass({ player, score, look, titles, awards }) {
               <td className="max-web:hidden">{spotOf(r.pos)}</td>
               <td className="max-web:w-10"><span className="flex items-center gap-3"><span className="max-web:hidden w-12 text-right font-semibold">{r.pick ? ordinal(r.pick) : ''}</span>{r.team ? <Crest team={r.team} league="NHL" on={r.me ? look : 'light'} className="w-[34px] h-[30px]" alt={getFullTeamName(r.team, 'NHL')} /> : <span className="max-web:hidden font-medium">Undrafted</span>}</span></td>
               <td className="max-web:hidden font-semibold">{honours(r)}</td>
-              <td className="max-web:hidden text-right tabular-nums">{r.gp}</td><td className="max-web:hidden text-right tabular-nums">{r.pos === 'G' ? `${r.sho} SO` : r.pts}</td>
+              <td className="max-web:hidden text-right tabular-nums">{r.gp.toLocaleString('en-US')}</td><td className="max-web:hidden text-right tabular-nums">{r.pos === 'G' ? `${r.sho} SO` : r.pts.toLocaleString('en-US')}</td>
               <td className="text-right pr-3 web:pr-4"><b className="head text-[17px] web:text-[20px]">{r.score.toLocaleString('en-US')}</b></td>
             </tr>
           ))}

@@ -169,7 +169,7 @@ export function roomForSeason(player, coach, { league, team, year }) {
     men, menClub: club, before,
     // An NHL pick is his to follow until he makes it, or it's clear he won't.
     prospects: mine.filter((p, i) => !made[i] && (p.arrives == null ? year - p.drafted < 8 : p.arrives > year)),
-    left: gone.map(m => m.name), leftUnhappy: gone.filter(m => unhappy.includes(m.id)),
+    left: gone.map(({ name, pos, age, ovr }) => ({ name, pos, age, ovr })), leftUnhappy: gone.filter(m => unhappy.includes(m.id)),
     draftee: men.find(m => mine.some((p, i) => p.backed && made[i] && m.worldId === kids[i].worldId))
   };
 }

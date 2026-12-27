@@ -85,8 +85,8 @@ export function Rafters({ team, league, name, number, years, under }) {
 /** A place in the Hockey Hall of Fame: a player's, or a coach's, who goes in as a builder. */
 export function HallPlaque({ name, inducted, children }) {
   return (
-    <section style={{ background: 'linear-gradient(#5B3A12, #2E1B06)' }} className="p-1.5 web:p-[18px]">
-      <div className="relative overflow-hidden px-6 py-8 web:px-20 web:py-14 text-center text-[#2B1903]"
+    <section style={{ background: 'linear-gradient(#5B3A12, #2E1B06)' }} className="p-1.5 web:p-[18px] web:my-11 web:mx-auto web:w-[820px]">
+      <div className="relative overflow-hidden px-6 py-8 web:px-16 web:py-16 text-center text-[#2B1903]"
            style={{ background: 'repeating-linear-gradient(92deg, rgba(255,255,255,.1) 0 1px, rgba(90,50,0,.07) 1px 3px), linear-gradient(112deg, #B98436 0%, #E3B45C 13%, #FFF0BF 24%, #DDA94E 34%, #BC8738 50%, #D9A64C 62%, #FFEAB0 73%, #E0B058 82%, #B98436 100%)',
              boxShadow: 'inset 0 2px 0 rgba(255,250,225,.9), inset 2px 0 0 rgba(255,246,214,.5), inset 0 -3px 0 rgba(84,48,4,.55), inset -2px 0 0 rgba(84,48,4,.35)', textShadow: '0 1px 0 rgba(255,246,214,.85), 0 -1px 0 rgba(70,38,0,.28)' }}>
         <span aria-hidden="true" className="sheen" />
@@ -95,8 +95,8 @@ export function HallPlaque({ name, inducted, children }) {
         ))}
         <p className="relative head text-[18px] web:text-[26px]">Hockey Hall of Fame</p>
         <p className="relative mt-1 text-[14px] web:text-[18px] font-bold">{inducted}</p>
-        <Title as="p" size={78} phone={34} className="relative mt-3 web:mt-[22px] !leading-none">{name}</Title>
-        <p className="relative mx-auto mt-3 web:mt-[22px] max-w-[760px] text-[15px] web:text-[21px] leading-[1.45] font-bold">{children}</p>
+        <Title as="p" size={72} phone={34} className="relative mt-3 web:mt-7 !leading-none">{name}</Title>
+        <p className="relative mx-auto mt-3 web:mt-7 max-w-[760px] text-[15px] web:text-[21px] leading-[1.45] font-bold">{children}</p>
       </div>
     </section>
   );
@@ -146,7 +146,7 @@ export function Skyline({ bars, unit, className = '' }) {
  */
 export function Ledger({ groups, cols, rows, totals = [], last, hint, label = 'Season by Season' }) {
   const letters = rows.some(r => r.letter);
-  const cell = (c, v, k, total) => <td key={k} className={`${c.wide ? 'max-web:hidden' : ''} text-right tabular-nums whitespace-nowrap ${c.gap ? 'pl-7 web:pl-12' : 'pl-2.5 web:pl-3'} ${c.bold || total ? 'font-extrabold' : 'font-medium'}`}>{v}</td>;
+  const cell = (c, v, k, total) => <td key={k} className={`${c.wide ? 'max-web:hidden' : ''} text-right tabular-nums whitespace-nowrap ${c.gap ? 'pl-7 web:pl-12' : 'pl-2.5 web:pl-3'} ${c.bold || total ? 'font-extrabold' : 'font-medium'}`}>{typeof v === 'number' ? v.toLocaleString('en-US') : v}</td>;
   return (
     <div className="mt-6 web:mt-[34px]">
       {hint && <p className="web:hidden mb-1.5 text-[15px] font-medium">{hint}</p>}
@@ -210,9 +210,9 @@ const nameOf = (t) => say(t.name.replace('HockeyAllsvenskan', 'Allsvenskan'));
 
 /** The same trophies, small enough for the side of a page. A name with a long word in it is set smaller, so it stays in its column. */
 export const Shelf = ({ items, empty = 'Empty, for now.' }) => (items.length ? (
-  <ul className="list-none mt-5 grid grid-cols-3 gap-x-2 gap-y-5">
+  <ul className="list-none mt-5 grid grid-cols-3 gap-x-2">
     {items.map(t => (
-      <li key={t.name} className="min-w-0 text-center"><span className="h-[92px] web:h-[118px] flex items-end justify-center">{pic(t) && <img src={pic(t)} alt="" className="max-h-full max-w-[96px] object-contain" />}</span>
+      <li key={t.name} className="min-w-0 pb-5 row-span-3 grid grid-rows-subgrid items-start text-center"><span className="h-[92px] web:h-[118px] flex items-end justify-center">{pic(t) && <img src={pic(t)} alt="" className="max-h-full max-w-[96px] object-contain" />}</span>
         <b className={`head block mt-2.5 leading-[1.1] ${/\S{11}/.test(nameOf(t)) ? 'text-[13px] web:text-[14px]' : 'text-[15px] web:text-[17px]'}`}>{nameOf(t)}</b><span className="block mt-1 text-[14px] web:text-[16px] leading-[1.2] font-semibold">{yearsOf(t.years)}</span></li>
     ))}
   </ul>
@@ -233,11 +233,11 @@ export function TrophyCase({ items, empty }) {
           <h2 className="max-web:hidden wide text-[44px] leading-[.98]" aria-hidden="true">Trophy Case</h2>
           {big && <div className="max-web:text-center web:mt-6"><p className="wide mt-3 text-[26px] web:text-[54px] leading-none">{say(first.name)}</p><p className="mt-1.5 text-[16px] web:text-[20px] leading-[1.3] font-bold">{[yearsOf(first.years), first.team].filter(Boolean).join(', ')}</p></div>}
           {others.length > 0 && (
-            <ul className="list-none mt-5 web:mt-[34px] grid gap-3 web:gap-x-4 web:gap-y-8 web:grid-cols-4">
+            <ul className="list-none mt-5 web:mt-[34px] grid gap-3 web:gap-x-4 web:gap-y-0 web:grid-cols-4">
               {others.map(t => (
-                <li key={t.name} className="flex items-center gap-4 web:block web:text-center">
+                <li key={t.name} className="flex items-center gap-4 web:gap-0 web:pb-8 web:row-span-3 web:grid web:grid-rows-subgrid web:items-start web:text-center">
                   <span className="w-[62px] web:w-auto h-[66px] web:h-[134px] shrink-0 flex items-center web:items-end justify-center">{pic(t) && <img src={pic(t)} alt="" className="max-h-full max-w-full web:max-w-[130px] object-contain" />}</span>
-                  <span className="min-w-0"><b className="head block web:mt-4 text-[17px] web:text-[20px] leading-[1.1]">{nameOf(t)}</b><span className="block mt-1 text-[15px] web:text-[18px] leading-[1.25] font-semibold">{yearsOf(t.years)}</span></span>
+                  <span className="min-w-0 web:contents"><b className="head block web:mt-4 text-[17px] web:text-[20px] leading-[1.1]">{nameOf(t)}</b><span className="block mt-1 text-[15px] web:text-[18px] leading-[1.25] font-semibold">{yearsOf(t.years)}</span></span>
                 </li>
               ))}
             </ul>

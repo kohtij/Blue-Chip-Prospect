@@ -145,11 +145,13 @@ export const ownerTarget = ({ projected, lastDelta = 0, shift = 0, ovr = 50, siz
   // Never last place: a target nobody can miss means nothing.
   clamp(projected + shift - clamp(Math.floor(lastDelta / 2), 0, 2) - clamp(Math.round((ovr - 55) / 8), 0, 2), 1, size - 1);
 
-/** The finish the owner asks for. Promising more raises it, asking for patience lowers it. */
-export const targetFor = (projected, expectation, size) =>
-  expectation === 'promise' ? Math.max(1, projected - 2)
-    : expectation === 'patience' ? Math.max(projected, Math.min(size - 1, projected + 2))
+/** The finish the owner asks for. Promising more raises it, asking for patience lowers it: two places, or one in a division. */
+export const targetFor = (projected, expectation, size) => {
+  const step = size <= 8 ? 1 : 2;
+  return expectation === 'promise' ? Math.max(1, projected - step)
+    : expectation === 'patience' ? Math.max(projected, Math.min(size - 1, projected + step))
       : projected;
+};
 
 // THE SEASON. Every club gets a true strength for the year, a little off its
 // paper strength, and plays a third of its schedule each stretch.
@@ -239,6 +241,9 @@ export function standings(season) {
     .map((r, i) => ({ ...r, place: i + 1 }));
 }
 
+/** The chance of winning one game of a series, before any call in it. per is the season's scale (scaleOf). */
+export const gameOdds = (mine, theirs, per = 0.45) => clamp(0.5 + (mine - theirs) * per, 0.2, 0.8);
+
 /**
  * One playoff series. Game by game until one side has enough. With decider,
  * it stops when the next game settles it, so the coach can make the call.
@@ -246,7 +251,7 @@ export function standings(season) {
 export function playSeries({ mine, theirs, bestOf, per = 0.45, rand = Math.random, decider = false, first = null }) {
   const need = Math.ceil(bestOf / 2);
   // per: the season's scale (scaleOf), so a series is as even as the league.
-  const pct = clamp(0.5 + (mine - theirs) * per, 0.2, 0.8);
+  const pct = gameOdds(mine, theirs, per);
   let wins = 0, losses = 0;
   const games = [];
   while (wins < need && losses < need) {

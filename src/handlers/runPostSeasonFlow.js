@@ -1,5 +1,6 @@
 // Extracted from App.jsx.
 // Takes an `ctx` object with the state, setters, and other handlers it needs.
+import { resolveNatDivision } from '../utils/international';
 import { getOpponentPool, getPrimaryRival, inIihfEvents, isAmateurLeague, LEAGUE_COUNTRY, nhlAndAhl, tradeMarketOf } from '../data/teams';
 import { lastTitle } from '../utils/titles';
 import { eventDeck } from '../data/economy';
@@ -559,8 +560,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
     }
     
     // Track dynamic IIHF Divisions for Olympic/WC Eligibility
-    const playerNatData = ctx.safeNationalities.find(n => n.id === player.nat) || { tier: 4, division: 'Division I-B', id: player.nat, name: 'Unknown' };
-    const activeNatDiv = player.natDiv || playerNatData.division;
+    const activeNatDiv = resolveNatDivision(player, 'worlds', nextYear);
 
     // THE WORLD CHAMPIONSHIP (May)
     // The only tournament that genuinely belongs after the season. The World
@@ -578,7 +578,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
 
        if (playWorlds) {
           const run = buildRun({
-            player, safeNationalities: ctx.safeNationalities,
+            player,
             context: 'worlds', division: activeNatDiv, year: nextYear
           });
           setPlayer(p => ({ ...p, intlRun: run, isOlympicYear: false }));
@@ -908,7 +908,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
       const isG = player.pos === 'G';
       setPlayer(p => ({ ...p, storylines: { ...(p.storylines || {}), rivalGameYear: nextYear } }));
       setActiveEvent({
-        title: `👀 YOU AND ${who.toUpperCase()}`,
+        title: `👀 YOU AND ${who.toUpperCase()}`, from: { team: classRival.team, league: currentLg },
         desc: `${who} was drafted the same year as you, and people have compared the two of you ever since. Tonight you play ${club}, and the papers have made the game about you and him.`,
         choices: [
           {

@@ -61,7 +61,9 @@ export default function Review({ coach, outgrown, wanted, onNext, onOffers, onEn
   // Best record in the league, which has a trophy of its own in most of them.
   const first = r.place === 1 && !r.firedMidSeason ? FIRST_PLACE[r.league] || `${leagueLabel(r.league)} Regular-Season Title` : null;
   const b = (t) => boss(t, r.league);
-  const asked = b(`the ${ordinal(r.target)} the owner asked for`);
+  // Where the owner wanted him, in the part of the table he looks at (goal.js).
+  const goal = r.goal || { place: r.place, target: r.target, size: r.size };
+  const asked = b(`the ${ordinal(goal.target)} the owner asked for`);
   const finish = r.delta >= 3 ? `well ahead of ${asked}` : r.delta > 0 ? `ahead of ${asked}`
     : r.delta === 0 ? b("right on the owner's target") : r.delta >= -2 ? `just short of ${asked}` : `well short of ${asked}`;
   const up = r.ovrSeason ?? r.ovrGain ?? 0;
@@ -80,8 +82,8 @@ export default function Review({ coach, outgrown, wanted, onNext, onOffers, onEn
 
   const tiles = [
     { label: b('The Owner'), big: r.ownerGain ? signed(r.ownerGain) : '0', line: r.firedMidSeason
-      ? `You were let go in ${ordinal(r.place)} place, with ${plural(r.gamesLeft, 'game')} left and ${b('the owner')} asking for ${ordinal(r.target)}.`
-      : `You finished ${ordinal(r.place)} of ${r.size}, ${finish}.${r.fired ? ` ${b('The owner')} has let you go.` : ''}` },
+      ? `You were let go in ${ordinal(goal.place)} place${goal.name ? ` in the ${goal.name}` : ''}, with ${plural(r.gamesLeft, 'game')} left and ${b('the owner')} asking for ${ordinal(goal.target)}.`
+      : `You finished ${ordinal(goal.place)} ${goal.name ? `in the ${goal.name}` : `of ${r.size}`}, ${finish}.${r.fired ? ` ${b('The owner')} has let you go.` : ''}` },
     !r.firedMidSeason && (r.champion ? { label: 'The Playoffs', won: true, img: cup, line: `Champions. You won the ${r.finalRound}${run >= 2 ? `, your ${['', '', 'second', 'third', 'fourth', 'fifth'][run] || `${run}th`} in a row` : ''}.${mem}` }
       : { label: r.madePlayoffs ? `Out in the ${r.outIn}` : 'The Playoffs', crest: r.lostTo && { team: r.lostTo, league: r.league },
         line: !r.madePlayoffs ? 'You missed them this year.' : r.lostTo ? `${withTeamArticle(getFullTeamName(r.lostTo, r.league), r.league, true)} beat you${r.lostScore ? `, ${r.lostScore}` : ''}.` : 'Your season ended there.' }),
@@ -98,12 +100,12 @@ export default function Review({ coach, outgrown, wanted, onNext, onOffers, onEn
       : r.fired ? null : contractUp ? { label: 'Your Contract', line: 'Your contract is up.' } : outgrown && { label: 'The Phone', line: 'Bigger clubs have started calling.' }
   ].filter(Boolean);
   const offers = !r.last && (r.fired || contractUp);
-  const row = [[ordinal(r.place), `of ${r.size}`], [ordinal(r.target), 'Target'], ...(r.w != null ? [[`${r.w}-${r.l}-${r.otl}`, 'Record'], [r.w * 2 + r.otl, 'Points']] : []), [coach.ovr, `Overall${up > 0 ? `, Up ${up}` : ''}`]];
+  const row = [[ordinal(r.place), `of ${r.size}`], [ordinal(goal.target), goal.name ? `${goal.name.split(' ')[0]} Target` : 'Target'], ...(r.w != null ? [[`${r.w}-${r.l}-${r.otl}`, 'Record'], [r.w * 2 + r.otl, 'Points']] : []), [coach.ovr, `Overall${up > 0 ? `, Up ${up}` : ''}`]];
 
   return (
     <Page className="no-foot-write">
       <Board look={look} story={(
-        <div className="flex items-center web:sticky web:top-9 web:h-[min(100%,100svh_-_172px,640px)] web:flex-col web:items-stretch gap-4">
+        <div className="flex items-center web:sticky web:top-9 web:h-[min(100%,100svh_-_72px_-_max(var(--dash),100px),640px)] web:flex-col web:items-stretch gap-4">
           <div className="max-web:order-2 shrink-0 web:flex-1 relative flex items-center justify-center" aria-hidden="true">
             {won ? <img src={cup} alt="" className="h-[150px] max-w-[110px] web:h-[min(330px,34svh)] web:max-w-[280px] object-contain" /> : (
               <>

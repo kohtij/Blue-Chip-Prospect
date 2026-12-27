@@ -1,6 +1,8 @@
 // CLUBS THAT WANT YOU, one row each: who they are and what they pay in their
 // colour, what's good about it in green, what isn't in red, and the button.
 // Free agency, trades, college and the coach's jobs all use these.
+import { LEAGUE_CONFIG } from '../data/teams';
+import { leagueLabel } from '../utils/peers';
 import { getFullTeamName } from '../utils/appHelpers';
 import { offerLook } from '../utils/clubLook';
 import Fit from './Fit';
@@ -39,14 +41,19 @@ const Column = ({ title, rows, bad }) => (
   </div>
 );
 
-/** art goes where there's no crest, and level is the league, for the coach checker. big is the number that leads, small what it is, lines the facts under it. go and second are { label, onClick }. */
-export default function Offer({ team, league, name, sub, big, small, lines = [], perks = [], flaws = [], go, second, tag, disabled, label, art, level }) {
+/** art goes where there's no crest, and level is the league, for the coach checker, and badge puts its logo under the club's crest. big is the number that leads, small what it is, lines the facts under it. go and second are { label, onClick }. */
+export default function Offer({ team, league, name, sub, big, small, lines = [], perks = [], flaws = [], go, second, tag, badge, disabled, label, art, level }) {
   const look = team ? offerLook(team, league) : BLUE;
   const full = name || getFullTeamName(team, league);
   return (
     <article className="flex flex-col web:flex-row web:min-h-[186px]" aria-label={full}>
       <div className="web:w-[clamp(320px,38.4%,460px)] shrink-0 px-4 py-4 web:pl-6 web:pr-4 flex items-center gap-4 web:gap-[22px]" style={ground(look)}>
-        {art || <Crest team={team} league={league} on={look} className="w-[76px] h-[72px] web:w-[clamp(84px,9.7vw,124px)] web:h-[clamp(80px,9.2vw,118px)] self-start web:self-center" alt="" />}
+        {art || (
+          <div className="self-start web:self-center shrink-0 flex flex-col items-center gap-2.5 web:gap-3">
+            <Crest team={team} league={league} on={look} className="w-[76px] h-[72px] web:w-[clamp(84px,9.7vw,124px)] web:h-[clamp(80px,9.2vw,118px)]" alt="" />
+            {badge && LEAGUE_CONFIG[league]?.logo && <span className="w-[76px] h-[50px] web:w-[clamp(84px,8vw,104px)] web:h-[60px] p-1.5 bg-white flex items-center justify-center"><img src={LEAGUE_CONFIG[league].logo} alt={leagueLabel(league)} className="w-full h-full object-contain" /></span>}
+          </div>
+        )}
         <div className="min-w-0 flex-1">
           {tag && <p className="w-fit mb-1.5 px-2 py-0.5 bg-white text-ink text-[14px] font-extrabold">{tag}</p>}
           <Fit as="h2" text={full} one={NAME} two={NAME2} className="head leading-[1.08]" />

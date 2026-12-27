@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useAppContext } from '../AppContext';
-import { LEAGUE_CONFIG, getOpponentPool, getPlayoffRounds, getPrimaryRival, getTeamData } from '../data/teams';
+import { LEAGUE_CONFIG, getConferences, getOpponentPool, getPlayoffRounds, getPrimaryRival, getTeamData } from '../data/teams';
 import { getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
 import { clubKey } from '../utils/clubs';
 import { advanceFrontOffices, ensureFrontOffices } from '../utils/frontOffice';
@@ -14,13 +14,15 @@ import { clubSummer, ownerPush, PLANS, sellClub } from '../utils/juniorClub';
 import { formatMoney, formatMoney3 as money, ordinal, withTeamArticle } from '../utils/format';
 import { bracketFormat } from '../utils/playoffBracket';
 import PlayoffBracket from '../components/PlayoffBracket';
+import { seedMark } from '../utils/bracketTree';
 import { asBracket, drawBracket, fieldOf, opponentIn, playRound, startRound } from './bracket';
 import { ARCHETYPES, CAMP_CARDS, DECIDERS, EVENTS, FILM_CALL, GRIPES, MARKET, MOMENTS, OFFER_TRAITS, PERKS, PREP_CALL, SYSTEMS, TV_NIGHTS, TV_REP, boss, leagueWords, mainAttr, playedAttr, setBossLeague } from './data';
 import {
   MINIGAME_ATTR, attrsOf, drawCamps, raiseAttrs, startingAttrs, applyEffects, castOf, coachBonus, coachOfYear, drawCards, drawMoment, drawExtraEvent, drawLateEvent, driftTrust, fillText, callStands, gripeFor, jobOffers, offerFrom, jobRank, outgrown, exitCall, OLD_CLUB_PRESS, friendOwner,
-  momentOdds, namesOf, ownerTarget, playDecider, playSegment, playSeries, playoffStart, resolveOption, reviewSeason, rosterStrength, scaleOf,
+  gameOdds, momentOdds, namesOf, ownerTarget, playDecider, playSegment, playSeries, playoffStart, resolveOption, reviewSeason, rosterStrength, scaleOf,
   salaryFor, standings, startingBars, storiesAfter, summerOwner, callUpChance, firingAfter, newSeason, parentOfferChance
 } from './engine';
+import { goalGroup, goalNow, goalTarget } from './goal';
 import { academyKid, callUpKid, deadlineDeal, endCoachedYear, roomForSeason } from './roster';
 import { leagueToWin } from '../utils/challenges';
 import { playerArchetype } from '../utils/roster';
@@ -41,7 +43,7 @@ import { GAME_TITLES } from './minigameLogic';
 import { addGains, diffChips, effectChips, teamMetric } from './labels';
 import { againstUs, playShootout, shootersOf } from './shootout';
 import { ShootoutPick, ShootoutResult } from './ShootoutScreen';
-import { Answers, Office, PickCard, PickCards, PickPage, SeriesPage, Standings, StandingsTable } from './Cards';
+import { Answers, Office, PickCard, PickCards, PickPage, SeriesPage, Standings, StandingsTable, TheirGames } from './Cards';
 import tv from '../art/tv.svg?raw';
 import { getPlayoffTrophyImage } from '../data/awards';
 import Champions from '../home/Champions';
@@ -245,7 +247,11 @@ function startSeason(player, coach, state) {
   const rs = rosterStrength(room.men, league, room.level);
   const key = league === 'NHL' ? team : clubKey(team, league);
   const known = { ...state, [key]: { ...me, p: rs.p } };
-  const projected = ownerTarget({ projected: placeIn(projectedTable(known, clubs, league), team) || Math.ceil(clubs.length / 2), lastDelta, shift, ovr: coach.ovr, size: clubs.length });
+  const paper = projectedTable(known, clubs, league);
+  const asked = ownerTarget({ projected: placeIn(paper, team) || Math.ceil(clubs.length / 2), lastDelta, shift, ovr: coach.ovr, size: clubs.length });
+  // He asks for it in the division or the conference, where the league has them (goal.js).
+  const goal = goalGroup(league, team);
+  const projected = goal ? goalTarget(goal, { league, team, rows: paper, place: asked }) : asked;
   // A man who asked out of the room is a story the next time they meet. A
   // new job starts with none: the old room's stories stayed with the old club.
   const gone = leftUnhappy?.[0];
@@ -278,7 +284,7 @@ function startSeason(player, coach, state) {
     // A second season at the same club starts with last year's goodwill fading.
     owner: coach.job.seasons > 0 ? summerOwner(coach.owner, league) : coach.owner, phase: 'preseason', offers: [], review: null,
     season: {
-      year, team, league, size: clubs.length, projected, target: projected, expectation: null,
+      year, team, league, size: clubs.length, goal, projected, target: projected, expectation: null,
       perkChoices: deal(PERKS.filter(p => !p.paid), 3), campSuits: suits, campChoices: drawCamps(3, Math.random, Object.values(suits).filter(Boolean)), paidCamp: pick(CAMP_CARDS.filter(c => c.paid)).id, systemChoices: deal(SYSTEMS, 3), perk: null, camp: null, system: null,
       ratings: rs, base: rs.p, clubAge: room.men.reduce((a, m) => a + m.age, 0) / room.men.length, clubSeasons: coach.job.seasons,
       help: trait.strength || 0, edge: 0, cards, card: 0, sub: 0, extras: [first, null, null], called: [], ovrStart: coach.ovr, mgGains: {},
@@ -377,13 +383,13 @@ export default function CoachApp() {
     // At the deadline the owner looks at the table.
     let owner = c.owner;
     if (sim.segment === 2) {
-      const gap = placeIn(standings(sim), cs.team) - cs.target;
+      const { gap } = goalNow(cs, standings(sim));
       owner = Math.max(0, Math.min(100, owner + (gap > 4 ? -8 : gap > 2 ? -4 : gap < -2 ? 4 : 0)));
     }
     // Around the league: a coach fired near the bottom, or, for an AHL
     // coach doing the job, his NHL parent firing its own and calling him up.
     const parent = cs.league === 'AHL' && !cs.callUpDeclined ? parentOf(cs.team) : null;
-    const callUp = parent && sim.segment < 3 && chance(callUpChance({ reputation: c.reputation, place: placeIn(standings(sim), cs.team), target: cs.target, parentP: clubRecord(state, parent.id, 'NHL').p })) ? parent.id : null;
+    const callUp = parent && sim.segment < 3 && chance(callUpChance({ reputation: c.reputation, place: goalNow(cs, standings(sim)).gap, target: 0, parentP: clubRecord(state, parent.id, 'NHL').p })) ? parent.id : null;
     const fired = callUp ? null : firingAfter(sim, cs.team);
     const benches = fired ? fireBench(c.benches, cs.league, fired.team, cs.year) : c.benches;
     const named = fired && { out: benchOf(c.benches, cs.league, fired.team).name, in: benchOf(benches, cs.league, fired.team).name };
@@ -399,7 +405,7 @@ export default function CoachApp() {
   const takeCallUp = () => {
     const cs = coach.season;
     const me = standings(cs.sim).find(r => r.id === cs.team);
-    const entry = { year: cs.year, team: cs.team, league: cs.league, place: me.place, size: cs.size, target: cs.target, roundsWon: 0, champion: false, ovr: coach.ovr, w: me.w, l: me.l, otl: me.otl, calledUp: true, playoffs: false };
+    const entry = { year: cs.year, team: cs.team, league: cs.league, place: me.place, size: cs.size, target: me.place - goalNow(cs, standings(cs.sim)).gap, roundsWon: 0, champion: false, ovr: coach.ovr, w: me.w, l: me.l, otl: me.otl, calledUp: true, playoffs: false };
     const job = { team: cs.callUp, league: 'NHL', years: 2, salary: salaryFor('NHL', coach.ovr), trait: 'patient', seasons: 0 };
     const next = startSeason(player, { ...coach, ...startingBars(job.trait, coach.archetype, 'NHL'), job, history: [...(coach.history || []), entry] }, state);
     const ns = next.season;
@@ -408,7 +414,7 @@ export default function CoachApp() {
     // The man he replaces was losing with this group.
     for (let k = 0; k < cs.sim.segment; k++) sim = playSegment(sim, sim.strengths[job.team] - 0.04);
     // The owner asks him to hold the place he inherits, no more.
-    const target = Math.max(ns.target, placeIn(standings(sim), job.team));
+    const target = Math.max(ns.target, goalNow(ns, standings(sim)).place);
     save({
       ...next, phase: 'season',
       season: { ...ns, expectation: 'par', target, system: cs.system, sim, card: cs.card, sub: 0, view: 'table', extras: [null, null, null], calledUpFrom: { team: cs.team, league: cs.league, segment: cs.sim.segment } }
@@ -487,6 +493,8 @@ export default function CoachApp() {
     const table = standings(ss.sim);
     const place = placeIn(table, ss.team);
     const mine = table.find(r => r.id === ss.team);
+    // What the owner asked for, as he put it, and as a place in the league.
+    const goal = goalNow(ss, table), target = place - goal.gap;
     // Springs in a row without playoffs at this club, this one included.
     let droughtYears = 0;
     if (!ss.playoffs) {
@@ -497,7 +505,7 @@ export default function CoachApp() {
       }
     }
     const r = reviewSeason({
-      coach: base, droughtYears, target: ss.target, place, expectation: ss.expectation, roundsWon, champion, league: ss.league,
+      coach: base, droughtYears, target, place, expectation: ss.expectation, roundsWon, champion, league: ss.league,
       growth: byId(PERKS, ss.perk)?.growth || 0, youngRoster: ss.clubAge < 26.5, jobSeasons: base.job.seasons,
       repScale: byId(OFFER_TRAITS, base.job.trait)?.repScale || 1, madePlayoffs: !!ss.playoffs, own: base.job.own
     });
@@ -525,7 +533,7 @@ export default function CoachApp() {
       seasons: base.seasons + 1, phase: 'review', season: null,
       awards: award ? [...(base.awards || []), { year: ss.year, name: award, league: ss.league }] : (base.awards || []),
       history: [...(base.history || []), {
-        year: ss.year, team: ss.team, league: ss.league, place, size: ss.size, target: ss.target, roundsWon, champion,
+        year: ss.year, team: ss.team, league: ss.league, place, size: ss.size, target, goal, roundsWon, champion,
         ovr: r.ovr, w: mine.w, l: mine.l, otl: mine.otl, fired, firedMidSeason, award, playoffs: !!ss.playoffs,
         cup: champion && finalRound ? finalRound.replace(/ Final$/, '') : undefined,
         // The Memorial Cup after a CHL title: 'won', or the stage it was lost in.
@@ -534,7 +542,7 @@ export default function CoachApp() {
       }],
       review: {
         ...r, fired, firedMidSeason, gamesLeft, award, year: ss.year, team: ss.team, league: ss.league, place, size: ss.size,
-        target: ss.target, champion, finalRound, outIn, lostTo: outIn ? ss.playoffs.opponent : null, lostScore: outIn && ss.playoffs.series?.losses > 1 ? `${ss.playoffs.series.losses}-${ss.playoffs.series.wins}` : null, madePlayoffs: !!ss.playoffs, salary: job.salary, memCup,
+        target, goal, champion, finalRound, outIn, lostTo: outIn ? ss.playoffs.opponent : null, lostScore: outIn && ss.playoffs.series?.losses > 1 ? `${ss.playoffs.series.losses}-${ss.playoffs.series.wins}` : null, madePlayoffs: !!ss.playoffs, salary: job.salary, memCup,
         // Coach OVR over the whole season, minigames included.
         ovrSeason: r.ovr - (ss.ovrStart ?? base.ovr), mgGains: ss.mgGains || {}, camp: ss.camp,
         ownerGain: r.owner - base.owner, w: mine.w, l: mine.l, otl: mine.otl,
@@ -611,25 +619,26 @@ export default function CoachApp() {
       <OfferPage look={look} title={fired && !coach.review?.tv ? 'Let Go' : contractUp ? 'Your Next Contract' : 'Job Offers'} line={fired && !coach.review?.tv && !coach.farewell ? line.replace(/talk\.$/, 'talk, and so does the network.') : line}
                  after={cold && <p className="max-w-[1280px] mx-auto px-4 web:px-10 pb-7 text-[16px] web:text-[18px] leading-[1.45] font-medium">{say(`${cold.name} ${cold.owns ? 'owns' : 'runs'} ${withTeamArticle(getFullTeamName(cold.team, cold.league), cold.league)} now. The two of you never got on when ${cold.coach ? 'he coached you' : 'you played together'}, and he isn't calling.`)}</p>}>
         {canStay && (
-          <Offer team={coach.job.team} league={coach.job.league} tag="Your Club" big={money(coach.job.salary)} small={`/year, ${coach.job.years} ${coach.job.years === 1 ? 'year' : 'years'} left`}
+          <Offer team={coach.job.team} league={coach.job.league} badge tag="Your Club" big={money(coach.job.salary)} small={`/year, ${coach.job.years} ${coach.job.years === 1 ? 'year' : 'years'} left`}
                  lines={['Head coach', boss(coach.owner >= 60 ? 'The owner is happy with you' : coach.owner >= 40 ? 'The owner is watching closely' : 'The owner is losing patience')]}
                  perks={rows(byId(OFFER_TRAITS, coach.job.trait)?.perks)} flaws={rows(byId(OFFER_TRAITS, coach.job.trait)?.flaws)}
                  go={{ label: 'Stay', onClick: () => save(toNextSeason(player, coach, state)) }} />
         )}
         {coach.offers.map(o => {
           const clubs = clubsOf(state, o.league);
-          const projected = placeIn(projectedTable(state, clubs, o.league), o.team);
+          const rows0 = projectedTable(state, clubs, o.league), goal = goalGroup(o.league, o.team);
+          const projected = placeIn(rows0, o.team);
           const trait = byId(OFFER_TRAITS, o.trait);
           // Up or down the ladder of leagues (jobRank), said on the card
           // so the tag isn't a mystery.
           const move = coach.job && !o.resign ? Math.sign(jobRank(o.league) - jobRank(coach.job.league)) : 0;
           return (
-            <Offer key={`${o.league}:${o.team}`} team={o.team} league={o.league} level={o.league}
-                   tag={o.resign ? 'Extension' : o.parent ? 'Your NHL Parent Club' : o.own ? 'Your Own Club' : o.wanted ? 'For Your Challenge' : o.hall ? 'For a Hall of Famer' : o.old ? 'Your Old Club' : o.gm ? (o.gm.coach ? 'An Old Coach' : 'An Old Teammate') : move > 0 ? 'A Step Up' : move < 0 ? 'A Step Down' : null}
+            <Offer key={`${o.league}:${o.team}`} team={o.team} league={o.league} level={o.league} badge
+                   tag={o.resign ? 'Extension' : o.parent ? 'Your NHL Parent Club' : o.own ? 'Your Own Club' : o.wanted ? 'For Your Challenge' : o.hall ? 'They Want a Hall of Famer' : o.old ? 'Your Old Club' : o.gm ? titled(`${friendWas(o.gm)} ${o.gm.owns ? 'owns it' : 'runs it'}`) : move > 0 ? 'A Step Up' : move < 0 ? 'A Step Down' : null}
                    big={money(o.salary)} small={o.own ? '/year, for as long as you like' : `/year, ${o.years} ${o.years === 1 ? 'year' : 'years'}`}
                    lines={[
-                     `Head coach${trait ? `, ${boss(trait.name, o.league).toLowerCase()}` : ''}`,
-                     `${o.league === 'NHL' ? 'Projected' : `${leagueLabel(o.league)}, projected`} to finish ${ordinal(projected)} of ${clubs.length}`,
+                     `${leagueLabel(o.league)} head coach${trait ? `, ${boss(trait.name, o.league).toLowerCase()}` : ''}`,
+                     goal ? `Projected ${ordinal(goalTarget({ ...goal, size: goal.size + 1 }, { league: o.league, team: o.team, rows: rows0, place: projected }))} of ${goal.size} in the ${goal.name}` : `Projected ${ordinal(projected)} of ${clubs.length}`,
                      o.gm && `${o.gm.name}, ${friendWas(o.gm).toLowerCase()}, ${o.gm.owns ? 'owns the club' : `is the ${friendRole(o.gm, o.league)}`}`
                    ]}
                    perks={[...rows(tiePerks(o)), ...rows(trait?.perks), ...(o.own ? [['You can’t be fired', '']] : [])]} flaws={[...rows(trait?.flaws), ...(o.own ? [['Reputation lost in a bad season', 'Double']] : [])]}
@@ -703,7 +712,7 @@ export default function CoachApp() {
     };
     if (s.view === 'card' && def.game) {
       body = (
-        <CoachMinigame team={s.team} league={s.league} opp={rivalName && card.rival} key={`${s.year}-${s.card}-${s.sub}`} kind={def.game} lead={def.text} stakes={rivalName ? 'Rivalry Night' : 'Regular Season'}
+        <CoachMinigame team={s.team} league={s.league} opp={rivalName && card.rival} versus={rivalName && getFullTeamName(card.rival, s.league)} key={`${s.year}-${s.card}-${s.sub}`} kind={def.game} lead={def.text} stakes={rivalName ? 'Rivalry Night' : 'Regular Season'}
                        difficulty={gameDifficulty(rivalName ? 0.45 : 0.3, coach)}
                        onComplete={(won) => {
                          const g = won ? def.gameWin : def.gameLose;
@@ -754,11 +763,14 @@ export default function CoachApp() {
       const field = fieldOf(s.league, table.map(r => r.id));
       const inField = field ? field.includes(s.team) : me.place <= spots;
       const wildCard = !!bracketFormat(s.league).wildCard;
-      const target = { place: s.target, l: boss('Owner’s Target', s.league) };
+      const confs = getConferences(s.league);
+      const byConf = confs.length === 2 && field && confs.every(c => field.filter(id => getTeamData(id, s.league)?.conf === c).length === spots / 2);
+      const goal = goalNow(s, table);
+      const target = { ...goal, by: s.goal?.by, id: s.goal?.id, l: boss('Owner’s Target', s.league) };
       // The stretch run's event is drawn when it comes, from the table as it stands.
       const nextCard = () => {
         const card = s.card + 1;
-        const ctx = { men: coach.men, cast: s.cast, coach, stories: coach.stories || {}, year: s.year, league: s.league, place: me.place, target: s.target, spots, size: s.size };
+        const ctx = { men: coach.men, cast: s.cast, coach, stories: coach.stories || {}, year: s.year, league: s.league, place: me.place, target: me.place - goal.gap, spots, size: s.size };
         const seen = { ...coach.seen };
         let cards = s.cards;
         if (card === 2) {
@@ -787,7 +799,7 @@ export default function CoachApp() {
         }
         save({ ...coach, ...roster, seen, season: { ...s, cards, extras, card, sub: 0, view: 'card', result: null, ...(deal ? { deal } : {}) } });
       };
-      const firedNow = !coach.job.promised && s.sim.segment === 2 && coach.owner < 20 && me.place > s.target + 3 && (coach.job.seasons >= 1 || coach.owner < 12);
+      const firedNow = !coach.job.promised && s.sim.segment === 2 && coach.owner < 20 && goal.gap > 3 && (coach.job.seasons >= 1 || coach.owner < 12);
       const toPlayoffs = () => {
         const rounds = getPlayoffRounds(s.league).map(r => ({ name: r.name, bestOf: r.gamesPerMatchup || 7, teams: r.teams }));
         // The bracket off the final table: his opponent is whoever the draw
@@ -807,7 +819,7 @@ export default function CoachApp() {
                    target={target}
                    notes={[
                      firedNow && `${boss('The owner')} has seen enough. You're out, with ${s.sim.games - played} games left.`,
-                     `${wildCard ? 'The top three in each division and two wild cards in each conference make the playoffs.' : `The top ${spots} make the playoffs.`}`,
+                     wildCard ? 'The top three in each division and two wild cards in each conference make the playoffs.' : `The top ${byConf ? `${spots / 2} in each conference` : spots} make the playoffs.`,
                      !firedNow && !done && coach.owner < 30 && boss('The owner is losing patience.'),
                      s.card >= 2 && s.deal,
                      s.calledUpFrom?.segment === s.sim.segment && "You're behind the bench now. The record so far is the old coach's.",
@@ -885,6 +897,13 @@ export default function CoachApp() {
     const per = scaleOf({ ...s.sim, league: s.sim.league || s.league }).per;
     // What scouting the first opponent was worth, for that series.
     const mine = (extra = 0) => s.base + coachBonus(coach, { playoffs: true }) + (po.prep || 0) + extra;
+    // What his club's chance in each game he makes no call in is made of: the
+    // two rosters, what he adds behind the bench, and his calls. pct adds it up.
+    const oddsOf = (call) => {
+      const steps = [['The two rosters', 0], ['Your coaching', coachBonus(coach, { playoffs: true })], ['The game plan', po.prep || 0], ['Your Game 1 call', call]];
+      let sum = s.base;
+      return steps.map(([l, v]) => { sum += v; return [l, Math.round(gameOdds(sum, theirs, per) * 100)]; });
+    };
     // The round's other series are played out as his ends, so the bracket has them all.
     const played = (series) => playRound(po.draw, po.round, { strengths: s.sim.strengths, per, bestOf: round.bestOf,
       mine: { team: s.team, won: series.won, score: series.won ? `${series.wins}-${series.losses}` : `${series.losses}-${series.wins}` } });
@@ -892,15 +911,15 @@ export default function CoachApp() {
     const cupName = getPlayoffTitles(s.league).cupName;
     const opp = getFullTeamName(po.opponent, s.league);
     const oppSeed = po.draw?.seeds[po.opponent] || null;
-    const seedText = (x, place) => (x?.label || (place ? `${ordinal(place)} seed` : null));
     // The man behind the other bench, and his record against him.
     const theirBench = benchOf(coach.benches, s.league, po.opponent);
     const vs = coach.h2h?.[theirBench.name];
     const against = vs && `You're ${vs.w}-${vs.l} against him${vs.l >= 2 && vs.l > vs.w ? ', and he has the better of you' : ''}.`;
     const behind = `Behind their bench: ${theirBench.name.replace(' ', '\u00a0')}. ${against || ''}`.trim();
-    const seedOf = (x, seed) => { const t = seedText(x, seed); return t && t.replace(/^(\w+) (\d+)$/, (m, div, n) => `${ordinal(Number(n))} in the ${div}`); };
+    // A1 or WC2 in the NHL, #3 anywhere else, as in the player's playoffs.
+    const seedOf = (label, seed) => { const t = seedMark(label, seed); return /^\d/.test(t) ? `#${t}` : t; };
     const paged = (props, children) => (
-      <SeriesPage mine={{ team: s.team, league: s.league, seed: seedOf({ label: po.seedLabel }, po.seed) }} theirs={{ team: po.opponent, league: s.league, seed: seedOf(oppSeed, oppSeed?.seed || placeIn(standings(s.sim), po.opponent)) }}
+      <SeriesPage mine={{ team: s.team, league: s.league, seed: seedOf(po.seedLabel, po.seed) }} theirs={{ team: po.opponent, league: s.league, seed: seedOf(oppSeed?.label, oppSeed?.seed || placeIn(standings(s.sim), po.opponent)) }}
                   bestOf={round.bestOf} score={round.bestOf > 1 ? [po.series?.wins || 0, po.series?.losses || 0] : null} games={po.series?.games} after={behind}
                   round={po.round} rounds={po.rounds.map((r, i) => ({ name: r.name, sub: i === po.round ? (r.bestOf > 1 ? `Best of ${r.bestOf}` : 'One game') : i < po.start ? 'Bye' : i < po.round ? 'Won' : 'Later' }))}
                   bracket={po.draw && <PlayoffBracket player={player} playoffs={{ bracket: asBracket(po.draw, { rounds: po.rounds, round: po.round, league: s.league, team: s.team, series: po.series }), activeRoundIndex: po.round, currentLg: s.league, currentTeamId: s.team, overallStatus: po.series?.won === false && po.view === 'series' ? 'eliminated' : 'playing' }} />} {...props}>{children}</SeriesPage>
@@ -921,7 +940,7 @@ export default function CoachApp() {
     const difficulty = gameDifficulty(0.5 + 0.4 * (po.round / Math.max(1, po.rounds.length - 1)), coach);
     if (po.view === 'prep') {
       body = (
-        <CoachMinigame team={s.team} league={s.league} opp={po.opponent} key={`prep-${s.year}`} kind={PREP_CALL.game} title={PREP_CALL.gameTitle} lead={PREP_CALL.blurb} stakes={round.name} difficulty={difficulty}
+        <CoachMinigame team={s.team} league={s.league} opp={po.opponent} key={`prep-${s.year}`} kind={PREP_CALL.game} title={PREP_CALL.gameTitle} lead={PREP_CALL.blurb.replace('{opp}', withTeamArticle(opp, s.league))} versus={opp} stakes={round.name} difficulty={difficulty}
                        onComplete={(won) => {
                          const gains = won ? { [MINIGAME_ATTR.prep]: 1 } : {};
                          const after = { ...coach, ...raiseAttrs(coach, gains) };
@@ -932,11 +951,11 @@ export default function CoachApp() {
     } else if (po.view === 'card' && byId(MOMENTS, po.moment).game) {
       const moment = byId(MOMENTS, po.moment);
       body = (
-        <CoachMinigame team={s.team} league={s.league} opp={po.opponent} key={`po-${s.year}-${po.round}`} kind={moment.game} lead={[note, moment.text].filter(Boolean).join(' ')} stakes={`${last ? `${cupName || round.name} Final` : round.name}, Game 1`} difficulty={difficulty}
+        <CoachMinigame team={s.team} league={s.league} opp={po.opponent} key={`po-${s.year}-${po.round}`} kind={moment.game} lead={[note, moment.text].filter(Boolean).join(' ')} versus={opp} stakes={`${last ? `${cupName || round.name} Final` : round.name}, Game 1`} difficulty={difficulty}
                        onComplete={(won) => {
                          const g = won ? moment.gameWin : moment.gameLose;
                          const gains = won ? { [MINIGAME_ATTR[moment.game]]: 1 } : {};
-                         const series = playSeries({ mine: mine(g.edge * SERIES_EDGE), theirs, per, bestOf: round.bestOf, decider: true, first: won ? 'W' : 'L' });
+                         const series = { ...playSeries({ mine: mine(g.edge * SERIES_EDGE), theirs, per, bestOf: round.bestOf, decider: true, first: won ? 'W' : 'L' }), odds: oddsOf(g.edge * SERIES_EDGE) };
                          const after = { ...coach, ...raiseAttrs(coach, gains) };
                          savePo({ view: series.decider ? 'decider' : 'series', result: { game: 1, label: GAME_TITLES[moment.game], text: g.text, success: won }, series },
                                 { ...after, season: { ...after.season, mgGains: addGains(s.mgGains, gains) } });
@@ -950,7 +969,7 @@ export default function CoachApp() {
         <Options options={moment.options.map(o => ({ label: fill(o.label), line: round.bestOf > 1 ? 'For the rest of the series' : null, risky: true, exact: Math.min(0.95, o.odds + momentOdds(coach)), o, works: { perks: edge(o.win) }, fails: { flaws: edge(o.lose) } }))}
                  onPick={({ o }) => {
                    const res = resolveOption(o, momentOdds(coach));
-                   const series = playSeries({ mine: mine(res.effects.edge * SERIES_EDGE), theirs, per, bestOf: round.bestOf, decider: true, first: res.success ? 'W' : 'L' });
+                   const series = { ...playSeries({ mine: mine(res.effects.edge * SERIES_EDGE), theirs, per, bestOf: round.bestOf, decider: true, first: res.success ? 'W' : 'L' }), odds: oddsOf(res.effects.edge * SERIES_EDGE) };
                    savePo({ view: series.decider ? 'decider' : 'series', result: { game: 1, label: fill(o.label), text: fill(res.text), success: res.success }, series });
                  }} />
       );
@@ -967,7 +986,7 @@ export default function CoachApp() {
                    savePo({
                      view: 'series',
                      result: { game: games.length + 1, label: fillGame(o.label), text: fill(res.text), success: res.success },
-                     series: { won, wins: wins + (won ? 1 : 0), losses: losses + (won ? 0 : 1), games: [...games, won ? 'W' : 'L'], decided: true }
+                     series: { ...po.series, decider: false, won, wins: wins + (won ? 1 : 0), losses: losses + (won ? 0 : 1), games: [...games, won ? 'W' : 'L'], decided: true }
                    });
                  }} />
       );
@@ -1039,8 +1058,8 @@ export default function CoachApp() {
       const gameWon = po.series.games?.[callGame - 1] === 'W';
       const callLine = `Game ${callGame}: ${po.result.success === gameWon ? po.result.text
         : po.result.success ? 'Your call worked, and they won the game anyway.' : "Your call didn't work, and your players won the game anyway."}`;
-      const rest = (po.series.games || []).filter((_, i) => i !== (po.result.game || 1) - 1);
-      const restW = rest.filter(x => x === 'W').length;
+      // The first and the deciding game had a call in them. The rest were the players'.
+      const rest = (po.series.games || []).map((g, i) => ({ g, n: i + 1 })).filter(x => x.n > 1 && !(po.series.decided && x.n === po.series.games.length));
       const finish = () => finishSeason({ ...coach, h2h: afterSeries(coach.h2h, theirBench.name, won) }, { roundsWon: po.roundsWon + (won ? 1 : 0), champion });
       // The other two champions are drawn now, the host league's first.
       const toMemorialCup = () => {
@@ -1050,16 +1069,16 @@ export default function CoachApp() {
           season: { ...s, playoffs: { ...po, roundsWon: po.roundsWon + 1, view: 'memcup', mc: { stage: 0, opps, results: [], decider: pick(DECIDERS).id, text: null } } } });
       };
       const chl = CHL.includes(s.league), nextRound = po.rounds[po.round + 1]?.name;
-      body = champion ? (
+      body = champion && po.lifted ? (
         <Champions league={s.league} team={s.team} year={yearLabel(s.year)} first={!(coach.history || []).some(h => h.champion)} stats={springStats} go={chl ? 'The Memorial Cup' : 'On to the Summer'} onGo={chl ? toMemorialCup : finish}
                    story={s.league === 'NHL' ? 'Your name goes on the Stanley Cup. The players passed it down the line, and then your captain put it in your hands.' : null} />
-      ) : paged({ now: null, before: roundName, title: won ? `You Beat ${withTeamArticle(opp, s.league)}` : `${withTeamArticle(opp, s.league, true)} Put You Out`, text: won ? `You won the series ${wins}-${losses}.` : round.bestOf > 1 ? `They won the series ${losses}-${wins}, and the season is over.` : 'One game, one loss, and the season is over.' },
+      ) : paged({ now: null, before: roundName, title: won ? `You Beat ${withTeamArticle(opp, s.league)}` : `${withTeamArticle(opp, s.league, true)} Put You Out`, text: champion ? `You won the final${round.bestOf > 1 ? ` ${wins}-${losses}` : ''}. The ${cupName || 'title'} is on its way out to centre ice.` : won ? `You won the series ${wins}-${losses}.` : round.bestOf > 1 ? `They won the series ${losses}-${wins}, and the season is over.` : 'One game, one loss, and the season is over.' },
         <div>
           <div className="flex flex-col gap-2 web:gap-3">
             {calls.map(([what, ok]) => <Verdict key={what} title={titled(what)} line={what === 'The game plan' ? po.prepText : callLine} word={ok ? 'Worked' : 'Didn’t Work'} good={ok} />)}
-            {round.bestOf > 1 && <Verdict title="The Other Games" line="The games you made no call in." word={`${restW} of ${rest.length}`} good={restW * 2 >= rest.length} />}
+            {rest.length > 0 && <TheirGames games={rest} odds={po.series.odds} />}
           </div>
-          <Go onClick={won ? next : finish} className="mt-4 web:mt-7">{won ? `On to ${/^Round \d/.test(nextRound) ? '' : 'the '}${nextRound}` : 'Season Review'}</Go>
+          <Go onClick={champion ? () => savePo({ lifted: true }) : won ? next : finish} className="mt-4 web:mt-5">{champion ? `Lift the ${/cup/i.test(cupName || '') ? 'Cup' : 'Trophy'}` : won ? `On to ${/^Round \d/.test(nextRound) ? '' : 'the '}${nextRound}` : 'Season Review'}</Go>
         </div>
       );
     }

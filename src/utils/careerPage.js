@@ -170,7 +170,7 @@ export function careerOf(player, score, country = '') {
           goals: st.g ?? st.goals ?? 0, assists: st.a ?? st.assists ?? 0,
           saves: st.saves || 0, shots: st.shots || 0, shutouts: st.sho ?? st.shutouts ?? 0,
           plusMinus: st.pm ?? st.plusMinus ?? 0, blocks: st.blk ?? st.blocks ?? 0,
-          sog: st.sog || 0, fot: st.fot || 0, fow: st.fow || 0
+          sog: st.sog || 0, fot: st.fot || 0, fow: st.fow || 0, pim: st.pim || 0
         }))
       : [{
           team: season.team, league: season.league, games: season.games || 0,
@@ -178,7 +178,7 @@ export function careerOf(player, score, country = '') {
           goals: season.goals || 0, assists: season.assists || 0,
           saves: season.saves || 0, shots: season.shots || 0, shutouts: season.shutouts || 0,
           plusMinus: season.plusMinus || 0, blocks: season.blocks || 0,
-          sog: season.sog || 0, fot: season.fot || 0, fow: season.fow || 0
+          sog: season.sog || 0, fot: season.fot || 0, fow: season.fow || 0, pim: season.pim || 0
         }];
 
     // One row per club in a season, however many times he went back and
@@ -186,7 +186,7 @@ export function careerOf(player, score, country = '') {
     // and the AHL, not NHL, AHL, NHL. A trade between two clubs still gets a
     // row for each.
     const SUMMED = ['games', 'wins', 'losses', 'otl', 'goals', 'assists', 'saves', 'shots', 'shutouts',
-      'plusMinus', 'blocks', 'sog', 'fot', 'fow'];
+      'plusMinus', 'blocks', 'sog', 'fot', 'fow', 'pim'];
     const merged = [];
     legs.forEach(leg => {
       const same = merged.find(m => m.team === leg.team && m.league === leg.league);
@@ -221,12 +221,12 @@ export function careerOf(player, score, country = '') {
     let t = leagueTotals.find(x => x.league === r.league);
     if (!t) {
       t = { league: r.league, seasons: new Set(), games: 0, goals: 0, assists: 0, saves: 0, shots: 0, shutouts: 0,
-            plusMinus: 0, blocks: 0, sog: 0, fot: 0, fow: 0, wins: 0, losses: 0, otl: 0,
+            plusMinus: 0, blocks: 0, sog: 0, fot: 0, fow: 0, pim: 0, wins: 0, losses: 0, otl: 0,
             poGames: 0, poGoals: 0, poAssists: 0, poSaves: 0, poShots: 0, poShutouts: 0 };
       leagueTotals.push(t);
     }
     t.seasons.add(r.year);
-    ['games', 'goals', 'assists', 'saves', 'shots', 'shutouts', 'plusMinus', 'blocks', 'sog', 'fot', 'fow', 'wins', 'losses', 'otl']
+    ['games', 'goals', 'assists', 'saves', 'shots', 'shutouts', 'plusMinus', 'blocks', 'sog', 'fot', 'fow', 'pim', 'wins', 'losses', 'otl']
       .forEach(k => { t[k] += r[k] || 0; });
     t.poGames += r.playoffGames; t.poGoals += r.playoffGoals; t.poAssists += r.playoffAssists;
     t.poSaves += r.playoffSaves; t.poShots += r.playoffShots; t.poShutouts += r.playoffShutouts;
@@ -330,8 +330,8 @@ export function careerOf(player, score, country = '') {
     || [...leagueTotals].sort((a, b) => b.games - a.games)[0] || null;
   const all = leagueTotals.reduce((a, t) => ({
     games: a.games + t.games, goals: a.goals + t.goals, assists: a.assists + t.assists,
-    saves: a.saves + t.saves, shots: a.shots + t.shots, shutouts: a.shutouts + t.shutouts, wins: a.wins + t.wins
-  }), { games: 0, goals: 0, assists: 0, saves: 0, shots: 0, shutouts: 0, wins: 0 });
+    saves: a.saves + t.saves, shots: a.shots + t.shots, shutouts: a.shutouts + t.shutouts, wins: a.wins + t.wins, pim: a.pim + t.pim
+  }), { games: 0, goals: 0, assists: 0, saves: 0, shots: 0, shutouts: 0, wins: 0, pim: 0 });
 
   const brokenRecords = careerRecords(player.recordBook, history);
   // What he was paid, and what an old club still owes him on a buyout.

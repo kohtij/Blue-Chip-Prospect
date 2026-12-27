@@ -39,6 +39,7 @@ export function Stage({ hud, above, children, verdict, caption, ask, keys }) {
           <div>
             <h1 tabIndex={-1}>{g.title.split(' ').map((w, i) => <Fragment key={i}>{i > 0 && ' '}<span className="hi-word">{w}</span></Fragment>)}</h1>
             <p className="hi-when">{g.when}</p>
+            {g.versus && <p className="hi-versus"><span>vs.</span><img src={g.versus.crest} alt="" />{g.versus.name}</p>}
           </div>
         </div>
         <p className="hi-story">{g.lead && <span className="hi-lead">{g.lead} </span>}{g.story}</p>
@@ -63,20 +64,20 @@ export function Stage({ hud, above, children, verdict, caption, ask, keys }) {
 
 /**
  * A minigame on its page. It stands still behind its way in until onStart, then
- * runs from the top. children is given what to call with the result. shape is
- * one of SHAPES; one with hold keeps the result on screen until Carry On.
+ * runs from the top. children is given what to call with the result. versus is
+ * the other club, { name, crest }, where the moment has one. shape is one of SHAPES; one with hold keeps the result on screen until Carry On.
  */
-export function GameFrame({ name, story, lead, when, club, shape = {}, started, onStart, onComplete, children }) {
+export function GameFrame({ name, story, lead, when, versus, club, shape = {}, started, onStart, onComplete, children }) {
   const [end, setEnd] = useState(null);
   const done = useCallback((...result) => (shape.hold ? setEnd(result) : onComplete(...result)), [shape.hold, onComplete]);
   const g = {
-    title: name, story, lead, when, club, still: !started, tall: shape.tall, start: shape.start || 'Take the Ice',
+    title: name, story, lead, when, versus, club, still: !started, tall: shape.tall, start: shape.start || 'Take the Ice',
     go: !started ? onStart : end ? () => onComplete(...end) : null
   };
   return (
     <Game.Provider value={g}>
       <Still.Provider value={!started}>
-        <div className="home hi-frame" style={{ '--narrow': shape.narrow || 0.8, '--wide': shape.wide || 0.8, '--below': `${shape.below ?? 122}px`, '--also': shape.also || 0 }}>
+        <div className="home hi-frame" style={{ '--narrow': shape.narrow || 0.8, '--wide': shape.wide || 0.8, '--below': `${shape.below ?? 96}px`, '--also': shape.also || 0 }}>
           <Fragment key={String(!!started)}>{children(done)}</Fragment>
         </div>
       </Still.Provider>

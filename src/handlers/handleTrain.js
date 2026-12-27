@@ -19,6 +19,7 @@ import { isElc, seasonYear } from '../utils/season';
 import { ncaaSelection } from '../utils/ncaaTournament';
 import { isDefence } from '../utils/production';
 import { clubKey, withClub } from '../utils/clubs';
+import { thousandGames } from '../utils/careerStats';
 import { slumpOdds } from '../utils/staff';
 import { signer } from '../utils/world';
 
@@ -434,7 +435,7 @@ export function handleTrain(ctx, t) {
         choices: [{
           label: verdict.stays ? 'You belong here' : 'Go back and dominate',
           subLabel: verdict.stays
-            ? 'The first year of the deal is gone. Now justify it.'
+            ? "The first year of the deal is gone. Now show you're worth it."
             : 'The contract slides. Go and make the decision look foolish.',
           isRisky: false,
           feedback: verdict.stays
@@ -566,9 +567,8 @@ export function handleTrain(ctx, t) {
   const goToTournament = (stints, nextStage, context, isWJC, isOlympicYear) => {
     const run = buildRun({
       player,
-      safeNationalities: ctx.safeNationalities,
       context,
-      division: resolveNatDivision(player, ctx.safeNationalities, context),
+      division: resolveNatDivision(player, context, ctx.currentYear + 1),
       // Named for the year it's played in: the World Juniors over New Year and
       // the Olympics in February both fall in the second half of the season.
       year: ctx.currentYear + 1
@@ -886,7 +886,7 @@ export function handleTrain(ctx, t) {
       const isOlympicYear = (ctx.currentYear + 1) % 4 === 2;
 
       if (isOlympicYear) {
-        const isTopDiv = resolveNatDivision(player, ctx.safeNationalities) === 'Top Division';
+        const isTopDiv = resolveNatDivision(player, 'olympics', ctx.currentYear + 1) === 'Top Division';
         const goes = inIihfEvents(player.nat) && player.age > 19 && player.ovr >= 78 && (isTopDiv ? Math.random() > 0.35 : Math.random() > 0.75);
         if (goes) { goToTournament(stints, 2, 'olympics', false, true); return; }
       } else if (madeAllStarGame(player, seg)) {
@@ -1353,9 +1353,11 @@ export function handleTrain(ctx, t) {
 
      if (!quietYear && oldNhlGames < 1000 && newNhlGames >= 1000 && currentLg === 'NHL') {
          moveTitle = '🏒 THE SILVER STICK';
-         moveDesc = `Tonight is your 1,000th NHL game. Before warm-ups the club presents you with the silver stick, and the crowd stands for the whole ceremony.`;
+         moveDesc = thousandGames({ ...updatedPlayer, name: player.name });
          moveChoices = [
-             { label: 'Soak it in', subLabel: 'Take a moment to celebrate a career most players never reach.', isRisky: false, feedback: 'Your family was on the ice with you, and you got through the speech without your voice going. Mostly.', effect: { fanStatus: 150, ovr: 1, rel: { teammates: 30, coach: 20 } }, action: 'ROUTE_SEASON_END' }
+             { label: 'Thank Everybody', subLabel: 'You wrote a speech on the plane. Read all of it.', isRisky: false, feedback: 'You got through your parents, your billets and your first coach before your voice went. The room tapped their sticks until you could finish.', effect: { fanStatus: 150, ovr: 1, rel: { teammates: 30, coach: 20 } }, action: 'ROUTE_SEASON_END' },
+             { label: 'Call the Room Out', subLabel: 'Get your teammates on the carpet with you.', isRisky: false, feedback: "All of them came out in their socks and skate guards, and the picture is up in the rink now. You're in it somewhere.", effect: { fanStatus: 120, ovr: 1, rel: { teammates: 45, coach: 10 } }, action: 'ROUTE_SEASON_END' },
+             { label: 'Keep It Short', subLabel: "Say thanks and get on with it. There's a game tonight.", isRisky: false, feedback: 'You said thank you, somebody in the crowd yelled for more, and you were already putting your helmet on.', effect: { fanStatus: 100, ovr: 1, rel: { teammates: 20, coach: 35 } }, action: 'ROUTE_SEASON_END' }
          ];
      } else if (!quietYear && oldNhlGames < 500 && newNhlGames >= 500 && currentLg === 'NHL') {
          moveTitle = '💯 500 CAREER GAMES';

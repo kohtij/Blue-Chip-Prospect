@@ -6,15 +6,15 @@
 // their size, last season's line and the scouts' grades. He backs one, and the
 // result takes the cards' place, the way the player's own draft night reads
 // (screens/DraftScreen): the selection, the way on, then the picks around it.
-import { chlLeagues, getOpponentPool } from '../data/teams';
-import { Band, Crest, Flag, Go, Page, Press, Title } from '../home/kit';
+import { chlLeagues, getOpponentPool, LEAGUE_CONFIG } from '../data/teams';
+import { Band, Crest, Flag, Go, Page, Press, Tag, Title } from '../home/kit';
 import { ground, INK } from '../home/look';
-import { say } from '../home/words';
+import { say, titled } from '../home/words';
 import { getFullTeamName } from '../utils/appHelpers';
 import { familyLine } from '../utils/family';
 import { ordinal, withTeamArticle } from '../utils/format';
 import { clubLook } from '../utils/clubLook';
-import { flagFor } from '../utils/peers';
+import { flagFor, leagueLabel } from '../utils/peers';
 import { swapPicks, worldMan } from '../utils/world';
 import { DRAFTS, WILL, academyOf, draftPick, offerTender, transferBlocked } from './draft';
 
@@ -25,7 +25,7 @@ const POSITION = { C: 'Centre', LW: 'Left Wing', RW: 'Right Wing', LD: 'Defence'
  * to clubs in any of the three leagues, and in the NHL's, where they really went.
  */
 // Where he played last season: the club and its league where there is a club.
-const whereFrom = (profile) => [profile?.club, profile?.from].filter(Boolean).join(', ');
+const whereFrom = (profile) => [profile?.club, profile?.from && (LEAGUE_CONFIG[profile.from] ? leagueLabel(profile.from) : profile.from)].filter(Boolean).join(', ');
 
 function picksAround(player, row, chosen, team, league) {
   const clubOf = () => {
@@ -44,6 +44,10 @@ function picksAround(player, row, chosen, team, league) {
 
 const Mark = ({ good }) => <svg viewBox="0 0 18 18" aria-hidden="true" className={`w-[15px] h-[15px] shrink-0 mt-[4px] ${good ? 'text-good' : 'text-bad'}`}><path d={good ? 'M1 9H17M9 1V17' : 'M1 9H17'} stroke="currentColor" strokeWidth="4" /></svg>;
 
+// How high he could go, and whether he'd come, as tags.
+const CEILING = { 'Star potential': '#0A7A3D', 'Top-six potential': '#1443C4' };
+const WILL_HUE = { eager: '#0A7A3D', open: '#46505C', reluctant: '#C2122B' };
+
 function ProspectCard({ pr, onBack, onTender, tag, cta }) {
   const p = pr.profile, g = pr.man.pos === 'G';
   const look = p?.clubId ? clubLook(p.clubId, p.clubLeague) : INK;
@@ -56,17 +60,24 @@ function ProspectCard({ pr, onBack, onTender, tag, cta }) {
         <p className="text-center"><b className="wide block text-[36px] web:text-[44px] leading-[.9]">{pr.man.ovr}</b><span className="label text-[14px]">Overall</span></p>
       </div>
       <div className="flex-1 px-3.5 py-3.5 web:px-5 web:py-[18px]">
-        {p && <dl className="flex justify-between gap-1 text-center" aria-label="The scouts’ grades">{p.grades.map(x => <div key={x.name} className="flex flex-col-reverse"><dt className="text-[14px] text-[#46505C]">{x.name.replace('Hockey IQ', 'IQ')}</dt><dd className="head text-[21px] web:text-[25px] leading-[1.1]">{x.value}</dd></div>)}</dl>}
-        <p className="mt-3 text-[15px] web:text-[16px] leading-[1.45] font-medium">{p && <span className="block">{whereFrom(p)}, {line}</span>}<span className="flex items-center gap-2">{[`Age ${pr.man.age}`, p?.height, p?.weight, p?.hand].filter(Boolean).join(', ')}{p?.clubId && <Flag nat={pr.man.nat} className="w-6 h-4" />}</span></p>
-        {/* Another league's club holding his rights, and whether he wants to come. */}
-        {pr.rights?.map(r => <p key={r.league} className="mt-1.5 text-[15px] web:text-[16px] leading-[1.4] font-medium">{say(`${withTeamArticle(getFullTeamName(r.team, r.league), r.league, true)} hold his ${r.league} rights. ${r.label}.`)}</p>)}
-        {pr.will && <p className="mt-1.5 text-[15px] web:text-[16px] leading-[1.4] font-medium"><b>{WILL[pr.will.level].label}.</b> {say(pr.will.reason)}</p>}
-        <h4 className="head mt-3 text-[17px] web:text-[19px]">{pr.ceiling}</h4>
-        <ul className="list-none mt-1.5 flex flex-col gap-1.5 text-[15px] web:text-[16px] leading-[1.4] font-medium">
-          {[...(pr.perks || []).map(t => [t, true]), ...(pr.flaws || []).map(t => [t, false])].map(([t, good]) => <li key={t} className="flex gap-2.5"><Mark good={good} />{say(t)}</li>)}
+        <p className="flex flex-wrap gap-1.5"><Tag bg={CEILING[pr.ceiling] || WILL_HUE.open}>{titled(pr.ceiling)}</Tag>{pr.will && <Tag bg={WILL_HUE[pr.will.level]}>{titled(WILL[pr.will.level].label)}</Tag>}</p>
+        {p && <dl className="mt-3 web:mt-3.5 flex justify-between gap-1 text-center" aria-label="The scouts’ grades">{p.grades.map(x => <div key={x.name} className="flex flex-col-reverse"><dt className="text-[14px] text-[#46505C]">{x.name.replace('Hockey IQ', 'IQ')}</dt><dd className="head text-[21px] web:text-[25px] leading-[1.1]">{x.value}</dd></div>)}</dl>}
+        <p className="mt-3 text-[15px] web:text-[16px] leading-[1.4] font-medium">{p && <span className="block"><b className="font-extrabold">{line}</b>{whereFrom(p) && `, ${whereFrom(p)}`}</span>}<span className="flex items-center gap-2">{[`Age ${pr.man.age}`, p?.height, p?.weight, p?.hand].filter(Boolean).join(', ')}{p?.clubId && <Flag nat={pr.man.nat} className="w-6 h-4" />}</span></p>
+        <ul className="list-none mt-3 flex flex-col gap-1.5 text-[15px] web:text-[16px] leading-[1.35] font-medium">
+          {[...(pr.perks || []).slice(0, pr.will ? 1 : 2).map(t => [t, true]), ...(pr.flaws || []).slice(0, 1).map(t => [t, false]), ...(pr.will ? [[pr.will.reason, pr.will.level === 'eager']] : [])].map(([t, good]) => <li key={t} className="flex gap-2.5"><Mark good={good} />{say(t)}</li>)}
         </ul>
         {tag && <p className="mt-2.5 text-[16px] font-extrabold text-bad">{tag}</p>}
       </div>
+      {/* Another league's club has a claim on him, in that club's colours. */}
+      {pr.rights?.map(r => {
+        const theirs = clubLook(r.team, r.league);
+        return (
+          <div key={r.league} className="px-3.5 py-2.5 web:px-5 web:py-3 flex items-center gap-3" style={ground(theirs)}>
+            <Crest team={r.team} league={r.league} on={theirs} className="w-[42px] h-[38px] web:w-[50px] web:h-[44px]" alt="" />
+            <p className="min-w-0 text-[14px] web:text-[15px] leading-[1.25] font-medium"><b className="block text-[15px] web:text-[17px] font-extrabold">{getFullTeamName(r.team, r.league)}</b>Hold his {r.league} rights<span className="block">{r.label}</span></p>
+          </div>
+        );
+      })}
       <div className="flex gap-1.5">
         <Press data-play onClick={onBack} className="flex-1 !min-h-[62px] web:!min-h-[68px] web:!text-[20px]">{cta}</Press>
         {onTender && <Press onClick={onTender} className="flex-1 !min-h-[62px] web:!min-h-[68px]">Offer a Tender</Press>}

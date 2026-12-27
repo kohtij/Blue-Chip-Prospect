@@ -197,7 +197,7 @@ export default function BreakoutGame({ player, onComplete, difficulty = 0 }) {
 
   return (
     <Stage
-      keys="Left, up or right arrow (or 1, 2, 3) to make the pass"
+      keys={'Left, up and right arrows, or 1,\u00a02\u00a0and\u00a03'}
       hud={
         <Hud
           left={null}

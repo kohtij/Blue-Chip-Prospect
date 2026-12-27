@@ -71,14 +71,34 @@ export default function RosterPage({ onClose }) {
   };
   const foe = nemesisOf(coach.h2h), staff = COACH_STAFF.filter(x => (coach.staff || []).includes(x.id));
   const trait = coach.job && OFFER_TRAITS.find(t => t.id === coach.job.trait);
-  const back = <Go onClick={onClose} className="web:!text-[27px] web:!min-h-[78px]">Back to the Bench</Go>;
+  const back = <Go onClick={onClose} className="web:!text-[24px] web:!min-h-[74px]">Back to the Bench</Go>;
+  const unit = ([u, label]) => {
+    const list = men.filter(m => lineup[m.id]?.unit === u).sort((a, b) => lineup[a.id].line - lineup[b.id].line || b.ovr - a.ovr);
+    return list.length > 0 && (
+      <table key={u} className="w-full border-collapse text-left text-[15px] web:text-[16px]">
+        <thead><tr className="h-7 text-[14px] font-bold"><th className="head pl-2.5 text-[16px]">{label}</th><th className="w-9">Pos</th><th className="w-9 text-right">Age</th><th className="w-10 text-right">OVR</th><th className="w-[74px] web:w-[110px] text-right pr-2.5">His View</th></tr></thead>
+        <tbody>{list.map((m, i) => {
+          const t = m.trust ?? 50, note = about(m);
+          return (
+            <tr key={m.id} className="h-11" style={{ background: i % 2 ? '#F4F7FA' : '#fff' }}>
+              <th scope="row" className="pl-2.5 py-1.5 font-bold leading-[1.2]"><span className="flex flex-wrap items-center gap-x-2">{m.name}{(m.captain || m.alt) && <Letter letter={m.captain ? 'C' : 'A'} look={look} />}</span>{note && <span className="block text-[14px] font-medium">{note}</span>}</th>
+              <td>{m.pos}</td><td className="text-right tabular-nums">{m.age}</td><td className="text-right tabular-nums font-extrabold">{m.ovr}</td>
+              <td className="pl-3 pr-2.5"><span role="meter" aria-label={`What ${m.name} thinks of you`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={t} className="block h-3 bg-[#C3CED9]"><span className="block h-full" style={{ width: `${t}%`, background: t < 30 ? '#C2122B' : look.bg }} /></span></td>
+            </tr>
+          );
+        })}</tbody>
+      </table>
+    );
+  };
   return (
     <Page>
       <section className="relative bleed overflow-hidden" style={{ '--ground': look.bg, ...ground(look) }}>
         <div className="relative max-w-[1280px] mx-auto px-4 py-6 web:px-10 web:py-10 flex flex-col gap-6">
-          <Crest team={player.team} league={player.league} on={look} className="absolute right-3 top-4 w-[100px] h-[88px] web:-right-[60px] web:-top-10 web:w-[480px] web:h-[412px] !max-w-none" alt="" />
+          <Crest team={player.team} league={player.league} on={look} className="absolute right-3 top-4 w-[100px] h-[88px] web:-right-3 web:-top-4 web:w-[330px] web:h-[310px] !max-w-none" alt="" />
           <div className="relative max-web:pr-[112px]"><Title size={84} phone={38}>Your Roster</Title><p className="head mt-3 text-[18px] web:text-[22px] leading-[1.2]">{getFullTeamName(player.team, player.league)}</p></div>
           {team && <div className="relative flex justify-between web:justify-start gap-3 web:gap-10">{[[team.team, 'Team'], [team.forwards, 'Forwards'], [team.defence, 'Defence'], [team.goaltending, 'Goaltending']].map(([v, l]) => <Stat key={l} v={v} l={l} size="text-[29px] web:text-[50px]" />)}</div>}
+          {/* At the top on the web, where it's in view however long the lists are. */}
+          <div className="max-web:hidden absolute right-[350px] bottom-10 w-[350px]">{back}</div>
         </div>
       </section>
       <section className="bleed bg-pale" style={{ '--ground': '#D5DFEE' }}>
@@ -94,26 +114,10 @@ export default function RosterPage({ onClose }) {
             })} />
           )}
           <div className="mt-4 web:mt-6 grid gap-5 web:grid-cols-2 web:gap-x-6 items-start">
-            {UNITS.map(([u, label]) => {
-              const list = men.filter(m => lineup[m.id]?.unit === u).sort((a, b) => lineup[a.id].line - lineup[b.id].line || b.ovr - a.ovr);
-              return list.length > 0 && (
-                <table key={u} className={`w-full border-collapse text-left text-[15px] web:text-[16px] ${u === 'F' ? 'web:row-span-2' : ''}`}>
-                  <thead><tr className="h-7 text-[14px] font-bold"><th className="head pl-2.5 text-[16px]">{label}</th><th className="w-9">Pos</th><th className="w-9 text-right">Age</th><th className="w-10 text-right">OVR</th><th className="w-[74px] web:w-[110px] text-right pr-2.5">His View</th></tr></thead>
-                  <tbody>{list.map((m, i) => {
-                    const t = m.trust ?? 50, note = about(m);
-                    return (
-                      <tr key={m.id} className="h-11" style={{ background: i % 2 ? '#F4F7FA' : '#fff' }}>
-                        <th scope="row" className="pl-2.5 py-1.5 font-bold leading-[1.2]"><span className="flex flex-wrap items-center gap-x-2">{m.name}{(m.captain || m.alt) && <Letter letter={m.captain ? 'C' : 'A'} look={look} />}</span>{note && <span className="block text-[14px] font-medium">{note}</span>}</th>
-                        <td>{m.pos}</td><td className="text-right tabular-nums">{m.age}</td><td className="text-right tabular-nums font-extrabold">{m.ovr}</td>
-                        <td className="pl-3 pr-2.5"><span role="meter" aria-label={`What ${m.name} thinks of you`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={t} className="block h-3 bg-[#C3CED9]"><span className="block h-full" style={{ width: `${t}%`, background: t < 30 ? '#C2122B' : look.bg }} /></span></td>
-                      </tr>
-                    );
-                  })}</tbody>
-                </table>
-              );
-            })}
+            {unit(UNITS[0])}
+            <div className="contents web:flex web:flex-col web:gap-5">{unit(UNITS[1])}{unit(UNITS[2])}</div>
           </div>
-          <div className="mt-5 web:mt-9 web:w-[390px] web:ml-auto">{back}</div>
+          <div className="web:hidden mt-5">{back}</div>
         </div>
       </section>
     </Page>

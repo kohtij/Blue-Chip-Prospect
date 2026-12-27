@@ -117,8 +117,8 @@ function theLine(player) {
   if (player.pos === 'G') return { label: 'In Front of You', big: mates.length > 1 ? 'Top Pair' : null, line: `${both} ${names.length > 1 ? 'were the defencemen' : 'was the defenceman'} in front of you most nights.` };
   const together = yrs < 1 ? '' : yrs === 1 ? ' It was your first season together.' : ` It was your ${ordinal(yrs)} season together.`;
   return isDefence(player.pos)
-    ? { label: 'Your Defence Partner', big: yrs ? ordinal(yrs) : null, line: `You and ${names[0]} were paired on defence.${together}` }
-    : { label: 'Your Line', big: yrs ? ordinal(yrs) : null, line: `You played on a line with ${both}.${together}` };
+    ? { label: 'Your Defence Partner', line: `You and ${names[0]} were paired on defence.${together}` }
+    : { label: 'Your Line', line: `You played on a line with ${both}.${together}` };
 }
 
 export function recapTiles(player, r, story) {

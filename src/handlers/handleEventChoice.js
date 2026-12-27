@@ -194,6 +194,7 @@ export function handleEventChoice(ctx, choice) {
     // with no figure keeps the minimum.
     const vet = choice.actionData || {};
     updated.contract = { salary: vet.salary || leagueMinimumFor(seasonYear(player)), years: 1, ...(vet.role ? { role: vet.role } : {}), ...((player.age || 0) >= 35 ? { bonuses: veteranBonuses() } : {}) };
+    updated.justSigned = { salary: updated.contract.salary, years: 1 };
   } else if (actionStr === 'SIGN_TWILIGHT_EUROPE') {
     // No club is chosen here. The deal is torn up, and the European market
     // opens below so he picks the place himself.
@@ -411,9 +412,12 @@ export function handleEventChoice(ctx, choice) {
   } else if (actionStr === 'MAKE_CAPTAIN') {
     updated.isCaptain = true;
     updated.isAlternate = false;
+    // The page that says so (LetterScreen), unless the event was that page.
+    if (!activeEvent.title?.includes('PASSING THE TORCH')) updated.newLetter = 'C';
   } else if (actionStr === 'MAKE_ALTERNATE') {
     updated.isAlternate = true;
     updated.isCaptain = false;
+    updated.newLetter = 'A';
   } else if (actionStr === 'TEAM_MEETING') {
     updated.storylines = { ...(updated.storylines || {}), lastMeetingYear: ctx.currentYear };
   } else if (actionStr === 'ACCEPT_IMPORT_DRAFT') {
@@ -746,6 +750,10 @@ export function handleEventChoice(ctx, choice) {
               }
           ]
       });
+      setScreen('event');
+  } else if (actionStr === 'TOLD_NO') {
+      // The club won't have him back (veteranCrossroads): what's left to choose.
+      setActiveEvent({ title: 'THEY SAID NO', desc: outcomeFeedback, choices: choice.actionData.rest, isOffseasonEvent: true });
       setScreen('event');
   } else {
       setActiveEvent(null);

@@ -111,7 +111,7 @@ export default function ScreenedShotGame({ player, onComplete, difficulty = 0, c
 
   return (
     <Stage
-      keys="Left, up or right arrow (or 1, 2, 3) to commit"
+      keys={'Left, up and right arrows, or 1,\u00a02\u00a0and\u00a03'}
       hud={
         <Hud
           left={null}

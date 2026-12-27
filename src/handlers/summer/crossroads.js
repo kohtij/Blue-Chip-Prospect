@@ -6,6 +6,7 @@ import { bonusCeiling, veteranBonuses } from '../../utils/bonuses';
 import { formatMoney3 } from '../../utils/gameHelpers';
 import { getFullTeamName, getRole } from '../../utils/appHelpers';
 import { isAmateurLeague } from '../../data/teams';
+import { isDefence } from '../../utils/production';
 import { seasonYear } from '../../utils/season';
 
 // VETERAN CAREER CROSSROADS
@@ -66,6 +67,33 @@ export function veteranCrossroads({
      const isPro = !isAmateurLeague(player.league);
      if (isPro && !hasContract && !forced) {
          choices.push({ label: 'Sign a twilight contract in Europe', subLabel: 'Wind down your career overseas on a bigger ice surface.', isRisky: false, feedback: 'You signed in Europe for one last stretch. Less travel, bigger ice, and nobody asking about your cap hit.', effect: { fanStatus: 15, ovr: 0, money: 0 }, action: 'SIGN_TWILIGHT_EUROPE' });
+     }
+
+     // HIS NUMBERS SAY HE CAN STILL PLAY. A man who has just had a real season
+     // in the NHL gets to make his case, whatever his rating is by now. It
+     // takes the GM and the coach, so it rides on both.
+     const last = (player.seasonHistory || []).at(-1);
+     const gp = last?.league === 'NHL' ? last.games || 0 : 0;
+     const pts = (last?.goals || 0) + (last?.assists || 0), ppg = pts / Math.max(1, gp);
+     const sv = last?.shots > 0 ? last.saves / last.shots : 0;
+     const above = player.pos === 'G' ? (sv - 0.905) * 25 : ppg - (isDefence(player.pos) ? 0.45 : 0.65);
+     if (!forced && !hasContract && player.league === 'NHL' && player.ovr < 76 && gp >= (player.pos === 'G' ? 25 : 40) && above >= 0) {
+       const minimum = leagueMinimumFor(seasonYear(player));
+       const salary = Math.max(minimum, Math.round(minimum * (1 + above * 2) / 25000) * 25000);
+       const role = getRole(salary, { ...player, league: 'NHL' });
+       const trust = player.relationships?.coach ?? 50;
+       const mine = player.pos === 'G' ? `a ${sv.toFixed(3).slice(1)} in ${gp} games` : `${pts} points in ${gp} games`;
+       choices.splice(1, 0, {
+         label: 'Talk them into one more year', isRisky: true,
+         subLabel: `The GM wants to go younger. You had ${mine}. Get the coach in the room and make him say it to your face.`,
+         contract: { salary, years: 1, role },
+         successChance: Math.min(0.85, Math.max(0.2, 0.4 + above * 0.5 + (trust - 50) * 0.006)),
+         successFeedback: `The coach did most of the talking. "Who else is giving me ${player.pos === 'G' ? 'those nights' : 'those points'}?" The GM slid the paper across before he'd answered.`,
+         successEffect: { fanStatus: 25, ovr: 0, rel: { coach: 10 } }, successAction: 'VETERAN_EXTENSION',
+         failFeedback: `The GM let you finish. He said he'd never had a harder call to make, and that he was making it anyway. The ${clubName} are going with the kids.`,
+         failEffect: { fanStatus: 10, ovr: 0 }, action: 'TOLD_NO',
+         actionData: { salary, role, rest: [...choices] }
+       });
      }
 
      // Only the one way out, and the event says why.

@@ -103,10 +103,24 @@
 /* A big moment has the page to itself. */
 :has(> main .alone) > .player-strip { display: none; }
 
-/* The frozen row (Strip.jsx) lets go during a minigame, which needs the whole
-   window, and whatever is scrolled to stops above it. */
-:has(> main .hi-frame) > .player-strip .strip-row { position: relative; }
-@media (width >= 1200px) { html:has(.strip-row) { scroll-padding-bottom: 116px; } }
+/* THE BOTTOM OF THE WINDOW on the web. The strip's white row (Strip.jsx) is
+   frozen to it, and with the height for it so is the footer under that, so
+   neither goes anywhere from one screen to the next. --dash is what they take,
+   and whatever is scrolled to stops above it. */
+:root { --dash: 0px; }
+@media (width >= 1200px) {
+  .strip-row { bottom: 0; }
+  html:has(.strip-row) { scroll-padding-bottom: 116px; }
+  /* On a short window a minigame needs all of it. */
+  :has(> main .hi-frame) > .player-strip .strip-row { position: relative; }
+}
+@media (width >= 1200px) and (height >= 860px) {
+  :root { --dash: 144px; }
+  .home-foot { position: sticky; bottom: 0; z-index: 30; }
+  .strip-row { bottom: 44px; }
+  :has(> main .hi-frame) > .player-strip .strip-row { position: sticky; }
+  html:has(.strip-row) { scroll-padding-bottom: 160px; }
+}
 
 /* The Chosen One and the Hall of Fame plaque catch the light. */
 .sheen { position: absolute; top: -20%; bottom: -20%; left: 0; width: 22%; pointer-events: none; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .6), transparent); transform: translateX(-160%) skewX(-18deg); animation: sheen 6s ease-in-out 1s infinite; }

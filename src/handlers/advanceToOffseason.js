@@ -185,10 +185,15 @@ export function advanceToOffseason(ctx) {
     if (!chlImportDraftResult) return;
     const { importDraftEvent, isImportEligible } = chlImportDraftResult;
 
-    ({ currentLeague, currentTeam } = turnTheYear({
-      currentLeague, currentTeam, player, setPlayer, setSeasonEvents,
-      updatedContract
-    }));
+    // Once a summer. An agency's call before free agency stops the summer after
+    // this and comes back in above it, and he aged a second time.
+    if (!marks.yearTurned) {
+      ({ currentLeague, currentTeam } = turnTheYear({
+        currentLeague, currentTeam, player, setPlayer, setSeasonEvents,
+        updatedContract
+      }));
+      mark('yearTurned');
+    }
 
     if (!importDraftAtHome({
       currentLeague, enterStage, importDraftEvent, isImportEligible, player,

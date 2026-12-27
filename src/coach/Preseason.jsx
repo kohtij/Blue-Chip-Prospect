@@ -18,8 +18,22 @@ import { boxes } from './boxes';
 import { perkChips, systemChips, targetChips } from './labels';
 import { PickCard, PickCards, PickPage } from './Cards';
 import SpecialTeams from './SpecialTeams';
+import trap from '../art/systems/trap.svg?raw';
+import forecheck from '../art/systems/forecheck.svg?raw';
+import rungun from '../art/systems/rungun.svg?raw';
+import possession from '../art/systems/possession.svg?raw';
+import counter from '../art/systems/counter.svg?raw';
+import heavy from '../art/systems/heavy.svg?raw';
+import activate from '../art/systems/activate.svg?raw';
+import collapse from '../art/systems/collapse.svg?raw';
+import fourlines from '../art/systems/fourlines.svg?raw';
+import stars from '../art/systems/stars.svg?raw';
+import { ground } from '../home/look';
 import { say, titled } from '../home/words';
 import { clubLook } from '../utils/clubLook';
+
+// Each system on the ice, his club going left to right.
+const DRAWN = { trap, forecheck, rungun, possession, counter, heavy, activate, collapse, fourlines, stars };
 
 const byId = (list, id) => list.find(x => x.id === id);
 // What each answer to the owner does: the bar, and the GM's help.
@@ -29,7 +43,7 @@ const TARGET = { accept: { owner: 0, help: 0 }, promise: { owner: 8, help: 0.015
 function startWith(coach, picks, state) {
   const s = coach.season;
   const t = TARGET[picks.target];
-  let c = { ...coach, season: { ...s, expectation: picks.target, target: targetFor(s.projected, picks.target, s.size), help: (s.help || 0) + t.help } };
+  let c = { ...coach, season: { ...s, expectation: picks.target, target: targetFor(s.projected, picks.target, s.goal?.size ?? s.size), help: (s.help || 0) + t.help } };
   c = applyEffects(c, { owner: t.owner });
   const perk = byId(PERKS, picks.perk);
   c = applyEffects({ ...c, season: { ...c.season, perk: perk.id } }, { room: perk.room, owner: perk.owner, press: perk.press });
@@ -52,6 +66,21 @@ const STEPS = [
 // A call is made once it has its pick; special teams needs both of its two.
 const made = (picks, k) => (k === 'special' ? !!(picks.pp && picks.pk) : !!picks[k]);
 
+/** Who left over the summer. left is men ({ name, pos, age, ovr }), or their names in a season saved before 4.2. */
+const Gone = ({ men, look }) => (
+  <section className="mt-5 web:mt-7">
+    <h2 className="head text-[19px] web:text-[24px] leading-[1.1]">Gone Since Last Season</h2>
+    <ul className="list-none mt-2.5 web:mt-3 grid grid-cols-2 web:grid-cols-4 gap-1.5 web:gap-2">
+      {[...men].sort((a, b) => (b.ovr || 0) - (a.ovr || 0)).map(m => (
+        <li key={m.name || m} className="min-w-0 bg-white flex items-stretch">
+          {m.ovr && <b className="wide w-[46px] web:w-[58px] shrink-0 flex items-center justify-center text-[19px] web:text-[24px]" style={ground(look)}>{m.ovr}</b>}
+          <span className="min-w-0 px-2.5 py-2 web:px-3.5 web:py-2.5"><b className="block text-[15px] web:text-[17px] leading-[1.15] font-extrabold">{m.name || m}</b>{m.pos && <span className="block mt-0.5 text-[14px] web:text-[15px] leading-[1.2] font-medium">{m.pos}, {m.age}</span>}</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+);
+
 export default function Preseason({ coach, state, save, bank = 0, onPay = () => ({}) }) {
   const s = coach.season;
   const picks = s.picks || {};
@@ -73,8 +102,9 @@ export default function Preseason({ coach, state, save, bank = 0, onPay = () => 
   };
   const paidTag = (cost) => ({ text: `You Pay ${formatMoney(cost)}`, kind: 'paid' });
   const bankLine = (cost, key) => (cost && bank - spent(key) < cost ? ` You have ${formatMoney(bank - spent(key))} to spend.` : '');
-  const promise = targetFor(s.projected, 'promise', s.size);
-  const patience = targetFor(s.projected, 'patience', s.size);
+  const size = s.goal?.size ?? s.size;
+  const promise = targetFor(s.projected, 'promise', size);
+  const patience = targetFor(s.projected, 'patience', size);
   // A season saved before the camp existed gets the first three.
   const camps = [...(s.campChoices || CAMP_CARDS.slice(0, 3).map(c => c.id)), s.paidCamp].map(id => byId(CAMP_CARDS, id)).filter(Boolean);
   const ready = STEPS.every(([k]) => made(picks, k));
@@ -94,7 +124,7 @@ export default function Preseason({ coach, state, save, bank = 0, onPay = () => 
   const [key, stepTitle] = STEPS[step];
   const last = step === STEPS.length - 1;
   const lines = {
-    target: `${s.league === 'NCAA' ? 'The athletic director at' : 'The owner of'} ${withTeamArticle(club, s.league)} expects ${[8, 11, 18].includes(s.projected) ? 'an' : 'a'} ${ordinal(s.projected)}-place finish out of ${s.size}.`,
+    target: `${s.league === 'NCAA' ? 'The athletic director at' : 'The owner of'} ${withTeamArticle(club, s.league)} expects ${[8, 11, 18].includes(s.projected) ? 'an' : 'a'} ${ordinal(s.projected)}-place finish ${s.goal ? `in the ${s.goal.name}` : `out of ${s.size}`}.`,
     perk: 'Help for this season only.',
     camp: 'Where you spend the summer, and what it teaches you.',
     system: 'How the team plays, set to this roster.',
@@ -106,7 +136,7 @@ export default function Preseason({ coach, state, save, bank = 0, onPay = () => 
   const fitTag = (fit) => (fit === best && fit >= 0.005 ? { text: 'Best Fit', kind: 'good' } : fit >= 0.015 ? { text: 'Suits Your Roster', kind: 'good' } : fit < 0.005 ? { text: 'Poor Fit', kind: 'bad' } : { text: 'Workable', kind: 'quiet' });
 
   return (
-    <PickPage look={look} team={s.team} league={s.league} title={titled(boss(stepTitle, s.league))} line={`${lines[key]}${step === 0 && s.left?.length ? ` Gone since last season: ${s.left.join(', ')}.` : ''}`}
+    <PickPage look={look} team={s.team} league={s.league} title={titled(boss(stepTitle, s.league))} line={boss(lines[key], s.league)} after={step === 0 && s.left?.length > 0 && <Gone men={s.left} look={look} />}
               at={step} onStep={setStep} steps={STEPS.map(([k, , name], i) => ({ name, short: k === 'special' ? 'Units' : null, shortSub: k === 'system' && made(picks, k) ? 'Picked' : null, done: made(picks, k), sub: made(picks, k) ? say(gives[k]()) : i === step ? (k === 'special' ? 'Pick two' : 'Pick one') : i === (made(picks, key) ? next : step + 1) ? 'Next' : 'Later' }))}
               back={step > 0 ? () => setStep(step - 1) : null}
               next={last ? { ready, label: 'Start the Season', wait: missing && missing[0] !== key ? `${missing[2]} Still Needs a Pick` : null, onClick: () => save(startWith(coach, picks, state), spent() ? onPay(spent()) : {}) }
@@ -133,7 +163,7 @@ export default function Preseason({ coach, state, save, bank = 0, onPay = () => 
             return <PickCard key={c.id} tags={[cost ? paidTag(cost) : { text: c.rarity, kind: 'quiet' }, ...(suits && !cost ? [{ text: 'Suits You', kind: 'good' }] : [])]} title={c.name} line={`${c.line}${bankLine(cost, 'camp')}`}
                              outs={ATTRS.filter(a => c.boost[a.id]).map(a => ({ first: a.short, v: `+${c.boost[a.id]}`, bg: a.color }))} {...card('camp', c.id, cost)} />;
           })}
-          {key === 'system' && systems.map(({ sys, fit, note, ...chips }) => <PickCard key={sys.id} tags={[fitTag(fit)]} title={sys.name} line={note ? `${sys.line} ${note}` : sys.line} outs={boxes(chips)} {...card('system', sys.id)} />)}
+          {key === 'system' && systems.map(({ sys, fit, note, ...chips }) => <PickCard key={sys.id} art={DRAWN[sys.id]} us={look.bg} tags={[fitTag(fit)]} title={sys.name} line={note ? `${sys.line} ${note}` : sys.line} outs={boxes(chips)} {...card('system', sys.id)} />)}
         </PickCards>
       )}
     </PickPage>

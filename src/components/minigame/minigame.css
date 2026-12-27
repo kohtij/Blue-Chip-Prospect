@@ -2,6 +2,10 @@
    club's panel is on the right. Where there isn't the width for that, the
    panel comes first. It goes by the room it's given, not by the screen. */
 .hi-frame { container: hi-frame / inline-size; width: 100%; max-width: 1280px; margin: 0 auto; }
+/* With the height for it, the page is the window less the dashboard, and the ice is as big as that lets it be. */
+@media (width >= 1200px) and (height >= 860px) {
+  .hi-frame { max-width: max(1280px, calc((100svh - var(--dash) - var(--below)) / (var(--wide) + var(--also)) + 480px)); }
+}
 /* What a meter is drawn in. On a light club colour the lit parts are black, on a dark one yellow. */
 .hi { --track: rgb(20 18 14 / .2); --lit: var(--ink); --low: var(--bad); }
 .hi.dark { --track: rgb(255 255 255 / .24); --lit: var(--picked); --low: #FF8A97; }
@@ -25,6 +29,8 @@
 .hi-panel { background: var(--club); color: var(--on); }
 .hi-head img { display: block; object-fit: contain; }
 .hi-flag { border: 3px solid #fff; }
+.hi .hi-head .hi-versus { display: flex; align-items: center; gap: 8px; order: -1; margin-top: 8px; font-size: 17px; line-height: 1.15; font-weight: 800; }
+.hi .hi-head .hi-versus img { width: 34px; height: 30px; margin: 0; object-position: center; }
 .hi-story { font-weight: 500; line-height: 1.45; text-wrap: pretty; }
 .hi-hud { display: flex; flex-direction: column; }
 .hi-line { line-height: 1.35; font-weight: 800; text-wrap: balance; }
@@ -144,7 +150,7 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
 @keyframes hi-tap{from{transform:scale(.35);opacity:.95}to{transform:scale(1.5);opacity:0}}
 
 @container hi-frame (min-width: 900px) {
-  .hi { --r: var(--wide); min-height: 100svh; }
+  .hi { --r: var(--wide); min-height: calc(100svh - var(--dash)); }
   .hi .hi-under, .hi .hi-narrow { display: none; }
   .hi .hi-gate .hi-arrow { width: 34px; height: 34px; }
   @media (pointer: fine) { .hi .hi-keys { display: block; margin-top: 18px; font-size: 15px; line-height: 1.4; font-weight: 500; text-wrap: balance; } }
@@ -153,6 +159,7 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
   .hi .hi-head img { width: 150px; height: 104px; object-position: left; margin-bottom: 22px; }
   .hi .hi-head img.hi-flag { width: auto; height: 64px; }
   .hi .hi-when { font-size: 18px; }
+  .hi .hi-head img { flex-shrink: 0; }
   .hi .hi-head > div { display: flex; flex-direction: column-reverse; }
   .hi h1 { font-size: 50px; margin-top: 10px; }
   .hi .hi-story { font-size: 18px; margin-top: 16px!important; }
@@ -163,6 +170,9 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
   .hi .hi-row strong { font-size: 38px; min-width: 86px; text-align: right; }
   .hi .hi-blocks i, .hi .hi-bar { height: 26px; }
   .hi .hi-ice { order: 1; width: min(62.5%, calc((100svh - var(--below)) / (var(--r) + var(--also))), 800px); gap: 6px; }
+  @media (height >= 860px) { .hi .hi-ice { width: min(100% - 430px, calc((100svh - var(--dash) - var(--below)) / (var(--r) + var(--also)))); } }
+  /* The ice runs on to the edge of the screen too. */
+  .hi .hi-ice { background: #F5F9FC; box-shadow: 0 0 0 100vmax #F5F9FC; clip-path: inset(0 0 0 -100vmax); }
   .hi .hi-btns { height: 88px; }
   .hi .hi-btn { font-size: 25px!important; padding: 0 14px; gap: 14px; }
   .hi .hi-ask { order: 2; }

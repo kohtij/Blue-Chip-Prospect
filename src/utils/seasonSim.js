@@ -419,7 +419,11 @@ export function simulateSeason(player, trainingEffect = {}, gamesMissed = 0, opt
   const ageCapped = isJuniorLg || isNCAA;
   const ageMulti = ageFactor(p.age, ageCapped);
   const form = seasonForm(games);
-  const curves = curvesFor(currentLg, LEAGUE_CONFIG[currentLg]?.games);
+  // The curves are a whole season's, and a season is played in pieces, so each
+  // piece gets its share of them. With the whole curve for twenty games a star
+  // never got near the top of it, and two points a game was an ordinary year.
+  // The tenth over is for the hot spell a whole season would hide.
+  const curves = curvesFor(currentLg, LEAGUE_CONFIG[currentLg]?.games, (games / Math.max(1, maxGames)) * 1.1);
 
   // FORM CARRIES.
   //

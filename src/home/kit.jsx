@@ -147,7 +147,7 @@ export const Choices = ({ children, picking, className = '' }) => (
 export function Stat({ v, l, size = 'text-[24px] web:text-[36px]', small = 'text-[14px] web:text-[17px]', className = '' }) {
   return (
     <div className={`min-w-0 ${className}`}>
-      <b className={`wide block leading-none whitespace-nowrap ${size}`}>{v}</b>
+      <b className={`wide block leading-none whitespace-nowrap ${size}`}>{typeof v === 'number' ? v.toLocaleString('en-US') : v}</b>
       <span className={`label block mt-1 leading-[1.15] ${small}`}>{l}</span>
     </div>
   );

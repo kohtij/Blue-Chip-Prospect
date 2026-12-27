@@ -17,7 +17,7 @@
 // Nothing in here renders; the screen reads the run and calls back into it.
 
 import { getPlaybook } from '../data/intlPlaybook';
-import { inIihfEvents } from '../data/teams';
+import { DIVISIONS, ladderFor, movesAfter, nationOf, ONE_A, powerOf } from './iihf';
 import { PRESTIGE } from './stakes';
 import { fanGain, applyOvrDelta, recomputeOvr } from './gameHelpers';
 import { inTopOfLineup, nhlRegular } from './roster';
@@ -91,8 +91,8 @@ const rnd0 = (n) => Math.floor(Math.random() * n);
 // One game between two nations the player isn't in, decided by how they
 // compare, the same way a game he watched is.
 function simGame(a, b) {
-  const edge = a.iihfRank != null && b.iihfRank != null
-    ? (b.iihfRank - a.iihfRank) * 0.03
+  const edge = powerOf(a) != null && powerOf(b) != null
+    ? (powerOf(b) - powerOf(a)) * 0.03
     : ((b.tier || 3) - (a.tier || 3)) * 0.17;
   const aWins = Math.random() < 0.5 + Math.max(-0.38, Math.min(0.38, edge));
   const ot = Math.random() < 0.2;
@@ -172,21 +172,18 @@ export function groupTable(run) {
 const rnd = rnd0;
 const shuffle = (a) => [...a].sort(() => 0.5 - Math.random());
 
-// Who you draw. Top-division nations meet top-division nations; everyone else
-// plays inside their own division, topped up by the nearest tiers when the
-// division is too small to fill a schedule.
-function drawField(player, safeNationalities, division, count) {
-  const all = safeNationalities || [];
-  const me = all.find(n => n.id === player.nat) || { id: player.nat, name: player.nat, tier: 4 };
-  // A suspended nation is in no draw. See IIHF_SUSPENDED.
-  let pool = all.filter(n => n.division === division && n.id !== player.nat && inIihfEvents(n.id));
-  if (pool.length < count) {
-    const filler = all
-      .filter(n => n.id !== player.nat && inIihfEvents(n.id) && !pool.some(t => t.id === n.id))
-      .sort((a, b) => Math.abs((a.tier || 4) - (me.tier || 4)) - Math.abs((b.tier || 4) - (me.tier || 4)));
-    pool = [...pool, ...filler.slice(0, count - pool.length)];
-  }
-  return shuffle(pool).slice(0, count);
+// Who's there: his division as it stands this year (utils/iihf), or the twelve
+// best the IIHF lets in for the Olympics. A division too small to fill the
+// schedule is topped up from the ones beside it.
+function drawField(player, context, division, year, count) {
+  const others = (ids) => ids.filter(id => id !== player.nat).map(nationOf).filter(Boolean);
+  const ladder = ladderFor(player, context, year);
+  const at = Math.max(0, DIVISIONS.indexOf(division));
+  const field = context === 'olympics'
+    ? others(ladder.flat()).sort((a, b) => a.iihfRank - b.iihfRank).slice(0, 11)
+    : others(ladder[at]);
+  const near = [...DIVISIONS.keys()].filter(i => i !== at).sort((a, b) => Math.abs(a - at) - Math.abs(b - at));
+  return field.length >= count ? field : [...field, ...others(near.flatMap(i => ladder[i]))].slice(0, count);
 }
 
 // Does the national team give him a letter.
@@ -211,7 +208,7 @@ function nationalLetter(player, nation, context) {
     if (player.pos === 'G') return null;
     const before = hist.filter(s => s.intlData && /junior/i.test(String(s.intlData.tournamentName || ''))).length;
     const gen = !!player.isGenerational;
-    const elite = (nation?.iihfRank ?? 99) <= 7;
+    const elite = (nation?.iihfRank ?? 99) <= 6;
     const bar = elite ? 74 : 66;
     const ovr = player.ovr || 60;
     if ((player.isCaptain || gen) && before >= 1 && ovr >= bar) return 'C';
@@ -283,7 +280,13 @@ function nationalLetter(player, nation, context) {
   // room full of NHL captains, and the C goes to one of them. A smaller
   // federation is a different room: there, being the best player in it is the
   // qualification, and plenty of those captains wear nothing at home.
-  const eliteNation = (nation?.iihfRank ?? 99) <= 7;
+  const eliteNation = (nation?.iihfRank ?? 99) <= 6;
+
+  // The best player a country has is one of its leaders whatever his club has
+  // sewn on him, from his second tournament on.
+  const best = (player.ovr || 0) >= 88 && level === 10 && regular;
+  if (best && age >= 25 && tournaments >= 3) return 'C';
+  if (best && tournaments >= 1) return 'A';
 
   if (eliteNation) {
     // Hard conditions before the score is even consulted, every one of them
@@ -366,7 +369,7 @@ export function sitsOut(run, round) {
 // ranking where both have one, which separates Canada from Latvia inside the
 // same tier, and by tier where they don't.
 function edgeOver(run, opponent) {
-  const oppRank = opponent?.iihfRank;
+  const oppRank = powerOf(opponent);
   return oppRank != null && run.myRank != null
     ? (oppRank - run.myRank) * 0.03
     : ((opponent?.tier || 3) - (run.myTier || 2)) * 0.17;
@@ -377,8 +380,8 @@ function edgeOver(run, opponent) {
 // The better their country is next to yours, the more of your plays they've
 // seen coming. Level with you it's about four of the nine, a much weaker side
 // has one, and a much stronger one has seven. Over 3,000 World Juniors each, a
-// random pick every night wins gold 48 times in 100 for Canada, 19 for Sweden,
-// 10 for Czechia and 4 for Latvia. It was 33 for everybody.
+// random pick every night wins gold 41 times in 100 for Canada, 15 for Sweden,
+// 9 for Czechia and 3 for Latvia.
 export function scoutedFor(run, round) {
   const want = 9 * (1 - (0.54 + 1.5 * edgeOver(run, round.opponent)));
   return Math.max(1, Math.min(7, Math.floor(want + Math.random())));
@@ -408,7 +411,7 @@ export function resolveSat(run) {
   };
 }
 
-export function buildRun({ player, safeNationalities, context, division, year }) {
+export function buildRun({ player, context, division, year }) {
   const isTopDiv = division === 'Top Division';
   const isOlympics = context === 'olympics';
   // The Olympics are a sixteen-nation tournament with no divisions attached, so
@@ -416,44 +419,37 @@ export function buildRun({ player, safeNationalities, context, division, year })
   const ladder = (isTopDiv || isOlympics) ? TOP_LADDER : LOWER_LADDER;
   // One spare nation on top of the schedule: the bronze game only exists if
   // you lose a semi-final, and it needs somebody to play.
-  const field = drawField(player, safeNationalities, division, ladder.length + 1);
+  const field = drawField(player, context, division, year, ladder.length + 1);
+  const me = nationOf(player.nat);
 
-  // SEEDING.
-  //
-  // A tournament seeds: the nations that survive to the last rounds are the
-  // ones who were good enough to get there, and the group stage is where you
-  // meet everybody else, so a World Junior final isn't played against Austria.
-  //
-  // Ranked by IIHF position, which the nations already carry, and handed out
-  // strongest to the round that matters most. Inside the group stage the order
-  // is still a shuffle, because a group draw is a draw.
-  // Noise on the seeding, because a bracket is not a ranking. Without it the
-  // strongest nation in the draw played the final every single time: over
-  // three hundred tournaments a Canadian met Russia in the gold medal game in
-  // 188 of them. A few places of slack lets a Finland or a Sweden get through
-  // instead, and still keeps Austria out of it.
-  const byStrength = [...field]
-    .map(n2 => ({ n2, seed: (n2.iihfRank ?? 99) + (Math.random() * 2 - 1) * 3 }))
+  // THE GROUP IS DRAWN FROM POTS, the way the IIHF seeds one: everybody by
+  // ranking, cut into four, and one nation out of each pot but his own. So
+  // there's a strong side in it, a middling one and a weak one, and the one
+  // country just up from Division I isn't there every single year.
+  const inGroup = ladder.filter(r => r.kind === 'group').length;
+  const seeded = [...field, me || { id: player.nat, iihfRank: 99 }].sort((a, b) => (a.iihfRank ?? 99) - (b.iihfRank ?? 99));
+  const potOf = (n) => Math.floor((seeded.findIndex(s => s.id === n.id) * (inGroup + 1)) / seeded.length);
+  const mine = potOf(me || { id: player.nat });
+  const drawn = [...Array(inGroup + 1).keys()].filter(p => p !== mine)
+    .map(p => shuffle(field.filter(n => potOf(n) === p))[0]).filter(Boolean);
+  const groupNations = shuffle([...drawn, ...shuffle(field.filter(n => !drawn.includes(n)))].slice(0, inGroup));
+
+  // THE KNOCKOUTS ARE SEEDED: the nations that last are the ones good enough
+  // to. A bracket is not a ranking, though, so there are a few places of slack
+  // in it, or the strongest country in the draw plays the final every time.
+  const byStrength = field.filter(n => !groupNations.includes(n))
+    .map(n2 => ({ n2, seed: (powerOf(n2) ?? 99) + (Math.random() * 2 - 1) * 3 }))
     .sort((a, b) => a.seed - b.seed)
     .map(e => e.n2);
   const WEIGHT = { FINAL: 5, DECIDER: 5, SF: 4, QF: 3, R16: 2 };
-  const stageOrder = ladder
-    .map((r, i) => ({ i, w: WEIGHT[r.key] ?? 0 }))
-    .sort((a, b) => b.w - a.w || a.i - b.i);
-
-  const assigned = [];
-  stageOrder.forEach((slot, n) => { assigned[slot.i] = byStrength[n]; });
-  // The spare, for a bronze game, is whoever is left.
-  const spareNation = byStrength[stageOrder.length] || byStrength[byStrength.length - 1];
-
-  // Group games keep a random order among themselves.
-  const groupIdx = ladder.map((r, i) => (WEIGHT[r.key] ? null : i)).filter(i => i !== null);
-  const groupNations = shuffle(groupIdx.map(i => assigned[i]));
-  groupIdx.forEach((i, k) => { assigned[i] = groupNations[k]; });
-
-  const rounds = ladder.map((r, i) => ({
+  const knockouts = ladder.filter(r => WEIGHT[r.key]).sort((a, b) => WEIGHT[b.key] - WEIGHT[a.key]);
+  // The spare, for a bronze game, is the best of whoever is left.
+  const spareNation = byStrength[knockouts.length] || byStrength[byStrength.length - 1];
+  let g = 0;
+  const rounds = ladder.map(r => ({
     ...r,
-    opponent: assigned[i] || field[i] || { id: 'TBD', name: 'TBD', tier: 3 }
+    opponent: (r.kind === 'group' ? groupNations[g++] : byStrength[knockouts.findIndex(k => k.key === r.key)])
+      || field[0] || { id: 'TBD', name: 'TBD', tier: 3 }
   }));
 
   // One play this group has run together since they were sixteen. It beats
@@ -465,7 +461,6 @@ export function buildRun({ player, safeNationalities, context, division, year })
   const favourite = hasFavourite ? book[rnd(book.length)].id : null;
   // Whether you can see it. A letter means you are in the meetings where this
   // gets talked about; otherwise it takes a genuinely high read of the game.
-  const me = (safeNationalities || []).find(n => n.id === player.nat) || null;
   const letter = nationalLetter(player, me, context);
   // Whether this is the first time. The federation naming you is a moment and
   // the tournament screen never said a word about it.
@@ -510,8 +505,7 @@ export function buildRun({ player, safeNationalities, context, division, year })
   // Who he'd meet in a relegation game at the World Juniors or the Worlds: the
   // weakest of the other top-division nations, standing in for the other
   // group's last-placed side.
-  const others = (safeNationalities || []).filter(n => n.division === division && n.id !== meNation.id
-    && !groupTeams.some(t => t.id === n.id));
+  const others = field.filter(n => !groupTeams.some(t => t.id === n.id));
   const relegationOpponent = [...others].sort((x, y) => (y.iihfRank ?? 99) - (x.iihfRank ?? 99))[0] || spareNation;
 
   return {
@@ -519,7 +513,7 @@ export function buildRun({ player, safeNationalities, context, division, year })
     depth,
     promoted: false,
     myTier: me?.tier || 2,
-    myRank: me?.iihfRank ?? null,
+    myRank: powerOf(me),
     tournamentName: TOURNEY_NAME[context] || 'World Championship',
     year,
     division,
@@ -951,15 +945,18 @@ export function commitRun({ run, player, safeNationalities, unlockAchievement })
   let awardName = '';
   let updated = { ...player };
 
-  // The World Juniors have their own divisions. A nation can be in the top
-  // one at the Worlds and in Division I at the under-20s, so the two are kept
-  // apart: the junior one on natDivU20, the senior one on natDiv.
-  const junior = run.context === 'wjc';
-  const tier = (junior ? player.natTierU20 : player.natTier) || nat?.tier || 1;
-  const setDivision = (newTier, name) => {
-    if (junior) { updated.natTierU20 = newTier; updated.natDivU20 = name; }
-    else { updated.natTier = newTier; updated.natDiv = name; }
-  };
+  // What this one did to the ladder, his own country's place on it included.
+  const at = DIVISIONS.indexOf(run.division);
+  let moves = null;
+  if (!run.isOlympics && run.group) {
+    const mine = outcome?.kind === 'PROMOTED' ? 'up' : outcome?.kind === 'RELEGATED' ? 'down' : null;
+    const through = groupTable(run).slice(0, run.isTopDiv ? TOP_ADVANCE : 1).map(r => r.id).filter(id => id !== player.nat);
+    // Beaten in the game to stay up, the other side goes down.
+    const beaten = outcome?.kind === 'SURVIVED' ? run.road.at(-1)?.opponent?.id : null;
+    moves = movesAfter(player, run.context, run.year, { mine, beaten, safe: through });
+    const cup = run.context === 'wjc' ? 'wjc' : 'worlds';
+    updated.iihf = { ...player.iihf, [cup]: { ...player.iihf?.[cup], [run.year]: moves } };
+  }
 
   switch (outcome?.kind) {
     case 'MEDAL': {
@@ -998,15 +995,10 @@ export function commitRun({ run, player, safeNationalities, unlockAchievement })
       break;
     }
     case 'PROMOTED': {
-      // Tier 2 is the Top Division, 3 is Division I-A, 4 is I-B. Going up is
-      // one step, and there is nothing above the top room.
-      const newTier = Math.max(2, tier - 1);
-      const newDiv = newTier === 2 ? 'Top Division' : 'Division I-A';
-      setDivision(newTier, newDiv);
       fanDelta = Math.round(60 * prestige);
       awardName = 'Promotion';
       headline = 'Promoted';
-      detail = `${CountryName} go up. They will be playing in ${newDiv} next time.`;
+      detail = `${CountryName} go up. They'll be in ${at === 1 ? 'the Top Division' : ONE_A} next year.`;
       break;
     }
     case 'PROMOTION_MISSED': {
@@ -1024,13 +1016,10 @@ export function commitRun({ run, player, safeNationalities, unlockAchievement })
     case 'RELEGATED': {
       // Any top-division nation can go down, the strongest included, and the
       // top division has a relegation game of its own.
-      if (tier <= 3) {
-        const newTier = Math.max(tier, 2) + 1;
-        const newDiv = newTier === 3 ? 'Division I-A' : 'Division I-B';
-        setDivision(newTier, newDiv);
+      if (at < 2) {
         fanDelta = Math.round(-30 * prestige);
         headline = 'Relegated';
-        detail = `${CountryName} go down to ${newDiv}.`;
+        detail = `${CountryName} go down to ${DIVISIONS[at + 1]}.`;
       } else {
         fanDelta = Math.round(-12 * prestige);
         headline = 'Beaten';
@@ -1128,7 +1117,7 @@ export function commitRun({ run, player, safeNationalities, unlockAchievement })
 
   return {
     updatedPlayer: updated,
-    summary: { headline, detail, medal: awardName && awardName !== 'Promotion' ? awardName : null, fanDelta, ovrDelta, stats: s }
+    summary: { headline, detail, medal: awardName && awardName !== 'Promotion' ? awardName : null, fanDelta, ovrDelta, stats: s, moves: moves?.[Math.min(at, 1)] || null, movesAt: Math.min(at, 1) }
   };
 }
 

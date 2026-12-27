@@ -40,13 +40,13 @@ export default function MinigameScreen() {
   const [moment] = useState(() => (where === 'season' ? seasonMoment({
     league: player.league, team: player.team, standings: seasonRecap?.standings,
     spots: LEAGUE_CONFIG?.[player.league]?.playoffSpots,
-    pool: (getOpponentPool(player.league) || []).map(t => t?.id || t),
+    pool: getOpponentPool(player.league) || [], div: seasonRecap?.groupPlaces?.div,
     rival: getPrimaryRival(player.team, player.league)?.id || null
   }) : null));
   const stakes = moment ? { ...baseStakes, label: moment.label } : baseStakes;
   const matchup = moment ? {
     opp: moment.opp,
-    line: momentLine(moment.kind, ...[false, true].map(start => withTeamArticle(getFullTeamName(moment.opp, player.league), player.league, start)))
+    line: momentLine(moment.kind, ...[false, true].map(start => withTeamArticle(getFullTeamName(moment.opp, player.league), player.league, start)), moment.race)
   } : null;
 
   // What the two sides wear, home or road. In a final it's the club across from

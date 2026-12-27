@@ -57,7 +57,8 @@ export async function drawCareerCard(ctx, card) {
   card.bars.forEach(b => { const last = runs.at(-1); if (last && last.team === b.team && last.league === b.league) last.bars.push(b); else runs.push({ team: b.team, league: b.league, bars: [b] }); });
   const crests = await Promise.all(runs.map(r => picture(crestOn(r.team, r.league, false))));
   const prizes = await Promise.all(card.trophies.map(t => picture(t.img)));
-  const mark = await picture(`data:image/svg+xml;utf8,${encodeURIComponent(symbol.replaceAll('#1443C4', '#A').replaceAll('#14120E', '#fff').replaceAll('#A', '#fff').replace('fill="#FFFFFF"', 'fill="#14120E"'))}`);
+  // With its size written in: Firefox takes a drawing without one for 300 by 150, and squeezes it.
+  const mark = await picture(`data:image/svg+xml;utf8,${encodeURIComponent(symbol.replace('<svg ', '<svg width="336" height="388" ').replaceAll('#1443C4', '#A').replaceAll('#14120E', '#fff').replaceAll('#A', '#fff').replace('fill="#FFFFFF"', 'fill="#14120E"'))}`);
 
   const say = (text, x, y, font, fill = INK, align = 'left') => { ctx.font = font; ctx.fillStyle = fill; ctx.textAlign = align; ctx.fillText(String(text), x, y); };
   ctx.textBaseline = 'alphabetic';

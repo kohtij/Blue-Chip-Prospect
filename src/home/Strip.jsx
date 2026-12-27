@@ -1,8 +1,8 @@
 // THE PLAYER STRIP.
 //
 // Who you are and how you're doing, on every screen of a career but the big
-// moments: under the story on the web with nothing to open, and the first thing
-// on a phone, with everything past the attributes folded away. The coach has
+// moments: under the story on the web, and the first thing on a phone. Past the
+// attributes it folds away, and on the web some screens start with it open. The coach has
 // the same strip (coach/CoachDashboard.jsx), made of the pieces here.
 import { useState } from 'react';
 import { useAppContext } from '../AppContext';
@@ -95,8 +95,8 @@ export function Ratings({ items, changes, className = '' }) {
       {items.map(r => {
         const d = changes?.[r.key] || 0;
         return (
-          <div key={r.key} className="text-center min-w-[50px] web:min-w-[62px] relative">
-            <b className="block text-white py-1 web:py-[5px] mb-0.5 web:mb-1 text-[19px] web:text-[32px] leading-none !font-black" style={{ background: r.hue }}>{r.v}</b>
+          <div key={r.key} className="text-center min-w-[50px] web:min-w-[70px] relative">
+            <b className={`block text-white py-1 web:py-[5px] mb-0.5 web:mb-1 text-[19px] web:text-[32px] leading-none !font-black ${r.v > 99 ? 'tracking-[-.05em]' : ''}`} style={{ background: r.hue }}>{r.v}</b>
             {d !== 0 && <Up n={d} className="absolute -top-2.5 -right-1.5" />}
             <span className="label block text-[13px] web:text-[15px] leading-[1.2] whitespace-nowrap">{r.short ? <><span className="web:hidden">{r.short}</span><span className="max-web:hidden">{r.l}</span></> : r.l}</span>
           </div>
@@ -125,8 +125,13 @@ export function Retire({ onRetire, what = 'Your career ends here, and you can’
 }
 
 /** The white row, the fold and the bands. Player and coach both fill this in. */
-export function StripFrame({ label, look, crest, name, letter, line, type, overall, ratings, changes, up = 0, buttons, retire, room = 'web:min-w-[256px]', challenge, bands, fold = 'Season, Contract and Fans' }) {
-  const [open, setOpen] = useState(false);
+export function StripFrame({ label, look, crest, name, letter, line, type, overall, ratings, changes, up = 0, buttons, retire, challenge, bands, fold = 'Season, Contract and Fans', where, opens = false }) {
+  // Folded away or not, screen by screen: opens says how this one starts on
+  // the web, and once he's pressed it here it stays the way he left it.
+  const [pressed, setPressed] = useState({});
+  const open = pressed[where] ?? (opens && window.matchMedia('(width >= 1200px)').matches);
+  const toggle = () => setPressed(p => ({ ...p, [where]: !open }));
+  const chevron = <svg viewBox="0 0 24 24" aria-hidden="true" className={`w-5 h-5 web:w-6 web:h-6 ${open ? 'rotate-180' : ''}`}><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" strokeWidth="3.4" /></svg>;
   const who = (size) => (
     <div className="flex-1 min-w-0">
       <Fit text={name} one={ONE[size]} two={TWO[size]} className="head leading-[1.05]" />
@@ -136,7 +141,7 @@ export function StripFrame({ label, look, crest, name, letter, line, type, overa
   );
   const total = (
     <div className="text-center shrink-0 web:mr-2.5 relative">
-      <b className="wide block text-[31px] web:text-[52px] leading-[.9]">{overall}</b>
+      <b className={`wide block text-[31px] ${overall > 99 ? 'web:text-[42px]' : 'web:text-[52px]'} leading-[.9]`}>{overall}</b>
       {up !== 0 && <Up n={up} className="absolute -top-3 -right-4" />}
       <span className="label text-[13px] web:text-[15px] leading-[1.1]">Overall</span>
     </div>
@@ -144,7 +149,7 @@ export function StripFrame({ label, look, crest, name, letter, line, type, overa
   return (
     <section aria-label={label} className="strip home max-web:relative z-20 web:contents">
       {/* On the web it's frozen to the bottom of the window until the page gets to where it belongs, above the bands and the footer. */}
-      <div className="strip-row relative z-10 bg-white web:sticky web:bottom-0 web:z-30 web:shadow-[0_-8px_24px_rgb(20_18_14/.10)]">
+      <div className="strip-row relative z-10 bg-white web:sticky web:z-30 web:shadow-[0_-8px_24px_rgb(20_18_14/.10)]">
         <div className="relative max-w-[1280px] mx-auto px-4 pt-2.5 pb-[11px] web:px-10 web:py-0 web:min-h-[100px] web:flex web:items-center web:gap-4">
           <div className="flex items-center gap-2.5 web:gap-4 web:flex-1 min-w-0">
             <Crest {...crest} className="w-[42px] h-[34px] web:w-20 web:h-[60px] mr-1 web:mr-2" />
@@ -154,15 +159,17 @@ export function StripFrame({ label, look, crest, name, letter, line, type, overa
           </div>
           <Ratings items={ratings} changes={changes} className="mt-[9px] web:mt-0" />
           {/* As wide with one button in it as with all of them, so the numbers beside it stay put. */}
-          <div className={`mt-[9px] web:mt-0 flex max-web:flex-wrap gap-1.5 web:ml-1 ${room}`}>{buttons}{retire}</div>
+          <div className="mt-[9px] web:mt-0 flex flex-wrap gap-1.5 web:ml-1 web:w-[308px]">{buttons}{retire}
+            <button type="button" onClick={toggle} aria-expanded={open} aria-label={fold} title={open ? 'Hide' : fold} className="press max-web:!hidden shrink-0 w-[46px] h-[46px] !flex items-center justify-center">{chevron}</button>
+          </div>
         </div>
       </div>
-      {challenge}
-      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="press head web:hidden w-full flex items-center justify-between px-4 min-h-11 text-[15px]">
+      <div className={open ? '' : 'web:hidden'}>{challenge}</div>
+      <button type="button" onClick={toggle} aria-expanded={open} className="press head web:hidden w-full flex items-center justify-between px-4 min-h-11 text-[15px]">
         {open ? 'Hide the Rest of Your Card' : fold}
-        <svg viewBox="0 0 24 24" aria-hidden="true" className={`w-5 h-5 ${open ? 'rotate-180' : ''}`}><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" strokeWidth="3.4" /></svg>
+        {chevron}
       </button>
-      <div className={open ? '' : 'max-web:hidden'}>
+      <div className={open ? '' : 'hidden'}>
         {bands.map((b, i) => b && (
           <div key={i} style={ground(i ? look : look.deep)}>
             <div className={`max-w-[1280px] mx-auto px-4 pt-[11px] pb-3.5 web:px-10 web:pt-5 web:pb-[22px] flex flex-col gap-3 web:grid web:gap-12 ${b.cols}`}>{b.of}</div>
@@ -172,7 +179,8 @@ export function StripFrame({ label, look, crest, name, letter, line, type, overa
     </section>
   );
 }
-export const StripButton = (props) => <Press className="flex-1 web:flex-auto !min-h-10 web:!min-h-[46px] !px-2 web:!px-[15px] !text-[15px] whitespace-nowrap" {...props} />;
+/** A button of the strip. under puts it on a line of its own on the web: beside the others it took the room his name needs. */
+export const StripButton = ({ under, ...props }) => <Press className={`flex-1 web:flex-auto !min-h-10 ${under ? 'web:!min-h-9 web:order-last web:basis-full' : 'web:!min-h-[46px]'} !px-2 web:!px-[15px] !text-[15px] whitespace-nowrap`} {...props} />;
 
 /** Whether his national team has him, and what it calls him there. */
 function countryWord(player) {
@@ -216,7 +224,10 @@ function dealNote(player) {
   ].filter(Boolean).join('. ');
 }
 
-export default function Strip({ onCareer, onShop, onRetire }) {
+// The screens where his season and his contract are what it's about.
+const OPENS = ['preseason', 'recap', 'transfer', 'negotiation', 'arbitration_minigame'];
+
+export default function Strip({ screen, onCareer, onShop, onRetire }) {
   const { player: now, tier, statChanges, setActiveEvent, setScreen } = useAppContext();
   // A camp card shows what it does before the season starts with it (PreseasonScreen).
   const player = statChanges?.next || now;
@@ -257,7 +268,7 @@ export default function Strip({ onCareer, onShop, onRetire }) {
   const rel = player.relationships || {};
   return (
     <StripFrame
-      label="Your player" look={look} name={player.name} letter={player.isCaptain ? 'C' : player.isAlternate ? 'A' : null}
+      where={screen} opens={OPENS.includes(screen)} label="Your player" look={look} name={player.name} letter={player.isCaptain ? 'C' : player.isAlternate ? 'A' : null}
       crest={{ team: player.team, league: player.league }}
       line={<span className="label">{player.pos} • {goalie ? 'Catches' : 'Shoots'} {shootsOf(player)} • Age {player.age}</span>}
       type={typed ? player.archetype : null}
@@ -268,10 +279,9 @@ export default function Strip({ onCareer, onShop, onRetire }) {
       buttons={<>
         <StripButton onClick={onCareer}>Your Career</StripButton>
         {onShop && <StripButton onClick={onShop}>Shop</StripButton>}
-        {onShop && showMeeting && <StripButton onClick={callMeeting}>Team Meeting</StripButton>}
+        {onShop && showMeeting && <StripButton under onClick={callMeeting}>Team Meeting</StripButton>}
       </>}
       retire={<Retire onRetire={onRetire} />}
-      room={player.isCaptain ? 'web:min-w-[388px]' : undefined}
       bands={[
         { cols: goalie ? 'web:grid-cols-[1.6fr_1fr]' : 'web:grid-cols-[1.35fr_1fr]', of: <>
           <Bits title={last && !live ? 'Last Season' : 'This Season'} items={seasonBits(s, player.pos)} />

@@ -19,7 +19,7 @@ import { SHAPES } from '../components/minigame/frame';
 import { Sides } from '../components/rink/sides';
 import { COACH_CLIPS } from '../data/filmClips';
 import { matchKits } from '../utils/kits';
-import { clubLook } from '../utils/clubLook';
+import { clubLook, crestOn } from '../utils/clubLook';
 import ChallengeGame from './ChallengeGame';
 import LineChangeGame from './LineChangeGame';
 import MatchupsGame from './MatchupsGame';
@@ -54,15 +54,15 @@ const COACH_GAMES = {
 // change, and the man on the replay is theirs.
 const ON_THE_ROAD = ['matchups', 'challenge'];
 
-/** The game behind its way in, then the game, against opp or whoever's next in the league. lead sets the scene, where there's room. */
-export function CoachMinigame({ kind, stakes = 'Regular Season', difficulty = 0.3, title, lead, onComplete, team, league, opp }) {
+/** The game behind its way in, then the game, against opp or whoever's next in the league. versus is their name, on the panel. lead sets the scene, where there's room. */
+export function CoachMinigame({ kind, stakes = 'Regular Season', difficulty = 0.3, title, lead, onComplete, team, league, opp, versus }) {
   const [started, setStarted] = useState(false);
   const [clubs] = useState(() => matchKits(team, league, opp, !ON_THE_ROAD.includes(kind)));
-  const { Play, story } = COACH_GAMES[kind];
+  const { Play, story } = COACH_GAMES[kind], club = clubLook(team, league);
   return (
     <div data-minigame={started ? kind : undefined}>
       <Sides.Provider value={clubs}>
-        <GameFrame name={title || GAME_TITLES[kind]} story={story} lead={lead} when={stakes} club={clubLook(team, league)} shape={SHAPES[kind]}
+        <GameFrame name={title || GAME_TITLES[kind]} story={story} lead={lead} when={stakes} club={club} versus={versus && { name: versus, crest: crestOn(opp, league, club.fg === '#FFFFFF') }} shape={SHAPES[kind]}
                    started={started} onStart={() => setStarted(true)} onComplete={onComplete}>
           {(done) => <Play onComplete={done} difficulty={difficulty} />}
         </GameFrame>

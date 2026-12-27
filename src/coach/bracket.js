@@ -110,7 +110,7 @@ export function playOut(draw, r, opts) {
  * series has no score until it's over.
  */
 export function asBracket(draw, { rounds, round, league, team, series }) {
-  const club = (id) => (id ? getTeamData(id, league) || { id, name: id } : { id: 'TBD', name: 'TBD' });
+  const club = (id) => (id ? { ...(getTeamData(id, league) || { id, name: id }), seed: draw.seeds?.[id]?.seed, seedLabel: draw.seeds?.[id]?.label || null } : { id: 'TBD', name: 'TBD' });
   return rounds.map(({ teams, bestOf }, r) => {
     const drawn = r === 0 || (r === 1 && draw.bye) || draw.won[r - 1];
     const pairs = drawn ? pairsFor(draw, r) : [];

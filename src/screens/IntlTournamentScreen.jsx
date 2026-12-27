@@ -5,6 +5,7 @@ import { useState, useMemo, useRef, useCallback, useEffect, useLayoutEffect } fr
 import { useAppContext } from '../AppContext';
 import medal from '../art/medal.svg?raw';
 import { getPlaybook, PICK_PROMPT, viewFor } from '../data/intlPlaybook';
+import { nightLine } from '../data/intlLines';
 import { getMinigamePool, interactiveMinigames } from '../data/minigames';
 import LivePlay from '../components/minigame/LivePlay';
 import { title } from '../components/minigame/frame';
@@ -14,6 +15,7 @@ import { say, signed, titled } from '../home/words';
 import { nationLook } from '../utils/clubLook';
 import { nationKit } from '../utils/kits';
 import { Sides } from '../components/rink/sides';
+import { DIVISIONS, nationOf } from '../utils/iihf';
 import { flagFor } from '../utils/peers';
 import { getStakes } from '../utils/stakes';
 import { isDefence } from '../utils/production';
@@ -21,6 +23,7 @@ import {
   prepareRound, resolvePick, advanceRun, commitRun, sitsOut, resolveSat, groupTable
 } from '../utils/intlRun';
 import PlayCard from '../components/PlayCard';
+import { LetterScreen } from './ArrivalScreen';
 
 const GAME_TYPE_TO_KEY = {
   breakaway: 'breakaway', faceoff: 'faceoff', deflect: 'deflection', shootout: 'shootout',
@@ -44,7 +47,7 @@ function Flag({ nation, className = 'w-7 h-5' }) {
 }
 
 /** The group as it stands, everybody's games included, in the order the IIHF ranks it. A place that leads somewhere has its number in colour. */
-function GroupTable({ run, nations }) {
+function GroupTable({ run }) {
   const rows = groupTable(run);
   if (!rows.length) return null;
   const last = rows.length - 1;
@@ -59,7 +62,7 @@ function GroupTable({ run, nations }) {
       <div className="flex text-[14px] font-semibold pr-3 pb-1" aria-hidden="true"><span className="flex-1">Nation</span><span className="w-[34px] text-right">GP</span><span className="w-[42px] text-right">PTS</span></div>
       <ol className="list-none flex flex-col gap-[3px]">
         {rows.map((r, i) => {
-          const nation = (nations || []).find(n => n.id === r.id), me = r.id === run.group.meId;
+          const nation = nationOf(r.id), me = r.id === run.group.meId;
           return (
             <li key={r.id} className={`flex items-stretch min-h-10 pr-3 text-[16px] web:text-[17px] leading-[1.15] ${me ? 'bg-white text-ink font-extrabold' : 'font-semibold'}`} style={me ? undefined : { background: DARK }}>
               <b className="w-[34px] shrink-0 mr-2.5 flex items-center justify-center text-white" style={{ background: tone[zoneOf(i)] || '#46505C' }}>{i + 1}</b>
@@ -274,13 +277,8 @@ export default function IntlTournamentScreen() {
     : null;
 
 
-  // Being named a captain, or being the extra man, is said once, on the first game.
-  const note = run.letterIsNew
-    ? [run.letter === 'C' ? 'Named Captain' : 'Named an Alternate',
-      run.letter === 'C'
-        ? `The federation has given you the C. You lead ${countryName} at this tournament.`
-        : `The federation has given you an A. You're part of the leadership group for ${countryName}.`]
-    : run.depth && !run.promoted && run.road.length === 0 && !outcome
+  // Being the extra man is said once, on the first game. A letter has a page of its own before it.
+  const note = run.depth && !run.promoted && run.road.length === 0 && !outcome
       ? [isG ? 'The Backup Goalie' : 'The Extra Man', isG
         ? `You made the team as ${countryName}${countryName.endsWith('s') ? "'" : "'s"} backup. The starter has the net, and you'll get at least one group game.`
         : `You made the team as the extra ${isDefence(player.pos) ? 'defenceman' : 'forward'}, so you'll sit out some of the group games.`]
@@ -297,11 +295,7 @@ export default function IntlTournamentScreen() {
       : outcome.advanced.finish
         ? (isG ? 'You watched from the bench as the tournament ended.' : 'You watched from the press box as the tournament ended.')
         : (isG ? "They lost. The coach found you after the game to tell you that you're starting in the next one." : "They lost, and you're back in the lineup for the next one."))
-    : outcome.clean
-      ? `${picked.name} worked. They had no answer for it all night.`
-      : outcome.entry.rescued
-        ? `They had ${picked.name.toLowerCase()} scouted and took it away, but you dragged the game out of the fire to get the win.`
-        : `They had ${picked.name.toLowerCase()} scouted. Every time you moved up the ice, they had two skaters anticipating the play.`)
+    : nightLine({ goalie: isG, clean: outcome.clean, rescued: outcome.entry.rescued, play: picked.name, at: run.year + player.name.length + run.road.length }))
     + (outcome.earnedSpot && !outcome.advanced.finish ? (isG
       ? ' The coaches liked what they saw, and the net is yours for the next one.'
       : ` ${outcome.entry.line.g + outcome.entry.line.a} points tonight, and you're in the lineup for the next one.`) : '')
@@ -313,6 +307,11 @@ export default function IntlTournamentScreen() {
       : 'The coaches went with the starter. You get a group game of your own, and a loss here would be your way in.')
     : "You're the extra man on this roster, and tonight you watch from the press box. If they lose, you're the first one back in.";
   const look = nationLook(player.nat, flagFor(player.nat));
+
+  if (run.letterIsNew && !run.road.length && !outcome && !done) return (
+    <LetterScreen player={player} letter={run.letter} country={{ name: countryName, look }} next="Start the Tournament"
+                  onDone={() => { setRun(r => ({ ...r, letterIsNew: false })); window.scrollTo(0, 0); }} />
+  );
 
   // LAST CHANCE. They read the play, and one moment is left to save it.
   if (lastChance && !done) {
@@ -356,6 +355,16 @@ export default function IntlTournamentScreen() {
               <Title size={86} phone={40}>{done.medal ? `${done.medal} for ${countryName}` : titled(done.headline)}</Title>
               <p className="head mt-3 web:mt-5 text-[17px] web:text-[20px] leading-[1.2]">{TITLE[minigameContext] || 'World Championship'}, {run.year}</p>
               <p className="mt-2 text-[17px] web:text-[21px] leading-[1.45] font-medium">{say(done.detail)}</p>
+              {done.moves && (
+                <dl className="mt-4 web:mt-5 flex flex-wrap gap-x-8 gap-y-3">
+                  {[[`Down to ${DIVISIONS[done.movesAt + 1]}`, done.moves[0]], [done.movesAt ? 'Up to Division I-A' : 'Up to the Top Division', done.moves[1]]].map(([l, ids]) => (
+                    <div key={l}>
+                      <dt className="label text-[14px] web:text-[16px] leading-[1.2]">{l}</dt>
+                      <dd className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">{ids.map(id => <span key={id} className="flex items-center gap-2 text-[16px] web:text-[18px] font-extrabold"><Flag nation={nationOf(id)} />{nationOf(id)?.name}</span>)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
               <ol className="list-none mt-5 web:mt-7 grid gap-1 web:gap-1.5" style={{ gridTemplateColumns: `repeat(${run.road.length}, minmax(0, 1fr))` }}>
                 {run.road.map((r, i) => {
                   const [score, extra] = String(r.score).split(' ');
@@ -386,13 +395,12 @@ export default function IntlTournamentScreen() {
     : [[line.g || 0, 'Goals'], [line.a || 0, 'Assists'], [line.pm ? signed(line.pm) : 0, '+/-'], [line.sog || 0, 'Shots'], ...(isDefence(player.pos) ? [[line.blk || 0, 'Blocks']] : [])];
   const roleLine = [`${TITLE[minigameContext] || 'World Championship'}, ${run.year}`, depthTag].filter(Boolean).join(', ');
   const heading = titled(/^(group|game)/i.test(round?.label || '') ? round.label : `The ${String(round?.label || '').replace(/^the /i, '')}`);
-  // The board and how a game went stand on a page of the same height, so the strip stays where it is from one to the other.
   return (
-    <Page className="web:!min-h-[800px]">
+    <Page>
       <div className="web:flex-1 web:flex web:justify-center w-full">
         <div ref={matchupRef} className="scroll-mt-3 w-full web:max-w-[1280px] web:flex web:flex-row-reverse">
           <div className="flex-1 min-w-0 web:flex web:flex-col">
-          <header className="px-4 py-5 web:px-10 web:pt-8 web:pb-0 max-web:bg-blue max-web:text-white flex flex-col-reverse web:flex-row web:items-start web:justify-between gap-4">
+          <header className="px-4 py-5 web:px-10 web:pt-7 web:pb-0 max-web:bg-blue max-web:text-white flex flex-col-reverse web:flex-row web:items-start web:justify-between gap-4">
             <div className="min-w-0 web:flex-1">
               <Title size={40} phone={34} className={heading.length > 18 ? 'max-web:whitespace-nowrap' : 'whitespace-nowrap'}>{heading}</Title>
               <p className="head mt-1.5 web:mt-2.5 text-[17px] web:text-[19px] leading-[1.2]">{roleLine}</p>
@@ -403,7 +411,7 @@ export default function IntlTournamentScreen() {
             </div>
           </header>
 
-          <div className="web:flex-1 px-4 py-4 web:px-10 web:pt-5 web:pb-9 min-w-0 web:flex web:flex-col">
+          <div className="web:flex-1 px-4 py-4 web:px-10 web:pt-4 web:pb-6 min-w-0 web:flex web:flex-col">
             {live ? (
               <>
                 <div className="flex flex-col-reverse web:flex-row web:items-start web:justify-between gap-3 web:gap-8">
@@ -414,23 +422,23 @@ export default function IntlTournamentScreen() {
                   </div>
                   {round?.kind === 'knockout' && <span className="shrink-0"><Tag bg="#C2122B">Win or Go Home</Tag></span>}
                 </div>
-                <p className="mt-4 flex gap-4 web:gap-[18px] text-[15px] web:text-[16px] font-bold" aria-label="What the lines mean">
-                  <span className="flex items-center gap-2"><svg viewBox="0 0 30 8" className="w-[30px] h-2" aria-hidden="true"><path d="M0 4H30" stroke="#0A7A3D" strokeWidth="3" /></svg>Skating</span>
-                  <span className="flex items-center gap-2"><svg viewBox="0 0 30 8" className="w-[30px] h-2" aria-hidden="true"><path d="M0 4H30" stroke="#1D5FD0" strokeWidth="3" strokeDasharray="6 4" /></svg>Pass</span>
-                  <span className="flex items-center gap-2"><svg viewBox="0 0 30 8" className="w-[30px] h-2" aria-hidden="true"><path d="M0 4Q4 -2 8 4T16 4T24 4T30 4" fill="none" stroke="#C76A00" strokeWidth="2.6" /></svg>Shot</span>
-                </p>
                 <Sides.Provider value={clubs}>
-                  <div className="mt-3 grid grid-cols-3 gap-2 web:gap-3">
+                  <div className="mt-4 web:mt-5 grid grid-cols-3 gap-2 web:gap-3">
                     {board.options.map(play => (
                       <PlayCard key={play.id} play={play} onPick={handlePick} myLabel={player.pos} view={viewFor(player.pos)} wears={clubs.mine}
                                 state={(run.seesFavourite && run.favourite === play.id) ? 'favourite' : board.flagged === play.id ? 'flagged' : run.usedPlays.includes(play.id) ? 'tape' : 'open'} />
                     ))}
                   </div>
                 </Sides.Provider>
-                <div className="mt-4 web:mt-6 flex flex-col web:flex-row web:items-center gap-3 web:gap-6">
-                  {canTimeout && <Press onClick={useTimeout} className="web:!text-[19px] web:min-h-[66px] web:!px-9 shrink-0">Call a Timeout</Press>}
-                  <p className="text-[15px] web:text-[17px] leading-[1.4] font-medium">{say(canTimeout ? "It shows you one play they've scouted. One per tournament, never in the final."
-                    : run.timeoutUsed ? 'Your timeout is spent. You get one per tournament.' : "A timeout would show you one play they've scouted. It takes 75 with your teammates or a letter on your sweater, and there's none in the final.")}</p>
+                <div className="mt-4 web:mt-5 flex flex-col web:flex-row web:items-center gap-3 web:gap-6">
+                  {canTimeout && <Press onClick={useTimeout} className="web:!text-[19px] web:min-h-[56px] web:!px-7 shrink-0">Call a Timeout</Press>}
+                  <p className="text-[15px] web:text-[16px] leading-[1.4] font-medium">{say(canTimeout ? "It shows you one play they've scouted. One per tournament, never in the final."
+                    : run.timeoutUsed ? 'Your timeout is spent. You get one per tournament.' : "A timeout shows you one play they've scouted. It takes 75 with your teammates or a letter, and there's none in the final.")}</p>
+                  <p className="flex gap-4 web:gap-[18px] web:shrink-0 web:ml-auto text-[15px] web:text-[16px] font-bold" aria-label="What the lines mean">
+                  <span className="flex items-center gap-2"><svg viewBox="0 0 30 8" className="w-[30px] h-2" aria-hidden="true"><path d="M0 4H30" stroke="#0A7A3D" strokeWidth="3" /></svg>Skating</span>
+                  <span className="flex items-center gap-2"><svg viewBox="0 0 30 8" className="w-[30px] h-2" aria-hidden="true"><path d="M0 4H30" stroke="#1D5FD0" strokeWidth="3" strokeDasharray="6 4" /></svg>Pass</span>
+                  <span className="flex items-center gap-2"><svg viewBox="0 0 30 8" className="w-[30px] h-2" aria-hidden="true"><path d="M0 4Q4 -2 8 4T16 4T24 4T30 4" fill="none" stroke="#C76A00" strokeWidth="2.6" /></svg>Shot</span>
+                </p>
                 </div>
               </>
             ) : (
@@ -452,16 +460,17 @@ export default function IntlTournamentScreen() {
           </div>
           </div>
 
-          <aside className="bleed-left bg-blue text-white px-4 py-6 web:w-[520px] web:shrink-0 web:px-10 web:py-9 web:grid web:grid-cols-[176px_minmax(0,1fr)] web:gap-6 web:items-start" style={{ '--ground': BLUE.bg }}>
-            <div className="web:order-2">
-              {run.group && <GroupTable run={run} nations={safeNationalities} />}
-              <Road run={run} book={book} goalie={isG} next={!!outcome} ahead={outcome ? nextRound : round} />
-            </div>
-            <div>
-              <h2 className="head text-[21px] web:text-[24px] leading-[1.1] mb-2">How It Works</h2>
-              <p className="text-[15px] web:text-[16px] leading-[1.42] font-medium">{say("Every game is one read: pick a play and hope their video staff hasn't already seen it. Stronger countries have scouted more of yours, and a play you've run is the first one they look for.")}</p>
-              {run.group && <p className="mt-3 text-[15px] web:text-[16px] leading-[1.42] font-medium">A win is 3 points, or 2 in overtime. An overtime loss is 1.</p>}
-            </div>
+          <aside className="bleed-left bg-blue text-white px-4 py-6 web:w-[400px] web:shrink-0 web:px-10 web:py-7" style={{ '--ground': BLUE.bg }}>
+            {run.group && <GroupTable run={run} />}
+            <Road run={run} book={book} goalie={isG} next={!!outcome} ahead={outcome ? nextRound : round} />
+            {/* By the knockouts he knows how it works, and the road needs the room. */}
+            {run.road.length < 3 && (
+              <div>
+                <h2 className="head text-[21px] web:text-[24px] leading-[1.1] mb-2">How It Works</h2>
+                <p className="text-[15px] web:text-[16px] leading-[1.42] font-medium">{say("Every game is one read: pick a play and hope their video staff hasn't already seen it. Stronger countries have scouted more of yours, and a play you've run is the first one they look for.")}</p>
+                {run.group && <p className="mt-3 text-[15px] web:text-[16px] leading-[1.42] font-medium">A win is 3 points, or 2 in overtime. An overtime loss is 1.</p>}
+              </div>
+            )}
           </aside>
         </div>
       </div>

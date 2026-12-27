@@ -150,7 +150,7 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
 
   return (
     <Stage
-      keys="Left, down or right arrow (or 1, 2, 3) to win it left, back or right"
+      keys={'Left, down and right arrows, or 1,\u00a02\u00a0and\u00a03'}
       hud={
         <Hud
           left={<span className="hi-say">

@@ -3,7 +3,7 @@ import { ground } from '../home/look';
 import { calm, titled } from '../home/words';
 import { LEAGUE_CONFIG, getPlayoffRounds } from '../data/teams';
 import { getGamesPerMatchup, getWinsNeeded } from '../utils/appHelpers';
-import { bracketTree, seriesWinner, winsOf } from '../utils/bracketTree';
+import { bracketTree, seedMark, seriesWinner, winsOf } from '../utils/bracketTree';
 import { clubLook } from '../utils/clubLook';
 import TrophyImage from './TrophyImage';
 
@@ -63,6 +63,7 @@ function Side({ rounds, flip, phone, W, league, me, look, needs, single, started
           <div key={`${k}-${i}`} title={t.name} className={`absolute flex items-center px-2 gap-1.5 ${flip ? 'flex-row-reverse' : ''} ${mine || out ? '' : 'bg-white text-ink'} ${out && !mine ? 'opacity-70' : ''}`} style={{ ...at, ...(mine ? ground(look) : {}) }}>
             {w > 70 && <Crest team={t.id} league={league} on={mine ? look : out ? 'dark' : 'light'} alt="" className={phone ? 'w-[22px] h-[18px]' : 'w-7 h-[22px]'} />}
             <b className={`flex-1 text-[14px] web:text-[15px] leading-none !font-extrabold ${flip ? 'text-right' : ''}`}>{label(t)}</b>
+            {!phone && k === 0 && seedMark(t.seedLabel, t.seed) && <span className="text-[14px] leading-none font-medium opacity-80">{seedMark(t.seedLabel, t.seed)}</span>}
             {wins != null && <b className="text-[17px] web:text-[18px] leading-none !font-black tabular-nums">{wins}</b>}
           </div>
         );

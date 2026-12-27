@@ -24,7 +24,7 @@ import { Footer, Toast } from './home/Bits';
 import { juniorDraftHistory } from './utils/juniorDrafts';
 import { AppContext } from './AppContext';
 import { slideIn } from './home/turn';
-import { NumberScreen, SignedScreen } from './screens/ArrivalScreen';
+import { NumberScreen, SignedScreen, LetterScreen } from './screens/ArrivalScreen';
 import CreationScreen from './screens/CreationScreen';
 import ErrorBoundary from './components/ErrorBoundary';
 
@@ -925,7 +925,8 @@ function App() {
   const justCame = player?.arrivedVia?.team === player?.team && player.arrivedVia?.season === (player.stats?.seasonsPlayed || 0);
   const issue = !settled && (screen === 'preseason' || player.justSigned || justCame) ? numberIssue(player) : null;
   const arrival = issue ? <NumberScreen key={issue.kind} player={player} issue={issue} onDone={(p) => { setPlayer(p); window.scrollTo(0, 0); }} />
-    : !settled && player.justSigned ? <SignedScreen player={player} next={screen === 'preseason' ? 'Go to Pre-Season' : 'Carry On'} onDone={() => { setPlayer(p => ({ ...p, justSigned: null })); window.scrollTo(0, 0); }} /> : null;
+    : !settled && player.justSigned ? <SignedScreen player={player} next={screen === 'preseason' ? 'Go to Pre-Season' : 'Carry On'} onDone={() => { setPlayer(p => ({ ...p, justSigned: null })); window.scrollTo(0, 0); }} />
+      : !settled && screen !== 'event' && player.newLetter && player[player.newLetter === 'C' ? 'isCaptain' : 'isAlternate'] ? <LetterScreen key="letter" player={player} letter={player.newLetter} next="Carry On" onDone={() => { setPlayer(p => ({ ...p, newLetter: null })); window.scrollTo(0, 0); }} /> : null;
   // A different screen slides in (home/turn).
   const root = useRef(null);
   const shown = [page, arrival?.key ?? !!arrival, screen, screen === 'coach' && player.coach?.phase].join();
@@ -996,7 +997,7 @@ function App() {
             <div className="player-strip max-web:order-first web:contents">
               {coaching
                 ? <CoachDashboard onCareer={() => openPage('career')} onRoster={() => openPage('roster')} onOpenShop={() => openPage('shop')} />
-                : <Strip onCareer={() => openPage('career')} onShop={screen === 'event' ? null : () => openPage('shop')} onRetire={() => setScreen('retirement')} />}
+                : <Strip screen={screen} onCareer={() => openPage('career')} onShop={screen === 'event' ? null : () => openPage('shop')} onRetire={() => setScreen('retirement')} />}
             </div>
           )}
           <Footer />

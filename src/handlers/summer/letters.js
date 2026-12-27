@@ -5,7 +5,7 @@ import { getFullTeamName } from '../../utils/appHelpers';
 import { isCorePlayer } from '../../utils/rosterMoves';
 import { juniorLeagues } from '../../data/teams';
 import { nhlSeasonsOf, withTeamArticle } from '../../utils/gameHelpers';
-import { roomFor } from '../../utils/roster';
+import { captainMaterial, roomFor } from '../../utils/roster';
 
 // ==========================================
 // THE LEADERSHIP GROUP (Alternate Captain)
@@ -64,6 +64,33 @@ export function letters({
     }
   }
 
+  // THE C IN THE NHL. A club doesn't leave its best player without one for
+  // long: once he's been there a while and the room would have him
+  // (captainMaterial), the coach asks. The vote and the torch are other roads.
+  if (done < LETTER && player.league === 'NHL' && !player.holdout && !player.isCaptain) {
+    const hist = player.seasonHistory || [], last = hist.at(-1);
+    const room = roomFor(player.rooms, player.team, 'NHL');
+    const best = (player.ovr || 0) >= Math.max(0, ...(room?.men || []).filter(m => m.pos !== 'G').map(m => m.ovr || 0));
+    const here = hist.filter(s => s.team === player.team && s.league === 'NHL').length;
+    const star = best && (player.ovr || 0) >= 84;
+    if (last?.team === player.team && (last.games || 0) >= 30 && here >= (player.isGenerational ? 2 : star ? 3 : 5)
+        && (player.relationships?.coach ?? 50) >= 50 && captainMaterial(player, room, 'NHL')
+        && Math.random() < (star ? 0.4 : 0.12) + (player.isAlternate ? 0.1 : 0)) {
+      setActiveEvent({
+        title: '👑 THE CAPTAINCY',
+        desc: `The coach and the GM asked you to come in a day before camp. The captain's job is open, they've talked to the older players, and the same name came back from all of them. They want you to wear the "C".`,
+        choices: [
+          { label: 'Wear the C', subLabel: 'Take the room, and everything that comes with it.', isRisky: false, feedback: `You said yes before he'd finished asking.`, effect: { fanStatus: 60, ovr: 1, rel: { coach: 15, teammates: 15 } }, action: 'MAKE_CAPTAIN' },
+          { label: 'Say it should be somebody else', subLabel: 'Stay the best player in the room and let another man do the talking.', isRisky: false, feedback: 'You gave them a name, and they went with it. He came by your stall to say thanks.', effect: { fanStatus: 0, ovr: 0, rel: { teammates: 20 } } }
+        ],
+        isOffseasonEvent: true
+      });
+      enterStage(LETTER);
+      setScreen('event');
+      return;
+    }
+  }
+
   if (done < LETTER && !player.holdout && !player.isCaptain && !player.isAlternate && !player.storylines?.alternateGiven) {
     const hist = player.seasonHistory || [];
     const lastSeason = hist[hist.length - 1];
@@ -90,10 +117,12 @@ export function letters({
     const odds = gen ? Math.min(0.80, base * 1.75) : core ? Math.min(0.65, base * 1.5) : base;
     const minSeasons = gen ? 1 : core ? 2 : 3;
     const minOvr = core ? 78 : 82;
-    const minTrust = core ? 60 : 65;
+    // Nobody that good is asked how he gets on with the coach first.
+    const star = (player.ovr || 0) >= 86;
+    const minTrust = star ? 45 : core ? 60 : 65;
 
     if (player.league === 'NHL' && proSeasons >= minSeasons && trust >= minTrust && player.ovr >= minOvr
-        && sameRoom && earnedIt && Math.random() < odds) {
+        && sameRoom && earnedIt && Math.random() < (star ? Math.max(0.55, odds) : odds)) {
       setPlayer(p => ({ ...p, storylines: { ...p.storylines, alternateGiven: true } }));
       setActiveEvent({
         title: '🅰️ THE LEADERSHIP GROUP',

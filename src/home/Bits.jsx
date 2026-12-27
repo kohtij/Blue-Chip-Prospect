@@ -40,10 +40,10 @@ export function Footer() {
       {window.location.search.includes('timing') && (
         <p className="pt-3 text-center text-[13px]">World: {Object.entries(worldTimes).map(([k, ms]) => `${k} in ${ms} ms`).join(', ') || 'nothing timed yet'}</p>
       )}
-      <div className="max-w-[1280px] mx-auto px-4 pt-[18px] pb-1.5 web:px-10 web:py-0 web:h-[72px] web:flex web:items-center web:justify-between">
+      <div className="max-w-[1280px] mx-auto px-4 pt-[18px] pb-1.5 web:px-10 web:py-0 web:h-11 web:flex web:items-center web:justify-between">
         <div className="flex items-center gap-3">
-          <img src={symbol} alt="" className="w-[29px] h-[34px]" />
-          <span><b className="head block text-[16px] leading-[1.1] whitespace-nowrap">Blue Chip Prospect</b><span className="label text-[14px]">Version {VERSION}</span></span>
+          <img src={symbol} alt="" className="w-[29px] h-[34px] web:w-[22px] web:h-[26px]" />
+          <span className="web:flex web:items-baseline web:gap-2.5"><b className="head block text-[16px] leading-[1.1] whitespace-nowrap">Blue Chip Prospect</b><span className="label text-[14px]">Version {VERSION}</span></span>
         </div>
         <div className="mt-2 web:mt-0 flex flex-wrap items-center justify-between gap-x-3 web:gap-7 text-[15px]">
           <span className="foot-write inline-flex items-center gap-1 font-semibold whitespace-nowrap">Send Feedback<WriteTo /></span>

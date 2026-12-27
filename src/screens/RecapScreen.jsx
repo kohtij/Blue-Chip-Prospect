@@ -180,11 +180,11 @@ export default function RecapScreen() {
   return (
     <Page className="no-foot-write">
       <Board look={look} story={(
-        <div className="flex items-center web:sticky web:top-9 web:h-[min(100%,100svh_-_172px,640px)] web:flex-col web:items-stretch gap-4">
-          <div className="max-web:order-2 shrink-0 web:flex-1 flex items-center justify-center" aria-hidden="true">
-            {art ? <span className="block [&>svg]:block w-[118px] h-[150px] web:w-[262px] web:h-[min(338px,34svh)] [&>svg]:w-full [&>svg]:h-full [&>svg]:overflow-visible" style={{ '--club': look.bg }} dangerouslySetInnerHTML={{ __html: art.replaceAll('__CREST__', crestOn(team, league, look.fg === '#FFFFFF' && story.ending === 'swept') || '') }} />
-              : r.titleWon === 1 || story.ending === 'short' ? <img src={getPlayoffTrophyImage(story.titleLg)} alt="" className="h-[150px] max-w-[110px] web:h-[min(330px,34svh)] web:max-w-[280px] object-contain" />
-                : <Crest team={team} league={league} on={look} className="w-[100px] h-[100px] web:w-[230px] web:h-[230px]" />}
+        <div className="flex items-center web:sticky web:top-9 web:h-[min(100%,100svh_-_72px_-_max(var(--dash),100px),640px)] web:flex-col web:items-stretch gap-4">
+          <div className="max-web:order-2 shrink-0 web:shrink web:flex-1 web:min-h-0 flex items-center justify-center" aria-hidden="true">
+            {art ? <span className="block [&>svg]:block w-[118px] h-[150px] web:w-[262px] web:h-full web:max-h-[338px] [&>svg]:w-full [&>svg]:h-full [&>svg]:overflow-visible" style={{ '--club': look.bg }} dangerouslySetInnerHTML={{ __html: art.replaceAll('__CREST__', crestOn(team, league, look.fg === '#FFFFFF' && story.ending === 'swept') || '') }} />
+              : r.titleWon === 1 || story.ending === 'short' ? <img src={getPlayoffTrophyImage(story.titleLg)} alt="" className="h-[150px] max-w-[110px] web:h-full web:max-h-[330px] web:max-w-[280px] object-contain" />
+                : <Crest team={team} league={league} on={look} className="w-[100px] h-[100px] web:w-[230px] web:h-full web:max-h-[230px]" />}
           </div>
           <div className="min-w-0 max-web:flex-1">
             {drawn ? <h1 tabIndex={-1} className="leading-none"><span className="sr-only">{story.title}</span><span aria-hidden="true" className="block max-w-[260px] web:max-w-[348px] [&>svg]:block [&>svg]:w-full [&>svg]:h-auto [&>svg]:overflow-visible" dangerouslySetInnerHTML={{ __html: drawn }} /></h1>

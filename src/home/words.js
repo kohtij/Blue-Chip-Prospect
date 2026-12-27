@@ -6,7 +6,7 @@ export const titled = (s) => (typeof s !== 'string' ? s : say(s).replace(/[^\s]+
   const first = at === 0 || /[:.?!]\s*$/.test(all.slice(0, at));
   const last = at + w.length === all.length;
   if (!first && !last && small.test(w) && !/^(your|his|their|it|is)$/i.test(w)) return w.toLowerCase();
-  return w.replace(/(^["“‘'(]*|-)([a-z])/g, (m, pre, c) => pre + c.toUpperCase());
+  return w.replace(/(^["“‘'(]*|-|‑)([a-z])/g, (m, pre, c) => pre + c.toUpperCase());
 }));
 
 /** A label written in capitals, as a title. */

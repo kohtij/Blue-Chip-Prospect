@@ -131,7 +131,7 @@ export function runProRel({ summer, leagueState, moves, me }) {
           line = `${getFullTeamName(champ, rule.lower)} beat ${getFullTeamName(last, rule.upper)} in the League Qualification. They go up and ${getFullTeamName(last, rule.upper)} go down.`;
         }
       } else if (champ) {
-        line = `${getFullTeamName(champ, rule.lower)} won ${leagueWithArticle(rule.lower)} but didn't meet the National League's requirements, so there's no League Qualification this year.`;
+        line = `${getFullTeamName(champ, rule.lower)} won ${leagueWithArticle(rule.lower)} but didn't meet National League's requirements, so there's no League Qualification this year.`;
       }
     } else if (rule.kind === 'mini') {
       const bottom = up.slice(-rule.places);

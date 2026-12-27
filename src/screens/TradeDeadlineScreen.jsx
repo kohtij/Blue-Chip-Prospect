@@ -409,7 +409,7 @@ export default function TradeDeadlineScreen() {
               <Board look={look} className="web:grid-cols-2" foot={(
                 <div className="flex flex-col-reverse web:flex-row gap-2">
                   {leave && (hasDemandedTrade ? <p className="web:w-[210px] shrink-0 min-h-14 flex items-center justify-center text-center text-[17px] font-bold bg-[#C9D3DE] text-[#46505C] px-4">{leave[1]}</p>
-                    : <Press onClick={leave[0]} className="web:w-[210px] shrink-0 !min-h-[60px]"><span className="w-fit mx-auto mb-1.5 block px-2 pt-0.5 pb-1 bg-bad text-white text-[14px] leading-none font-extrabold">Risky</span>{leave[1]}</Press>)}
+                    : <Press onClick={leave[0]} className="web:w-[210px] shrink-0 !min-h-[60px] !text-left"><span className="w-fit mb-1.5 block px-2 pt-0.5 pb-1 bg-bad text-white text-[14px] leading-none font-extrabold">Risky</span>{leave[1]}</Press>)}
                   <Go onClick={handleSkip}>{calm(pickFlavor(ACTION[isProgram ? 'program' : outlookKey], seed, 'action'))}</Go>
                 </div>
               )} story={(
