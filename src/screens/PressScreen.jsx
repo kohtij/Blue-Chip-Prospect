@@ -49,7 +49,7 @@ export default function PressScreen() {
   // One wording for the whole question, whatever redraws the screen.
   const seed = (player.age || 18) + currentQ + (player.stats?.seasonsPlayed || 0);
   return (
-    <Page>
+    <Page turn={currentQ}>
       <Steps look={look} at={currentQ} steps={[0, 1, 2].map(i => ({ name: `Question ${i + 1}`, sub: i < currentQ ? (hit(i) ? 'Match' : 'Miss') : i === currentQ ? 'Now' : 'Next' }))} />
       <Split look={look} story={(
         <>

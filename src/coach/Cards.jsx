@@ -35,7 +35,7 @@ export function PickCard({ tags = [], title, line, outs = [], picked, short, pla
     </button>
   );
 }
-export const PickCards = ({ children, tall = true }) => <div className={`flex flex-col web:flex-row gap-2.5 web:gap-3 ${tall ? 'web:min-h-[330px]' : ''}`}>{children}</div>;
+export const PickCards = ({ children }) => <div className="flex flex-col web:flex-row gap-2.5 web:gap-3">{children}</div>;
 
 /** A page of cards: the title in the club's colours, where he is, the cards, and Back and Next under them. */
 export function PickPage({ look, team, league, title, line, steps, at, onStep, children, back, next, note }) {
@@ -146,14 +146,15 @@ function Half({ club, note, n, flip }) {
 
 /**
  * A series: the two clubs and the score, a box a game, then the story and what
- * he does about it, and the rounds along the foot. games holds 'W' or 'L' for
+ * he does about it, and the bracket under it, or the rounds along the foot
+ * where there's none. games holds 'W' or 'L' for
  * each one played, and now is the game he's in, or null once it's over.
  */
-export function SeriesPage({ mine, theirs, score, games = [], bestOf, now, rounds, round, before, title, text, after, children }) {
+export function SeriesPage({ mine, theirs, score, games = [], bestOf, now, rounds, round, bracket, before, title, text, after, children }) {
   const look = clubLook(mine.team, mine.league), their = clubLook(theirs.team, theirs.league);
   const size = Math.max(...title.split(' ').map(w => w.length)) > 10 || title.length > 26 ? 44 : 56;
   return (
-    <Page>
+    <Page turn={now == null}>
       <div role="img" aria-label={`${getFullTeamName(mine.team, mine.league)} ${score ? score[0] : 'against'} ${score ? score[1] : ''} ${getFullTeamName(theirs.team, theirs.league)}`} className="w-full max-w-[1280px] mx-auto flex overflow-visible">
         <Half club={mine} note={mine.seed} n={score?.[0]} /><Half club={theirs} note={theirs.seed} n={score?.[1]} flip />
       </div>
@@ -180,7 +181,7 @@ export function SeriesPage({ mine, theirs, score, games = [], bestOf, now, round
           {after && <p className="mt-3 web:mt-3.5 text-[15px] web:text-[17px] leading-[1.35] font-bold">{say(after)}</p>}
         </>
       )}>{children}</Split>
-      <Steps look={look} at={round} steps={rounds} />
+      {bracket || <Steps look={look} at={round} steps={rounds} />}
     </Page>
   );
 }

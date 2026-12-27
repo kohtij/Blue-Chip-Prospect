@@ -12,7 +12,7 @@ import { Crest, Page, Stat } from '../home/kit';
 import { ground } from '../home/look';
 import { Goodbye, Ladder, SendOff } from '../screens/RetirementScreen';
 import { getFullTeamName } from '../utils/appHelpers';
-import { seasonLabel } from '../utils/careerPage';
+import { countCase, seasonLabel } from '../utils/careerPage';
 import { computeCareerScore, hallOfFame } from '../utils/careerScore';
 import { clubLook } from '../utils/clubLook';
 import { formatMoney, withTeamArticle } from '../utils/format';
@@ -51,7 +51,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
   const there = h.filter(s => s.team === sig.team && s.league === sig.league);
   const winsThere = there.reduce((a, s) => a + (s.w || 0), 0);
   const spell = `${plural(sig.seasons, 'season')}${sig.titles ? ` and ${plural(sig.titles, 'title')}` : ''} with ${theClub}`;
-  const trophies = shelfOf(coach);
+  const trophies = shelfOf(coach), { titles, awards } = countCase(trophies);
   const paid = player.stats?.careerEarnings || player.stats?.earnings;
   const gp = sum.w + sum.l + sum.otl;
 
@@ -59,7 +59,7 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
     look, name: player.name, big: coach.ovr, bigLabel: 'Coach Rating', score: tier.score, tier: { name: tier.name, hex: tier.hex },
     bars: h.map(s => ({ v: s.w || 0, team: s.team, league: s.league })),
     lines: [['Head coach', natObj?.name, h.length && `${h[0].year} to ${h.at(-1).year + 1}`].filter(Boolean).join(', '), ...(sig.seasons ? [`${spell}.`] : [])],
-    stats: [[sum.w.toLocaleString('en-US'), 'Wins'], [sum.seasons, sum.seasons === 1 ? 'Season' : 'Seasons'], [sum.titles, sum.titles === 1 ? 'Title' : 'Titles'], [gp ? ((points(sum) / (gp * 2)) * 100).toFixed(1) : '0.0', 'Points %']],
+    stats: [[sum.w.toLocaleString('en-US'), 'Wins'], [sum.seasons, sum.seasons === 1 ? 'Season' : 'Seasons'], [titles, titles === 1 ? 'Title' : 'Titles'], [gp ? ((points(sum) / (gp * 2)) * 100).toFixed(1) : '0.0', 'Points %']],
     trophies: trophies.slice(0, 5).map(t => ({ img: t.cup ? getPlayoffTrophyImage(t.cup) : t.metal ? MEDAL_IMAGES[t.metal] : getAwardImage(t.name), name: `${t.years.length > 1 ? `${t.years.length}× ` : ''}${t.name.replace(/ (Gold|Silver|Bronze|Trophy|Award)$/, '')}` }))
   };
 
@@ -73,12 +73,12 @@ export default function CoachRetirement({ player, coach, onNewCareer, onKeepCoac
                  sig.seasons > 0 && { strong: spell },
                  paid > 0 && `Earned ${formatMoney(paid)} ${coach.direct ? 'behind the bench' : 'as a player and a coach'}`
                ]}
-               stats={[[coach.ovr, 'Coach Rating'], [sum.w, 'Wins'], [sum.titles, sum.titles === 1 ? 'Title' : 'Titles'], [sum.awards, 'Awards']]} />
+               stats={[[coach.ovr, 'Coach Rating'], [sum.w, 'Wins'], [titles, titles === 1 ? 'Title' : 'Titles'], [awards, awards === 1 ? 'Trophy' : 'Trophies']]} />
       <ChallengeBand player={player} ended past={!!past} />
       {/* Coaches go in as builders, four years after the last season as a player does. */}
       {inHall && (
         <HallPlaque name={player.name} inducted={`Inducted ${h.at(-1).year + 4}, Builder Category`}>
-          {`Head coach, ${h[0].year} to ${h.at(-1).year + 1}. ${sum.w.toLocaleString('en-US')} wins in ${plural(sum.seasons, 'season')}${sum.titles > 0 ? `, ${plural(sum.titles, 'championship')}` : ''}${sum.awards > 0 ? `, ${plural(sum.awards, 'award or medal', 'awards and medals')}` : ''}. You made your name behind the bench with ${theClub}.${asPlayer ? ' Your plaque as a player hangs in the same room.' : ''}`}
+          {`Head coach, ${h[0].year} to ${h.at(-1).year + 1}. ${sum.w.toLocaleString('en-US')} wins in ${plural(sum.seasons, 'season')}${titles > 0 ? `, ${plural(titles, 'championship')}` : ''}${awards > 0 ? `, ${plural(awards, 'trophy', 'trophies')}` : ''}. You made your name behind the bench with ${theClub}.${asPlayer ? ' Your plaque as a player hangs in the same room.' : ''}`}
         </HallPlaque>
       )}
       <Ladder title="Your Coaching Career" score={{ total: tier.score, tier: tier.name }} tiers={COACH_TIERS} idx={idx} at={at} />

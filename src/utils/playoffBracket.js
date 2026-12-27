@@ -4,7 +4,7 @@
 // and for every other league's playoffs, which are played out in the
 // background each spring (utils/leagueYear), so a league's champion is
 // decided the same way whether he's in it or not.
-import { LEAGUE_CONFIG, getConferences, getDivisions, getPlayoffRounds } from '../data/teams';
+import { LEAGUE_CONFIG, getConferences, getDivisions, getPlayoffRounds } from '../data/teams.js';
 
 // THE PLAY-IN.
 //

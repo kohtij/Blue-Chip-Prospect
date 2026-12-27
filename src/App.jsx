@@ -983,7 +983,7 @@ function App() {
           </main>
           {/* Read after the screen, and drawn above it on a phone. */}
           {inCareer && (
-            <div className="player-strip max-web:order-first">
+            <div className="player-strip max-web:order-first web:contents">
               {coaching
                 ? <CoachDashboard onCareer={() => openPage('career')} onRoster={() => openPage('roster')} onOpenShop={() => openPage('shop')} />
                 : <Strip onCareer={() => openPage('career')} onShop={screen === 'event' ? null : () => openPage('shop')} onRetire={() => setScreen('retirement')} />}

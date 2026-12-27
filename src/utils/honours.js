@@ -1,6 +1,6 @@
 // WHAT A CAREER HAS WON.
 //
-// Every award and title once each, and the count of real trophies.
+// The big ones, which is what fame goes by.
 import { careerAwardList } from './awardList';
 
 // What a career actually won. The trophies live in two places: stats.awards
@@ -19,14 +19,4 @@ export const careerHonours = (player) => {
   const allStars = count('All-Star');
 
   return { cups, majors, olympicGold, worldsGold, allStars };
-};
-
-// Everything the career has won, split by whose name is on it. The dashboard
-// counted cups plus majors plus medals and called it "trophies"; the saved
-// career record ran its own filter over the award list and called that
-// "awards". Two definitions, two numbers, no shared code.
-export const careerTrophies = (player) => {
-  const h = careerHonours(player);
-  const individual = h.majors + h.olympicGold + h.worldsGold;
-  return { team: h.cups, individual, total: h.cups + individual };
 };

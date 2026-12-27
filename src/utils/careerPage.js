@@ -6,7 +6,7 @@ import { isAmateurLeague, minorProLeagues } from '../data/teams';
 import { getFullTeamName, getPlayoffTitles, isLeagueCup } from './appHelpers';
 import { buyoutOwed } from './bonuses';
 import { hallOfFame } from './careerScore';
-import { careerTrophies, ordinal, withTeamArticle } from './gameHelpers';
+import { ordinal, withTeamArticle } from './gameHelpers';
 import { isDefence } from './production';
 import { careerRecords } from './records';
 import { fileWhole, keepStorage } from './store';
@@ -294,8 +294,8 @@ export function careerOf(player, score, country = '') {
         const event = /olympic/i.test(medal[2]) ? 'Olympic' : titleCase(medal[2]);
         key = `${event} ${titleCase(metal)}`;
         kind = 'medal';
-      } else if (/all-star/i.test(key)) {
-        // All-Star games and teams aren't trophies, so they stay out of
+      } else if (/all-star|all-american/i.test(key)) {
+        // All-Star and All-American teams are selections, so they stay out of
         // the case.
         return;
       } else if (/memorial cup/i.test(key)) {
@@ -338,8 +338,8 @@ export function careerOf(player, score, country = '') {
   const earnings = (player.stats?.careerEarnings || player.stats?.earnings || 0) + buyoutOwed(player);
   const hof = hallOfFame(score, history.length ? history[history.length - 1].year : null);
 
-  const titles = champList.reduce((n, c) => n + c.years.length, 0);
-  const awards = careerTrophies(player).individual;
+  // Counted off the shelves, so the numbers always match the trophy case.
+  const { titles, awards } = countCase(shelves.flatMap(s => s.items).map(h => ({ ...h, cup: h.kind === 'cup' })));
 
   const posName = isGoalie ? 'Goalie' : isDefence(player.pos) ? 'Defence' : { C: 'Centre', LW: 'Left Wing', RW: 'Right Wing' }[player.pos] || 'Forward';
   const captainYears = history.filter(s => s.isCaptain).length;
@@ -371,6 +371,9 @@ export function careerOf(player, score, country = '') {
     champList, honourList, shelves, headline, all, brokenRecords, earnings, hof, titles, awards, posName, captainYears, sendOff, tierIdx, ladderAt, country
   };
 }
+
+/** How many titles and how many other trophies are in a trophy case. Winning one twice counts twice. */
+export const countCase = (items) => items.reduce((n, { cup, years }) => ({ ...n, [cup ? 'titles' : 'awards']: n[cup ? 'titles' : 'awards'] + years.length }), { titles: 0, awards: 0 });
 
 /** The trophy case's items out of a career's shelves: the cups first, then his own, then medals and the rest. */
 export const caseOf = (c) => c.shelves.flatMap(s => s.items).map(h => ({ ...h, name: h.name, cup: h.kind === 'cup' ? (h.league && !/memorial/i.test(h.name) ? h.league : 'MEM') : null }));

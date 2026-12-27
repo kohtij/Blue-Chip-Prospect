@@ -16,7 +16,7 @@ import { getFullTeamName } from '../utils/appHelpers';
 import { careerOf, caseOf, gaa2, POS_NAME, saveCareer, seasonLabel, sv3, TIERS } from '../utils/careerPage';
 import { computeCareerScore, peerCareerScore } from '../utils/careerScore';
 import { clubLook, nationLook } from '../utils/clubLook';
-import { article, careerTrophies, formatMoney, ordinal, withTeamArticle } from '../utils/gameHelpers';
+import { article, formatMoney, ordinal, withTeamArticle } from '../utils/gameHelpers';
 import { ownershipLine } from '../utils/juniorClub';
 import { legacyLine } from '../utils/legacyBuys';
 import { classWord, flagFor, seatPlayerPick } from '../utils/peers';
@@ -125,7 +125,7 @@ export default function RetirementScreen({ past = null }) {
       games: nhl.games || 0,
       points: isGoalie ? sv3(nhl.saves || 0, nhl.shots || 0) : (nhl.goals || 0) + (nhl.assists || 0),
       cups: history.filter(s => s.titleWon && (s.titleLeague || s.league) === 'NHL').length,
-      awards: careerTrophies(player).individual, earnings: c.earnings,
+      awards, earnings: c.earnings,
       team: homeName, logo: home.team, league: home.league,
       isLegend: c.isLegend, careerScore: score.total,
       // What he built with his own money (utils/legacyBuys).
@@ -176,7 +176,7 @@ export default function RetirementScreen({ past = null }) {
       <ChallengeBand player={player} ended past={!!past} />
       {hof?.inducted && (
         <HallPlaque name={player.name} inducted={`Inducted ${hof.classYear}, ${hof.ballot}`}>
-          {`${POS_NAME[player.pos] || player.pos}, ${span}. ${all.games} games across ${plural(history.length, 'season')}${titles > 0 ? `, ${plural(titles, 'championship')}` : ''}${awards > 0 ? `, ${plural(awards, 'individual trophy', 'individual trophies')}` : ''}. You made your name with ${theClub}.`}
+          {`${POS_NAME[player.pos] || player.pos}, ${span}. ${all.games} games across ${plural(history.length, 'season')}${titles > 0 ? `, ${plural(titles, 'championship')}` : ''}${awards > 0 ? `, ${plural(awards, 'trophy', 'trophies')}` : ''}. You made your name with ${theClub}.`}
         </HallPlaque>
       )}
       {hof?.nearMiss && <Part title="So Close to the Hall" bg="#D5DFEE"><p className="mt-3 max-w-[760px] text-[17px] web:text-[20px] leading-[1.45] font-medium">{say(`You were on the ballot from ${hof.eligible} and never got in. There's a space on the wall that stayed empty.`)}</p></Part>}
@@ -190,7 +190,7 @@ export default function RetirementScreen({ past = null }) {
       )}
       <CountryTable career={c} look={nationLook(player.nat, flag)} flag={flag} country={natObj?.sentenceName || country || 'Your Country'} />
       <Records records={c.brokenRecords} />
-      <DraftClass player={player} score={score} look={look} />
+      <DraftClass titles={titles} awards={awards} player={player} score={score} look={look} />
       <Part title="Your Career Card" bg="#D5DFEE"><CareerCard card={card} fileName={`${(player.name || 'career').replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/\s+/g, '-').toLowerCase()}-career-card`} /></Part>
       <Goodbye look={look} go={past ? past.onBack : handleNewGame} label={past ? 'Back to the Start' : 'Start a New Career'}
                other={past ? past.onOther && ['See Your Coaching Career', past.onOther] : canCoach(player) && ['Get Behind the Bench', takeTheBench]} />
@@ -222,8 +222,7 @@ function Records({ records }) {
 }
 
 /** The whole class ranked by career score, him included: the first eight, and him wherever he finished. */
-function DraftClass({ player, score, look }) {
-  const history = player.seasonHistory || [];
+function DraftClass({ player, score, look, titles, awards }) {
   const isClass = classWord(player) === 'draft class';
   const seatMe = isClass ? player.draftPick : null;
   const peers = seatPlayerPick(player.peers, seatMe, isClass ? player.draftTeam : null) || [];
@@ -244,13 +243,13 @@ function DraftClass({ player, score, look }) {
       pts: (player.stats?.nhl?.goals || 0) + (player.stats?.nhl?.assists || 0),
       sho: player.stats?.nhl?.shutouts || 0, score: score.total,
       pick: player.draftPick, team: player.draftTeam,
-      cups: history.filter(ss => ss.titleWon).length, trophies: careerTrophies(player).individual, me: true
+      cups: titles, trophies: awards, me: true
     }
   ].sort((x, y) => y.score - x.score);
   // The top eight, and him wherever he finished.
   const top = rows.slice(0, 8);
   const shown = top.some(r => r.me) ? top : [...top, rows.find(r => r.me)];
-  const honours = (r) => [r.cups > 0 && plural(r.cups, 'title'), r.trophies > 0 && plural(r.trophies, 'award')].filter(Boolean).join(', ');
+  const honours = (r) => [r.cups > 0 && plural(r.cups, 'title'), r.trophies > 0 && plural(r.trophies, 'trophy', 'trophies')].filter(Boolean).join(', ');
   return (
     <Part title={isClass ? 'Your Draft Class' : 'Your Draft Year'}
           sub={isClass ? (player.classDraftYear ? `Taken in the ${player.classDraftYear} NHL Draft` : 'Taken in your NHL Draft')

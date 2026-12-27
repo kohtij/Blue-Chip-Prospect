@@ -103,6 +103,11 @@
 /* A big moment has the page to itself. */
 :has(> main .alone) > .player-strip { display: none; }
 
+/* The frozen row (Strip.jsx) lets go during a minigame, which needs the whole
+   window, and whatever is scrolled to stops above it. */
+:has(> main .hi-frame) > .player-strip .strip-row { position: relative; }
+@media (width >= 1200px) { html:has(.strip-row) { scroll-padding-bottom: 116px; } }
+
 /* The Chosen One and the Hall of Fame plaque catch the light. */
 .sheen { position: absolute; top: -20%; bottom: -20%; left: 0; width: 22%; pointer-events: none; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .6), transparent); transform: translateX(-160%) skewX(-18deg); animation: sheen 6s ease-in-out 1s infinite; }
 @keyframes sheen { 35%, 100% { transform: translateX(620%) skewX(-18deg); } }

@@ -102,7 +102,7 @@ export default function PlayCard({ play, state = 'open', onPick, myLabel = '', v
           ? <SaveRink save={play.save} tone={tone} wears={wears} />
           : <Rink diagram={play.diagram} tone={tone} myLabel={myLabel} view={view} />}
       </span></span>
-      <span className="flex-1 min-w-0 flex items-center justify-center web:justify-start px-1 py-2 web:px-2 text-center web:text-left text-[14px] web:text-[14px] min-[1280px]:text-[15px] leading-[1.15] font-extrabold">{titled(play.name)}</span>
+      <span className="flex-1 min-w-0 flex items-center justify-center web:justify-start px-1 py-2 min-[1280px]:px-2 text-center web:text-left text-[14px] web:text-[14px] min-[1280px]:text-[15px] leading-[1.15] font-extrabold">{titled(play.name)}</span>
       {tag && <span className="absolute left-0 top-0 whitespace-nowrap px-1.5 web:px-2 py-1 text-white text-[13px] web:text-[14px] leading-[1.1] font-extrabold" style={{ background: tag[1] }}>{tag[0]}</span>}
     </button>
   );

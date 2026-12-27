@@ -49,3 +49,14 @@ test('an old career gets the new names, with or without the year in front', () =
     seasonHistory: [{ awards: ['June M. Kelly Award (ECHL Playoff MVP)'], pts: 40 }]
   });
 });
+
+test('the retirement screen counts everything in the trophy case', async () => {
+  const { careerOf, countCase } = await server.ssrLoadModule('/src/utils/careerPage.js');
+  const { computeCareerScore } = await server.ssrLoadModule('/src/utils/careerScore.jsx');
+  const { shelfOf } = await server.ssrLoadModule('/src/coach/legacy.js');
+  const count = (seasonHistory) => { const p = { pos: 'G', ovr: 80, stats: {}, seasonHistory }; const c = careerOf(p, computeCareerScore(p)); return [c.titles, c.awards]; };
+  const s = (year, league, awards, more) => ({ year, team: 'TOR', league, games: 50, awards, ...more });
+  assert.deepEqual(count([s(2029, 'OHL', ['2030 Bronze, World Juniors']), s(2033, 'NHL', ['Silver, Winter Olympics']), s(2036, 'NHL', ["Presidents' Trophy", 'William M. Jennings Trophy', 'NHL All-Star Game'])]), [0, 4]);
+  assert.deepEqual(count([s(2029, 'OHL', ['2030 Memorial Cup'], { titleWon: true }), s(2036, 'NHL', ['2037 Stanley Cup'], { titleWon: true })]), [3, 0]);
+  assert.deepEqual(countCase(shelfOf({ history: [{ year: 2036, league: 'NHL', place: 1, champion: true, cup: 'Stanley Cup' }], awards: [{ year: 2036, name: 'Jack Adams Award', league: 'NHL' }] })), { titles: 1, awards: 2 });
+});

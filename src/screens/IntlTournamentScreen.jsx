@@ -76,6 +76,8 @@ function GroupTable({ run, nations }) {
   );
 }
 
+const STOP = 'w-[60px] shrink-0 self-center text-center text-[14px]';
+
 /** Every game so far: the opponent, the play you ran under it and the score. Tonight's game closes the list. */
 function Road({ run, book, ahead, next, goalie }) {
   if (!run.road.length && !ahead) return null;
@@ -84,18 +86,18 @@ function Road({ run, book, ahead, next, goalie }) {
       <h2 className="head text-[21px] web:text-[24px] leading-[1.1] mb-2.5">Your Road</h2>
       <ol className="list-none flex flex-col gap-[3px]">
         {run.road.map((r, i) => {
-          const play = book.find(x => x.id === r.playId);
+          const play = book.find(x => x.id === r.playId), [score, extra] = String(r.score).split(' ');
           return (
-            <li key={`${r.key}-${i}`} className="flex items-center min-h-[50px] pr-3 py-1" style={{ background: DARK }}>
-              <b className="w-[52px] shrink-0 text-center text-[15px]">{short(r.short)}</b><Flag nation={r.opponent} />
-              <span className="flex-1 min-w-0 ml-[9px] text-[16px] leading-[1.2] font-bold">{r.opponent?.name || r.opponent?.id}{(play || r.sat) && <span className="block text-[14px] font-medium">{play ? titled(play.name) : goalie ? 'On the Bench' : 'Press Box'}</span>}</span>
-              <b className="mr-[9px] px-[7px] py-[3px] text-[14px] leading-[1.15]" style={{ background: r.won ? '#0A7A3D' : '#C2122B' }}>{r.won ? 'W' : 'L'}</b><b className="head text-[19px] web:text-[21px] whitespace-nowrap">{r.score}</b>
+            <li key={`${r.key}-${i}`} className="flex items-stretch min-h-[50px]" style={{ background: DARK }}>
+              <b className={STOP}>{short(r.short)}</b><Flag nation={r.opponent} className="w-7 h-5 self-center" />
+              <span className="flex-1 min-w-0 mx-[9px] py-1 self-center text-[16px] leading-[1.2] font-bold">{r.opponent?.name || r.opponent?.id}{(play || r.sat) && <span className="block text-[14px] font-medium">{play ? titled(play.name) : goalie ? 'On the Bench' : 'Press Box'}</span>}</span>
+              <b className="head w-[58px] shrink-0 flex flex-col items-center justify-center text-[19px] leading-[1.05]" style={{ background: r.won ? '#0A7A3D' : '#C2122B' }}><span className="sr-only">{r.won ? 'Won' : 'Lost'}</span>{score}{extra && <span className="text-[13px]">{extra}</span>}</b>
             </li>
           );
         })}
         {ahead && (
           <li className="flex items-center min-h-[50px] pr-3 py-1 bg-white text-ink">
-            <b className="w-[52px] shrink-0 text-center text-[15px]">{short(ahead.short)}</b>{ahead.opponent && <Flag nation={ahead.opponent} />}
+            <b className={STOP}>{short(ahead.short)}</b>{ahead.opponent && <Flag nation={ahead.opponent} />}
             <span className="flex-1 min-w-0 ml-[9px] text-[16px] leading-[1.2] font-bold">{ahead.opponent ? (ahead.opponent.name || ahead.opponent.id) : titled(ahead.label)}</span><b className="head text-[16px]">{next ? 'Next' : 'Tonight'}</b>
           </li>
         )}
@@ -334,7 +336,7 @@ export default function IntlTournamentScreen() {
   }
 
   if (done) {
-    const s = done.stats, name = nat?.name || countryName;
+    const s = done.stats;
     const cells = isG
       ? [{ v: s.games, l: 'Games' }, { v: s.shots ? (s.saves / s.shots).toFixed(3).slice(1) : '.000', l: 'Save %' },
         { v: s.games > 0 ? (((s.shots || 0) - (s.saves || 0)) / s.games).toFixed(2) : '0.00', l: 'GAA' }, { v: s.sho || 0, l: 'Shutouts' }]
@@ -351,7 +353,7 @@ export default function IntlTournamentScreen() {
                 : <span className="py-9 web:self-center"><Flag nation={nat} className="w-[230px] h-[154px] web:w-[380px] web:h-[254px] shadow-[0_0_0_1px_#D5DFEE]" /></span>}
             </section>
             <section className="bleed-right flex-1 min-w-0 px-4 py-6 web:px-12 web:py-10 flex flex-col justify-center" style={ground(look)}>
-              <Title size={86} phone={40}>{done.medal ? `${done.medal} for ${name}` : titled(done.headline)}</Title>
+              <Title size={86} phone={40}>{done.medal ? `${done.medal} for ${countryName}` : titled(done.headline)}</Title>
               <p className="head mt-3 web:mt-5 text-[17px] web:text-[20px] leading-[1.2]">{TITLE[minigameContext] || 'World Championship'}, {run.year}</p>
               <p className="mt-2 text-[17px] web:text-[21px] leading-[1.45] font-medium">{say(done.detail)}</p>
               <ol className="list-none mt-5 web:mt-7 grid gap-1 web:gap-1.5" style={{ gridTemplateColumns: `repeat(${run.road.length}, minmax(0, 1fr))` }}>
@@ -386,21 +388,22 @@ export default function IntlTournamentScreen() {
   const heading = titled(/^(group|game)/i.test(round?.label || '') ? round.label : `The ${String(round?.label || '').replace(/^the /i, '')}`);
   // The board and how a game went stand on a page of the same height, so the strip stays where it is from one to the other.
   return (
-    <Page className="web:!min-h-[800px]">
+    <Page className="web:!min-h-[800px]" turn={!!outcome}>
       <div className="web:flex-1 web:flex web:justify-center w-full">
-        <div ref={matchupRef} className="scroll-mt-3 w-full web:max-w-[1280px] web:grid web:grid-cols-[520px_minmax(0,1fr)] web:grid-rows-[auto_1fr]">
-          <header className="px-4 py-5 web:px-10 web:pt-8 web:pb-0 web:col-start-2 max-web:bg-blue max-web:text-white flex flex-col-reverse web:flex-row web:items-start web:justify-between gap-4">
+        <div ref={matchupRef} className="scroll-mt-3 w-full web:max-w-[1280px] web:flex web:flex-row-reverse">
+          <div data-slide className="flex-1 min-w-0 web:flex web:flex-col">
+          <header className="px-4 py-5 web:px-10 web:pt-8 web:pb-0 max-web:bg-blue max-web:text-white flex flex-col-reverse web:flex-row web:items-start web:justify-between gap-4">
             <div className="min-w-0 web:flex-1">
-              <Title size={40} phone={34} className="max-web:whitespace-nowrap">{heading}</Title>
+              <Title size={40} phone={34} className={heading.length > 18 ? 'max-web:whitespace-nowrap' : 'whitespace-nowrap'}>{heading}</Title>
               <p className="head mt-1.5 web:mt-2.5 text-[17px] web:text-[19px] leading-[1.2]">{roleLine}</p>
             </div>
             <div className="flex items-center gap-3 web:gap-[18px] shrink-0">
-              <Flag nation={nat} className="w-[84px] h-[60px] web:w-[112px] web:h-[80px]" /><b className="head text-[17px] web:text-[24px]">vs.</b><Flag nation={round?.opponent} className="w-[84px] h-[60px] web:w-[112px] web:h-[80px]" />
+              <Flag nation={nat} className="w-[84px] h-[60px]" /><b className="head text-[17px] web:text-[24px]">vs.</b><Flag nation={round?.opponent} className="w-[84px] h-[60px]" />
               <span className="sr-only">{`${nat?.name || countryName} against ${round?.opponent?.name || round?.opponent?.id}`}</span>
             </div>
           </header>
 
-          <div className="web:col-start-2 px-4 py-4 web:px-10 web:pt-5 web:pb-9 min-w-0 web:flex web:flex-col">
+          <div className="web:flex-1 px-4 py-4 web:px-10 web:pt-5 web:pb-9 min-w-0 web:flex web:flex-col">
             {live ? (
               <>
                 <div className="flex flex-col-reverse web:flex-row web:items-start web:justify-between gap-3 web:gap-8">
@@ -447,13 +450,18 @@ export default function IntlTournamentScreen() {
               </div>
             )}
           </div>
+          </div>
 
-          <aside className="bleed-left bg-blue text-white px-4 py-6 web:px-10 web:py-9 web:col-start-1 web:row-start-1 web:row-span-2" style={{ '--ground': BLUE.bg }}>
-            {run.group && <GroupTable run={run} nations={safeNationalities} />}
-            <Road run={run} book={book} goalie={isG} next={!!outcome} ahead={outcome ? nextRound : round} />
-            <h2 className="head text-[21px] web:text-[24px] leading-[1.1] mb-2">How It Works</h2>
-            <p className="text-[15px] web:text-[16px] leading-[1.42] font-medium">{say("Every game is one read: pick a play, and hope their video staff hasn't already picked it apart. A stronger country has more of your plays scouted. Every play you run gets watched, and they look there first next time.")}</p>
-            {run.group && <p className="mt-2 text-[15px] web:text-[16px] leading-[1.42] font-medium">A win is 3 points, or 2 in overtime. Losing in overtime still gets you 1.</p>}
+          <aside data-slide className="bleed-left bg-blue text-white px-4 py-6 web:w-[520px] web:shrink-0 web:px-10 web:py-9 web:grid web:grid-cols-[136px_minmax(0,1fr)] web:gap-6 web:items-start" style={{ '--ground': BLUE.bg }}>
+            <div className="web:order-2">
+              {run.group && <GroupTable run={run} nations={safeNationalities} />}
+              <Road run={run} book={book} goalie={isG} next={!!outcome} ahead={outcome ? nextRound : round} />
+            </div>
+            <div>
+              <h2 className="head text-[21px] web:text-[24px] leading-[1.1] mb-2">How It Works</h2>
+              <p className="text-[15px] web:text-[16px] leading-[1.42] font-medium">{say("Every game is one read: pick a play and hope their video staff hasn't already seen it. Stronger countries have scouted more of yours, and a play you've run is the first one they look for.")}</p>
+              {run.group && <p className="mt-3 text-[15px] web:text-[16px] leading-[1.42] font-medium">A win is 3 points, or 2 in overtime. An overtime loss is 1.</p>}
+            </div>
           </aside>
         </div>
       </div>

@@ -13,7 +13,8 @@ import { computeCareerScore } from '../utils/careerScore';
 import { clubSummer, ownerPush, PLANS, sellClub } from '../utils/juniorClub';
 import { formatMoney, formatMoney3 as money, ordinal, withTeamArticle } from '../utils/format';
 import { bracketFormat } from '../utils/playoffBracket';
-import { drawBracket, fieldOf, opponentIn, playRound, startRound } from './bracket';
+import PlayoffBracket from '../components/PlayoffBracket';
+import { asBracket, drawBracket, fieldOf, opponentIn, playRound, startRound } from './bracket';
 import { ARCHETYPES, CAMP_CARDS, DECIDERS, EVENTS, FILM_CALL, GRIPES, MARKET, MOMENTS, OFFER_TRAITS, PERKS, PREP_CALL, SYSTEMS, TV_NIGHTS, TV_REP, boss, leagueWords, mainAttr, playedAttr, setBossLeague } from './data';
 import {
   MINIGAME_ATTR, attrsOf, drawCamps, raiseAttrs, startingAttrs, applyEffects, castOf, coachBonus, coachOfYear, drawCards, drawMoment, drawExtraEvent, drawLateEvent, driftTrust, fillText, callStands, gripeFor, jobOffers, offerFrom, jobRank, outgrown, exitCall, OLD_CLUB_PRESS, friendOwner,
@@ -884,7 +885,10 @@ export default function CoachApp() {
     const per = scaleOf({ ...s.sim, league: s.sim.league || s.league }).per;
     // What scouting the first opponent was worth, for that series.
     const mine = (extra = 0) => s.base + coachBonus(coach, { playoffs: true }) + (po.prep || 0) + extra;
-    const savePo = (patch, base = coach) => save({ ...base, season: { ...base.season, playoffs: { ...po, ...patch } } });
+    // The round's other series are played out as his ends, so the bracket has them all.
+    const played = (series) => playRound(po.draw, po.round, { strengths: s.sim.strengths, per, bestOf: round.bestOf,
+      mine: { team: s.team, won: series.won, score: series.won ? `${series.wins}-${series.losses}` : `${series.losses}-${series.wins}` } });
+    const savePo = (patch, base = coach) => save({ ...base, season: { ...base.season, playoffs: { ...po, ...patch, ...(po.draw && patch.view === 'series' ? { draw: played(patch.series) } : {}) } } });
     const cupName = getPlayoffTitles(s.league).cupName;
     const opp = getFullTeamName(po.opponent, s.league);
     const oppSeed = po.draw?.seeds[po.opponent] || null;
@@ -898,7 +902,8 @@ export default function CoachApp() {
     const paged = (props, children) => (
       <SeriesPage mine={{ team: s.team, league: s.league, seed: seedOf({ label: po.seedLabel }, po.seed) }} theirs={{ team: po.opponent, league: s.league, seed: seedOf(oppSeed, oppSeed?.seed || placeIn(standings(s.sim), po.opponent)) }}
                   bestOf={round.bestOf} score={round.bestOf > 1 ? [po.series?.wins || 0, po.series?.losses || 0] : null} games={po.series?.games} after={behind}
-                  round={po.round} rounds={po.rounds.map((r, i) => ({ name: r.name, sub: i === po.round ? (r.bestOf > 1 ? `Best of ${r.bestOf}` : 'One game') : i < po.start ? 'Bye' : i < po.round ? 'Won' : 'Later' }))} {...props}>{children}</SeriesPage>
+                  round={po.round} rounds={po.rounds.map((r, i) => ({ name: r.name, sub: i === po.round ? (r.bestOf > 1 ? `Best of ${r.bestOf}` : 'One game') : i < po.start ? 'Bye' : i < po.round ? 'Won' : 'Later' }))}
+                  bracket={po.draw && <PlayoffBracket player={player} playoffs={{ bracket: asBracket(po.draw, { rounds: po.rounds, round: po.round, league: s.league, team: s.team, series: po.series }), activeRoundIndex: po.round, currentLg: s.league, currentTeamId: s.team, overallStatus: po.series?.won === false && po.view === 'series' ? 'eliminated' : 'playing' }} />} {...props}>{children}</SeriesPage>
     );
     const note = po.round !== po.start ? null : [
       po.bye && po.start > 0 && `Your ${ordinal(po.seed)}-place finish earned a bye through the ${po.rounds[0].name}.`,
@@ -1012,9 +1017,9 @@ export default function CoachApp() {
     } else {
       const { won, wins, losses } = po.series;
       const next = () => {
-        // His round is over: the rest of it is played out, and the next
-        // opponent is whoever won the series beside his.
-        const draw = po.draw && playRound(po.draw, po.round, { strengths: s.sim.strengths, per, bestOf: round.bestOf, mine: { team: s.team, won: true, score: `${wins}-${losses}` } });
+        // His round is over, and the next opponent is whoever won the series
+        // beside his. A save from before 4.1 hasn't played the others yet.
+        const draw = po.draw && (po.draw.results?.[po.round] ? po.draw : played(po.series));
         const moved = { ...po, draw, prep: 0, round: po.round + 1, beaten: [...po.beaten, po.opponent], view: 'card', moment: drawMoment(Math.random, byId(MOMENTS, po.moment)?.game, true), decider: pick(DECIDERS).id, result: null, series: null, roundsWon: po.roundsWon + 1 };
         moved.opponent = draw ? opponentIn(draw, moved.round, s.team) : pickOpponent(moved, s.sim.strengths, s.team);
         save({ ...coach, h2h: afterSeries(coach.h2h, theirBench.name, true), season: { ...s, playoffs: moved } });

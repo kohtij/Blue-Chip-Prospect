@@ -56,7 +56,7 @@ function Side({ rounds, flip, phone, W, league, me, look, needs, single, started
         const winner = seriesWinner(m, needs(k));
         const out = !!winner && winner.id !== t.id;
         const mine = t.id === me;
-        const wins = m && started(k) && !single(k) && (m.team1?.id === t.id || m.team2?.id === t.id) ? winsOf(m, t.id) : null;
+        const wins = m && m.wins1 != null && started(k) && !single(k) && (m.team1?.id === t.id || m.team2?.id === t.id) ? winsOf(m, t.id) : null;
         return (
           <div key={`${k}-${i}`} title={t.name} className={`absolute flex items-center px-2 gap-1.5 ${flip ? 'flex-row-reverse' : ''} ${mine || out ? '' : 'bg-white text-ink'} ${out && !mine ? 'opacity-70' : ''}`} style={{ ...at, ...(mine ? ground(look) : {}) }}>
             {w > 70 && <Crest team={t.id} league={league} on={mine ? look : out ? 'dark' : 'light'} alt="" className={phone ? 'w-[22px] h-[18px]' : 'w-7 h-[22px]'} />}
@@ -84,7 +84,7 @@ function TheFinal({ series, teams, name, league, me, look, need, showWins }) {
             <div key={i} title={t.name} className={`max-web:flex-1 min-w-0 h-[52px] web:h-10 px-3 flex items-center gap-2 ${i ? 'max-web:flex-row-reverse' : ''} ${mine || out ? '' : 'bg-white text-ink'} ${out && !mine ? 'opacity-70' : ''}`} style={mine ? ground(look) : undefined}>
               <Crest team={t.id} league={league} on={mine ? look : out ? 'dark' : 'light'} alt="" className="w-9 h-8 web:w-7 web:h-6" />
               <b className={`flex-1 text-[17px] web:text-[16px] leading-none !font-extrabold text-left ${i ? 'max-web:text-right' : ''}`}>{label(t)}</b>
-              {showWins && series && <b className="text-[22px] web:text-[18px] leading-none !font-black tabular-nums">{winsOf(series, t.id)}</b>}
+              {showWins && series?.wins1 != null && <b className="text-[22px] web:text-[18px] leading-none !font-black tabular-nums">{winsOf(series, t.id)}</b>}
             </div>
           );
         })}

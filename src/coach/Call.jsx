@@ -29,8 +29,8 @@ function Option({ o, onPick }) {
   const sides = o.risky ? [works.length && { lead: 'If It Works', items: works, bg: GREEN }, fails.length && { lead: 'If It Fails', items: fails, bg: RED }]
     : [works.some(x => !x.bad) && { items: works.filter(x => !x.bad), bg: GREEN }, works.some(x => x.bad) && { items: works.filter(x => x.bad), bg: RED }];
   return (
-    <button type="button" data-choice data-play onClick={onPick} className="press w-full flex flex-col web:max-h-[240px]">
-      <span className={`w-full flex-1 flex items-center justify-between gap-3 px-4 web:px-[26px] ${sides.some(Boolean) ? 'py-4 web:pt-6 web:pb-[22px]' : 'py-5 web:py-9'}`}>
+    <button type="button" data-choice data-play onClick={onPick} className="press w-full flex flex-col">
+      <span className={`w-full flex-1 flex items-center justify-between gap-3 px-4 web:px-[26px] ${sides.some(Boolean) ? 'py-4 web:pt-6 web:pb-[22px]' : 'py-5 web:py-6'}`}>
         <span className="min-w-0">
           {o.risky && o.exact == null && <Risky chance={o.chance} />}
           <span className="head block text-[20px] web:text-[28px] leading-[1.1]">{say(titled(o.label))}</span>
@@ -68,7 +68,7 @@ const sizeOf = (t) => { const long = Math.max(...t.split(' ').map(w => w.length)
 /** The page of a call. Give it options and onPick, or children for the right side. */
 export function CallPage({ look, team, league, vs, steps, at, title, text, before, after, options, onPick, children }) {
   return (
-    <Page>
+    <Page turn={!children}>
       {steps && <Steps steps={steps} at={at} look={look} />}
       <Split look={look} story={(
         <Story look={look} team={team} league={league} vs={vs} title={title} size={sizeOf(title)} before={before} after={after}>{text}</Story>

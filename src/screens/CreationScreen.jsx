@@ -268,15 +268,15 @@ export default function CreationScreen() {
         </Band>
       )}
       <div className="web:flex-1 web:flex web:w-full web:max-w-[1280px] web:mx-auto">
-        <section className="bleed-left relative web:w-[520px] web:shrink-0 px-4 pt-5 pb-5 web:px-10 web:py-9 web:flex web:flex-col web:justify-between text-white" style={{ '--ground': BLUE.bg, background: BLUE.bg }}>
-          <div><h1><img src={logo} alt="Blue Chip Prospect" className="block w-[232px] web:w-[412px]" /></h1>
-          <p className="head w-fit mt-[3px] web:mt-[5px] flex items-center h-[30px] web:h-[42px] pl-[11px] pr-[18px] web:pl-5 web:pr-[25px] bg-navy text-[14px] web:text-[18px] leading-none whitespace-nowrap">{splash}</p></div>
+        <section className="bleed-left relative web:w-[520px] web:shrink-0 px-4 pt-5 pb-5 web:px-10 web:py-9 text-white" style={{ '--ground': BLUE.bg, background: BLUE.bg }}>
+          <h1><img src={logo} alt="Blue Chip Prospect" className="block w-[232px] web:w-[412px]" /></h1>
+          <p className="head w-fit mt-[3px] web:mt-[5px] flex items-center h-[30px] web:h-[42px] pl-[11px] pr-[18px] web:pl-5 web:pr-[25px] bg-navy text-[14px] web:text-[18px] leading-none whitespace-nowrap">{splash}</p>
           <div role="group" aria-label="Player or coach" className="mt-3.5 web:mt-5 grid grid-cols-2 gap-2" data-nosnippet>
             {ROLES.map(r => (
               <button key={r.id} type="button" data-role={r.id} onClick={() => setRole(r.id)} aria-pressed={role === r.id} className="press p-1.5 pb-4 web:p-2 web:pb-5 flex flex-col">
                 <img src={r.art} alt="" className="w-full" />
                 <span className="head mt-3 web:mt-[18px] px-2 web:px-2.5 text-[24px] web:text-[30px] leading-none">{r.name}</span>
-                <span className="mt-1.5 px-2 web:px-2.5 text-[15px] web:text-[16px] leading-[1.38] font-medium">{r.line}</span>
+                <span className="lines mt-1.5 px-2 web:px-2.5 text-[15px] web:text-[16px] leading-[1.38] font-medium">{r.line}</span>
               </button>
             ))}
           </div>

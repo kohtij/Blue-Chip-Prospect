@@ -142,8 +142,9 @@ export function StripFrame({ label, look, crest, name, letter, line, type, overa
     </div>
   );
   return (
-    <section aria-label={label} className="strip home relative z-20">
-      <div className="relative z-10 bg-white">
+    <section aria-label={label} className="strip home max-web:relative z-20 web:contents">
+      {/* On the web it's frozen to the bottom of the window until the page gets to where it belongs, above the bands and the footer. */}
+      <div className="strip-row relative z-10 bg-white web:sticky web:bottom-0 web:z-30 web:shadow-[0_-8px_24px_rgb(20_18_14/.10)]">
         <div className="relative max-w-[1280px] mx-auto px-4 pt-2.5 pb-[11px] web:px-10 web:py-0 web:min-h-[100px] web:flex web:items-center web:gap-4">
           <div className="flex items-center gap-2.5 web:gap-4 web:flex-1 min-w-0">
             <Crest {...crest} className="w-[42px] h-[34px] web:w-20 web:h-[60px] mr-1 web:mr-2" />

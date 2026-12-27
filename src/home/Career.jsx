@@ -141,7 +141,7 @@ export function Skyline({ bars, unit, className = '' }) {
 /**
  * Season by season, each row in its league's colour with a total for each
  * league under it. cols is [{ h, bold, gap, wide }], and a row's cells go in
- * the same order. gap starts a new group, wide is left off a phone, where a
+ * the same order. The season and the club stay in sight when it's swiped. gap starts a new group, wide is left off a phone, where a
  * row's under says it below the club's name. last is the wide column at the end.
  */
 export function Ledger({ groups, cols, rows, totals = [], last, hint, label = 'Season by Season' }) {
@@ -153,8 +153,8 @@ export function Ledger({ groups, cols, rows, totals = [], last, hint, label = 'S
       <div tabIndex={0} role="region" aria-label={`${label}, scrolls sideways`} className="max-web:-mx-4 overflow-x-auto">
         <table className="w-full border-collapse text-left text-[15px] web:text-[16px]">
           <thead className="text-[14px] font-bold">
-            {groups && <tr><td className="sticky left-0 bg-ice" /><td />{groups.map(g => <th key={g.h} colSpan={g.span} className="text-right font-extrabold whitespace-nowrap">{g.h}</th>)}{last && <td />}</tr>}
-            <tr className="h-[30px]"><th className="sticky left-0 z-[1] bg-ice pl-4">Season</th><th className="w-full max-web:pr-2">Team</th>{cols.map((c, i) => <th key={i} className={`${c.wide ? 'max-web:hidden' : ''} text-right whitespace-nowrap ${c.gap ? 'pl-7 web:pl-12' : 'pl-2.5 web:pl-3'}`}>{c.h}</th>)}{last ? <th className="pl-7 web:pl-9 pr-4 web:min-w-[250px]">{last}</th> : <th className="pl-4" />}</tr>
+            {groups && <tr><td className="sticky left-0 bg-ice" />{groups.map(g => <th key={g.h} colSpan={g.span} className="text-right font-extrabold whitespace-nowrap">{g.h}</th>)}{last && <td />}</tr>}
+            <tr className="h-[30px]"><th className="sticky left-0 z-[1] bg-ice pl-4"><span className={`inline-block ${letters ? 'w-[108px]' : 'w-[86px]'} web:w-[148px]`}>Season</span>Team</th>{cols.map((c, i) => <th key={i} className={`${c.wide ? 'max-web:hidden' : ''} text-right whitespace-nowrap ${c.gap ? 'pl-7 web:pl-12' : 'pl-2.5 web:pl-3'}`}>{c.h}</th>)}{last ? <th className="pl-7 web:pl-9 pr-4 web:min-w-[250px]">{last}</th> : <th className="pl-4" />}</tr>
           </thead>
           <tbody>
             {rows.map((r, i) => {
@@ -164,11 +164,11 @@ export function Ledger({ groups, cols, rows, totals = [], last, hint, label = 'S
                 <tr key={r.key ?? i} className={`${r.under ? 'h-[54px]' : 'h-10'} web:h-11`} style={paint}>
                   <th scope="row" className="sticky left-0 z-[1] p-0 font-semibold" style={paint}>
                     {/* Its width is written out: Safari counts a picture that could shrink as none. */}
-                    <span className={`flex items-center pl-4 pr-1.5 ${letters ? 'w-[124px]' : 'w-[102px]'} web:w-[164px]`}><span className="w-[50px] web:w-[82px] shrink-0"><span className="web:hidden">{String(r.year).slice(2)}-{String((r.year + 1) % 100).padStart(2, '0')}</span><span className="max-web:hidden">{seasonLabel(r.year)}</span></span>
+                    <span className={`flex items-center pl-4 pr-1.5 ${letters ? 'w-[226px]' : r.under ? 'w-[262px]' : 'w-[204px]'} web:w-[440px]`}><span className="w-[50px] web:w-[82px] shrink-0"><span className="web:hidden">{String(r.year).slice(2)}-{String((r.year + 1) % 100).padStart(2, '0')}</span><span className="max-web:hidden">{seasonLabel(r.year)}</span></span>
                       <span className={`${letters ? 'w-[22px]' : 'w-0'} web:w-[30px] shrink-0 inline-flex`}>{r.letter && <Letter letter={r.letter} look={r.cup ? { bg: look.fg, fg: look.bg } : look} className="w-[17px] h-[17px] text-[12px] web:w-[18px] web:h-[18px] web:text-[13px]" />}</span>
-                      <Crest team={r.team} league={r.league} on={r.cup ? look : 'light'} className="w-[30px] h-[27px] max-w-none" alt="" /></span>
+                      <Crest team={r.team} league={r.league} on={r.cup ? look : 'light'} className="w-[30px] h-[27px] max-w-none shrink-0" alt="" />
+                      <span className="flex-1 min-w-0 ml-1.5 web:ml-2.5 font-bold leading-[1.1]"><span className="web:hidden">{shortClub(r.team, r.league)}{r.under && <span className="block text-[14px] leading-[1.2] font-medium">{r.under}</span>}</span><span className="max-web:hidden">{getFullTeamName(r.team, r.league)}</span></span></span>
                   </th>
-                  <td className="font-bold whitespace-nowrap max-web:pr-2"><span className="web:hidden">{shortClub(r.team, r.league)}{r.under && <span className="block text-[14px] leading-[1.2] font-medium whitespace-normal">{r.under}</span>}</span><span className="max-web:hidden">{getFullTeamName(r.team, r.league)}</span></td>
                   {cols.map((c, k) => cell(c, r.cells[k], k))}
                   {last ? <td className="pl-7 web:pl-9 pr-4"><span className="flex items-center gap-x-5 whitespace-nowrap">{r.extra}</span></td> : <td className="pl-4" />}
                 </tr>
@@ -178,8 +178,7 @@ export function Ledger({ groups, cols, rows, totals = [], last, hint, label = 'S
           <tfoot>
             {totals.map(t => (
               <tr key={t.label} className="h-10 web:h-[42px] text-white border-t-[3px] border-ice" style={{ background: t.hue }}>
-                <th scope="row" className="sticky left-0 z-[1] pl-4 font-extrabold whitespace-nowrap" style={{ background: t.hue }}>{t.label}<span className="max-web:hidden">, {t.n}</span></th>
-                <td className="font-extrabold whitespace-nowrap max-web:pr-2"><span className="web:hidden">{t.n}</span></td>
+                <th scope="row" className="sticky left-0 z-[1] pl-4 font-extrabold whitespace-nowrap" style={{ background: t.hue }}>{t.label}, {t.n}</th>
                 {cols.map((c, k) => cell(c, t.cells[k], k, true))}
                 <td />
               </tr>

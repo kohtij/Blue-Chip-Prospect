@@ -143,7 +143,7 @@ export function coachingTier(coach) {
 /** The trophy case as the career pages draw it (home/Career): the year each one was won in, and which cup or medal it is. */
 export const shelfOf = (coach) => trophyCase(coach).map(t => ({
   name: t.name.replace(/ [gsb](?=old$|ilver$|ronze$)/, m => m.toUpperCase()), years: t.years.map(y => y + 1),
-  cup: t.name === 'Memorial Cup' ? 'MEM' : (coach.history || []).some(s => s.champion && s.cup === t.name) ? t.league : null,
+  cup: t.name === 'Memorial Cup' ? 'MEM' : t.kind === 'cup' ? t.league : null,
   metal: (t.name.match(/gold|silver|bronze/i) || [])[0]?.toLowerCase()
 }));
 

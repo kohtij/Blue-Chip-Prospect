@@ -6,8 +6,8 @@
 // each round filled in as the rounds are played, so his opponent is always
 // the club that came through the other side of his part of the bracket, and
 // every other series is played out on the clubs' strengths.
-import { bracketFormat, seedBracket } from '../utils/playoffBracket';
-import { getOpponentPool } from '../data/teams';
+import { bracketFormat, seedBracket } from '../utils/playoffBracket.js';
+import { getOpponentPool, getTeamData } from '../data/teams.js';
 
 /**
  * The draw off the final table (ids, best first). null when he isn't in it,
@@ -101,4 +101,27 @@ export function playOut(draw, r, opts) {
     d = playRound(d, k, { ...opts, bestOf: opts.rounds[k].bestOf, mine: null });
   }
   return d;
+}
+
+/**
+ * The draw as components/PlayoffBracket reads one: a list of rounds, each a
+ * list of series with both clubs and their wins. rounds is the league's, round
+ * the one he's in, and series how his own stands ({ wins, losses }). Another
+ * series has no score until it's over.
+ */
+export function asBracket(draw, { rounds, round, league, team, series }) {
+  const club = (id) => (id ? getTeamData(id, league) || { id, name: id } : { id: 'TBD', name: 'TBD' });
+  return rounds.map(({ teams, bestOf }, r) => {
+    const drawn = r === 0 || (r === 1 && draw.bye) || draw.won[r - 1];
+    const pairs = drawn ? pairsFor(draw, r) : [];
+    return Array.from({ length: teams / 2 }, (_, k) => {
+      const [a, b] = pairs[k] || [];
+      const done = draw.results?.[r]?.[k];
+      const m = { team1: club(a), team2: club(b), wins1: null, wins2: null, ...(r === 1 && draw.bye?.[k].feed != null ? { feed: draw.bye[k].feed } : {}) };
+      if (r === round && (a === team || b === team) && series) return { ...m, wins1: a === team ? series.wins : series.losses, wins2: a === team ? series.losses : series.wins };
+      if (!done?.winner) return m;
+      const [hi, lo] = done.score ? done.score.split('-').map(Number) : [Math.ceil((bestOf || 7) / 2), 0];
+      return { ...m, wins1: done.winner === a ? hi : lo, wins2: done.winner === a ? lo : hi };
+    });
+  });
 }

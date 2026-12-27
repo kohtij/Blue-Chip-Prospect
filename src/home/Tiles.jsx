@@ -13,10 +13,10 @@ export function Board({ look, story, children, foot, className = '' }) {
   return (
     <div className="web:flex-1 web:flex web:justify-center w-full">
       <div className="web:flex web:w-full web:max-w-[1280px]">
-        <section className="relative overflow-hidden web:overflow-visible bleed-left shrink-0 px-4 py-5 web:px-10 web:py-9 web:w-[520px]" style={ground(look)}>{story}</section>
+        <section data-slide className="relative overflow-hidden web:overflow-visible bleed-left shrink-0 px-4 py-5 web:px-10 web:py-9 web:w-[520px]" style={ground(look)}>{story}</section>
         <section className="flex-1 min-w-0 flex flex-col">
-          <div className={`web:flex-1 web:grid ${className}`}>{children}</div>
-          {foot && <div className="px-4 py-4 web:px-10 web:pt-7 web:pb-9">{foot}</div>}
+          <div data-slide className={`web:flex-1 web:grid ${className}`}>{children}</div>
+          {foot && <div data-slide className="px-4 py-4 web:px-10 web:pt-7 web:pb-9">{foot}</div>}
         </section>
       </div>
     </div>
