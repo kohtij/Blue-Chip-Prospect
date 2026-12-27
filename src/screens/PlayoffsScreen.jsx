@@ -7,6 +7,7 @@ import TrophyImage from '../components/TrophyImage';
 import { applyOvrDelta, grudgeAgainst, recomputeOvr } from '../utils/gameHelpers';
 import { Band, Choice, Choices, Crest, Go, Page, Title, Verdict } from '../home/kit';
 import { ground } from '../home/look';
+import Scoreboard from '../home/Scoreboard';
 import { calm, say, titled } from '../home/words';
 import { clubLook } from '../utils/clubLook';
 import { seedMark } from '../utils/bracketTree';
@@ -324,19 +325,12 @@ export default function PlayoffsScreen() {
     );
   };
 
-  // His seed is on the outside of the crest: A1 or WC2 in the NHL, #3 anywhere else.
+  // The seed as the scoreboard has it: A1 or WC2 in the NHL, #3 anywhere else.
   const seedOf = (teamId) => {
     const t = [activeMatch?.team1, activeMatch?.team2].find(x => x && idOf(x) === teamId);
     const mark = seedMark(t?.seedLabel, t?.seed);
     return /^\d/.test(mark) ? `#${mark}` : mark;
   };
-  const half = (teamId, look, n, flip) => (
-    <div className={`flex-1 min-w-0 flex items-center justify-center gap-2.5 web:gap-11 h-[128px] web:h-[clamp(84px,10.5svh,130px)] ${flip ? 'bleed-right flex-row-reverse' : 'bleed-left'}`} style={ground(look)}>
-      {seedOf(teamId) && <b aria-label={`Seed ${seedOf(teamId).replace('#', '')}`} className="wide text-[20px] web:text-[38px] leading-none">{seedOf(teamId)}</b>}
-      <Crest team={teamId} league={lg} on={look} className="w-[60px] h-[54px] web:w-[130px] web:h-[80%]" />
-      {n != null && <span className="worn text-[84px] web:text-[clamp(84px,10.5svh,130px)] leading-[.8] min-w-[52px] web:min-w-[90px] text-center" style={{ '--worn': '8px', '--edge': look.edge }}>{n}</span>}
-    </div>
-  );
   // One game has a score once it's played, and nothing to count before that.
   const [scoreA, scoreB] = isSingleGame ? (over && activeMatch.score1 != null ? [activeMatch.score1, activeMatch.score2] : [null, null]) : [myWins, oppWins];
 
@@ -381,7 +375,7 @@ export default function PlayoffsScreen() {
     <Page>
       {activeMatch && (
         <>
-          <div role="img" aria-label={`${getFullTeamName(myTeamId, lg)} ${scoreA ?? 'against'} ${scoreB ?? ''} ${getFullTeamName(activeOpponentId, lg)}`} className="w-full max-w-[1280px] mx-auto flex">{half(myTeamId, mine, scoreA)}{half(activeOpponentId, theirs, scoreB, true)}</div>
+          <Scoreboard mine={{ team: myTeamId, league: lg, seed: seedOf(myTeamId) }} theirs={{ team: activeOpponentId, league: lg, seed: seedOf(activeOpponentId) }} score={[scoreA, scoreB]} />
           <Band inner="py-4 web:py-3.5 flex flex-col-reverse web:flex-row web:items-center gap-4 web:gap-12">
             <div className="web:w-[700px] shrink-0">{main}
               <div className="web:hidden">{action && <div className="mt-4">{action}</div>}{speech}</div>

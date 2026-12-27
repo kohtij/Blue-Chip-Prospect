@@ -4,6 +4,7 @@ import { Fragment, useState } from 'react';
 import { getConferences, getDivisions, getTeamData } from '../data/teams';
 import { Art, Band, Crest, Go, Page, Press, Split, Steps, Tag, Title } from '../home/kit';
 import { ground } from '../home/look';
+import Scoreboard from '../home/Scoreboard';
 import { say, titled } from '../home/words';
 import { getFullTeamName, shortClub } from '../utils/appHelpers';
 import { clubLook } from '../utils/clubLook';
@@ -136,23 +137,6 @@ export function StandingsTable({ rows, team, league, spots, field, look, target 
 
 // ── A playoff series ────────────────────────────────────────────────────────
 
-/** One club of a series: its seed on the outside, its crest, and its wins toward the middle. A long note (OHL champions) goes under the crest on a phone. */
-function Half({ club, note, n, flip }) {
-  const look = clubLook(club.team, club.league), seed = note?.length < 5;
-  return (
-    <div className={`flex-1 min-w-0 h-[124px] web:h-[clamp(80px,10svh,130px)] px-2.5 web:px-10 flex items-center justify-between gap-2 web:gap-3 ${flip ? 'bleed-right flex-row-reverse text-right' : 'bleed-left'}`} style={ground(look)}>
-      <div className={`min-w-0 web:h-full flex items-center gap-2 web:gap-7 ${flip ? 'flex-row-reverse' : ''}`}>
-        {seed && <b aria-label={`Seed ${note.replace('#', '')}`} className="wide text-[20px] web:text-[38px] leading-none">{note}</b>}
-        <div className={`min-w-0 max-w-[86px] web:max-w-none web:h-full web:flex web:items-center web:gap-5 ${flip ? 'web:flex-row-reverse' : ''}`}>
-          <Crest team={club.team} league={club.league} on={look} className={`w-[56px] h-[50px] web:w-[120px] web:h-[80%] ${flip ? 'max-web:ml-auto' : ''}`} />
-          {note && !seed && <p className="mt-1.5 web:mt-0 text-[13.5px] web:text-[17px] leading-[1.2] font-bold">{note}</p>}
-        </div>
-      </div>
-      {n != null && <span className="worn text-[74px] web:text-[clamp(84px,10.5svh,130px)] leading-[.8]" style={{ '--worn': '7px', '--edge': look.edge }}>{n}</span>}
-    </div>
-  );
-}
-
 /**
  * The games he made no call in, and why they went the way they did: the chance
  * his club had in each of them, built up from what it's made of. odds is
@@ -199,9 +183,7 @@ export function SeriesPage({ mine, theirs, score, games = [], bestOf, now, round
   const size = Math.max(...title.split(' ').map(w => w.length)) > 10 || title.length > 26 ? 44 : 56;
   return (
     <Page>
-      <div role="img" aria-label={`${getFullTeamName(mine.team, mine.league)} ${score ? score[0] : 'against'} ${score ? score[1] : ''} ${getFullTeamName(theirs.team, theirs.league)}`} className="w-full max-w-[1280px] mx-auto flex overflow-visible">
-        <Half club={mine} note={mine.seed} n={score?.[0]} /><Half club={theirs} note={theirs.seed} n={score?.[1]} flip />
-      </div>
+      <Scoreboard mine={mine} theirs={theirs} score={score} />
       {bestOf > 1 && (
         <div className="bleed" style={{ '--ground': look.deep.bg, background: look.deep.bg }}>
           <ol aria-label="The games of the series" className="list-none w-full max-w-[1280px] mx-auto flex gap-[2px] web:gap-[3px] py-[3px]">

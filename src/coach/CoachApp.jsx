@@ -1014,7 +1014,7 @@ export default function CoachApp() {
       const won = result === 'W', lifted = won && stage === 1;
       const leave = (memCup) => finishSeason(coach, { roundsWon: po.roundsWon, champion: true, memCup });
       const page = (props, children) => (
-        <SeriesPage mine={{ team: s.team, league: s.league, seed: `${s.league} champions` }} theirs={{ team: oppId, league: oppLg, seed: `${oppLg} champions` }} bestOf={1}
+        <SeriesPage mine={{ team: s.team, league: s.league, note: `${s.league} Champions` }} theirs={{ team: oppId, league: oppLg, note: `${oppLg} Champions` }} bestOf={1}
                     round={stage} rounds={['Semi-Final', 'Final'].map((name, i) => ({ name, sub: { W: 'Won', L: 'Lost' }[mc.results[i]] || (i === stage ? 'One game' : 'Later') }))} before={`The Memorial Cup, ${stage ? 'Final' : 'Semi-Final'}`} {...props}>{children}</SeriesPage>
       );
       if (!result) {
