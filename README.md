@@ -1,12 +1,12 @@
 # Blue Chip Prospect
 
+![Blue Chip Prospect](screenshots/logo.svg)
+
 A hockey career simulator you play in the browser. You start at 16 in junior hockey and decide everything from there: the draft, the contracts, the trades, and when to stop. Then you can go behind the bench and do it again as a coach.
 
 It's free, there's no account to make, and a career takes about half an hour.
 
 **[Play it at blue-chip-prospect.com](https://blue-chip-prospect.com)**
-
-![The first screen, where you pick a name, position, number, country and junior league](screenshots/create.webp)
 
 ## The Game
 
@@ -50,26 +50,6 @@ It plays the same on a phone.
 - Retire as a player at 25 or older and carry on, or start as a coach at 30
 - Jobs from junior hockey and the ECHL up to the NHL and Europe's top leagues
 - Junior drafts, USHL tenders and the CHL Import Draft by each league's own rules
-
-## Running It Yourself
-
-You need [Node.js](https://nodejs.org) 22.12 or newer.
-
-```
-npm install
-npm run dev
-```
-
-| Command | What it does |
-| --- | --- |
-| `npm run build` | Builds the site into `dist` |
-| `npm run lint` | Checks the code |
-| `npm run test:coach` | Runs the tests for both careers |
-| `npm run check` | Plays whole careers in a browser and looks for errors |
-| `npm run check:coach` | Does the same for coaching careers |
-| `npm run images` | Downloads any logo, flag or crest that's missing |
-
-It's built with React, Vite and Tailwind CSS. Careers are saved in the browser, so there's no server to set up.
 
 ## Who Made It
 
