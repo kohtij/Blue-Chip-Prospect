@@ -11,6 +11,12 @@ import { BLUE, ground } from './look';
 import { perkRow } from './perks';
 import { say } from './words';
 
+// A league's logo goes straight on the club's colour. A white line round it
+// keeps a dark one readable, and one that's all white turns black on a light ground.
+const WHITE = ['SHL', 'J20', 'ALLSV', 'NORU20', 'NORU18'];
+const LINE = ['1.5px 0', '-1.5px 0', '0 1.5px', '0 -1.5px'].map(at => `drop-shadow(${at} 0 #fff)`).join(' ');
+const edgeOf = (league, look) => (!WHITE.includes(league) ? LINE : look.fg === '#FFFFFF' ? undefined : 'brightness(0)');
+
 const NAME = [24, 22, 20]; const NAME2 = [20, 18, 16];
 
 /** The page around them: the title and the story side by side, then the rows. */
@@ -41,8 +47,8 @@ const Column = ({ title, rows, bad }) => (
   </div>
 );
 
-/** art goes where there's no crest, and level is the league, for the coach checker, and badge puts its logo under the club's crest. big is the number that leads, small what it is, lines the facts under it. go and second are { label, onClick }. */
-export default function Offer({ team, league, name, sub, big, small, lines = [], perks = [], flaws = [], go, second, tag, badge, disabled, label, art, level }) {
+/** art goes where there's no crest, and level is the league, for the coach checker. Its logo goes under the club's crest. big is the number that leads, small what it is, lines the facts under it. go and second are { label, onClick }. */
+export default function Offer({ team, league, name, sub, big, small, lines = [], perks = [], flaws = [], go, second, tag, disabled, label, art, level }) {
   const look = team ? offerLook(team, league) : BLUE;
   const full = name || getFullTeamName(team, league);
   return (
@@ -51,7 +57,7 @@ export default function Offer({ team, league, name, sub, big, small, lines = [],
         {art || (
           <div className="self-start web:self-center shrink-0 flex flex-col items-center gap-2.5 web:gap-3">
             <Crest team={team} league={league} on={look} className="w-[76px] h-[72px] web:w-[clamp(84px,9.7vw,124px)] web:h-[clamp(80px,9.2vw,118px)]" alt="" />
-            {badge && LEAGUE_CONFIG[league]?.logo && <span className="w-[76px] h-[50px] web:w-[clamp(84px,8vw,104px)] web:h-[60px] p-1.5 bg-white flex items-center justify-center"><img src={LEAGUE_CONFIG[league].logo} alt={leagueLabel(league)} className="w-full h-full object-contain" /></span>}
+            {LEAGUE_CONFIG[league]?.logo && <img src={LEAGUE_CONFIG[league].logo} alt={leagueLabel(league)} className="w-[64px] h-[40px] web:w-[76px] web:h-[50px] object-contain" style={{ filter: edgeOf(league, look) }} />}
           </div>
         )}
         <div className="min-w-0 flex-1">

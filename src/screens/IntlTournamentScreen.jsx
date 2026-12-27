@@ -12,6 +12,7 @@ import { title } from '../components/minigame/frame';
 import { Art, Band, Go, Page, Press, Stat, Tag, Title } from '../home/kit';
 import { BLUE, ground } from '../home/look';
 import { say, signed, titled } from '../home/words';
+import { useSlide } from '../home/turn';
 import { nationLook } from '../utils/clubLook';
 import { nationKit } from '../utils/kits';
 import { Sides } from '../components/rink/sides';
@@ -211,6 +212,17 @@ export default function IntlTournamentScreen() {
           ? "Get read and you're out, and your escape is already spent."
           : "Get read and you're out, unless you spend your one escape.";
 
+  // The next game is another screen, and so are the letter, the last chance and
+  // how it ended. A result only comes in where the board was.
+  const boardRef = useRef(null);
+  const at = [round?.key, !!lastChance, !!done, !!run.letterIsNew].join();
+  const was = useRef(at);
+  useSlide(`${at}|${!!outcome}`, () => {
+    const whole = was.current !== at;
+    was.current = at;
+    return whole ? document.getElementById('main') : boardRef.current;
+  });
+
   // Every press swaps one block for another of a different height: the board
   // for the result, the result for the next board. When the new one starts
   // above the top of the screen, bring its top back to where the eye is, once
@@ -327,6 +339,7 @@ export default function IntlTournamentScreen() {
         lead={`${round.label}, and your play went nowhere. You have one moment left to save the tournament.`}
         when={`${title(round.label.toLowerCase())}, They Read It`}
         club={nationLook(player.nat, flagFor(player.nat))}
+        versus={round.opponent && { name: round.opponent.name || round.opponent.id, crest: round.opponent.img }}
         started={onIce}
         onStart={() => setOnIce(true)}
         onComplete={handleLastChance}
@@ -411,7 +424,7 @@ export default function IntlTournamentScreen() {
             </div>
           </header>
 
-          <div className="web:flex-1 px-4 py-4 web:px-10 web:pt-4 web:pb-6 min-w-0 web:flex web:flex-col">
+          <div ref={boardRef} className="web:flex-1 px-4 py-4 web:px-10 web:pt-4 web:pb-6 min-w-0 web:flex web:flex-col">
             {live ? (
               <>
                 <div className="flex flex-col-reverse web:flex-row web:items-start web:justify-between gap-3 web:gap-8">

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { getTeamData } from '../data/teams';
 import { Arrow, Band, Choice, Choices, Crest, Go, Lead, Moment, Page, Split, Stat, Title } from '../home/kit';
 import { ground } from '../home/look';
+import { useSlide } from '../home/turn';
 import { say } from '../home/words';
 import Sweater from '../home/Sweater';
 import { surnameOf } from '../data/names';
@@ -65,6 +66,7 @@ const Banner = ({ look, name, number }) => (
 export function NumberScreen({ player, issue, onDone }) {
   // null, or how it went: 'his' (he gets it), 'kept' (the other man does), 'pick' (he left it).
   const [went, setWent] = useState(null);
+  useSlide(went);
   const [now, setNow] = useState(player);
   const { team, league, number } = player;
   const look = clubLook(team, league);

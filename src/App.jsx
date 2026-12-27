@@ -1,4 +1,4 @@
-import  { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
+import  { useState, useEffect, useCallback, useRef } from 'react';
 
 import { nhlTeams, ohlTeams, whlTeams, qmjhlTeams, ushlTeams, shlTeams, liigaTeams, j20Teams, u20Teams, ncaaTeams, nationalities, juniorLeagues, euroLeagues, getOpponentPool, setClubMoves } from './data/teams';
 import { skaterTrainingPool, goalieTrainingPool } from './data/economy';
@@ -23,7 +23,7 @@ import Strip from './home/Strip';
 import { Footer, Toast } from './home/Bits';
 import { juniorDraftHistory } from './utils/juniorDrafts';
 import { AppContext } from './AppContext';
-import { slideIn } from './home/turn';
+import { useSlide } from './home/turn';
 import { NumberScreen, SignedScreen, LetterScreen } from './screens/ArrivalScreen';
 import CreationScreen from './screens/CreationScreen';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -920,22 +920,18 @@ function App() {
   const inCareer = !['creation', 'retirement', 'coach', 'past-career'].includes(screen) || coaching;
   // THE DAY HE GETS THERE. A club may have his number already, and a contract
   // he's just signed gets a page of its own, before whatever screen is next.
-  // After a trade that's right away, and otherwise at his first camp there.
+  // After a trade that's right away, and otherwise at his first camp there. A
+  // letter gets its page the moment he has it, whatever comes next.
   const settled = !inCareer || coaching || ['draft', 'combine', 'transfer', 'negotiation', 'arbitration_minigame', 'minigame'].includes(screen);
   const justCame = player?.arrivedVia?.team === player?.team && player.arrivedVia?.season === (player.stats?.seasonsPlayed || 0);
   const issue = !settled && (screen === 'preseason' || player.justSigned || justCame) ? numberIssue(player) : null;
   const arrival = issue ? <NumberScreen key={issue.kind} player={player} issue={issue} onDone={(p) => { setPlayer(p); window.scrollTo(0, 0); }} />
     : !settled && player.justSigned ? <SignedScreen player={player} next={screen === 'preseason' ? 'Go to Pre-Season' : 'Carry On'} onDone={() => { setPlayer(p => ({ ...p, justSigned: null })); window.scrollTo(0, 0); }} />
-      : !settled && screen !== 'event' && player.newLetter && player[player.newLetter === 'C' ? 'isCaptain' : 'isAlternate'] ? <LetterScreen key="letter" player={player} letter={player.newLetter} next="Carry On" onDone={() => { setPlayer(p => ({ ...p, newLetter: null })); window.scrollTo(0, 0); }} /> : null;
+      : inCareer && !coaching && player.newLetter && player[player.newLetter === 'C' ? 'isCaptain' : 'isAlternate'] ? <LetterScreen key="letter" player={player} letter={player.newLetter} next="Carry On" onDone={() => { setPlayer(p => ({ ...p, newLetter: null })); window.scrollTo(0, 0); }} /> : null;
   // A different screen slides in (home/turn).
   const root = useRef(null);
-  const shown = [page, arrival?.key ?? !!arrival, screen, screen === 'coach' && player.coach?.phase].join();
-  const lastShown = useRef(shown);
-  useLayoutEffect(() => {
-    if (lastShown.current === shown) return;
-    lastShown.current = shown;
-    slideIn(root.current.querySelector(':scope > .home') || mainRef.current);
-  }, [shown]);
+  const shown = [page, arrival?.key ?? !!arrival, screen, screen === 'event' && activeEvent?.title, screen === 'playoffs' && playoffs?.activeRoundIndex].join();
+  useSlide(shown, () => root.current.querySelector(':scope > .home') || mainRef.current);
   const openPage = (name) => { setPage(name); window.scrollTo(0, 0); };
   const closePage = () => { setPage(null); window.scrollTo(0, 0); };
 

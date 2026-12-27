@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { useAppContext } from '../AppContext';
 import { findMinigame } from '../data/minigames';
 import { getStakes, momentLine, seasonMoment } from '../utils/stakes';
-import { LEAGUE_CONFIG, getOpponentPool, getPrimaryRival, getTeamData } from '../data/teams';
+import { LEAGUE_CONFIG, getOpponentPool, getPrimaryRival } from '../data/teams';
 import { matchKits } from '../utils/kits';
 import { getFullTeamName } from '../utils/appHelpers';
 import { withTeamArticle } from '../utils/format';
 import LivePlay from '../components/minigame/LivePlay';
 import { title } from '../components/minigame/frame';
-import { clubLook } from '../utils/clubLook';
+import { clubLook, crestOn } from '../utils/clubLook';
 
 // The frame a live-play moment happens in.
 //
@@ -17,7 +17,7 @@ import { clubLook } from '../utils/clubLook';
 
 export default function MinigameScreen() {
   const {
-    activeMinigame, handleInteractiveResult, minigameContext, minigameStarted,
+    activeMinigame, handleInteractiveResult, memCup, minigameContext, minigameStarted,
     player, playoffs, seasonRecap, setMinigameStarted
   } = useAppContext();
 
@@ -45,17 +45,20 @@ export default function MinigameScreen() {
   }) : null));
   const stakes = moment ? { ...baseStakes, label: moment.label } : baseStakes;
   const matchup = moment ? {
-    opp: moment.opp,
     line: momentLine(moment.kind, ...[false, true].map(start => withTeamArticle(getFullTeamName(moment.opp, player.league), player.league, start)), moment.race)
   } : null;
 
   // What the two sides wear, home or road. In a final it's the club across from
   // him, and at camp it's his own club in white, since it's a scrimmage.
-  const [clubs] = useState(() => {
+  const [{ clubs, opp }] = useState(() => {
     const series = where === 'finals' ? playoffs?.bracket?.[playoffs.activeRoundIndex]?.find(m => m.isPlayerSeries) : null;
     const across = [series?.team1, series?.team2].map(t => t?.id).find(id => id && id !== player.team);
     const camp = where === 'camp';
-    return matchKits(player.team, player.league, camp ? player.team : moment?.opp || across, camp || Math.random() < 0.5);
+    const them = moment?.opp || across;
+    return {
+      clubs: matchKits(player.team, player.league, camp ? player.team : them, camp || Math.random() < 0.5),
+      opp: where === 'memcup' ? memCup?.opp : them && { team: them, league: player.league }
+    };
   });
 
   // The moment travels with the result, so the season recap says what was won,
@@ -66,6 +69,7 @@ export default function MinigameScreen() {
     gameId: mg?.id, title: mg?.title, setup: mg?.desc, stakes: stakes.label
   });
   if (!mg) return null;
+  const club = clubLook(player.team, player.league);
   return (
     <LivePlay
       type={mg.gameType}
@@ -75,8 +79,9 @@ export default function MinigameScreen() {
       name={mg.title}
       story={mg.read}
       lead={matchup?.line}
-      when={title(stakes.label.toLowerCase()) + (matchup ? `, Against ${getTeamData(matchup.opp, player.league)?.city || matchup.opp}` : '')}
-      club={clubLook(player.team, player.league)}
+      when={title(stakes.label.toLowerCase())}
+      versus={opp && { name: getFullTeamName(opp.team, opp.league), crest: crestOn(opp.team, opp.league, club.fg === '#FFFFFF') }}
+      club={club}
       started={minigameStarted}
       onStart={() => setMinigameStarted(true)}
       onComplete={done}

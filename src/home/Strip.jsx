@@ -159,8 +159,9 @@ export function StripFrame({ label, look, crest, name, letter, line, type, overa
           </div>
           <Ratings items={ratings} changes={changes} className="mt-[9px] web:mt-0" />
           {/* As wide with one button in it as with all of them, so the numbers beside it stay put. */}
-          <div className="mt-[9px] web:mt-0 flex flex-wrap gap-1.5 web:ml-1 web:w-[308px]">{buttons}{retire}
+          <div className="mt-[9px] web:mt-0 flex flex-wrap gap-1.5 web:ml-1 web:w-[308px]">{buttons}
             <button type="button" onClick={toggle} aria-expanded={open} aria-label={fold} title={open ? 'Hide' : fold} className="press max-web:!hidden shrink-0 w-[46px] h-[46px] !flex items-center justify-center">{chevron}</button>
+            {retire}
           </div>
         </div>
       </div>

@@ -7,6 +7,7 @@ import Champions from '../home/Champions';
 import { Crest, Go, Lead, Onward, Page, Split, Steps, Title } from '../home/kit';
 import { ground, useLook } from '../home/look';
 import { playoffLine } from '../home/stats';
+import { useSlide } from '../home/turn';
 import { say } from '../home/words';
 import { getFullTeamName } from '../utils/appHelpers';
 import { centralScouting } from '../utils/draftNight';
@@ -30,6 +31,7 @@ export default function MemorialCupScreen() {
   const { handleEndMemCup, memCup, player, seasonRecap, setMemCup, triggerMinigame } = useAppContext();
   // The league title he came in on, before the tournament starts.
   const [lifted, setLifted] = useState(false);
+  useSlide(lifted);
   const look = useLook();
   const year = seasonYear(player) + 1;
 
@@ -98,7 +100,7 @@ export default function MemorialCupScreen() {
         )}
         <Onward>
           {lost ? <Go onClick={handleEndMemCup}>Season Review</Go>
-            : <Go onClick={() => { if (memCup.status === 'semi_won') setMemCup({ round: 1, status: 'playing' }); triggerMinigame('memcup'); }}>Play the {isFinal ? 'Final' : 'Semi-Final'}</Go>}
+            : <Go onClick={() => { setMemCup({ round: isFinal ? 1 : 0, status: 'playing', opp: vs }); triggerMinigame('memcup'); }}>Play the {isFinal ? 'Final' : 'Semi-Final'}</Go>}
         </Onward>
       </Split>
     </Page>

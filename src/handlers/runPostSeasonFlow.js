@@ -908,7 +908,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
       const isG = player.pos === 'G';
       setPlayer(p => ({ ...p, storylines: { ...(p.storylines || {}), rivalGameYear: nextYear } }));
       setActiveEvent({
-        title: `👀 YOU AND ${who.toUpperCase()}`, from: { team: classRival.team, league: currentLg },
+        title: `👀 YOU AND ${who.toUpperCase()}`, against: { team: classRival.team, league: currentLg },
         desc: `${who} was drafted the same year as you, and people have compared the two of you ever since. Tonight you play ${club}, and the papers have made the game about you and him.`,
         choices: [
           {

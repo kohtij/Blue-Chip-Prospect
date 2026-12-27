@@ -31,6 +31,8 @@ function Side({ rounds, flip, phone, W, league, me, look, needs, single, started
   const H = rowH * rounds[0].teams.length;
   const X = (k) => (flip ? W - w - k * (w + gap) : k * (w + gap));
   const Y = (k, i) => (i + 0.5) * rowH * 2 ** k;
+  // How long the longest seed is, so the crests stand under one another.
+  const seeds = w < 130 ? 0 : Math.max(...rounds[0].teams.map(t => String((t && seedMark(t.seedLabel, t.seed)) || '').length));
   const lines = [];
   rounds.forEach(({ series }, k) => {
     if (k === n - 1 || reseeds) return;
@@ -61,9 +63,9 @@ function Side({ rounds, flip, phone, W, league, me, look, needs, single, started
         const wins = m && m.wins1 != null && started(k) && !single(k) && (m.team1?.id === t.id || m.team2?.id === t.id) ? winsOf(m, t.id) : null;
         return (
           <div key={`${k}-${i}`} title={t.name} className={`absolute flex items-center px-2 gap-1.5 ${flip ? 'flex-row-reverse' : ''} ${mine || out ? '' : 'bg-white text-ink'} ${out && !mine ? 'opacity-70' : ''}`} style={{ ...at, ...(mine ? ground(look) : {}) }}>
+            {seeds > 0 && k === 0 && <span className="text-[14px] leading-none font-medium text-center opacity-80 shrink-0" style={{ width: seeds * 9 + 1 }}>{seedMark(t.seedLabel, t.seed)}</span>}
             {w > 70 && <Crest team={t.id} league={league} on={mine ? look : out ? 'dark' : 'light'} alt="" className={phone ? 'w-[22px] h-[18px]' : 'w-7 h-[22px]'} />}
             <b className={`flex-1 text-[14px] web:text-[15px] leading-none !font-extrabold ${flip ? 'text-right' : ''}`}>{label(t)}</b>
-            {!phone && k === 0 && seedMark(t.seedLabel, t.seed) && <span className="text-[14px] leading-none font-medium opacity-80">{seedMark(t.seedLabel, t.seed)}</span>}
             {wins != null && <b className="text-[17px] web:text-[18px] leading-none !font-black tabular-nums">{wins}</b>}
           </div>
         );
@@ -114,7 +116,7 @@ export default function PlayoffBracket({ playoffs, player }) {
   );
 
   return (
-    <Band look={look.deep} as="div" role="region" aria-label="Playoff bracket" className="web:flex-1" inner="py-5 web:py-3.5">
+    <Band look={look.deep} as="div" role="region" aria-label="Playoff bracket" inner="py-5 web:py-3.5">
       <div className="max-web:hidden flex items-center justify-between gap-4">
         {sides[0] && <Side rounds={sides[0]} W={470} {...props} />}
         <div className="flex-1 min-w-0 flex flex-col items-center text-center">

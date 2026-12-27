@@ -72,9 +72,10 @@ export const formatLeagueName = (league) => {
 export const NO_ARTICLE_LEAGUES = ['SHL', 'LIIGA', 'KHL', 'SWISS', 'DEL', 'ICEHL', 'CZECH', 'SLOVAK', 'J20', 'U20',
   ...Object.keys(EXTRA_LEAGUES).filter(id => !['EIHL', 'AIHL'].includes(id))];
 
-// His rule for the leagues over there as well: in SHL, in KHL, in Czech
-// Extraliga, and the NHL with its "the".
-const LEAGUE_NAME_NO_THE = [...NO_ARTICLE_LEAGUES, 'EIHL'];
+// A league with a name of its own goes without "the": in Liiga, in
+// HockeyAllsvenskan, in Mestis. So does one named by its age: in J20. The rest
+// have it, as the NHL does: the SHL, the KHL, the Czech Extraliga.
+const LEAGUE_NAME_NO_THE = ['LIIGA', 'ALLSV', 'ETTAN', 'MESTIS', 'SUOMI', 'NOR1', 'J20', 'U20', 'J18', 'U20M', 'U18', 'U18M', 'DENU20', 'DENU18', 'NORU20', 'NORU18'];
 
 export const leagueWithArticle = (league) => {
   const formatted = formatLeagueName(league);

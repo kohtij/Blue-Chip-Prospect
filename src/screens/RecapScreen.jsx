@@ -10,6 +10,7 @@ import { FeedbackNote } from '../home/Bits';
 import Moments from '../home/Moments';
 import { playoffLine } from '../home/stats';
 import { ground } from '../home/look';
+import { useSlide } from '../home/turn';
 import { AroundTheLeague, Board, YearTiles } from '../home/Tiles';
 import { say } from '../home/words';
 import { getFullTeamName } from '../utils/appHelpers';
@@ -84,6 +85,7 @@ function Scouting({ b, before }) {
 export default function RecapScreen() {
   const { advanceToOffseason, isJunior, player, playoffs, seasonEvents, seasonRecap, setActiveEvent, setPlayer, setScreen, unlockAchievement } = useAppContext();
   const [seen, setSeen] = useState(false);
+  useSlide(seen);
   const [open, setOpen] = useState(false);
   const r = seasonRecap || {};
   const story = recapStory({ player, playoffs, seasonRecap, isJunior });

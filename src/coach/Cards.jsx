@@ -68,7 +68,7 @@ export function PickPage({ look, team, league, title, line, after, steps, at, on
 /** The steps of the preseason: any one that's been made, or is next, opens with a tap. */
 function StepBar({ steps, at, look, onStep }) {
   return (
-    <div className="bleed" style={{ '--ground': look.deep.bg, background: look.deep.bg, color: look.deep.fg }}>
+    <div data-still className="bleed" style={{ '--ground': look.deep.bg, background: look.deep.bg, color: look.deep.fg }}>
       <ol className="list-none w-full max-w-[1280px] mx-auto flex">
         {steps.map((s, i) => (
           <li key={s.name} className={`flex-1 min-w-0 flex ${i === at ? '' : 'border-r-2 border-white/15 last:border-0'}`}>

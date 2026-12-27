@@ -753,7 +753,7 @@ export const echlTeams = [
   { id: 'RC',  conf: 'West', div: 'Mountain', city: 'Rapid City', name: 'Rush', bg: '#C8102E', color: '#000000', rival: 'IDH', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/rapid_city_rush.png' },
   { id: 'TAH', conf: 'West', div: 'Mountain', city: 'Tahoe', name: 'Knight Monsters', bg: '#087888', color: '#B89858', rival: 'IDH', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/tahoe_knight_monsters.png' },
   { id: 'TUL', conf: 'West', div: 'Mountain', city: 'Tulsa', name: 'Oilers', bg: '#00205B', color: '#C8102E', rival: 'WIC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/tulsa_oilers.png' },
-  { id: 'NMG', conf: 'West', div: 'Mountain', city: 'New Mexico', name: 'Goatheads', bg: '#5B2C6F', color: '#E4B429', rival: 'TUL', logo: '' },
+  { id: 'NMG', conf: 'West', div: 'Mountain', city: 'New Mexico', name: 'Goatheads', bg: '#5B265E', color: '#CB9A54', rival: 'TUL', logo: '' },
   { id: 'WIC', conf: 'West', div: 'Mountain', city: 'Wichita', name: 'Thunder', bg: '#00205B', color: '#A2AAAD', rival: 'TUL', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/wichita_thunder.png' }
 ];
 

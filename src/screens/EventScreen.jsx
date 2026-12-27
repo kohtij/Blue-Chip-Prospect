@@ -293,12 +293,13 @@ export default function EventScreen() {
 
   // AND EVERYTHING ELSE: the story on the left, what he can do on the right.
   const rival = isRivalryNight && getPrimaryRival(player.team, player.league);
+  const vs = activeEvent.against || (rival ? { team: rival.id, league: player.league } : null);
   const long = Math.max(...title.split(' ').map(w => w.length));
   const simple = only && !only.outs.length && !only.choice.isRisky && !only.choice.contract;
   return (
     <Page key={raw}>
       <Split look={look} story={(
-        <Story look={look} {...who} vs={rival ? { team: rival.id, league: player.league } : null} title={title}
+        <Story look={look} {...who} vs={vs} title={title}
                size={long > 11 ? 50 : title.length > 24 ? 54 : title.length > 14 || long > 9 ? 62 : 80} after={activeEvent.bill && <Bill bill={activeEvent.bill} />}>
           {words(activeEvent.desc)}
         </Story>

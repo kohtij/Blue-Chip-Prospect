@@ -157,7 +157,7 @@ export function thousandGames(player) {
   const where = clubs > 1 ? `for ${clubs} clubs` : 'and never for anybody else';
   return [
     `Tonight is your 1,000th game in the NHL. When you came out for the warm-up, every man on the team was wearing ${player.number ? `number ${player.number}` : 'your number'} with ${surnameOf(player.name)} on the back. Nobody would say whose idea it was.`,
-    `The first one was for ${withTeamArticle(getFullTeamName(first, 'NHL'), 'NHL')}${nhl[0]?.year ? ` in the ${nhl[0].year}-${String((nhl[0].year + 1) % 100).padStart(2, '0')} season` : ''}. You've played ${nhl.length} seasons since then ${where}. It comes to ${did}${cups ? `, and ${cups > 1 ? `${cups} Stanley Cups` : 'a Stanley Cup'}` : ''}.`,
+    `You played your first NHL game for ${withTeamArticle(getFullTeamName(first, 'NHL'), 'NHL')}${nhl[0]?.year ? ` in the ${nhl[0].year}-${String((nhl[0].year + 1) % 100).padStart(2, '0')} season` : ''}. You've played ${nhl.length} seasons since then ${where}. It comes to ${did}${cups ? `, and ${cups > 1 ? `${cups} Stanley Cups` : 'a Stanley Cup'}` : ''}.`,
     "Your family is at centre ice with the Silver Stick. The scoreboard is showing a clip of your first shift, and the bench is laughing at your haircut. Then somebody hands you a microphone."
   ].join('\n');
 }

@@ -46,10 +46,19 @@ export function awardReason(award, r, player, leagues) {
     case 'teamGoalie': return `Your club allowed the fewest goals in the league, and you stopped ${sv} of what came at you.`;
     case 'perseverance': return 'A full season and a good one, a year after an injury ended the last one early.';
     case 'community': return 'For the charity nights and hospital visits, and the city noticed.';
-    case 'leadership': return `Captain of a side that finished #${r.standings || '-'}, with the room behind you.`;
+    case 'leadership': return `You captained a club that finished ${r.standings ? ordinal(r.standings) : 'the season'}, and the whole room was behind you.`;
     case 'regular': return `Your club finished first in the league.`;
-    default: return null;
+    case 'playoffMvp': return player.pos === 'G'
+      ? `You stopped ${(r.playoffSaves / (r.playoffShots || 1)).toFixed(3).replace('0.', '.')} of the shots you faced over ${r.playoffGames} playoff games and won the title. You were voted the best player of the playoffs.`
+      : `You had ${(r.playoffG || 0) + (r.playoffA || 0)} points in ${r.playoffGames} playoff games and won the title. You were voted the best player of the playoffs.`;
   }
+  const did = player.pos === 'G' ? `a ${sv} save percentage over ${gp} games` : `${r.g || 0} goals and ${pts} points in ${gp} games`;
+  if (/^(NHL|AHL) All-Star$/.test(award)) return `You were picked for the All-Star Game in the middle of the season, and you finished the year with ${did}.`;
+  if (/1st Team All-American/.test(award)) return `You were named one of the six best players in college hockey, with ${did}.`;
+  if (/1st All-Star Team|All-Star$/.test(award)) return `You were named one of the six best players in the league at the end of the season, with ${did}.`;
+  const country = String(award).match(/\((\w+) Player of the Year\)$/)?.[1];
+  if (country) return `The best ${country} player of the year, in any league. They gave it to you for ${did}.`;
+  return `You won it with ${did}.`;
 }
 
 /** How the year ended: { title, ending, text }, with what the tiles need to know about it. */

@@ -9,6 +9,7 @@ import { clubLook } from '../utils/clubLook';
 import { Art, BigCrest, Choice, Choices, FromTo, Go, Moment, Page, Split, Story, Tag } from '../home/kit';
 import { RATINGS } from '../home/look';
 import { titled } from '../home/words';
+import { useSlide } from '../home/turn';
 import bag from '../art/bag.svg?raw';
 
 // WHAT KIND OF PLAYER HE IS, PICKED BEFORE HIS FIRST GAME.
@@ -20,6 +21,7 @@ export default function PreseasonScreen() {
   const { activeTrainings, advanceToOffseason, currentYear, handleTrain, player, setPlayer, setStatChanges, checkEarlyDemotion } = useAppContext();
   
   const [rosterMoveNotice, setRosterMoveNotice] = useState(null);
+  useSlide(rosterMoveNotice?.title);
   const hasChecked = useRef(false);
 
   // A challenge can start with a man who has known for years (utils/challenges).

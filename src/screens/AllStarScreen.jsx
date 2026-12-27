@@ -13,6 +13,7 @@ import AllStarSaveStreak from '../components/AllStarSaveStreak';
 import { Choice, Choices, Gains, Go, Lead, Onward, Page, Press, Split, Steps, Tag, Title } from '../home/kit';
 import { BLUE } from '../home/look';
 import { signed } from '../home/words';
+import { useSlide } from '../home/turn';
 
 const getHostCities = (league) => {
     switch(league) {
@@ -68,6 +69,7 @@ export default function AllStarScreen() {
   const isCaptain = player.ovr >= 90 || player.fanStatus >= 600;
 
   const [phase, setPhase] = useState(saved?.phase || 'intro');
+  useSlide(phase);
   // The captain's draft philosophy starts on a sensible default rather than
   // being a screen of its own. It buffs the skills competition, so having one
   // selected is strictly better than being made to pick one before you are

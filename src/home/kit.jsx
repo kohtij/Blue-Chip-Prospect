@@ -108,7 +108,7 @@ export const Tag = ({ children, bg = '#0A7A3D', fg = '#fff' }) => (
 export function Outs({ outs, className = '' }) {
   const many = outs.length > 2;
   return (
-    <span className={`flex web:flex-col web:shrink-0 ${many ? 'web:w-[232px]' : 'web:w-[212px]'} text-white max-web:flex-wrap ${className}`}>
+    <span className={`flex web:flex-col web:shrink-0 web:w-[232px] text-white max-web:flex-wrap ${className}`}>
       {outs.map((o, i) => (
         <span key={i} className={`flex-1 max-web:!basis-[46%] flex px-3.5 py-2 web:px-5 ${o.first || many ? `items-center justify-between gap-2 ${many ? 'max-web:!px-3 web:!px-3.5 web:!py-1' : ''}` : 'items-baseline gap-2 web:flex-col web:items-start web:justify-center web:gap-1'}`}
               style={{ background: o.bg || (o.bad ? '#C2122B' : '#0A7A3D') }}>
@@ -164,7 +164,7 @@ export const Flag = ({ nat, src, className = 'w-7 h-[18px]' }) => <img src={src 
 /** Where you are in something with steps: [{ name, sub }]. */
 export function Steps({ steps, at, look = BLUE }) {
   return (
-    <ol className="bleed" style={{ '--ground': look.deep.bg, background: look.deep.bg, color: look.deep.fg }}>
+    <ol data-still className="bleed" style={{ '--ground': look.deep.bg, background: look.deep.bg, color: look.deep.fg }}>
       <li className="w-full max-w-[1280px] mx-auto list-none">
         <ol className="flex">
           {steps.map((s, i) => (

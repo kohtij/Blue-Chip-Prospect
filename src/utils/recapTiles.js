@@ -141,17 +141,16 @@ export function recapTiles(player, r, story) {
 
   // A trophy each, with what won it.
   const leagues = [...new Set([year?.league, (year?.stints || []).at(-1)?.league, player.league].filter(Boolean))];
-  Array.from(new Set(r.awards || [])).filter(aw => !/1st team all-star/i.test(String(aw))).forEach(aw => {
+  Array.from(new Set(r.awards || [])).filter(aw => !/1st team all-star|BROKE .* RECORD/i.test(String(aw))).forEach(aw => {
     const img = getAwardImage(aw);
     // What it's for is in brackets in the name, and the line under it says so already.
-    const [, name, purpose] = String(aw).match(/^(.*?)(?: \((.*)\))?$/);
-    const why = awardReason(aw, r, player, leagues) || (purpose ? `${purpose}.` : null);
-    add(`aw-${aw}`, { label: /^the /i.test(name) || !/Trophy|Award|Cup/.test(name) ? name : `The ${name}`, won: true, img, line: why || 'It was yours this year.' });
+    const [, name] = String(aw).match(/^(.*?)(?: \((.*)\))?$/);
+    add(`aw-${aw}`, { label: /^the /i.test(name) || !/Trophy|Award|Cup/.test(name) ? name : `The ${name}`, won: true, img, line: awardReason(aw, r, player, leagues) });
   });
 
-  if (nhl && r.g >= 92) add('rec-g', { label: 'An NHL Record', won: true, big: r.g, line: "You broke Gretzky's single-season goal record of 92." });
-  if (nhl && mine >= 215) add('rec-p', { label: 'An NHL Record', won: true, big: mine, line: "You broke Gretzky's single-season points record of 215." });
-  if (nhl && isG && r.sho >= 15) add('rec-s', { label: 'An NHL Record', won: true, big: r.sho, line: "You broke Tony Esposito's modern single-season shutout record of 15." });
+  if (nhl && r.g > 92) add('rec-g', { label: 'An NHL Record', won: true, big: r.g, line: "You broke Gretzky's single-season goal record of 92." });
+  if (nhl && mine > 215) add('rec-p', { label: 'An NHL Record', won: true, big: mine, line: "You broke Gretzky's single-season points record of 215." });
+  if (nhl && isG && r.sho > 15) add('rec-s', { label: 'An NHL Record', won: true, big: r.sho, line: "You broke Tony Esposito's modern single-season shutout record of 15." });
 
   if (r.beatRivalRound && !r.lostToRival) add('beat', {
     label: 'The Rivalry', crest: r.beatRivalId ? { team: r.beatRivalId, league: story.titleLg } : null,

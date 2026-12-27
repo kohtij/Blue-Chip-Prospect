@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAppContext } from '../AppContext';
 import logo from '../art/logo.svg';
 import playerArt from '../art/player.svg';
@@ -15,7 +15,7 @@ import { CHALLENGES, doneChallenges } from '../utils/challenges';
 import { clubLook } from '../utils/clubLook';
 import { leagueNation, usualHand } from '../utils/peers';
 import { Achievements, Challenges, HallOfRecords, HowToPlay } from './FirstPages';
-import { slideIn } from '../home/turn';
+import { useSlide } from '../home/turn';
 
 const LONGEST_NAME = 30;
 
@@ -228,12 +228,7 @@ export default function CreationScreen() {
 
   const back = () => { setPage('new'); window.scrollTo(0, 0); };
   // Each of these is a screen of its own, and so is coming back.
-  const at = useRef(page);
-  useLayoutEffect(() => {
-    if (at.current === page) return;
-    at.current = page;
-    slideIn(document.getElementById('main'));
-  }, [page]);
+  useSlide(page);
   if (page === 'challenges') return <Challenges saved={saved} onBack={back} />;
   if (page === 'achievements') return <Achievements unlocked={unlockedAchievements} onBack={back} />;
   if (page === 'records') return <HallOfRecords onBack={back} />;

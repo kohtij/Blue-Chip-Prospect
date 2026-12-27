@@ -34,12 +34,14 @@ export function Stage({ hud, above, children, verdict, caption, ask, keys }) {
     <div className={`hi ${g.still ? 'wait' : ''} ${g.club.fg === '#FFFFFF' ? 'dark' : ''}`} style={{ '--club': g.club.bg, '--on': g.club.fg }}>
       <div className="hi-panel">
         <div className="hi-head">
-          {g.club.crest && <img src={g.club.crest} alt="" />}
-          {g.club.flag && <img src={g.club.flag} alt="" className="hi-flag" />}
+          <div className={`hi-sides ${g.versus ? 'two' : ''}`}>
+            {g.club.crest && <img src={g.club.crest} alt="" />}
+            {g.club.flag && <img src={g.club.flag} alt="" className="hi-flag" />}
+            {g.versus && <><span>vs.</span><img src={g.versus.crest} alt={g.versus.name} className={g.club.flag ? 'hi-flag' : ''} /></>}
+          </div>
           <div>
             <h1 tabIndex={-1}>{g.title.split(' ').map((w, i) => <Fragment key={i}>{i > 0 && ' '}<span className="hi-word">{w}</span></Fragment>)}</h1>
             <p className="hi-when">{g.when}</p>
-            {g.versus && <p className="hi-versus"><span>vs.</span><img src={g.versus.crest} alt="" />{g.versus.name}</p>}
           </div>
         </div>
         <p className="hi-story">{g.lead && <span className="hi-lead">{g.lead} </span>}{g.story}</p>

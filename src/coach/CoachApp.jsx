@@ -48,6 +48,7 @@ import tv from '../art/tv.svg?raw';
 import { getPlayoffTrophyImage } from '../data/awards';
 import Champions from '../home/Champions';
 import { Art, Flag, Go, Page, Press, Stat, Verdict } from '../home/kit';
+import { useSlide } from '../home/turn';
 import { BLUE } from '../home/look';
 import Offer, { OfferPage } from '../home/Offer';
 import { plainTitle, say, titled } from '../home/words';
@@ -353,6 +354,8 @@ export default function CoachApp() {
     try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }
     catch { window.scrollTo(0, 0); }
   }, [page]);
+  // What a page of the review has been answered with is another page of it.
+  useSlide([page, c0?.phase === 'review' && Object.values(c0.review || {}).filter(Boolean).length].join('|'));
   if (!player?.coach) {
     return (
       <Page alone><div className="max-w-[640px] mx-auto px-4 py-16"><Go onClick={handleNewGame}>Start a New Career</Go></div></Page>
@@ -619,7 +622,7 @@ export default function CoachApp() {
       <OfferPage look={look} title={fired && !coach.review?.tv ? 'Let Go' : contractUp ? 'Your Next Contract' : 'Job Offers'} line={fired && !coach.review?.tv && !coach.farewell ? line.replace(/talk\.$/, 'talk, and so does the network.') : line}
                  after={cold && <p className="max-w-[1280px] mx-auto px-4 web:px-10 pb-7 text-[16px] web:text-[18px] leading-[1.45] font-medium">{say(`${cold.name} ${cold.owns ? 'owns' : 'runs'} ${withTeamArticle(getFullTeamName(cold.team, cold.league), cold.league)} now. The two of you never got on when ${cold.coach ? 'he coached you' : 'you played together'}, and he isn't calling.`)}</p>}>
         {canStay && (
-          <Offer team={coach.job.team} league={coach.job.league} badge tag="Your Club" big={money(coach.job.salary)} small={`/year, ${coach.job.years} ${coach.job.years === 1 ? 'year' : 'years'} left`}
+          <Offer team={coach.job.team} league={coach.job.league} tag="Your Club" big={money(coach.job.salary)} small={`/year, ${coach.job.years} ${coach.job.years === 1 ? 'year' : 'years'} left`}
                  lines={['Head coach', boss(coach.owner >= 60 ? 'The owner is happy with you' : coach.owner >= 40 ? 'The owner is watching closely' : 'The owner is losing patience')]}
                  perks={rows(byId(OFFER_TRAITS, coach.job.trait)?.perks)} flaws={rows(byId(OFFER_TRAITS, coach.job.trait)?.flaws)}
                  go={{ label: 'Stay', onClick: () => save(toNextSeason(player, coach, state)) }} />
@@ -633,7 +636,7 @@ export default function CoachApp() {
           // so the tag isn't a mystery.
           const move = coach.job && !o.resign ? Math.sign(jobRank(o.league) - jobRank(coach.job.league)) : 0;
           return (
-            <Offer key={`${o.league}:${o.team}`} team={o.team} league={o.league} level={o.league} badge
+            <Offer key={`${o.league}:${o.team}`} team={o.team} league={o.league} level={o.league}
                    tag={o.resign ? 'Extension' : o.parent ? 'Your NHL Parent Club' : o.own ? 'Your Own Club' : o.wanted ? 'For Your Challenge' : o.hall ? 'They Want a Hall of Famer' : o.old ? 'Your Old Club' : o.gm ? titled(`${friendWas(o.gm)} ${o.gm.owns ? 'owns it' : 'runs it'}`) : move > 0 ? 'A Step Up' : move < 0 ? 'A Step Down' : null}
                    big={money(o.salary)} small={o.own ? '/year, for as long as you like' : `/year, ${o.years} ${o.years === 1 ? 'year' : 'years'}`}
                    lines={[
@@ -940,7 +943,7 @@ export default function CoachApp() {
     const difficulty = gameDifficulty(0.5 + 0.4 * (po.round / Math.max(1, po.rounds.length - 1)), coach);
     if (po.view === 'prep') {
       body = (
-        <CoachMinigame team={s.team} league={s.league} opp={po.opponent} key={`prep-${s.year}`} kind={PREP_CALL.game} title={PREP_CALL.gameTitle} lead={PREP_CALL.blurb.replace('{opp}', withTeamArticle(opp, s.league))} versus={opp} stakes={round.name} difficulty={difficulty}
+        <CoachMinigame team={s.team} league={s.league} opp={po.opponent} versus={opp} key={`prep-${s.year}`} kind={PREP_CALL.game} title={PREP_CALL.gameTitle} lead={PREP_CALL.blurb.replace('{opp}', withTeamArticle(opp, s.league))} versus={opp} stakes={round.name} difficulty={difficulty}
                        onComplete={(won) => {
                          const gains = won ? { [MINIGAME_ATTR.prep]: 1 } : {};
                          const after = { ...coach, ...raiseAttrs(coach, gains) };

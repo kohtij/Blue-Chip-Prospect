@@ -42,12 +42,15 @@
   font-weight: 900;
   font-stretch: 125%;
   letter-spacing: -.03em;
+  /* Every digit as wide as the next, so 81 and 82 stand in the same place. */
+  font-variant-numeric: tabular-nums;
   text-wrap: balance;
 }
 @utility head {
   font-weight: 800;
   font-stretch: 110%;
   letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums;
   text-wrap: balance;
 }
 @utility worn {
@@ -96,6 +99,10 @@
   .home [tabindex="-1"]:focus { outline: none; }
   .home button { text-align: left; touch-action: manipulation; }
 }
+
+/* A projected pick going by: up from under for a better one, down from over for a worse. */
+@keyframes pick-step { from { transform: translateY(var(--way)); opacity: .3; } }
+.pick-step { animation: pick-step .16s ease-out; }
 
 /* One picked and the rest fade, for as long as the answer is on its way. */
 .picking > [aria-pressed=false] { opacity: .34; transition: opacity .2s; }

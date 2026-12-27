@@ -12,7 +12,7 @@
 .hi { --r: var(--narrow); --ih: calc(100cqw * var(--r)); }
 .hi.wait .hi-ice > :not(.hi-gate) { pointer-events: none; }
 /* The game is dealt again at the start, so what it says about itself waits until then. */
-.hi.wait :is(.hi-line, .hi-say, .hi-clip, .hi-answers span) { visibility: hidden !important; }
+.hi.wait :is(.hi-line, .hi-say, .hi-clip, .hi-answers) { visibility: hidden !important; }
 .hi-word { white-space: nowrap; }
 .hi-arrow { width: 26px; height: 26px; flex-shrink: 0; }
 .hi-keys { display: none; }
@@ -29,16 +29,20 @@
 .hi-panel { background: var(--club); color: var(--on); }
 .hi-head img { display: block; object-fit: contain; }
 .hi-flag { border: 3px solid #fff; }
-.hi .hi-head .hi-versus { display: flex; align-items: center; gap: 8px; order: -1; margin-top: 8px; font-size: 17px; line-height: 1.15; font-weight: 800; }
-.hi .hi-head .hi-versus img { width: 34px; height: 30px; margin: 0; object-position: center; }
+/* His club, and the one he's up against beside it. */
+.hi-sides { display: flex; align-items: center; gap: 18px; font-size: 24px; font-weight: 800; }
+.hi .hi-sides.two img { object-position: center; }
 .hi-story { font-weight: 500; line-height: 1.45; text-wrap: pretty; }
-.hi-hud { display: flex; flex-direction: column; }
+/* Its rows share their columns, so a clock's bar is as long as the blocks over it. */
+.hi-hud { display: grid; grid-template-columns: auto 1fr auto; }
+.hi-hud > * { grid-column: 1 / -1; }
+.hi-hud > .hi-row { display: grid; grid-template-columns: subgrid; }
 .hi-line { line-height: 1.35; font-weight: 800; text-wrap: balance; }
 .hi-say { display: flex; align-items: center; }
 .hi-row b { white-space: nowrap; }
 .hi-row { display: flex; align-items: center; gap: 14px; }
 .hi-row b { font-weight: 500; font-stretch: 105%; }
-.hi-row strong { line-height: .9; }
+.hi-row strong { line-height: .9; font-variant-numeric: tabular-nums; }
 .hi-blocks { flex: 1; display: flex; gap: 6px; }
 .hi-blocks i { flex: 1; background: var(--track); }
 .hi-blocks i.on { background: var(--lit); }
@@ -156,18 +160,20 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
   @media (pointer: fine) { .hi .hi-keys { display: block; margin-top: 18px; font-size: 15px; line-height: 1.4; font-weight: 500; text-wrap: balance; } }
   /* Its colour runs on to the edge of the screen. */
   .hi .hi-panel { order: 2; flex: 1; min-width: 0; padding: 40px; box-shadow: 0 0 0 100vmax var(--club); clip-path: inset(0 -100vmax 0 0); }
-  .hi .hi-head img { width: 150px; height: 104px; object-position: left; margin-bottom: 22px; }
+  .hi .hi-sides { margin-bottom: 22px; }
+  .hi .hi-head img { width: 150px; height: 104px; object-position: left; }
+  .hi .hi-sides.two img:not(.hi-flag) { width: auto; max-width: 118px; }
   .hi .hi-head img.hi-flag { width: auto; height: 64px; }
   .hi .hi-when { font-size: 18px; }
   .hi .hi-head img { flex-shrink: 0; }
-  .hi .hi-head > div { display: flex; flex-direction: column-reverse; }
+  .hi .hi-head > div:last-child { display: flex; flex-direction: column-reverse; }
   .hi h1 { font-size: 50px; margin-top: 10px; }
   .hi .hi-story { font-size: 18px; margin-top: 16px!important; }
   .hi .hi-hud { margin-top: 26px; gap: 16px; font-size: 20px; }
   .hi .hi-line { margin-top: 24px!important; font-size: 20px; min-height: 81px; }
   .hi .hi-hud>* { min-height: 36px; }
   .hi .hi-panel>.hi-row { margin-top: 26px; font-size: 20px; }
-  .hi .hi-row strong { font-size: 38px; min-width: 86px; text-align: right; }
+  .hi .hi-row strong { font-size: 38px; min-width: 2.75em; text-align: right; }
   .hi .hi-blocks i, .hi .hi-bar { height: 26px; }
   .hi .hi-ice { order: 1; width: min(62.5%, calc((100svh - var(--below)) / (var(--r) + var(--also))), 800px); gap: 6px; }
   @media (height >= 860px) { .hi .hi-ice { width: min(100% - 430px, calc((100svh - var(--dash) - var(--below)) / (var(--r) + var(--also)))); } }
@@ -200,7 +206,8 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
 @media (max-height: 820px) {
   @container hi-frame (min-width: 900px) {
     .hi .hi-panel { padding: 26px 40px; }
-    .hi .hi-head img { height: 76px; margin-bottom: 14px; }
+    .hi .hi-sides { margin-bottom: 14px; }
+    .hi .hi-head img { height: 76px; }
     .hi .hi-head img.hi-flag { height: 52px; }
     .hi h1 { font-size: 44px; }
     .hi .hi-story { font-size: 17px; margin-top: 12px !important; }
@@ -218,7 +225,9 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
   .hi .hi-panel { padding: 18px 16px 18px; }
   .hi .hi-head { display: flex; align-items: center; gap: 12px; }
   .hi .hi-head img { width: 62px; height: 48px; flex-shrink: 0; }
-  .hi .hi-head img.hi-flag { width: 56px; height: auto; }
+  .hi .hi-sides { gap: 8px; font-size: 15px; }
+  .hi .hi-sides.two img { width: 50px; height: 42px; }
+  .hi .hi-head .hi-sides img.hi-flag { width: 48px; height: auto; }
   .hi .hi-when { display: block; margin-top: 4px; font-size: 15px; }
   .hi h1 { font-size: 27px; }
   .hi .hi-story { font-size: 16px; margin-top: 12px!important; }
@@ -227,7 +236,7 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
   .hi .hi-line { font-size: 17px; padding: 12px 16px 0; min-height: 66px; display: flex; align-items: center; justify-content: center; text-align: center; }
   .hi .hi-hud>* { min-height: 26px; }
   .hi .hi-panel>.hi-row { margin-top: 14px; font-size: 17px; }
-  .hi .hi-row strong { font-size: 26px; min-width: 58px; text-align: right; }
+  .hi .hi-row strong { font-size: 26px; min-width: 2.75em; text-align: right; }
   .hi .hi-blocks i, .hi .hi-bar { height: 18px; }
   .hi .hi-btns { padding: 14px 16px 24px; min-height: 130px; }
   .hi .hi-btn { font-size: 17px!important; padding: 0 4px; gap: 8px; min-height: 92px; }

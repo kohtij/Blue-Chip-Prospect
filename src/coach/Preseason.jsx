@@ -30,6 +30,7 @@ import fourlines from '../art/systems/fourlines.svg?raw';
 import stars from '../art/systems/stars.svg?raw';
 import { ground } from '../home/look';
 import { say, titled } from '../home/words';
+import { useSlide } from '../home/turn';
 import { clubLook } from '../utils/clubLook';
 
 // Each system on the ice, his club going left to right.
@@ -90,6 +91,7 @@ export default function Preseason({ coach, state, save, bank = 0, onPay = () => 
   // first without a pick, or the last, until he moves.
   const open = STEPS.findIndex(([k]) => !made(picks, k));
   const step = s.call ?? (open === -1 ? STEPS.length - 1 : open);
+  useSlide(step);
   const setStep = (i) => { save({ ...coach, season: { ...s, call: i } }); window.scrollTo(0, 0); };
   const setPick = (key, id) => save({ ...coach, season: { ...s, call: step, picks: { ...picks, [key]: id } } });
   // A paid option comes out of his own bank, a share of his salary, so it

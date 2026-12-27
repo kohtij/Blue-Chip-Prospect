@@ -4,10 +4,12 @@ import bench from '../art/bench.svg?raw';
 import bike from '../art/bike.svg?raw';
 import { projectDraftPick } from '../utils/draftScouting';
 import { isPress } from '../utils/a11y';
+import { calm } from '../utils/play';
 import { isDefence } from '../utils/production';
 import { Arrow, Art, Choice, Choices, Go, Lead, Onward, Page, Split, Stat, Steps, Title, Verdict } from '../home/kit';
 import { BLUE } from '../home/look';
 import { say } from '../home/words';
+import { useSlide } from '../home/turn';
 
 const SCOUTS = [
   { name: 'Old-School GM', trait: 'GRIT', wants: 'toughness', desc: 'Values toughness, physical play, and hard-nosed traditional hockey.' },
@@ -94,6 +96,24 @@ const Clock = ({ ms, total, count, label }) => (
     <div className="mt-3 web:mt-5 h-[18px] web:h-[26px] bg-[#C3CED9]"><div className="h-full bg-picked" style={{ width: `${Math.max(0, (ms / total) * 100)}%`, transition: `width ${TICK_MS}ms linear` }} /></div>
   </div>
 );
+// His projected pick, counted from where he was to where the week put him.
+const ON_THE_WAY = 700;
+function Moving({ from, to, children }) {
+  const [at, setAt] = useState(() => (calm() ? to : from));
+  useEffect(() => {
+    if (from === to || calm()) return undefined;
+    // Every pick on the way, or twenty-four of them where he moved further than that.
+    const steps = Math.min(24, Math.abs(to - from)), each = Math.min(260, 1500 / steps);
+    let n = 0, tick;
+    const wait = setTimeout(() => {
+      tick = setInterval(() => { n += 1; setAt(Math.round(from + (to - from) * n / steps)); if (n >= steps) clearInterval(tick); }, each);
+    }, ON_THE_WAY);
+    return () => { clearTimeout(wait); clearInterval(tick); };
+  }, [from, to]);
+  const way = at === from ? 0 : Math.sign(from - to);
+  return <b className={`wide block text-[72px] web:text-[118px] leading-[.85] overflow-hidden transition-colors ${way > 0 ? 'text-good' : way < 0 ? 'text-bad' : ''}`}><span className="sr-only">{children(to)}</span><span key={at} aria-hidden="true" className={way ? 'pick-step block' : 'block'} style={{ '--way': `${way * 45}%` }}>{children(at)}</span></b>;
+}
+
 const BIG = 'press wide w-full min-h-[150px] web:min-h-[190px] !text-center text-[40px] web:text-[64px] leading-none select-none touch-manipulation';
 
 export default function CombineScreen() {
@@ -111,6 +131,7 @@ export default function CombineScreen() {
 
   const [interviewData, setInterviewData] = useState(saved?.interviewData || null);
   const [interviewResult, setInterviewResult] = useState(saved?.interviewResult || null);
+  useSlide(combinePhase === 2 && !interviewData ? 1 : combinePhase);
 
   const posGroup = player.pos === 'G' ? 'G' : isDefence(player.pos) ? 'D' : 'F';
   // A summer at a combine-prep gym is worth a point on the test. See utils/staff.
@@ -411,14 +432,16 @@ export default function CombineScreen() {
   // The combine feeds the scouting file at its full -4..+8 resolution, and the
   // projection below is the real one: the same call the draft itself makes,
   // against where an average week would have left him.
-  const verdict = combineScore > 0 && projectDraftPick(player, combineScore, false).pick === projectDraftPick(player, 0, false).pick ? 'A good week. You were already where the scouts had you, and you gave nobody a reason to move you.' : combineScore >= 6 ? 'You were the best player at the combine. TV analysts say teams are considering trading up for you.'
+  const verdict = combineScore > 0 && projectDraftPick(player, combineScore, false).pick === projectDraftPick(player, 0, false).pick ? 'A good week. You were already where the scouts had you, and you gave nobody a reason to move you.'
+    : combineScore < 0 && projectDraftPick(player, combineScore, false).pick === projectDraftPick(player, 0, false).pick ? 'A poor week, but the scouts have watched you all year, and it didn’t move you on their boards.'
+    : combineScore >= 6 ? 'You were the best player at the combine. TV analysts say teams are considering trading up for you.'
     : combineScore >= 3 ? 'An excellent week. Scouts are moving you up their boards.'
       : combineScore >= 1 ? 'A solid showing. You helped your draft stock.'
         : combineScore === 0 ? 'An average showing. Your on-ice tape will have to do the talking.'
           : combineScore >= -2 ? 'A poor week in testing. Some clubs have cooled on you.' : 'A disastrous week. You fell down draft boards all over the league.';
   const projected = projectDraftPick(player, combineScore, false), before = projectDraftPick(player, 0, false);
   const moved = before.pick - projected.pick, spots = Math.abs(moved);
-  const pick = (p) => (p.pick > 224 ? '-' : p.pick);
+  const pick = (n) => (n > 224 ? '-' : n);
   return (
     <Page alone>
       {top}
@@ -429,9 +452,9 @@ export default function CombineScreen() {
         </>
       )}>
         <div className="flex items-center justify-around pb-5 web:pb-8 text-center">
-          <div><b className="wide block text-[72px] web:text-[118px] leading-[.85] text-[#5E6E7E]">{pick(before)}</b><span className="label block mt-3 text-[15px] web:text-[19px]">Before the Combine</span></div>
+          <div><b className="wide block text-[72px] web:text-[118px] leading-[.85] text-[#5E6E7E]">{pick(before.pick)}</b><span className="label block mt-3 text-[15px] web:text-[19px]">Before the Combine</span></div>
           <Arrow className="!w-10 !h-10 web:!w-16 web:!h-16" />
-          <div><b className="wide block text-[72px] web:text-[118px] leading-[.85]">{pick(projected)}</b><span className="label block mt-3 text-[15px] web:text-[19px]">{projected.pick > 224 ? 'Undrafted, Projected' : `Round ${projected.round}, Projected`}</span></div>
+          <div><Moving from={before.pick} to={projected.pick}>{pick}</Moving><span className="label block mt-3 text-[15px] web:text-[19px]">{projected.pick > 224 ? 'Undrafted, Projected' : `Round ${projected.round}, Projected`}</span></div>
         </div>
         <div className="flex flex-col gap-2 web:gap-3">
           {testResult && <Verdict title={testName} line={`${testResult.finalScore} ${testResult.unit}`} word={testResult.pts > 0 ? 'Strong' : testResult.pts < 0 ? 'Weak' : 'Average'} good={testResult.pts > 0 ? true : testResult.pts < 0 ? false : null} />}
