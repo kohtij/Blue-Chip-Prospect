@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useAppContext } from '../AppContext';
 import { LEAGUE_CONFIG, getConferences, getOpponentPool, getPlayoffRounds, getPrimaryRival, getTeamData } from '../data/teams';
-import { getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
+import { getFullTeamName, getPlayoffTitles, placeOf } from '../utils/appHelpers';
 import { clubKey } from '../utils/clubs';
 import { advanceFrontOffices, ensureFrontOffices } from '../utils/frontOffice';
 import { clubRecord, placeIn, projectedTable } from '../utils/leagueState';
@@ -886,7 +886,7 @@ export default function CoachApp() {
         body = (
           <CallPage look={nhl} team={s.callUp} league="NHL" steps={SEASON_STEPS} at={s.card} title="A Call From the NHL"
                     text={`${withTeamArticle(getFullTeamName(s.callUp, 'NHL'), 'NHL', true)} fired their head coach this morning. The GM wants you behind their bench tonight, for the rest of this season and the next.`}
-                    options={[{ label: 'Take the Job', go: true }, { label: `Stay in ${getTeamData(s.team, s.league)?.city || 'Your Job'}` }]}
+                    options={[{ label: 'Take the Job', go: true }, { label: `Stay in ${placeOf(s.team, s.league)}` }]}
                     onPick={(o) => (o.go ? takeCallUp() : saveSeason({ callUp: null, callUpDeclined: true }))} />
         );
       }

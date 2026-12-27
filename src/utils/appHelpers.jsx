@@ -96,6 +96,11 @@ export const getFullTeamName = (teamId, league) => {
   return t.name || t.id || 'UNKNOWN';
 };
 
+/** Where a club plays: Berlin for Eisbären Berlin. A club in Europe has a place, and its name is the whole of it. */
+export const placeOf = (teamId, league) => { const t = getTeamData(teamId, league); return t?.place || t?.city || getFullTeamName(teamId, league); };
+/** What a club goes by in a few words: Toronto, but Eisbären Berlin. */
+export const goesBy = (teamId, league) => getTeamData(teamId, league)?.city || getFullTeamName(teamId, league);
+
 // Quality of the training programmes a club can put in front of a player. An
 // NHL
 // room with the staff behind you offers better camps than a junior club on a

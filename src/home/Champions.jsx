@@ -1,8 +1,7 @@
 // WINNING IT: the trophy standing on the word Champions, for every cup there
 // is. On a phone both words go together under it.
 import { getPlayoffTrophyImage } from '../data/awards';
-import { getTeamData } from '../data/teams';
-import { championsOf, getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
+import { championsOf, getFullTeamName, getPlayoffTitles, goesBy, placeOf } from '../utils/appHelpers';
 import { clubLook } from '../utils/clubLook';
 import { Band, Crest, Go, Page, Stat } from './kit';
 import { say } from './words';
@@ -17,8 +16,7 @@ const titleWord = (league) => WORDS[league] || championsOf(getPlayoffTitles(leag
 
 /** One line of the night, by what was won. */
 function storyOf(league, team, { first, conference }) {
-  const club = getTeamData(team, league) || {};
-  const city = club.city || club.name || 'Your club';
+  const city = placeOf(team, league);
   const cup = getPlayoffTitles(league).cupName;
   return {
     NHL: 'Your name goes on the Stanley Cup. It came down the line from the captain, and then it was in your hands.',
@@ -29,7 +27,7 @@ function storyOf(league, team, { first, conference }) {
     LIIGA: `Kanada-malja is lifted in ${city}, and it takes two of you to hold it.`
   }[league] || (['OHL', 'WHL', 'QMJHL'].includes(league)
     ? `The gloves go up and the bench empties. ${city} wins the ${league}, and the Memorial Cup is next.`
-    : `The final horn goes and the gloves go with it. The ${cup.replace(/^the /i, '')} is ${city}’s${conference ? `, and so is the ${conference}` : ''}.`);
+    : `The final horn goes and the gloves go with it. The ${cup.replace(/^the /i, '')} is ${goesBy(team, league)}’s${conference ? `, and so is the ${conference}` : ''}.`);
 }
 
 /** How far the letters of Champions reach at a size of 1. */

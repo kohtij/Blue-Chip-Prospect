@@ -6,11 +6,11 @@
 // the same strip (coach/CoachDashboard.jsx), made of the pieces here.
 import { useState } from 'react';
 import { useAppContext } from '../AppContext';
-import { juniorLeagues, nationalities, nhlAndAhl } from '../data/teams';
+import { LEAGUE_CONFIG, juniorLeagues, nationalities, nhlAndAhl } from '../data/teams';
 import { bonusCeiling, salaryParts } from '../utils/bonuses';
 import { clubPerksHere } from '../utils/clubPerks';
 import { clubLook } from '../utils/clubLook';
-import { accruedSeasons, formatMoney, getActiveStat, isRestricted, onNhlContract, resolveRole, summariseStints } from '../utils/gameHelpers';
+import { accruedSeasons, formatLeagueName, formatMoney, getActiveStat, isRestricted, onNhlContract, resolveRole, summariseStints } from '../utils/gameHelpers';
 import { getFullTeamName } from '../utils/appHelpers';
 import { leagueLabel, shootsOf } from '../utils/peers';
 import { depthAhead, roomFor } from '../utils/roster';
@@ -23,6 +23,9 @@ import { seasonBits } from './stats';
 
 const ONE = { web: [26, 23, 20], phone: [18, 16.5, 15] };
 const TWO = { web: [20, 18, 16], phone: [15, 14] };
+const CLUB = { web: [15, 14, 13], phone: [14, 13] };
+// Where the league's own name says more than its code, or is shorter than what a sentence calls it.
+const leagueOf = (lg) => (['J20', 'U20', 'SWISS'].includes(lg) ? LEAGUE_CONFIG[lg].name : formatLeagueName(lg));
 
 /** One small number of a band: 61 Games. short is what a phone has room for. */
 export function Bit({ v, l, short, className = '' }) {
@@ -135,8 +138,12 @@ export function StripFrame({ label, look, crest, name, letter, line, type, overa
   const who = (size) => (
     <div className="flex-1 min-w-0">
       <Fit text={name} one={ONE[size]} two={TWO[size]} className="head leading-[1.05]" />
-      <div className="mt-0.5 web:mt-1 flex items-center gap-1.5 text-[13px] web:text-[16px] whitespace-nowrap">{letter && <Letter letter={letter} look={look} />}{line}</div>
-      {type && <div className="head mt-0.5 web:mt-1 text-[13px] web:text-[16px] leading-[1.2]">{type}</div>}
+      {crest.team && <>
+        <Fit text={getFullTeamName(crest.team, crest.league)} one={CLUB[size]} two={[13]} className="mt-0.5 leading-[1.2] font-bold" />
+        <div className="mt-px text-[13px] web:text-[14px] leading-[1.2] font-semibold">{leagueOf(crest.league)}</div>
+      </>}
+      <div className="mt-0.5 flex items-center gap-1.5 text-[13px] web:text-[14px] leading-[1.2] whitespace-nowrap">{letter && <Letter letter={letter} look={look} />}{line}</div>
+      {type && <div className="head mt-0.5 text-[13px] web:text-[14px] leading-[1.2]">{type}</div>}
     </div>
   );
   const total = (
@@ -150,7 +157,7 @@ export function StripFrame({ label, look, crest, name, letter, line, type, overa
     <section aria-label={label} className="strip home max-web:relative z-20 web:contents">
       {/* On the web it's frozen to the bottom of the window until the page gets to where it belongs, above the bands and the footer. */}
       <div className="strip-row relative z-10 bg-white web:sticky web:z-30 web:shadow-[0_-8px_24px_rgb(20_18_14/.10)]">
-        <div className="relative max-w-[1280px] mx-auto px-4 pt-2.5 pb-[11px] web:px-10 web:py-0 web:min-h-[100px] web:flex web:items-center web:gap-4">
+        <div className="relative max-w-[1280px] mx-auto px-4 pt-2.5 pb-[11px] web:px-10 web:py-0 web:min-h-[108px] web:flex web:items-center web:gap-4">
           <div className="flex items-center gap-2.5 web:gap-4 web:flex-1 min-w-0">
             <Crest {...crest} className="w-[42px] h-[34px] web:w-20 web:h-[60px] mr-1 web:mr-2" />
             <div className="contents web:hidden">{who('phone')}</div>

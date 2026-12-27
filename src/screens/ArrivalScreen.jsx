@@ -1,21 +1,19 @@
 // THE DAY HE GETS THERE: the number on his back if somebody has it already, and
 // the contract he's just signed. App puts these over whatever comes next.
 import { useState } from 'react';
-import { getTeamData } from '../data/teams';
 import { Arrow, Band, Choice, Choices, Crest, Go, Lead, Moment, Page, Split, Stat, Title } from '../home/kit';
 import { ground } from '../home/look';
 import { useSlide } from '../home/turn';
 import { say } from '../home/words';
 import Sweater from '../home/Sweater';
 import { surnameOf } from '../data/names';
-import { getFullTeamName } from '../utils/appHelpers';
+import { getFullTeamName, goesBy, placeOf } from '../utils/appHelpers';
 import { clubLook } from '../utils/clubLook';
 import { capFanStatus, formatMoney3, withTeamArticle } from '../utils/gameHelpers';
 import { seasonYear } from '../utils/season';
 import { freeNumber, numbersLike, withNumber } from '../utils/sweater';
 import { bannersOf, retiredFor } from '../data/retiredNumbers';
 
-const cityOf = (team, league) => getTeamData(team, league)?.city || getFullTeamName(team, league);
 const WATCH = 40000, SALE = 60000;
 const TIMES = ['', 'one season', 'two seasons', 'three seasons', 'four seasons', 'five seasons', 'six seasons', 'seven seasons', 'eight seasons', 'nine seasons', 'ten seasons'];
 
@@ -45,7 +43,7 @@ function NewNumber({ player, look, taken, onPick }) {
         ))}
       </div>
       {bad ? <p role="status" className="mt-4 bg-white px-4 py-4 text-[16px] web:text-[18px] font-semibold">{bad}</p>
-        : <Go className="mt-3 web:mt-[18px]" onClick={() => onPick(n)}>{`Wear ${n} in ${cityOf(team, league)}`}</Go>}
+        : <Go className="mt-3 web:mt-[18px]" onClick={() => onPick(n)}>{`Wear ${n} in ${placeOf(team, league)}`}</Go>}
     </>
   );
 }
@@ -71,7 +69,7 @@ export function NumberScreen({ player, issue, onDone }) {
   const { team, league, number } = player;
   const look = clubLook(team, league);
   const panel = { ...look, ...look.deep };
-  const city = cityOf(team, league);
+  const city = placeOf(team, league);
   const man = issue.man, last = man && surnameOf(man.name);
   const bank = player.stats?.earnings || 0;
   const after = (p, { money = 0, fans = 0, mates = 0 }) => ({
@@ -126,8 +124,8 @@ export function NumberScreen({ player, issue, onDone }) {
 export function SignedScreen({ player, next, onDone }) {
   const { team, league, justSigned: s } = player;
   const look = clubLook(team, league), college = league === 'NCAA';
-  const from = seasonYear(player), city = cityOf(team, league);
-  const title = college ? `Off to Play for the ${city}` : s.matched ? `${city} Matched It` : s.traded ? `Traded to ${city}` : s.isNew ? `Signed in ${city}` : `Staying in ${city}`;
+  const from = seasonYear(player), city = placeOf(team, league), club = goesBy(team, league);
+  const title = college ? `Off to Play for the ${city}` : s.matched ? `${club} Matched It` : s.traded ? `Traded to ${club}` : s.isNew ? `Signed in ${city}` : `Staying in ${city}`;
   return (
     <Page alone>
       <Band look={look} className="overflow-hidden web:flex-1 web:flex" inner="web:min-h-[580px] pt-5 pb-7 web:py-9 web:flex web:flex-col web:items-end web:justify-end">
@@ -167,7 +165,7 @@ export function LetterScreen({ player, letter, country = null, next, onDone }) {
     </div>
   );
   return (
-    <Moment look={country ? look.deep : { ...look, ...look.deep }} title={captain ? `Captain of ${country ? country.name : cityOf(team, league)}` : 'You Wear the A'} art={art}
+    <Moment look={country ? look.deep : { ...look, ...look.deep }} title={captain ? `Captain of ${country ? country.name : goesBy(team, league)}` : 'You Wear the A'} art={art}
             note={captain ? (country ? 'Everybody back home will know who’s wearing it.' : 'The C stays on for as long as you’re here.') : 'An alternate speaks to the officials when the captain is off the ice.'} go={<Go onClick={onDone}>{next}</Go>}>
       <p>{country ? (captain ? `The federation gave you the C, so you lead ${whose} at this tournament. The coaches told the room at the first practice, and nobody looked surprised.` : `The federation gave you an A. You're one of the men ${whose} will be looking to at this tournament.`)
         : captain ? `You're the new captain of ${whose}. The equipment manager had the letter sewn on before you got to your stall, and he wouldn't let you see it until the room was full.`

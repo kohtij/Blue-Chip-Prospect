@@ -117,16 +117,16 @@
 :root { --dash: 0px; }
 @media (width >= 1200px) {
   .strip-row { bottom: 0; }
-  html:has(.strip-row) { scroll-padding-bottom: 116px; }
+  html:has(.strip-row) { scroll-padding-bottom: 124px; }
   /* On a short window a minigame needs all of it. */
   :has(> main .hi-frame) > .player-strip .strip-row { position: relative; }
 }
 @media (width >= 1200px) and (height >= 860px) {
-  :root { --dash: 144px; }
+  :root { --dash: 152px; }
   .home-foot { position: sticky; bottom: 0; z-index: 30; }
   .strip-row { bottom: 44px; }
   :has(> main .hi-frame) > .player-strip .strip-row { position: sticky; }
-  html:has(.strip-row) { scroll-padding-bottom: 160px; }
+  html:has(.strip-row) { scroll-padding-bottom: 168px; }
 }
 
 /* The Chosen One and the Hall of Fame plaque catch the light. */
