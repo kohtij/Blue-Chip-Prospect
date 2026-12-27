@@ -13,7 +13,13 @@ const base = { name: 'Antonio Ferreira', number: 8, team: 'DAL', league: 'NHL', 
 test('a retired number stops him, and only at that club', () => {
   assert.equal(numberIssue(base).kind, 'retired');
   assert.equal(numberIssue({ ...base, team: 'TOR' }), null);
-  assert.equal(numberIssue({ ...base, seasonHistory: [] }), null);
+});
+test('a junior is stopped too, from his first camp, and never asked for his number', () => {
+  const junior = { ...base, number: 87, team: 'HAL', league: 'QMJHL', seasonHistory: [] };
+  assert.deepEqual(numberIssue(junior), { kind: 'retired', by: 'Crosby' });
+  assert.equal(numberIssue(withNumber(junior, 78)), null);
+  assert.equal(numberIssue({ ...junior, number: 20 }), null);
+  assert.equal(numberIssue({ ...junior, seasonHistory: [{ team: 'HAL', league: 'QMJHL' }] }), null);
 });
 test('a new number is his from then on, and the old club keeps the old one', () => {
   const p = withNumber(base, 88);

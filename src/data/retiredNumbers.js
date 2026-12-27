@@ -1,14 +1,15 @@
 // NUMBERS NOBODY WEARS ANY MORE.
 //
 // What each club has hanging from its roof, as "number name", lowest first. Two
-// players on one number are two banners. A club that isn't here has no list
-// yet, or nothing retired, and stops nobody from wearing anything.
+// players on one number are two banners. A club that isn't here has nothing
+// retired, and stops nobody from wearing anything.
 //
-// The NHL's is Wikipedia's of December 2026, checked against NHL.com for Boston
-// and Los Angeles. Kopitar's goes up on 24 February 2027, before any career in
-// the game can end. Germany's is eishockey-statistiken.de's of the same month,
-// without Krefeld's. The AHL's is Wikipedia's club pages', also of December
-// 2026, numbers retired and not only honoured, and so is the OHL's.
+// All of it is as of December 2026, with what goes up later that same season
+// (Kopitar's in Los Angeles, Gourde's in Victoriaville) already in. The NHL's
+// is Wikipedia's, checked against NHL.com for Boston and Los Angeles, and the
+// AHL's is Wikipedia's club pages'. The CHL's is those pages with the OHL, WHL
+// and QMJHL Arena Guides and the clubs' own news, retired and not only honoured.
+// Germany's is eishockey-statistiken.de's, without Krefeld's.
 const CLUBS = {
   NHL: {
     ANA: '8 Selanne;9 Kariya;27 Niedermayer',
@@ -44,27 +45,71 @@ const CLUBS = {
   },
   AHL: {
     CHI_AHL: '1 Young;11 Maltais',
+    CLE: '1 Bower;9 Glover;15 Callander;27 Michayluk',
     COL_AHL: '12 Nelson;17 Tobler;23 Schneekloth;27 Williamson;89 Pankewicz',
     GR: '7 Picard;10 Hoggan;24 Richards',
     HER: '3 Keller;3 Mathers;8 Nykoluk;9 Kullman;9 Tookey;16 Lamoureux;16 Marshall;17 Bourque',
+    HFD: '12 Gernander',
     MB: '12 Keane;21 Roy',
     MIL: '9 Wittliff;14 Berry;14 McNeill;20 Haydar;26 Hrkac;27 Lecours;44 Cavallini;44 Willison',
     PRO: '25 Cave',
     ROC: '6 Armstrong;9 Gage;9 Gamble',
-    TEX: '23 Morin'
+    SD: '20 O’Ree',
+    SPR: '2 Shore;23 Murray',
+    TEX: '23 Morin',
+    TUC: '14 Cunningham'
   },
   OHL: {
     BAR: '10 Hawerchuk;13 Clifford;18 Little',
     ERI: '97 McDavid',
-    GUE: '18 Fendley',
+    GUE: '18 Fendley;24 Callahan;32 Brown;44 Bertuzzi;92 O’Neill',
     KGN: '29 Clifford',
     KIT: '1 The Fans',
     LDN: '5 Ramage;8 Ciccarelli;9 Sittler;19 Shanahan;22 Marsh;61 Nash;88 Kane;91 Bolland;94 Perry',
+    MIS: '3 Kelly;9 Keon',
     OSH: '2 Orr;9 Andreychuk;9 Tilson;17 O’Reilly;22 Tanti;27 Savard;88 Lindros;91 Tavares',
+    OTT: '7 Potvin;7 Wilson;14 Lee;15 Smith;44 Campbell',
     OWS: '14 Snyder',
+    SAG: '22 Saad;89 Trocheck',
     SAR: '91 Stamkos',
+    SSM: '1 Vanbiesbrouck;4 Hartsburg;5 Foote;7 Carter;10 Francis;19 Thornton;99 Gretzky',
     SUD: '6 Carlyle;8 Schutt;10 Duguay;14 Staal;15 Hunter;17 Foligno',
-    WIN: '18 Renaud'
+    WIN: '4 Hall;6 Ellis;9 Bowler;9 Graves;14 Henrique;14 Jovanovski;14 Ott;15 Godden;18 Renaud;23 Miller'
+  },
+  WHL: {
+    BDN: '4 McCrimmon',
+    CGY: '20 Moran',
+    EVT: '2 Love',
+    KAM: '4 Hawgood;8 Recchi;20 Evason;26 Evtushevski;28 Niedermayer;30 Dubnyk;44 Brown',
+    MED: '8 McDonald;9 Lysiak',
+    MJW: '9 Fleury;24 Buchberger;25 Keane;28 Smyth',
+    POR: '15 Yaremchuk;21 Neely',
+    PRA: '4 Manson;9 Modano;16 Hodgson',
+    REG: '1 Staniowski;7 Eberle;8 Hornung;9 Gillies;12 Wickenheiser;14 Sobchuk;15 Callander;16 Derkatch;16 Sillinger;17 Hicke',
+    SAS: '7 Ashton;7 Pinder;10 Skrudland;12 Bourne;15 Federko;22 Clark',
+    SCB: '8 Kresse;9 Kruger;11 Ruff;22 Mantyka',
+    SEA: '10 Goodall;12 Marleau',
+    SPO: '9 Johnson;14 Whitney',
+    TCA: '8 Sakic;14 Barnes;14 Klassen;33 Kolzig',
+    VAN: '3 Quinn;9 Howe'
+  },
+  QMJHL: {
+    BAC: '18 Fortunus;26 Lehoux',
+    BAT: '1 Luongo;10 C. Lapointe;17 Bossy;19 Carnes;21 Damphousse;22 M. Lapointe;28 Beauregard;30 Odjick;37 Bergeron;66 Lemieux',
+    CBE: '7 Culligan;29 Fleury',
+    CHA: '9 M. Richard;22 Bureau',
+    CHI: '5 Delorme;6 Richard;9 Tremblay;14 Côté;15 Desharnais;16 Léveillé;18 Locas;20 Fortier;21 Carbonneau;23 Gosselin;29 Potvin;33 Denis;35 Fichaud;96 Bouchard',
+    DRU: '7 Couturier;12 Chartrand;14 Brière;14 Laperrière;18 Duchesne;21 Gauthier;22 Latendresse;25 Corbet;61 Brassard',
+    GAT: '10 Poulin;15 Robitaille;16 Lang;20 Gélinas;24 White;25 Talbot;28 Giroux;32 Saumier;33 Théodore;55 Rosa;77 Rouleau',
+    HAL: '18 Tanguay;22 MacKinnon;25 Shelley;47 Giguère',
+    MON: '29 Crawford',
+    QUE: '4 Lafleur;7 É. Chouinard;7 G. Chouinard;10 Cloutier;12 Gagné;12 Savard;18 Marchessault;22 Radulov;44 Vlasic',
+    RIM: '4 Lecavalier;9 Beaulieu;12 Sirois;28 Ouellet;39 Richards',
+    ROU: '9 Ribeiro;44 Tremblay',
+    SHA: '1 Gosselin;7 Brière;9 Momesso;14 Plouffe;16 Dupuis;17 Lefebvre;18 Giguère;19 Robidas;21 M.-A. Bergeron;26 D. Bergeron;27 Lebeau;33 Lalime;41 Burrows',
+    SHE: '25 Dandenault;35 Thibault',
+    VDO: '1 Luongo;22 Bégin;22 Gamache;25 Roy;96 Dumont',
+    VIC: '4 Groulx;10 Lombardi;16 Racine;23 Gourde;29 Fiset;32 Garon;42 Stock;77 Savage;91 Daigle;97 Mallette'
   },
   DEL: {
     AUG: '5 Ambros;7 Moeser;13 Tölzer',

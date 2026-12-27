@@ -12,7 +12,7 @@ import { clubLook } from '../utils/clubLook';
 import { capFanStatus, formatMoney3, withTeamArticle } from '../utils/gameHelpers';
 import { seasonYear } from '../utils/season';
 import { freeNumber, numbersLike, withNumber } from '../utils/sweater';
-import { retiredFor } from '../data/retiredNumbers';
+import { bannersOf, retiredFor } from '../data/retiredNumbers';
 
 const cityOf = (team, league) => getTeamData(team, league)?.city || getFullTeamName(team, league);
 const WATCH = 40000, SALE = 60000;
@@ -91,7 +91,7 @@ export function NumberScreen({ player, issue, onDone }) {
   const picker = <NewNumber player={player} look={look} taken={issue.kind === 'retired' ? null : number} onPick={wear} />;
 
   if (issue.kind === 'retired') return page(<Banner look={look} name={issue.by} number={number} />, `${number} Is in the Rafters`,
-    `${withTeamArticle(getFullTeamName(team, league), league, true)} retired it for ${issue.by === 'The Fans' ? 'their fans' : issue.by}. You need another number.`, picker);
+    `${bannersOf(team, league).some(b => b.number === Number(number)) ? withTeamArticle(getFullTeamName(team, league), league, true) : 'The whole league'} retired it for ${issue.by === 'The Fans' ? 'their fans' : issue.by.replaceAll('. ', '.\u00a0')}. You need another number.`, picker);
 
   if (issue.kind === 'taken') {
     if (went === 'his') return page(shirt(surnameOf(player.name), number), `${number} Is Yours`, `${last} takes another number and tells the equipment manager himself.`,

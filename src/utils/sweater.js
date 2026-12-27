@@ -57,14 +57,17 @@ const pick = (list, seed) => list[hash(seed) % list.length];
  */
 export function numberIssue(player) {
   const { number, team, league, seasonHistory: past = [] } = player;
-  if (!number || !team || !past.length || isAmateurLeague(league)) return null;
+  if (!number || !team) return null;
   const key = clubKey(team, league);
+  const here = past.filter(s => s.team === team && s.league === league).length;
+  const isNew = player.numbers?.[key] == null && !here;
+  const by = isNew && retiredFor(number, team, league);
+  if (by) return { kind: 'retired', by };
+  // A junior or a student gets what's free: the haggling is for professionals.
+  if (!past.length || isAmateurLeague(league)) return null;
   const men = (roomFor(player.rooms, team, league)?.men || []).filter(m => m.name);
   const farm = ['AHL', 'ECHL', 'SPHL'].includes(league);
-  const here = past.filter(s => s.team === team && s.league === league).length;
-  if (player.numbers?.[key] == null && !here) {
-    const by = retiredFor(number, team, league);
-    if (by) return { kind: 'retired', by };
+  if (isNew) {
     const vets = men.filter(m => m.age >= 25);
     if (!farm && vets.length && hash(`${player.name}${key}number`) % 100 < 22) return { kind: 'taken', man: pick(vets, key + player.name) };
     return null;
