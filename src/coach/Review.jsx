@@ -52,7 +52,7 @@ function verdictOf(r) {
 /** A piece of news as a row. A review from an older save has only the sentence. */
 const newsRow = (n) => (typeof n === 'string' ? { name: 'This Summer', line: n } : n);
 
-export default function Review({ coach, outgrown, wanted, onNext, onOffers, onEnd }) {
+export default function Review({ coach, bought = [], outgrown, wanted, onNext, onOffers, onEnd }) {
   const r = coach.review;
   const look = clubLook(r.team, r.league);
   const contractUp = coach.job.years <= 0;
@@ -94,6 +94,7 @@ export default function Review({ coach, outgrown, wanted, onNext, onOffers, onEn
     sp && { label: 'Special Teams', big: `${sp.pp}%`, line: sp.lgPP != null ? `Your power play, against ${sp.lgPP}% for the league. The kill ran at ${sp.pk}%, against ${sp.lgPK}%.` : `Your power play. The kill ran at ${sp.pk}%.` },
     { label: 'Your Attributes', big: grew.length ? `+${grew.reduce((n, a) => n + gains[a.id], 0)}` : '0', line: grew.length ? `${inWords(grew.map((a, i) => `${a.name} ${i ? '' : 'up '}${gains[a.id]}`))}.` : b("Nothing this year. Hit the owner's target, or win minigames, to grow.") },
     { label: 'Pay and Standing', big: r.repGain ? signed(r.repGain) : '0', line: `Reputation, now ${coach.reputation}. The club paid you ${formatMoney(r.salary)} for the season${r.staffCost ? `, and ${formatMoney(r.staffCost)} of it went to your staff` : ''}.` },
+    ...bought,
     // The rink and the academy he paid for, a year on (utils/legacyBuys).
     r.built?.length > 0 && { label: 'What You Built', line: r.built.join(' ') },
     r.last ? { label: 'Your Last Season', line: 'That was the last one. The players stayed on the ice until every one of them had shaken your hand.' }

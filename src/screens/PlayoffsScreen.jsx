@@ -334,14 +334,21 @@ export default function PlayoffsScreen() {
   // One game has a score once it's played, and nothing to count before that.
   const [scoreA, scoreB] = isSingleGame ? (over && activeMatch.score1 != null ? [activeMatch.score1, activeMatch.score2] : [null, null]) : [myWins, oppWins];
 
-  const speech = player.isCaptain && !over && !isLastGameOfFinal && !badBloodPending && (speechUsed
-    ? <p className="mt-4 web:mt-6 text-[16px] web:text-[18px] leading-[1.4] font-bold">You’ve given your speech. The yellow card is a win.</p>
-    : (
-      <button type="button" onClick={speak} className="press mt-4 web:mt-6 w-full flex items-stretch">
-        <span className="flex-1 px-4 py-3 web:px-5 web:py-4"><b className="head block text-[18px] web:text-[21px] leading-[1.15]">Captain’s Speech</b><span className="block mt-1 text-[15px] web:text-[16px] leading-[1.35] font-medium">Turns one card into a sure win.</span></span>
-        <span className="bg-bad text-white w-[92px] web:w-[110px] flex flex-col justify-center px-3.5"><b className="wide text-[22px] web:text-[26px] leading-none">-10</b><span className="mt-1 text-[14px] web:text-[15px] font-medium leading-none">Coach</span></span>
-      </button>
-    ));
+  // A captain's one speech. It keeps its place once it's given, and when the way on takes over from it, so nothing under it moves.
+  const canSpeak = !over && !isLastGameOfFinal && !badBloodPending;
+  const asCaptain = player.isCaptain && !isSidelined && !(isLastRound && !isSeriesFinal);
+  const speechButton = (
+    <button type="button" onClick={speak} className={`press w-full flex items-stretch ${canSpeak && !speechUsed ? '' : 'invisible'}`}>
+      <span className="flex-1 px-4 py-3 web:px-5 web:py-4"><b className="head block text-[18px] web:text-[21px] leading-[1.15]">Captain’s Speech</b><span className="block mt-1 text-[15px] web:text-[16px] leading-[1.35] font-medium">Turns one card into a sure win.</span></span>
+      <span className="bg-bad text-white w-[92px] web:w-[110px] flex flex-col justify-center px-3.5"><b className="wide text-[22px] web:text-[26px] leading-none">-10</b><span className="mt-1 text-[14px] web:text-[15px] font-medium leading-none">Coach</span></span>
+    </button>
+  );
+  const under = (action) => (asCaptain ? (
+    <div className="mt-4 web:mt-6 grid items-center [&>*]:[grid-area:1/1]">
+      {speechButton}
+      {action || (canSpeak && speechUsed && <p className="text-[16px] web:text-[18px] leading-[1.4] font-bold">You’ve given your speech. The yellow card is a win.</p>)}
+    </div>
+  ) : action && <div className="mt-4 web:mt-6">{action}</div>);
 
   // What's on the left of the ice, and what's said about it on the right.
   let main, heading = titled(calm(roundName)), line = over ? result : pickLine, action = over && wayOut;
@@ -378,12 +385,12 @@ export default function PlayoffsScreen() {
           <Scoreboard mine={{ team: myTeamId, league: lg, seed: seedOf(myTeamId) }} theirs={{ team: activeOpponentId, league: lg, seed: seedOf(activeOpponentId) }} score={[scoreA, scoreB]} />
           <Band inner="py-4 web:py-3.5 flex flex-col-reverse web:flex-row web:items-center gap-4 web:gap-12">
             <div className="web:w-[700px] shrink-0">{main}
-              <div className="web:hidden">{action && <div className="mt-4">{action}</div>}{speech}</div>
+              <div className="web:hidden">{under(action)}</div>
             </div>
             <div className="flex-1 min-w-0" aria-live="polite">
               <Title size={54} phone={27}>{heading}</Title>
               <p className="mt-1.5 web:mt-2.5 text-[16px] web:text-[20px] leading-[1.42] font-semibold">{say(line)}</p>
-              <div className="max-web:hidden">{action && <div className="mt-6">{action}</div>}{speech}</div>
+              <div className="max-web:hidden">{under(action)}</div>
             </div>
           </Band>
         </>

@@ -231,3 +231,47 @@ export function cityTurns({
   }
   return { barrenYears, isTheGuy };
 }
+
+// THE SUMMER WITH HIS BEST FRIEND. The linemate from the franchise duo
+// (runPostSeasonFlow), once each: his wedding, and the ad the two of them are
+// asked to do. Both are weeks out of a summer's training, so they come in the
+// summer, before camp, while the two are still at the same club.
+export function bestFriend({ mark, marks, player, setActiveEvent, setPlayer, setScreen }) {
+  if (marks.friend) return true;
+  mark('friend');
+  const story = player.storylines || {};
+  if (story.franchiseDuo !== 1 || !player.duoId || (story.duoTeam && story.duoTeam !== player.team)) return true;
+  const friend = roomFor(player.rooms, player.team, player.league)?.men?.find(m => m.id === player.duoId);
+  if (!friend) return true;
+
+  if (!story.duoWedding && Math.random() < 0.3) {
+    setPlayer(p => ({ ...p, storylines: { ...p.storylines, duoWedding: true } }));
+    setActiveEvent({
+        title: '💍 THE BEST MAN',
+        desc: `${friend.name} is getting married this summer, and he asked you to be his best man. The wedding is in the middle of your summer training block, and your trainer wants you to skip it.`,
+        choices: [
+            { label: 'Be there', subLabel: 'Stand next to him and give the speech.', isRisky: false, feedback: `You stood next to ${friend.name} at the altar and gave a speech that had his grandmother in tears. Your training started a week late.`, effect: { fanStatus: 10, ovr: 0, money: 0, rel: { teammates: 25 } } },
+            { label: 'Stay and train', subLabel: 'Send a gift and a video message.', isRisky: false, feedback: `You sent a gift and a video message. ${friend.name} said he understood, but he didn't call much that summer.`, effect: { fanStatus: 0, ovr: 1, money: 0, rel: { teammates: -15 } } }
+        ],
+        isOffseasonEvent: true
+    });
+    setScreen('event');
+    return;
+  }
+  // The nickname the fans gave them sells.
+  if (!story.duoAd && Math.random() < 0.25) {
+    setPlayer(p => ({ ...p, storylines: { ...p.storylines, duoAd: true } }));
+    setActiveEvent({
+        title: '📺 THE NICKNAME SELLS',
+        desc: `The nickname the fans gave you and ${friend.name} is on T-shirts all over the city, and a local car dealer wants the two of you in a TV ad. It's two days of filming in August, and the money is good.`,
+        choices: [
+            { label: 'Do it together', subLabel: 'Two days on set with your best friend.', isRisky: false, feedback: `You did eleven takes of the same line because ${friend.name} couldn't stop laughing. The ad runs during every home game, and people shout the line at you in the street.`, effect: { fanStatus: 25, ovr: 0, money: 60000, rel: { teammates: 8 } } },
+            { label: 'Let him do it alone', subLabel: 'Summers are for training.', isRisky: false, feedback: `${friend.name} did it on his own and made it look easy. He sent you the cheque for dinner anyway.`, effect: { fanStatus: 0, ovr: 0, money: 0 } }
+        ],
+        isOffseasonEvent: true
+    });
+    setScreen('event');
+    return;
+  }
+  return true;
+}

@@ -90,6 +90,8 @@ export const U18_NEXT_LEAGUE = Object.fromEntries(u18Leagues.map(id => [id, EXTR
 // applies to them the same way it does to the CHL.
 // The three leagues of the CHL, major junior.
 export const chlLeagues = ['OHL', 'WHL', 'QMJHL'];
+/** The CHL's trade deadline is in the second week of January. Everybody else's comes at the end of the winter. */
+export const deadlineInJanuary = (league) => chlLeagues.includes(league);
 // North American junior: the CHL, the USHL and the BCHL.
 export const naJuniorLeagues = [...chlLeagues, 'USHL', 'BCHL'];
 export const juniorLeagues = [...naJuniorLeagues, 'J20', 'U20', ...extraOfKind('junior', 'u18')];

@@ -33,6 +33,14 @@ export const pickFlavor = (pool, seed, salt = '') => {
   return pool[hash(`${seed}|${salt}`) % pool.length];
 };
 
+// The CHL's deadline is in January, with nearly half the season still to play.
+// These only fit the one in March.
+const LATE = [
+  'Twenty-four hours to the deadline. The season is gone and the standings have said so for a month.',
+  'A few games left, and today decides who you play them for.', 'THE RUN IN', 'WELL PLACED', 'NEEDING HELP'
+];
+export const inJanuary = (pool) => pool?.filter(x => !LATE.includes(x.label || x)).map(x => (typeof x === 'string' ? x.replaceAll('March', 'January') : x));
+
 export const SUBTITLE = {
   contender: [
     'Twenty-four hours to the deadline. The phones in the GM\'s office haven\'t stopped all week.',

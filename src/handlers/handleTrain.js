@@ -3,7 +3,7 @@ import { resolveNatDivision } from '../utils/international';
 import { buildRun } from '../utils/intlRun';
 import { getFullTeamName, getRole } from '../utils/appHelpers';
 import { priceOf, payRate, majorCount, agentMultiOf, leagueMinimumFor, nhlMarketValue, offerSheetCompLong } from '../utils/contracts';
-import { getOpponentPool, inIihfEvents, isAmateurLeague, LEAGUE_CONFIG, chlLeagues, nhlAndAhl, nhlTeams, tradeMarketOf } from '../data/teams';
+import { getOpponentPool, inIihfEvents, isAmateurLeague, LEAGUE_CONFIG, chlLeagues, deadlineInJanuary, nhlAndAhl, nhlTeams, tradeMarketOf } from '../data/teams';
 import { rollInjury, injuryLine, injuryEvent } from '../utils/injuries';
 import { coachFor, coachOpening, ensureClub, fileCoach, oldCoachesOf, playerArchetype, recordSeason, roomFor, roomTrust } from '../utils/roster';
 import { teamStrengthOf } from '../utils/leagueState';
@@ -544,8 +544,13 @@ export function handleTrain(ctx, t) {
   // Whether the slump event has had its turn this year, which has to survive
   // every one of the rewrites of the season object below.
   const slumpShown = (prev) => !!(prev.season?.slumpShown || season?.slumpShown);
+  // The CHL's deadline comes before its February, so what it settled has to
+  // last through the rewrites after it: where the new club stands, and who
+  // traded him.
+  const settled = (prev) => Object.fromEntries(['deadlineDone', 'anchor', 'tradedFrom', 'tradedFromLeague', 'tradeVia']
+    .filter(k => prev.season?.[k] != null).map(k => [k, prev.season[k]]));
   const advanceTo = (stints, nextStage) => {
-    setPlayer(prev => ({ ...prev, trial: null, debut: null, season: { stints, training: effect || {}, gamesMissed: prev.season?.gamesMissed ?? baseMissed, stage: nextStage, injury: prev.season?.injury ?? thisYearInjury, injuryShown: !!season?.injuryShown, slumpShown: slumpShown(prev), moves: prev.season?.moves || 0, lastMove: prev.season?.lastMove || null, conditioned: !!prev.season?.conditioned } }));
+    setPlayer(prev => ({ ...prev, trial: null, debut: null, season: { ...settled(prev), stints, training: effect || {}, gamesMissed: prev.season?.gamesMissed ?? baseMissed, stage: nextStage, injury: prev.season?.injury ?? thisYearInjury, injuryShown: !!season?.injuryShown, slumpShown: slumpShown(prev), moves: prev.season?.moves || 0, lastMove: prev.season?.lastMove || null, conditioned: !!prev.season?.conditioned } }));
     setPendingSeasonResult(partialResult(stints));
   };
 
@@ -612,7 +617,7 @@ export function handleTrain(ctx, t) {
   const playNext = (fraction) => {
     const seg = simulateSeason(livePlayer, effect, baseMissed + played, {
       gamesFraction: fraction, segmentOnly: true, formCarry: nextCarry,
-      ...clubFactor(livePlayer.team),
+      ...(season?.anchor?.team === livePlayer.team ? { standingAnchor: season.anchor.standing } : clubFactor(livePlayer.team)),
       // Where he plays is decided at camp and by the moves below, each of
       // which he's told about. A stretch of games never moves him on its own.
       lockPlacement: true
@@ -878,9 +883,21 @@ export function handleTrain(ctx, t) {
       }
     }
 
+    // THE CHL'S DEADLINE, in the second week of January with the World Juniors
+    // just over and a little more than half the schedule played. The season
+    // parks here and comes back for the rest of the winter.
+    const january = deadlineInJanuary(livePlayer.league);
+    if (january && !season?.deadlineDone) {
+      playNext(0.27);
+      advanceTo(stints, 1);
+      setPlayer(prev => ({ ...prev, season: { ...prev.season, deadlineDone: true } }));
+      ctx.setScreen('trade-deadline');
+      return;
+    }
+
     // Late January, or February every fourth year. In Olympic years the
     // Olympics replace the All-Star Game outright, as they do in the NHL.
-    const seg = playNext(0.333);
+    const seg = playNext(january ? 0.47 : 0.333);
     if (seg) {
       if (tryRosterMove(seg, 2)) return;
       const isOlympicYear = (ctx.currentYear + 1) % 4 === 2;
@@ -1074,7 +1091,7 @@ export function handleTrain(ctx, t) {
     }
   }
 
-  if (stage <= 2) {
+  if (stage <= 2 && !season?.deadlineDone) {
     // Early March. The deadline, and the last cut of the year.
     const seg = playNext(0.25);
     // Nobody changes clubs at the deadline in junior hockey in Europe, so a
@@ -1088,7 +1105,7 @@ export function handleTrain(ctx, t) {
 
   // 1. Play out the rest of the year. Everything already played this season comes
   //    off the remainder and is carried into the final recap.
-  const priorStints = carried;
+  const priorStints = stints;
   const playedGames = priorStints.reduce((n, s) => n + (s.games || 0), 0);
   const result = simulateSeason(
     withRoom,

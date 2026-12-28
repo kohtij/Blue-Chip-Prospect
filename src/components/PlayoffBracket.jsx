@@ -11,7 +11,8 @@ import TrophyImage from './TrophyImage';
 //
 // The whole of it on the club's second colour, the West on the left and the
 // East on the right where a league has them, and the final between the two. On
-// a phone they're one over the other, with the final still in the middle.
+// a phone they're one over the other, each running the way it does on the web,
+// with the final still in the middle.
 // Winners stand on white and the beaten fade into the ground. His own club has
 // its colour, and so does the line of its run.
 //
@@ -127,7 +128,7 @@ export default function PlayoffBracket({ playoffs, player }) {
       <div className="web:hidden flex flex-col gap-6">
         {sides[0] && <Side rounds={sides[0]} W={358} phone {...props} />}
         {final}
-        {sides[1] && <Side rounds={sides[1]} W={358} phone {...props} />}
+        {sides[1] && <Side rounds={sides[1]} W={358} phone flip {...props} />}
       </div>
     </Band>
   );

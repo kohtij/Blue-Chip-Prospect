@@ -3,12 +3,12 @@ import { useAppContext } from '../AppContext';
 import { getFullTeamName } from '../utils/appHelpers';
 import { keptByClub } from '../utils/challenges';
 import { isDefence } from '../utils/production';
-import { LEAGUE_CONFIG, LEAGUE_LEVEL, getOpponentPool, juniorLeagues, nhlTeams, tradeMarketOf } from '../data/teams';
+import { LEAGUE_CONFIG, LEAGUE_LEVEL, deadlineInJanuary, getOpponentPool, juniorLeagues, nhlTeams, tradeMarketOf } from '../data/teams';
 import { handleTradeRequest as _handleTradeRequest } from '../handlers/handleTradeRequest';
 import { handleTransferPortal as _handleTransferPortal } from '../handlers/handleTransferPortal';
 import { hasProContract as _hasProContract, isRestricted, withTeamArticle } from '../utils/gameHelpers';
 import { leagueLabel } from '../utils/peers';
-import { ACTION, CONTRACT, OUTLOOK, RUMOUR, SEASON, SEASON_AMATEUR, STAKES, SUBTITLE, TRADE_FEEDBACK, TRADE_TITLE, TRANSFER_TITLE, pickFlavor, tradeStanding, tradeStory } from '../data/deadlineFlavor';
+import { ACTION, CONTRACT, OUTLOOK, RUMOUR, SEASON, SEASON_AMATEUR, STAKES, SUBTITLE, TRADE_FEEDBACK, TRADE_TITLE, TRANSFER_TITLE, inJanuary, pickFlavor as pickLine, tradeStanding, tradeStory } from '../data/deadlineFlavor';
 import { Bit } from '../home/Strip';
 import { Go, Page, Press, Story } from '../home/kit';
 import { useLook } from '../home/look';
@@ -33,7 +33,9 @@ export default function TradeDeadlineScreen() {
              );
           }
           
-          // Whether this league moves players in March at all, and how: trades
+          const january = deadlineInJanuary(res.currentLg);
+          const pickFlavor = (pool, seed, salt) => pickLine(january ? inJanuary(pool) : pool, seed, salt);
+          // Whether this league moves players at its deadline at all, and how: trades
           // paid in picks, trades with no draft behind them, or transfers for
           // a fee (tradeMarketOf in data/teams.js). A league with no draft
           // can't trade a player for a pick.
@@ -285,7 +287,7 @@ export default function TradeDeadlineScreen() {
                         // 19 to 23, a pro in his prime 26 to 30.
                         const [lo, span] = juniorLeagues.includes(tradeLg) ? [17, 4] : tradeLg === 'NCAA' ? [19, 5] : [26, 5];
                         const man = makeMan(`in${Date.now()}`, { pos: ['C', 'LW', 'RW'][Math.floor(Math.random() * 3)], strength: prize ? 0.9 : 0.7, slot: 0, size: 7, league: tradeLg, age: lo + Math.floor(Math.random() * span) });
-                        const gp = Math.round((LEAGUE_CONFIG[tradeLg]?.games || 82) * (0.62 + Math.random() * 0.08));
+                        const gp = Math.round((LEAGUE_CONFIG[tradeLg]?.games || 82) * ((january ? 0.52 : 0.62) + Math.random() * 0.08));
                         const ppg = prize ? 0.95 + Math.random() * 0.3 : 0.6 + Math.random() * 0.2;
                         return { name: man.name, age: man.age, gp, pts: Math.round(gp * ppg) };
                       })()
@@ -345,7 +347,7 @@ export default function TradeDeadlineScreen() {
                     setScreen('event');
                } else if (res.partial) {
                    // Nobody called. The deadline passes and the season carries on
-                   // from here, because this is March, not June.
+                   // from here.
                    handleTrain(null);
                } else {
                    setSeasonRecap(res.recap);

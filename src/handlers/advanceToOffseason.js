@@ -1,7 +1,7 @@
 import { formatMoney } from '../utils/gameHelpers';
 import { salaryParts } from '../utils/bonuses';
 import { celebrateTitle } from './summer/celebration';
-import { doctorsVerdict, otherGoaltender, rehabilitation, cityTurns } from './summer/storylines';
+import { bestFriend, doctorsVerdict, otherGoaltender, rehabilitation, cityTurns } from './summer/storylines';
 import { buyout } from './summer/buyout';
 import { frontOffices, promotionAndRelegation, clubsAndCoaches } from './summer/clubs';
 import { veteranCrossroads } from './summer/crossroads';
@@ -81,7 +81,11 @@ export function advanceToOffseason(ctx) {
   // left to happen before he signs. The club that just cut him firing its
   // coach, or a talk about retiring, isn't his business any more.
   const boughtOut = !!player.offseason?.boughtOut;
-  if (opening) setSeasonEvents([]);
+  if (opening) {
+    setSeasonEvents([]);
+    // The review he's just left has told these.
+    setPlayer(p => (p.bought ? { ...p, bought: null } : p));
+  }
 
   // A season with the same club builds a little trust with the coach and the
   // room.
@@ -147,6 +151,8 @@ export function advanceToOffseason(ctx) {
   if (!buyout({
     done, mark, marks, player, setActiveEvent, setScreen, SUMMER_DONE
   })) return;
+
+  if (!boughtOut && !bestFriend({ mark, marks, player, setActiveEvent, setPlayer, setScreen })) return;
 
   // The rest of the summer runs once. The aging curve, the ELC slide and the
   // contract application all sit inside this block, so coming back for camp can

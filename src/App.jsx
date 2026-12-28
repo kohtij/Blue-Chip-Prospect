@@ -20,7 +20,8 @@ import {
 } from './utils/appHelpers';
 
 import Strip from './home/Strip';
-import { Footer, Toast } from './home/Bits';
+import { Footer, Toast, TOAST_MS } from './home/Bits';
+import YearRow from './home/YearRow';
 import { juniorDraftHistory } from './utils/juniorDrafts';
 import { AppContext } from './AppContext';
 import { useSlide } from './home/turn';
@@ -119,7 +120,15 @@ function App() {
     catch { return []; }
   });
 
-  const [achievementToast, setAchievementToast] = useState(null);
+  // One at a time: a second one waits for the first to leave.
+  const [toasts, setToasts] = useState([]);
+  const achievementToast = toasts[0];
+  const showToast = useCallback((t) => setToasts(q => (q.some(x => x.name === t.name) ? q : [...q, t])), []);
+  useEffect(() => {
+    if (!achievementToast) return;
+    const gone = setTimeout(() => setToasts(q => q.slice(1)), TOAST_MS);
+    return () => clearTimeout(gone);
+  }, [achievementToast]);
 
   const unlockAchievement = useCallback((id) => {
     setTimeout(() => {
@@ -132,14 +141,11 @@ function App() {
           console.error("Failed to save achievements", error);
         }
         const masterObj = MASTER_ACHIEVEMENTS.find(a => a.id === id);
-        if (masterObj) {
-          setAchievementToast(masterObj);
-          setTimeout(() => setAchievementToast(null), 4000);
-        }
+        if (masterObj) showToast(masterObj);
         return updated;
       });
     }, 0);
-  }, []);
+  }, [showToast]);
 
   useEffect(() => {
     if (unlockedAchievements.length >= 40) setTimeout(() => unlockAchievement('the_idol'), 0);
@@ -334,9 +340,8 @@ function App() {
     if (challengeAt !== 'done') return;
     const { id, name, goal } = challengeProgress(playerRef.current);
     fileChallenge(id, playerRef.current.name);
-    setAchievementToast({ label: 'Challenge done', icon: '🏅', name, desc: goal });
-    setTimeout(() => setAchievementToast(null), 4000);
-  }, [challengeAt, setPlayer]);
+    showToast({ label: 'Challenge done', icon: '🏅', name, desc: goal });
+  }, [challengeAt, setPlayer, showToast]);
 
   useEffect(() => {
     if (screen === 'playoffs') document.title = "Blue Chip Prospect | Playoffs";
@@ -946,7 +951,7 @@ function App() {
         <a href="#main" className="press sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 font-bold">
           Skip to the game
         </a>
-        {achievementToast && <Toast toast={achievementToast} />}
+        {achievementToast && <Toast key={achievementToast.name} toast={achievementToast} />}
 
         {/* Your career and the shop are pages of their own, over whichever
             screen you came from, which waits as you left it. */}
@@ -960,6 +965,7 @@ function App() {
                 so a career has one first-level heading above them all. */}
             {inCareer && <p className="sr-only">Blue Chip Prospect</p>}
             {arrival}
+            {!arrival && inCareer && !coaching && ['event', 'preseason', 'trade-deadline'].includes(screen) && <YearRow screen={screen} />}
             {!arrival && <ErrorBoundary key={screen} onRecover={() => setScreen(screen === 'coach' ? 'coach' : screen === 'past-career' ? 'creation' : 'preseason')}
                            recoverLabel={screen === 'coach' ? 'Back to the Bench' : undefined}>
               {screen === 'creation' && <CreationScreen />}

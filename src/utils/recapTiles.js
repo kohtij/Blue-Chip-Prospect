@@ -8,6 +8,7 @@ import { getFullTeamName } from './appHelpers';
 import { formatMoney, leagueWithArticle, ordinal, withTeamArticle } from './gameHelpers';
 import { playoffDrought } from './leagueYear';
 import { classWord } from './peers';
+import { legacyOf } from './legacyBuys';
 import { isDefence } from './production';
 import { awardReason } from './recapStory';
 import { calm, titled } from '../home/words';
@@ -121,6 +122,16 @@ function theLine(player) {
     : { label: 'Your Line', line: `You played on a line with ${both}.${together}` };
 }
 
+const OPENED = {
+  centre: 'It opened in your hometown, and you train there from now on.',
+  rink: 'It opened in your hometown, with your name over the door.',
+  academy: 'The first class has moved in, and your name is on the building.'
+};
+/** What he put his money into since the last review, for the player's and the coach's. */
+export const boughtTiles = (p) => (p.bought || []).map(b => (b.id
+  ? { key: `buy-${b.id}`, label: legacyOf(b.id).name, won: true, big: formatMoney(b.cost), line: OPENED[b.id] }
+  : { key: `buy-${b.team}`, label: 'A Club of Your Own', won: true, crest: { team: b.team, league: b.league }, line: `You bought a majority stake in ${club(b.team, b.league)} for ${formatMoney(b.cost)}.` }));
+
 export function recapTiles(player, r, story) {
   const out = [];
   const add = (key, t) => t && out.push({ key, ...t });
@@ -132,6 +143,7 @@ export function recapTiles(player, r, story) {
   if (story.made) add('po', thePlayoffs(player, r, story));
   else if (story.ncaaMissLine) add('po', { label: 'The Playoffs', big: ordinal(r.ncaa.npiRank), line: story.ncaaMissLine });
   if (r.memCupStatus === 'won') add('mem', { label: 'The Memorial Cup', won: true, img: getPlayoffTrophyImage('MEM'), line: 'You won the Memorial Cup.' });
+  out.push(...boughtTiles(player));
   if (r.bronzeGame) add('bronze', {
     label: 'The Bronze Medal Game', ...(r.bronzeGame.won ? { won: true, img: MEDAL_IMAGES.bronze } : { big: '4th' }),
     line: r.bronzeGame.won ? `You beat ${r.bronzeGame.oppName || 'the other semifinalist'} for the bronze medal.` : `You lost to ${r.bronzeGame.oppName || 'the other semifinalist'} and finished fourth.`

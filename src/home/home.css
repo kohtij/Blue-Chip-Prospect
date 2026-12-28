@@ -104,6 +104,14 @@
 @keyframes pick-step { from { transform: translateY(var(--way)); opacity: .3; } }
 .pick-step { animation: pick-step .16s ease-out; }
 
+/* An achievement comes down from over the top edge and goes back up. */
+.toast { animation: toast both; will-change: transform; }
+@keyframes toast {
+  0% { transform: translateY(calc(-100% - 30px)); animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+  14%, 91% { transform: none; animation-timing-function: cubic-bezier(.6, 0, .85, .3); }
+  100% { transform: translateY(calc(-100% - 30px)); }
+}
+
 /* One picked and the rest fade, for as long as the answer is on its way. */
 .picking > [aria-pressed=false] { opacity: .34; transition: opacity .2s; }
 
@@ -134,7 +142,7 @@
 @keyframes sheen { 35%, 100% { transform: translateX(620%) skewX(-18deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .home *, .home *::before { animation: none !important; transition: none !important; }
+  .home *, .home *::before, .toast { animation: none !important; transition: none !important; }
   .sheen { display: none; }
 }
 

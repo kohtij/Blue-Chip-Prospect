@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useAppContext } from '../AppContext';
-import { LEAGUE_CONFIG, getConferences, getOpponentPool, getPlayoffRounds, getPrimaryRival, getTeamData } from '../data/teams';
+import { LEAGUE_CONFIG, deadlineInJanuary, getConferences, getOpponentPool, getPlayoffRounds, getPrimaryRival, getTeamData } from '../data/teams';
 import { getFullTeamName, getPlayoffTitles, placeOf } from '../utils/appHelpers';
 import { clubKey } from '../utils/clubs';
 import { advanceFrontOffices, ensureFrontOffices } from '../utils/frontOffice';
@@ -28,6 +28,7 @@ import { leagueToWin } from '../utils/challenges';
 import { playerArchetype } from '../utils/roster';
 import { coachFriends, friendRole, friendWas, gmKey, hireFriend, ownBench, retiredFriends, tiesFor, withTies } from './ties';
 import { legacyLine, legacySummer } from '../utils/legacyBuys';
+import { boughtTiles } from '../utils/recapTiles';
 import { parentOf } from '../utils/rosterMoves';
 import { FEDERATION, PRESS, TOURNEY, afterSeries, benchOf, celebration, cupRun, fireBench, intlOffer, playIntl, pressAfter, specialTeamsSeason, staffBill, staffEffects } from './extras';
 import { importsOn, intakeOf, involvementOf, lotteryPick, prospectsFor, realKids } from './draft';
@@ -334,9 +335,12 @@ function optionChips(o, { names, archetype, rival }) {
 // His video coach makes every game a little easier to read.
 const gameDifficulty = (base, coach) => Math.max(0, Math.min(1, base - momentOdds(coach) - staffEffects(coach.staff).ease));
 
-// Where he is in the season.
-const SEASON_STEPS = [['October', 'Opening'], ['January', 'Deadline'], ['March', 'Stretch Run'], ['April', 'Playoffs']].map(([name, sub]) => ({ name, sub }));
-const TV_STEPS = [['October', 'On Air'], ['January', 'The Big Question'], ['Summer', 'New Offers']].map(([name, sub]) => ({ name, sub }));
+// Where he is in the season. The CHL trades until January and everybody else
+// who trades until March. College doesn't.
+const seasonSteps = (league) => [['October', 'Opening'],
+  ...(deadlineInJanuary(league) ? [['January', 'Deadline'], ['March', 'Stretch Run']] : [['December', 'Midseason'], ['March', MARKET[league] ? 'Deadline' : 'Stretch Run']]),
+  ['April', 'Playoffs']].map(([name, sub]) => ({ name, sub }));
+const TV_STEPS = [['October', 'On Air'], ['Winter', 'The Big Question'], ['Summer', 'New Offers']].map(([name, sub]) => ({ name, sub }));
 
 // ── The screen ──────────────────────────────────────────────────────────────
 
@@ -689,7 +693,7 @@ export default function CoachApp() {
     const rivalName = !s.sub && card.rival && withTeamArticle(getFullTeamName(card.rival, s.league), s.league);
     const fillCard = (t) => boss(fillText(t, { ...words, ...namesOf(coach.men, cast, storyRec) }));
     const night = rivalName && `Rivalry Night vs. ${rivalName}`;
-    const stage = { steps: SEASON_STEPS, at: s.card, before: night && <p className="head mb-2 text-[16px] web:text-[20px] leading-[1.2]">{night}</p>, vs: rivalName ? { team: card.rival, league: s.league } : null };
+    const stage = { steps: seasonSteps(s.league), at: s.card, before: night && <p className="head mb-2 text-[16px] web:text-[20px] leading-[1.2]">{night}</p>, vs: rivalName ? { team: card.rival, league: s.league } : null };
     // Settles a call, made by picking an option or by playing a minigame.
     const settle = (label, res, game = false, risky = game) => {
       // A rivalry night is played in front of everyone.
@@ -727,7 +731,7 @@ export default function CoachApp() {
       const six = shootersOf(coach.men, { seed, bonus: momentOdds(coach) });
       const goals = 1 + seed % 4;
       body = (
-        <ShootoutPick look={look} steps={SEASON_STEPS} at={s.card} text={def.text} before={`${night ? `${night}, tied` : 'Tied'} ${goals}-${goals} after overtime`}
+        <ShootoutPick look={look} steps={seasonSteps(s.league)} at={s.card} text={def.text} before={`${night ? `${night}, tied` : 'Tied'} ${goals}-${goals} after overtime`}
                       six={six} order={s.shoot || []} stakes={optionChips({ win: 1, lose: -1 }, { names: {}, archetype: coach.archetype, rival: !!rivalName })}
                       onOrder={(shoot) => saveSeason({ shoot })}
                       onGo={() => {
@@ -747,7 +751,7 @@ export default function CoachApp() {
       const go = second ? 'Next Call' : 'Play the Next Stretch';
       const onGo = second ? () => saveSeason({ sub: 1, view: 'card', result: null }) : () => playStretch(coach);
       const r = s.result;
-      body = r.shootout ? <ShootoutResult look={look} steps={SEASON_STEPS} at={s.card} result={r.shootout} chips={diffChips({ ...r.diff, trust: [] })} go={go} onGo={onGo} /> : (
+      body = r.shootout ? <ShootoutResult look={look} steps={seasonSteps(s.league)} at={s.card} result={r.shootout} chips={diffChips({ ...r.diff, trust: [] })} go={go} onGo={onGo} /> : (
         // The call's words as they were filled in when he made it: a story is
         // closed once it's settled, so its player's name isn't there to fill.
         <CallPage {...home} {...stage} title={plainTitle(r.title || fillCard(def.title))} text={r.setup || fillCard(def.text)}>
@@ -792,7 +796,7 @@ export default function CoachApp() {
         const market = MARKET[s.league];
         const buyer = me.place <= spots + 1;
         const seller = me.place > spots + 3;
-        if (card === 2 && market && (buyer || seller) && !cards.some(c => c.id === 'deadline-rental') && chance(0.45)) {
+        if (card === (deadlineInJanuary(s.league) ? 1 : 2) && market && (buyer || seller) && !cards.some(c => c.id === 'deadline-rental') && chance(0.45)) {
           const d = deadlineDeal(player, coach.men, { league: s.league, team: s.team, strength: playersWorth, buyer, keep: Object.values(s.cast || {}) });
           if (d) {
             roster = { men: d.men };
@@ -817,14 +821,14 @@ export default function CoachApp() {
         save({ ...coach, phase: 'playoffs', season: { ...s, playoffs: po } });
       };
       body = (
-        <Standings look={look} team={s.team} league={s.league} steps={SEASON_STEPS} at={done ? 3 : s.card} me={me} title={firedNow ? boss('The Owner Wants a Word') : done ? 'Final Standings' : `After ${played} Games`}
+        <Standings look={look} team={s.team} league={s.league} steps={seasonSteps(s.league)} at={done ? 3 : s.card} me={me} title={firedNow ? boss('The Owner Wants a Word') : done ? 'Final Standings' : `After ${played} Games`}
                    size={s.size} table={<StandingsTable rows={table} team={s.team} league={s.league} spots={spots} field={field} target={target} look={look} />}
                    target={target}
                    notes={[
                      firedNow && `${boss('The owner')} has seen enough. You're out, with ${s.sim.games - played} games left.`,
                      wildCard ? 'The top three in each division and two wild cards in each conference make the playoffs.' : `The top ${byConf ? `${spots / 2} in each conference` : spots} make the playoffs.`,
                      !firedNow && !done && coach.owner < 30 && boss('The owner is losing patience.'),
-                     s.card >= 2 && s.deal,
+                     s.deal,
                      s.calledUpFrom?.segment === s.sim.segment && "You're behind the bench now. The record so far is the old coach's.",
                      ...(s.news || []).filter(n => n.segment === s.sim.segment && !n.parent).map(n => `Around the league, ${withTeamArticle(getFullTeamName(n.team, n.league), n.league)} fired ${n.out || 'their head coach'} after a ${n.w}-${n.l}-${n.otl} start.${n.in ? ` ${n.in} takes over.` : ''}`)
                    ]}>
@@ -841,7 +845,8 @@ export default function CoachApp() {
           {/* THE FRONT OFFICE: what he can ask the GM for, once a season each. */}
           {!done && !firedNow && !s.callUp && !s.presser && (() => {
             const gm = s.gm || {};
-            const canTrade = !!MARKET[s.league] && !gm.trade;
+            // Not once the CHL's deadline has gone.
+            const canTrade = !!MARKET[s.league] && !gm.trade && !(deadlineInJanuary(s.league) && s.sim.segment >= 2);
             const canCall = ['NHL', 'AHL'].includes(s.league) && !gm.callup;
             const canTalk = coach.job.years <= 1 && !gm.contract;
             if (!canTrade && !canCall && !canTalk && !s.gmNote) return null;
@@ -884,7 +889,7 @@ export default function CoachApp() {
       if (s.callUp && !done && !firedNow && !s.presser) {
         const nhl = clubLook(s.callUp, 'NHL');
         body = (
-          <CallPage look={nhl} team={s.callUp} league="NHL" steps={SEASON_STEPS} at={s.card} title="A Call From the NHL"
+          <CallPage look={nhl} team={s.callUp} league="NHL" steps={seasonSteps('NHL')} at={s.card} title="A Call From the NHL"
                     text={`${withTeamArticle(getFullTeamName(s.callUp, 'NHL'), 'NHL', true)} fired their head coach this morning. The GM wants you behind their bench tonight, for the rest of this season and the next.`}
                     options={[{ label: 'Take the Job', go: true }, { label: `Stay in ${placeOf(s.team, s.league)}` }]}
                     onPick={(o) => (o.go ? takeCallUp() : saveSeason({ callUp: null, callUpDeclined: true }))} />
@@ -1093,7 +1098,8 @@ export default function CoachApp() {
     // costs him now and pushes the club now (see utils/juniorClub).
     // His country's call for the summer gets its own screen after that.
     const rv = coach.review;
-    const leave = (then) => onward(coach, state, then);
+    // What he bought has been told by then.
+    const leave = (then) => onward(coach, state, then, player.bought ? { bought: null } : undefined);
     if (rv.champion && !rv.parade?.seen) {
       // The parade comes first: the title's own screen, then the review.
       const { streak, total } = cupRun(coach.history);
@@ -1189,7 +1195,7 @@ export default function CoachApp() {
         </CallPage>
       );
     } else
-    body = <Review coach={coach} outgrown={outgrown(coach.review.league, coach.reputation)} wanted={!!leagueToWin({ ...player, coach })}
+    body = <Review coach={coach} bought={boughtTiles(player)} outgrown={outgrown(coach.review.league, coach.reputation)} wanted={!!leagueToWin({ ...player, coach })}
                    onNext={() => leave({})} onEnd={() => save({ ...coach, phase: 'retired', ended: true })}
                    onOffers={(opts) => leave({ offers: true, opts })} />;
   } else if (coach.phase === 'retired') {

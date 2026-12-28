@@ -45,6 +45,8 @@ export function buildOn(p, id, season) {
   return {
     ...p,
     built: { ...(p.built || {}), [id]: season },
+    // For the next season review (recapTiles boughtTiles).
+    bought: [...(p.bought || []), { id, cost: item.cost }],
     stats: { ...p.stats, earnings: bank - item.cost }
   };
 }

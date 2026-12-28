@@ -74,7 +74,7 @@ export default function CoachDashboard({ onCareer, onRoster, onOpenShop }) {
                     <Bits title="Contract" items={job ? [{ v: formatMoney(job.salary), l: 'a Year' }, job.own ? { v: 'Your Club', l: 'No End Date' } : job.years <= 0 ? { v: 'Up', l: 'This Summer' } : { v: `${Math.max(0, job.years)} ${job.years === 1 ? 'Year' : 'Years'}`, l: 'Left' }, bank] : [{ v: 'None', l: 'Right Now' }, bank]} />
                   </> },
                   { cols: s ? 'web:grid-cols-[1fr_1.3fr_.9fr]' : 'web:grid-cols-[1.3fr_1fr]', of: <>
-                    {s && <Bits title="How You Coach" items={[{ v: picked(SYSTEMS, s.system || s.picks?.system), l: 'System' }, { v: picked(PERKS, s.perk || s.picks?.perk), l: 'Perk' }]} />}
+                    {s && <Bits title="How You Coach" items={[{ v: byId(ARCHETYPES, coach.archetype)?.name, l: 'Type', className: 'web:hidden' }, { v: picked(SYSTEMS, s.system || s.picks?.system), l: 'System' }, { v: picked(PERKS, s.perk || s.picks?.perk), l: 'Perk' }]} />}
                     <Fans title="Reputation" fans={coach.reputation} ladder={LADDER} tier={{ label: rep.label, req: rep.next ? rep.next - coach.reputation : 0, next: rep.next, nextLabel: rep.nextLabel, need: 'Every club knows you' }} />
                     <Behind people={[['Dressing Room', coach.room ?? 50], [boss('Owner', job?.league), coach.owner ?? 50], ['Press and Fans', coach.press ?? 50]]} wide />
                   </> }

@@ -88,6 +88,8 @@ export function buyClub(p, team, league) {
   return {
     ...p,
     stats: { ...p.stats, earnings: p.stats.earnings - price },
+    // For the next season review (recapTiles boughtTiles).
+    bought: [...(p.bought || []), { team, league, cost: price }],
     // The season already on the books was played before he owned it.
     club: { team, league, since: seasonYear(p), paid: price, plan: 'build', planPaid: 0, reported: p.leagueHistory?.latest ?? null, seasons: 0, titles: 0, best: null, profit: 0 }
   };

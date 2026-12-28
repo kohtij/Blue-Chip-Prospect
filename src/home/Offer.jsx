@@ -11,11 +11,14 @@ import { BLUE, ground } from './look';
 import { perkRow } from './perks';
 import { say } from './words';
 
-// A league's logo goes straight on the club's colour. A white line round it
-// keeps a dark one readable, and one that's all white turns black on a light ground.
-const WHITE = ['SHL', 'J20', 'ALLSV', 'NORU20', 'NORU18'];
-const LINE = ['1.5px 0', '-1.5px 0', '0 1.5px', '0 -1.5px'].map(at => `drop-shadow(${at} 0 #fff)`).join(' ');
-const edgeOf = (league, look) => (!WHITE.includes(league) ? LINE : look.fg === '#FFFFFF' ? undefined : 'brightness(0)');
+// A league's logo goes straight on the club's colour, with nothing round it. The
+// ones drawn in white or in one blue take the colour of the words where they'd
+// be lost, and the dark ones with words inside them turn light on a dark ground.
+const WHITE_INK = ['SHL', 'J20', 'ALLSV', 'NOR1', 'NORU20', 'NORU18'];
+const BLUE_INK = ['OHL', 'QMJHL'];
+const DARK_INK = ['ETTAN', 'MESTIS', 'SUOMI', 'U20M', 'U18', 'U18M'];
+const inkOf = (league, look) => (look.fg !== '#FFFFFF' ? (WHITE_INK.includes(league) ? 'brightness(0)' : undefined)
+  : BLUE_INK.includes(league) ? 'brightness(0) invert(1)' : DARK_INK.includes(league) ? 'invert(1) hue-rotate(180deg)' : undefined);
 
 const NAME = [24, 22, 20]; const NAME2 = [20, 18, 16];
 
@@ -57,7 +60,7 @@ export default function Offer({ team, league, name, sub, big, small, lines = [],
         {art || (
           <div className="self-start web:self-center shrink-0 flex flex-col items-center gap-2.5 web:gap-3">
             <Crest team={team} league={league} on={look} className="w-[76px] h-[72px] web:w-[clamp(84px,9.7vw,124px)] web:h-[clamp(80px,9.2vw,118px)]" alt="" />
-            {LEAGUE_CONFIG[league]?.logo && <img src={LEAGUE_CONFIG[league].logo} alt={leagueLabel(league)} className="w-[64px] h-[40px] web:w-[76px] web:h-[50px] object-contain" style={{ filter: edgeOf(league, look) }} />}
+            {LEAGUE_CONFIG[league]?.logo && <img src={LEAGUE_CONFIG[league].logo} alt={leagueLabel(league)} className="w-[64px] h-[40px] web:w-[76px] web:h-[50px] object-contain" style={{ filter: inkOf(league, look) }} />}
           </div>
         )}
         <div className="min-w-0 flex-1">

@@ -21,9 +21,8 @@ import { Crest, Press } from './kit';
 import { RATINGS, ground } from './look';
 import { seasonBits } from './stats';
 
-const ONE = { web: [26, 23, 20], phone: [18, 16.5, 15] };
-const TWO = { web: [20, 18, 16], phone: [15, 14] };
-const CLUB = { web: [15, 14, 13], phone: [14, 13] };
+const ONE = { web: [26, 23, 20], phone: [21, 19, 17] };
+const TWO = { web: [20, 18, 16], phone: [17, 16, 15, 14] };
 // Where the league's own name says more than its code, or is shorter than what a sentence calls it.
 const leagueOf = (lg) => (['J20', 'U20', 'SWISS'].includes(lg) ? LEAGUE_CONFIG[lg].name : formatLeagueName(lg));
 
@@ -91,17 +90,17 @@ export function Fans({ fans, tier, ladder = LADDER, title = 'Fans' }) {
   );
 }
 
-/** The five numbers in their colours, with what just changed beside each. */
+/** The five numbers in their colours, with what just changed beside each. On a phone each one's name is in its colour too, and they stand side by side. */
 export function Ratings({ items, changes, className = '' }) {
   return (
-    <div className={`flex justify-between web:gap-1.5 ${className}`}>
+    <div className={`flex justify-between gap-[3px] web:gap-1.5 ${className}`}>
       {items.map(r => {
         const d = changes?.[r.key] || 0;
         return (
-          <div key={r.key} className="text-center min-w-[50px] web:min-w-[70px] relative">
-            <b className={`block text-white py-1 web:py-[5px] mb-0.5 web:mb-1 text-[19px] web:text-[32px] leading-none !font-black ${r.v > 99 ? 'tracking-[-.05em]' : ''}`} style={{ background: r.hue }}>{r.v}</b>
+          <div key={r.key} className="text-center max-web:flex-1 min-w-0 web:min-w-[70px] max-web:pt-1.5 max-web:pb-[5px] max-web:bg-(--hue) max-web:text-white relative" style={{ '--hue': r.hue }}>
+            <b className={`block web:bg-(--hue) text-white web:py-[5px] mb-0.5 web:mb-1 text-[20px] web:text-[32px] leading-none !font-black ${r.v > 99 ? 'tracking-[-.05em]' : ''}`}>{r.v}</b>
             {d !== 0 && <Up n={d} className="absolute -top-2.5 -right-1.5" />}
-            <span className="label block text-[13px] web:text-[15px] leading-[1.2] whitespace-nowrap">{r.short ? <><span className="web:hidden">{r.short}</span><span className="max-web:hidden">{r.l}</span></> : r.l}</span>
+            <span className="web:label block text-[13px] max-[379px]:text-[12px] web:text-[15px] leading-[1.15] web:leading-[1.2] max-web:font-medium whitespace-nowrap">{r.short ? <><span className="web:hidden">{r.short}</span><span className="max-web:hidden">{r.l}</span></> : r.l}</span>
           </div>
         );
       })}
@@ -138,17 +137,17 @@ export function StripFrame({ label, look, crest, name, letter, line, type, overa
   const who = (size) => (
     <div className="flex-1 min-w-0">
       <Fit text={name} one={ONE[size]} two={TWO[size]} className="head leading-[1.05]" />
-      {crest.team && <>
-        <Fit text={getFullTeamName(crest.team, crest.league)} one={CLUB[size]} two={[13]} className="mt-0.5 leading-[1.2] font-bold" />
-        <div className="mt-px text-[13px] web:text-[14px] leading-[1.2] font-semibold">{leagueOf(crest.league)}</div>
-      </>}
-      <div className="mt-0.5 flex items-center gap-1.5 text-[13px] web:text-[14px] leading-[1.2] whitespace-nowrap">{letter && <Letter letter={letter} look={look} />}{line}</div>
-      {type && <div className="head mt-0.5 text-[13px] web:text-[14px] leading-[1.2]">{type}</div>}
+      {crest.team && (size === 'web' ? <>
+        <Fit text={getFullTeamName(crest.team, crest.league)} one={[15, 14, 13]} two={[13]} className="mt-0.5 leading-[1.2] font-bold" />
+        <div className="mt-px text-[14px] leading-[1.2] font-semibold">{leagueOf(crest.league)}</div>
+      </> : <p className="mt-1 text-[14px] leading-[1.2] font-bold">{getFullTeamName(crest.team, crest.league)}<span className="label font-medium">&nbsp;• <span className="whitespace-nowrap">{leagueOf(crest.league)}</span></span></p>)}
+      <div className="mt-[3px] web:mt-0.5 flex items-center gap-1.5 text-[14px] leading-[1.2] whitespace-nowrap">{letter && <Letter letter={letter} look={look} />}{line}</div>
+      {type && size === 'web' && <div className="head mt-0.5 text-[14px] leading-[1.2]">{type}</div>}
     </div>
   );
   const total = (
     <div className="text-center shrink-0 web:mr-2.5 relative">
-      <b className={`wide block text-[31px] ${overall > 99 ? 'web:text-[42px]' : 'web:text-[52px]'} leading-[.9]`}>{overall}</b>
+      <b className={`wide block text-[40px] ${overall > 99 ? 'web:text-[42px]' : 'web:text-[52px]'} leading-[.9]`}>{overall}</b>
       {up !== 0 && <Up n={up} className="absolute -top-3 -right-4" />}
       <span className="label text-[13px] web:text-[15px] leading-[1.1]">Overall</span>
     </div>
@@ -157,16 +156,16 @@ export function StripFrame({ label, look, crest, name, letter, line, type, overa
     <section aria-label={label} className="strip home max-web:relative z-20 web:contents">
       {/* On the web it's frozen to the bottom of the window until the page gets to where it belongs, above the bands and the footer. */}
       <div className="strip-row relative z-10 bg-white web:sticky web:z-30 web:shadow-[0_-8px_24px_rgb(20_18_14/.10)]">
-        <div className="relative max-w-[1280px] mx-auto px-4 pt-2.5 pb-[11px] web:px-10 web:py-0 web:min-h-[108px] web:flex web:items-center web:gap-4">
-          <div className="flex items-center gap-2.5 web:gap-4 web:flex-1 min-w-0">
-            <Crest {...crest} className="w-[42px] h-[34px] web:w-20 web:h-[60px] mr-1 web:mr-2" />
+        <div className="relative max-w-[1280px] mx-auto px-4 py-3 web:px-10 web:py-0 web:min-h-[108px] web:flex web:items-center web:gap-4">
+          <div className="flex items-center gap-3 web:gap-4 web:flex-1 min-w-0">
+            <Crest {...crest} className="w-[68px] h-[60px] web:w-20 web:h-[60px] web:mr-2" />
             <div className="contents web:hidden">{who('phone')}</div>
             <div className="contents max-web:hidden">{who('web')}</div>
             {total}
           </div>
-          <Ratings items={ratings} changes={changes} className="mt-[9px] web:mt-0" />
+          <Ratings items={ratings} changes={changes} className="mt-2.5 web:mt-0" />
           {/* As wide with one button in it as with all of them, so the numbers beside it stay put. */}
-          <div className="mt-[9px] web:mt-0 flex flex-wrap gap-1.5 web:ml-1 web:w-[308px]">{buttons}
+          <div className="mt-2.5 web:mt-0 flex flex-wrap gap-1.5 web:ml-1 web:w-[308px]">{buttons}
             <button type="button" onClick={toggle} aria-expanded={open} aria-label={fold} title={open ? 'Hide' : fold} className="press max-web:!hidden shrink-0 w-[46px] h-[46px] !flex items-center justify-center">{chevron}</button>
             {retire}
           </div>
@@ -294,6 +293,7 @@ export default function Strip({ screen, onCareer, onShop, onRetire }) {
         { cols: goalie ? 'web:grid-cols-[1.6fr_1fr]' : 'web:grid-cols-[1.35fr_1fr]', of: <>
           <Bits title={last && !live ? 'Last Season' : 'This Season'} items={seasonBits(s, player.pos)} />
           <Bits title="How You’re Used" items={[
+            typed && { v: player.archetype, l: 'Type', className: 'web:hidden' },
             { v: role.slice(0, 2).join(' '), l: role.slice(2).join(' ').replace('-', ' ') || 'Role' },
             toi && { v: toi, l: 'Ice Time' },
             !goalie && s.ozPct != null && { v: `${s.ozPct}%`, l: 'Offensive Zone', short: 'Off. Zone' },

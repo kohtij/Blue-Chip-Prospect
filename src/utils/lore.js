@@ -151,10 +151,12 @@ export function arrivalKind(man, room, player) {
 
 // What the problem player did before he got here. Three, by name, so two of
 // them in one career don't arrive with the same file.
+// Only a club that trades or sells can move a man on. A college player, or a
+// junior in Europe, leaves.
 const TROUBLE = [
-  "he's been suspended twice and fell out with his last coach",
-  "his last club sent him home from a road trip for missing curfew, and nobody there will say any more about it",
-  "his old club moved him a week after he went after a teammate in practice"
+  () => "he's been suspended twice and fell out with his last coach",
+  ({ club }) => `his last ${club} sent him home from a road trip for missing curfew, and nobody there will say any more about it`,
+  ({ club, moves }) => (moves ? `his old ${club} moved him a week after he went after a teammate in practice` : `he left his last ${club} a week after he went after a teammate in practice`)
 ];
 
 /**
@@ -219,6 +221,10 @@ export function arrivalIntro(man, kind, { clubName, fromName, samePos, league })
       ? `${s % 2 === 0 ? 'bought' : 'signed'} ${man.name}${fromClub ? ` from ${fromClub}` : ''}`
       : `brought in ${man.name}${fromClub ? ` from ${fromClub}` : ''}`;
   const Club = theClub(clubName, league, true);
+  const college = league === 'NCAA';
+  const club = college ? 'program' : 'club';
+  // Whether he had no say in it: he was traded.
+  const traded = move.startsWith('traded');
   const pos = POS_WORD[man.pos] || 'player';
   const rivalry = samePos ? ` He plays your position, and he didn't come here to sit behind you.` : '';
 
@@ -238,7 +244,7 @@ export function arrivalIntro(man, kind, { clubName, fromName, samePos, league })
 
   if (kind === 'problem') return {
     title: '⚠️ A NEW FACE, AND A REPUTATION',
-    desc: `${Club} ${move}. He's ${article(man.age)} ${man.age}-year-old ${pos} with real talent, and ${TROUBLE[s % TROUBLE.length]}.${rivalry} The room's split on whether he's worth the trouble.`,
+    desc: `${Club} ${move}. He's ${article(man.age)} ${man.age}-year-old ${pos} with real talent, and ${TROUBLE[s % TROUBLE.length]({ club, moves: !!market })}.${rivalry} The room's split on whether he's worth the trouble.`,
     choices: [
       { label: 'Give him a fair chance', subLabel: "Judge him on what he does here.", isRisky: true, successChance: 0.6,
         successFeedback: 'He turned out to be a lot better company than his reputation. He remembers who was decent to him.', successEffect: { fanStatus: 0, ovr: 0, rel: { teammates: 6 } },
@@ -252,7 +258,7 @@ export function arrivalIntro(man, kind, { clubName, fromName, samePos, league })
 
   if (kind === 'eager') return {
     title: '🙌 HE WANTED THIS',
-    desc: `${Club} ${move}. He's ${article(man.age)} ${man.age}-year-old ${pos}, and he hasn't hidden how he feels about it: this is where he wanted to play. He grew up watching this club, and he was at the rink the day after the news broke, a week before anyone asked him to be.${rivalry}`,
+    desc: `${Club} ${move}. He's ${article(man.age)} ${man.age}-year-old ${pos}, and he hasn't hidden how he feels about it: this is where he wanted to play. He grew up watching this ${club}, and he was at the rink the day after the news broke, a week before anyone asked him to be.${rivalry}`,
     choices: [
       { label: 'Show him around', subLabel: 'The rink, the city, where the team eats.', isRisky: false,
         feedback: "You showed him the rink, the city and the best place for breakfast. He hasn't stopped thanking you since.",
@@ -266,13 +272,13 @@ export function arrivalIntro(man, kind, { clubName, fromName, samePos, league })
 
   if (kind === 'reluctant') return {
     title: '😶 HE DIDN\'T WANT TO COME',
-    desc: `${Club} ${move}. He's ${article(man.age)} ${man.age}-year-old ${pos}, and he didn't want to come. He found out from a reporter, his family is still in the city he left, and he's barely said a word to anyone since he got here.${rivalry}`,
+    desc: `${Club} ${move}. He's ${article(man.age)} ${man.age}-year-old ${pos}, and he didn't want to come. ${traded ? 'He found out from a reporter, his family is still in the city he left,' : `He had his heart set on another ${college ? 'school' : 'club'}, the offer never came,`} and he's barely said a word to anyone since he got here.${rivalry}`,
     choices: [
       { label: 'Talk to him', subLabel: 'Sit next to him on the bus and see.', isRisky: true, successChance: 0.55,
         successFeedback: 'You sat with him on the bus to the first preseason game. By the time it pulled in he was laughing. He just needed somebody to talk to.', successEffect: { fanStatus: 0, ovr: 0, rel: { teammates: 8 } },
         failFeedback: "He heard you out and said almost nothing. Some guys need time, and he's one of them.", failEffect: { fanStatus: 0, ovr: 0 } },
       { label: 'Give him space', subLabel: "He'll come round when he's ready.", isRisky: false,
-        feedback: "You left him alone. He'll come round when he's ready, or he'll ask for a trade.",
+        feedback: `You left him alone. He'll come round when he's ready, or he'll ${college ? 'be in the transfer portal by spring' : market ? 'ask for a trade' : 'be gone by next summer'}.`,
         effect: { fanStatus: 0, ovr: 0 } }
     ],
     isOffseasonEvent: true
@@ -294,7 +300,7 @@ export function arrivalIntro(man, kind, { clubName, fromName, samePos, league })
 
   // The kid.
   return {
-    title: '🌱 THE CLUB\'S NEW PROSPECT',
+    title: `🌱 THE ${club.toUpperCase()}'S NEW PROSPECT`,
     desc: `${Club} ${move}. He's ${man.age}, a ${pos} the scouts can't stop talking about, and he's been told he'll get his chances this year.${rivalry}`,
     choices: [
       { label: 'Take him under your wing', subLabel: 'Help him find his feet.', isRisky: false,

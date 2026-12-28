@@ -161,7 +161,7 @@ export function Crest({ team, league, on = 'light', className = 'w-12 h-12', alt
 }
 export const Flag = ({ nat, src, className = 'w-7 h-[18px]' }) => <img src={src || flagFor(nat)} alt={nat || ''} className={`object-cover shrink-0 ${className}`} />;
 
-/** Where you are in something with steps: [{ name, sub }]. */
+/** Where you are in something with steps: [{ name, sub }]. short is the name on a phone. */
 export function Steps({ steps, at, look = BLUE }) {
   return (
     <ol data-still className="bleed" style={{ '--ground': look.deep.bg, background: look.deep.bg, color: look.deep.fg }}>
@@ -170,7 +170,7 @@ export function Steps({ steps, at, look = BLUE }) {
           {steps.map((s, i) => (
             <li key={s.name} aria-current={i === at ? 'step' : undefined}
                 className={`flex-1 min-w-0 px-1 py-2 web:px-5 web:py-3.5 max-web:text-center ${i === at ? 'bg-white text-ink' : 'border-r-2 border-white/15 last:border-0'}`}>
-              <b className={`head block web:text-[19px] leading-[1.15] ${steps.length > 3 ? 'text-[13.5px] max-web:[font-stretch:96%]' : 'text-[14px]'}`}>{s.name}</b>
+              <b className={`head block web:text-[19px] leading-[1.15] ${steps.length > 3 ? 'text-[13.5px] max-web:[font-stretch:96%]' : 'text-[14px]'}`}>{s.short ? <><span className="web:hidden">{s.short}</span><span className="max-web:hidden">{s.name}</span></> : s.name}</b>
               {s.sub && <span className="block mt-0.5 text-[13px] web:text-[16px] leading-[1.15] font-medium">{s.sub}</span>}
             </li>
           ))}
