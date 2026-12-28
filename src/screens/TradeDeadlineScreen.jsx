@@ -7,7 +7,6 @@ import { LEAGUE_CONFIG, LEAGUE_LEVEL, deadlineInJanuary, getOpponentPool, junior
 import { handleTradeRequest as _handleTradeRequest } from '../handlers/handleTradeRequest';
 import { handleTransferPortal as _handleTransferPortal } from '../handlers/handleTransferPortal';
 import { hasProContract as _hasProContract, isRestricted, withTeamArticle } from '../utils/gameHelpers';
-import { leagueLabel } from '../utils/peers';
 import { ACTION, CONTRACT, OUTLOOK, RUMOUR, SEASON, SEASON_AMATEUR, STAKES, SUBTITLE, TRADE_FEEDBACK, TRADE_TITLE, TRANSFER_TITLE, inJanuary, pickFlavor as pickLine, tradeStanding, tradeStory } from '../data/deadlineFlavor';
 import { Bit } from '../home/Strip';
 import { Go, Page, Press, Story } from '../home/kit';
@@ -18,7 +17,7 @@ import { capFor } from '../utils/contracts';
 import { placeIn, projectedTable, teamStrengthOf } from '../utils/leagueState';
 import { capRoom } from '../utils/capSheets';
 import { isElc, seasonYear } from '../utils/season';
-import { ordinal } from '../utils/format';
+import { leagueWithArticle, ordinal } from '../utils/format';
 import { makeMan } from '../utils/roster';
 
 export default function TradeDeadlineScreen() {
@@ -391,7 +390,7 @@ export default function TradeDeadlineScreen() {
              );
           };
 
-          const where = `${ordinal(standings)} in the ${leagueLabel(res.currentLg)}`;
+          const where = `${ordinal(standings)} in ${leagueWithArticle(res.currentLg)}`;
           const outlook = isProgram ? (isContender ? (noMarket ? 'Playoff Pace' : 'Tournament Pace') : 'On the Bubble')
             : isContender ? 'Buying' : isBottomTier ? 'Selling' : 'Undecided';
           const spot = isCollege ? (isContender ? 'in the field' : 'outside the field') : isContender ? 'in a playoff spot' : 'out of the playoffs';

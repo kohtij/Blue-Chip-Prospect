@@ -7,6 +7,7 @@ import { awardsFor } from '../data/leagueAwards';
 import { LEAGUE_CONFIG, getOpponentPool, leagueLevel, isAmateurLeague, nhlAndAhl, chlLeagues } from '../data/teams';
 import { careerAwardList } from './awardList';
 import { gamesInLeague } from './careerStats';
+import { formatLeagueName } from './format';
 
 export function isRookieSeason(player) {
   const earlier = (player.seasonHistory || []).map(s => gamesInLeague(s, player.league));
@@ -304,7 +305,7 @@ export function _computeAwards({ player, rating, g, a, saves, shots, games, stan
     } else if (player.league === 'NCAA') {
       awards.push('1st Team All-American');
     } else if (player.league && player.league !== 'AHL') {
-      awards.push(`${player.league} All-Star`);
+      awards.push(`${formatLeagueName(player.league)} All-Star`);
     }
   }
 

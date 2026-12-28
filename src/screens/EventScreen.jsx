@@ -248,9 +248,11 @@ export default function EventScreen() {
   // A CLUB THAT GOES UP OR DOWN, drawn as the endings of a season are.
   const moved = /RELEGATED$/.test(raw) ? 'down' : /PROMOTED$/.test(raw) ? 'up' : null;
   if (moved) {
+    const league = leagueLabel(moved === 'up' ? activeEvent.to || player.league : player.league);
+    const size = Math.min(32, Math.floor(240 / league.length)); // The sign is drawn for a short name.
     return (
       <Moment look={look} title={title} lettered={ENDINGS[moved]} note={only?.choice.subLabel} go={only && carryOn(only)} choices={only ? null : prepared.map(row)} picking={picked !== null}
-              art={<Art svg={endingArt[moved].replaceAll('__CREST__', crestOn(player.team, player.league, false) || '').replaceAll('__LG__', leagueLabel(moved === 'up' ? activeEvent.to || player.league : player.league))} className="w-[190px] h-[190px] web:w-[420px] web:h-[440px]" style={{ '--club': look.bg }} />}>
+              art={<Art svg={endingArt[moved].replaceAll('__CREST__', crestOn(player.team, player.league, false) || '').replaceAll('__LG__', league).replace('font-size="32"', `font-size="${size}" dy="${(size - 32) * 0.36}"`)} className="w-[190px] h-[190px] web:w-[420px] web:h-[440px]" style={{ '--club': look.bg }} />}>
         <p>{words(activeEvent.desc)}</p>
       </Moment>
     );
@@ -279,7 +281,7 @@ export default function EventScreen() {
           const word = isJunior ? 'Sign' : transfer ? 'Commit' : 'Accept Trade';
           return (
             <Offer key={key} {...club} big={big} small={small} tag={isRival ? 'Arch-Rival' : null}
-                   sub={isTrade ? (d.madePlayoffs ? (college ? 'Tournament Bound' : 'Playoff Bound') : 'Rebuilding') : `${college ? 'College' : 'Junior'}, ${conferenceOf(club) || club.league}`}
+                   sub={isTrade ? (d.madePlayoffs ? (college ? 'Tournament Bound' : 'Playoff Bound') : 'Rebuilding') : `${college ? 'College' : 'Junior'}, ${conferenceOf(club) || leagueLabel(club.league)}`}
                    lines={[isCollege && 'Full scholarship', isTrade && place && small !== 'projected finish' && `Projected to finish ${place} in the standings`]}
                    perks={choice.perks} flaws={choice.flaws} disabled={picked !== null} go={{ label: word, onClick: () => fireChoice(choice, key) }}
                    label={`${word === 'Commit' ? 'Commit to' : word === 'Sign' ? 'Sign with' : 'Accept the trade to'} ${getFullTeamName(club.team, club.league)}`} />

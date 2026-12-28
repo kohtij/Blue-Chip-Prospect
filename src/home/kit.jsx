@@ -154,10 +154,10 @@ export function Stat({ v, l, size = 'text-[24px] web:text-[36px]', small = 'text
 }
 
 /** A club's crest. on is the ground it's on: dark, light, or a club's look. */
-export function Crest({ team, league, on = 'light', className = 'w-12 h-12', alt }) {
+export function Crest({ team, league, on = 'light', className = 'w-12 h-12', alt, ...rest }) {
   const src = crestOn(team, league, on === 'dark' || on?.fg === '#FFFFFF' || (on?.bg === '#F47A38' && team === 'ANA'));
   if (!src) return <span className={`inline-flex items-center justify-center shrink-0 wide text-[13px] leading-none ${className}`}>{team}</span>;
-  return <img src={src} alt={alt ?? getFullTeamName(team, league)} className={`object-contain shrink-0 ${className}`} />;
+  return <img src={src} alt={alt ?? getFullTeamName(team, league)} className={`object-contain shrink-0 ${className}`} {...rest} />;
 }
 export const Flag = ({ nat, src, className = 'w-7 h-[18px]' }) => <img src={src || flagFor(nat)} alt={nat || ''} className={`object-cover shrink-0 ${className}`} />;
 

@@ -16,10 +16,11 @@ import { getFullTeamName } from '../utils/appHelpers';
 import { careerOf, caseOf, gaa2, POS_NAME, saveCareer, seasonLabel, sv3, TIERS } from '../utils/careerPage';
 import { computeCareerScore, peerCareerScore } from '../utils/careerScore';
 import { clubLook, nationLook } from '../utils/clubLook';
+import { leagueWithArticle } from '../utils/format';
 import { article, formatMoney, ordinal, withTeamArticle } from '../utils/gameHelpers';
 import { ownershipLine } from '../utils/juniorClub';
 import { legacyLine } from '../utils/legacyBuys';
-import { classWord, flagFor, seatPlayerPick } from '../utils/peers';
+import { classWord, flagFor, leagueLabel, seatPlayerPick } from '../utils/peers';
 import { isDefence } from '../utils/production';
 import { formatRecord, RECORD_LABEL } from '../utils/records';
 import { seasonYear } from '../utils/season';
@@ -157,7 +158,7 @@ export default function RetirementScreen({ past = null }) {
   const card = {
     look, name: player.name, big: c.peakOvr, bigLabel: 'Peak Rating', score: score.total, tier: { name: score.tier, hex: tier.hex }, bars: years.map(y => ({ ...y, v: y.value })),
     lines: [[c.posName, country, span].filter(Boolean).join(', '), `${c.draftLine}.${c.captainYears ? ` Captain for ${plural(c.captainYears, 'season')}.` : ''}`],
-    stats: regular.slice(0, 4).map(([v, l], i) => [typeof v === 'number' ? v.toLocaleString('en-US') : v, i === 0 && headline ? `${headline.league} Games` : l]),
+    stats: regular.slice(0, 4).map(([v, l], i) => [typeof v === 'number' ? v.toLocaleString('en-US') : v, i === 0 && headline ? `${leagueLabel(headline.league)} Games` : l]),
     trophies: cups.slice(0, 5).map(h => ({ img: h.cup ? getPlayoffTrophyImage(h.cup) : h.metal ? MEDAL_IMAGES[h.metal] : getAwardImage(h.raw) || getAwardImage(h.name), name: `${h.years.length > 1 ? `${h.years.length}× ` : ''}${h.name.replace(/ (Gold|Silver|Bronze)$/, '').replace(/^Olympic$/, 'Olympics').replace(/ Memorial| Trophy$/g, m => (m === ' Memorial' ? '' : m))}` }))
   };
 
@@ -172,7 +173,7 @@ export default function RetirementScreen({ past = null }) {
                  { strong: `${plural(home.games, 'game')} with ${theClub}` }, c.draftLine, ownershipLine(player)
                ]}
                stats={[[c.peakOvr, 'Peak Rating'], [titles, titles === 1 ? 'Title' : 'Titles'], [awards, awards === 1 ? 'Trophy' : 'Trophies'], [formatMoney(c.earnings), 'Earnings']]} />
-      <Halves look={look} halves={[{ title: 'Regular Season', cells: regular }, { title: 'Playoffs', cells: playoffs, none: !t.poGames && `You never played a playoff game${headline ? ` in the ${headline.league}` : ''}.` }]} />
+      <Halves look={look} halves={[{ title: 'Regular Season', cells: regular }, { title: 'Playoffs', cells: playoffs, none: !t.poGames && `You never played a playoff game${headline ? ` in ${leagueWithArticle(headline.league)}` : ''}.` }]} />
       <ChallengeBand player={player} ended past={!!past} />
       {hof?.inducted && (
         <HallPlaque name={player.name} inducted={`Inducted ${hof.classYear}, ${hof.ballot}`}>
@@ -212,7 +213,7 @@ function Records({ records }) {
           return (
             <li key={i} className="bg-ice px-4 py-3.5 web:px-6 web:py-5 flex items-start gap-4 web:gap-6">
               <b className="wide shrink-0 min-w-[64px] web:min-w-[96px] text-[28px] web:text-[42px] leading-none">{formatRecord(r.key, r.value)}</b>
-              <span><b className="head block text-[17px] web:text-[21px] leading-[1.15]">{label.charAt(0).toUpperCase() + label.slice(1)}</b><span className="block mt-1 text-[15px] web:text-[17px] leading-[1.4] font-medium">{say(`${r.scope === 'league' ? `${r.league} record` : `${getFullTeamName(r.club, r.league)} record`}, set in ${seasonLabel(r.year)}.${taken}`)}</span></span>
+              <span><b className="head block text-[17px] web:text-[21px] leading-[1.15]">{label.charAt(0).toUpperCase() + label.slice(1)}</b><span className="block mt-1 text-[15px] web:text-[17px] leading-[1.4] font-medium">{say(`${r.scope === 'league' ? `${leagueLabel(r.league)} record` : `${getFullTeamName(r.club, r.league)} record`}, set in ${seasonLabel(r.year)}.${taken}`)}</span></span>
             </li>
           );
         })}

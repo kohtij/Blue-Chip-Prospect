@@ -113,7 +113,7 @@ export default function Store({ player, shop, onClose }) {
       });
     });
     const stake = Math.round(clubValue(player, c.team, c.league) * STAKE / 100000) * 100000;
-    const won = [c.titles && `${c.titles} ${c.league} ${c.titles === 1 ? 'title' : 'titles'}`, c.memCups && `${c.memCups} Memorial ${c.memCups === 1 ? 'Cup' : 'Cups'}`, c.drafted && `${c.drafted} drafted`].filter(Boolean).join(', ');
+    const won = [c.titles && `${c.titles} ${leagueLabel(c.league)} ${c.titles === 1 ? 'title' : 'titles'}`, c.memCups && `${c.memCups} Memorial ${c.memCups === 1 ? 'Cup' : 'Cups'}`, c.drafted && `${c.drafted} drafted`].filter(Boolean).join(', ');
     return item({
       key: 'mine', name: getFullTeamName(c.team, c.league), crest: { team: c.team, league: c.league }, mine: true, desc: `51% yours since ${c.since}. You choose the plan each summer.`, effect: won,
       button: confirm === 'sell' ? [`Sell for ${formatMoney(stake)}`, () => { shop.sellClub(); setConfirm(null); }] : ['Sell', () => setConfirm('sell')],

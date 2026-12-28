@@ -7,6 +7,7 @@ import { isDefence } from './utils/production';
 import {
   elcYears, getFanTier, recomputeOvr
 } from './utils/gameHelpers';
+import { leagueWithArticle } from './utils/format';
 import { createDraftClass } from './utils/peers';
 import { newWorld, openWorld, seasonsOf } from './utils/world';
 import { drawRelative } from './handlers/summer/relatives';
@@ -673,9 +674,9 @@ function App() {
        setScreen('transfer');
        return;
      } else if (actionName === 'UNDRAFTED') {
-       setEventFeedback(`You went back to ${player.league} with something to prove.`);
+       setEventFeedback(`You went back to ${leagueWithArticle(player.league)} with something to prove.`);
      } else {
-       setEventFeedback(`You decided to return to ${player.league} for another year of development.`);
+       setEventFeedback(`You decided to return to ${leagueWithArticle(player.league)} for another year of development.`);
      }
      
      // The draft is one beat in the middle of the summer. This screen hands

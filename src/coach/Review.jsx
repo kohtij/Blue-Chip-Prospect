@@ -9,7 +9,7 @@ import { AroundTheLeague, Board, YearTiles } from '../home/Tiles';
 import { say, signed } from '../home/words';
 import { championsOf, getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
 import { clubLook } from '../utils/clubLook';
-import { formatMoney, ordinal, withTeamArticle } from '../utils/format';
+import { formatMoney, leagueWithArticle, ordinal, withTeamArticle } from '../utils/format';
 import { leagueLabel } from '../utils/peers';
 import { ATTRS, boss, CAMP_CARDS } from './data';
 import { cupRun } from './extras';
@@ -87,8 +87,8 @@ export default function Review({ coach, bought = [], outgrown, wanted, onNext, o
     !r.firedMidSeason && (r.champion ? { label: 'The Playoffs', won: true, img: cup, line: `Champions. You won the ${r.finalRound}${run >= 2 ? `, your ${['', '', 'second', 'third', 'fourth', 'fifth'][run] || `${run}th`} in a row` : ''}.${mem}` }
       : { label: r.madePlayoffs ? `Out in the ${r.outIn}` : 'The Playoffs', crest: r.lostTo && { team: r.lostTo, league: r.league },
         line: !r.madePlayoffs ? 'You missed them this year.' : r.lostTo ? `${withTeamArticle(getFullTeamName(r.lostTo, r.league), r.league, true)} beat you${r.lostScore ? `, ${r.lostScore}` : ''}.` : 'Your season ended there.' }),
-    first && { label: 'First Overall', won: true, img: getAwardImage(first), line: `The ${first.replace(/^The /, '')}, for the best record in the ${leagueLabel(r.league)} this season.` },
-    r.award && { label: award, won: true, img: getAwardImage(r.award), line: r.award === 'Coach of the Year' ? `Voted the best coach in the ${leagueLabel(r.league)} this season.` : `The ${leagueLabel(r.league)}'s award for the coach of the year, and this season it's yours.` },
+    first && { label: 'First Overall', won: true, img: getAwardImage(first), line: `The ${first.replace(/^The /, '')}, for the best record in ${leagueWithArticle(r.league)} this season.` },
+    r.award && { label: award, won: true, img: getAwardImage(r.award), line: r.award === 'Coach of the Year' ? `Voted the best coach in ${leagueWithArticle(r.league)} this season.` : `The ${leagueLabel(r.league)}'s award for the coach of the year, and this season it's yours.` },
     // Measured against this league this season. A save from before the
     // league's own numbers were kept has only his.
     sp && { label: 'Special Teams', big: `${sp.pp}%`, line: sp.lgPP != null ? `Your power play, against ${sp.lgPP}% for the league. The kill ran at ${sp.pk}%, against ${sp.lgPK}%.` : `Your power play. The kill ran at ${sp.pk}%.` },

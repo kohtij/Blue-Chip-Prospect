@@ -18,6 +18,7 @@ import { clubRecord } from './leagueState';
 import { seasonYear } from './season';
 import { getFullTeamName } from './appHelpers';
 import { ordinal } from './gameHelpers';
+import { leagueLabel } from '../data/euroLeagues';
 import { fanGain } from './fame';
 
 export const CLUB_LEAGUES = ['OHL', 'WHL', 'QMJHL', 'USHL'];
@@ -172,7 +173,7 @@ export function ownershipLine(p) {
   const name = getFullTeamName(c.team, c.league);
   const until = p?.club ? 'present' : c.until;
   const bits = [];
-  if (c.titles) bits.push(`${c.titles} ${c.league} ${c.titles === 1 ? 'title' : 'titles'}`);
+  if (c.titles) bits.push(`${c.titles} ${leagueLabel(c.league)} ${c.titles === 1 ? 'title' : 'titles'}`);
   else if (c.best) bits.push(`best finish ${ordinal(c.best)}`);
   if (c.memCups) bits.push(`${c.memCups} Memorial ${c.memCups === 1 ? 'Cup' : 'Cups'}`);
   if (c.drafted) bits.push(`${c.drafted} ${c.drafted === 1 ? 'player' : 'players'} drafted`);

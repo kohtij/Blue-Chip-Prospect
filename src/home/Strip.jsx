@@ -6,25 +6,58 @@
 // the same strip (coach/CoachDashboard.jsx), made of the pieces here.
 import { useState } from 'react';
 import { useAppContext } from '../AppContext';
-import { LEAGUE_CONFIG, juniorLeagues, nationalities, nhlAndAhl } from '../data/teams';
+import { LEAGUE_COUNTRY, juniorLeagues, nationalities, nhlAndAhl } from '../data/teams';
 import { bonusCeiling, salaryParts } from '../utils/bonuses';
 import { clubPerksHere } from '../utils/clubPerks';
 import { clubLook } from '../utils/clubLook';
-import { accruedSeasons, formatLeagueName, formatMoney, getActiveStat, isRestricted, onNhlContract, resolveRole, summariseStints } from '../utils/gameHelpers';
+import { accruedSeasons, formatMoney, getActiveStat, isRestricted, onNhlContract, resolveRole, summariseStints } from '../utils/gameHelpers';
 import { getFullTeamName } from '../utils/appHelpers';
 import { leagueLabel, shootsOf } from '../utils/peers';
 import { depthAhead, roomFor } from '../utils/roster';
 import { isElc, seasonYear } from '../utils/season';
 import { ChallengeBand, Letter } from './Bits';
 import Fit from './Fit';
-import { Crest, Press } from './kit';
+import { Crest, Flag, Press } from './kit';
 import { RATINGS, ground } from './look';
 import { seasonBits } from './stats';
 
 const ONE = { web: [26, 23, 20], phone: [21, 19, 17] };
 const TWO = { web: [20, 18, 16], phone: [17, 16, 15, 14] };
-// Where the league's own name says more than its code, or is shorter than what a sentence calls it.
-const leagueOf = (lg) => (['J20', 'U20', 'SWISS'].includes(lg) ? LEAGUE_CONFIG[lg].name : formatLeagueName(lg));
+// The NHL, the AHL, the ECHL, the CHL, the USHL and college go without a flag. The AlpsHL is three countries'.
+const FLAG = { ...LEAGUE_COUNTRY, SPHL: 'USA', BCHL: 'CAN', ALPS: 'EU' };
+
+// A flat crest comes in a square picture. What's empty in it goes, so it fills its room and the league sits right under it.
+const drawn = {};
+function trimOf(img) {
+  // The NHL's are cropped in clubLook, and a picture from another site can't be read.
+  if (/\.svg/.test(img.src) || !img.src.startsWith(window.location.origin)) return null;
+  const n = 60;
+  const ctx = Object.assign(document.createElement('canvas'), { width: n, height: n }).getContext('2d');
+  ctx.drawImage(img, 0, 0, n, n);
+  const { data } = ctx.getImageData(0, 0, n, n);
+  const solid = (x, y) => data[(y * n + x) * 4 + 3] > 20;
+  const all = [...Array(n).keys()];
+  const rows = all.filter(y => all.some(x => solid(x, y))), cols = all.filter(x => all.some(y => solid(x, y)));
+  if (!rows.length) return null;
+  const [t, b, l, r] = [rows[0], n - 1 - rows.at(-1), cols[0], n - 1 - cols.at(-1)].map(v => v / n);
+  const ratio = img.naturalWidth / img.naturalHeight;
+  const part = (v) => `calc(var(--h) * ${-v})`;
+  return { '--h': `min(calc(var(--most) / ${1 - t - b}), calc(var(--w) / ${ratio * (1 - l - r)}))`, height: 'var(--h)', width: `calc(var(--h) * ${ratio})`, maxWidth: 'none', margin: [t, r * ratio, b, l * ratio].map(part).join(' ') };
+}
+/** The club's crest with its league under it. As high for a flat crest as for a tall one, so nothing below it moves. */
+function ClubCrest({ team, league }) {
+  const key = `${league}.${team}`;
+  const [trim, setTrim] = useState(drawn[key]);
+  const nat = FLAG[league];
+  return (
+    <div className="shrink-0 min-w-[76px] h-[72px] web:min-w-24 web:h-[93px] flex flex-col items-center justify-center gap-1 web:gap-3 [--w:68px] [--most:54px] web:[--w:88px] web:[--most:64px]">
+      <Crest team={team} league={league} onLoad={e => setTrim(drawn[key] = trimOf(e.currentTarget))} className="w-(--w) h-(--most)" style={trim} />
+      {team && <span className="label flex items-center gap-[5px] web:gap-1.5 text-[13px] max-[379px]:text-[12px] web:text-[15px] leading-[1.1] whitespace-nowrap">
+        {nat && <Flag nat={nat} src={nat === 'EU' ? '/img/flags/eu.svg' : null} className="w-auto h-3 web:h-3.5 outline-1 -outline-offset-1 outline-ink/20" />}{leagueLabel(league).replace(/^(Czech|Slovak) /, '')}
+      </span>}
+    </div>
+  );
+}
 
 /** One small number of a band: 61 Games. short is what a phone has room for. */
 export function Bit({ v, l, short, className = '' }) {
@@ -137,11 +170,9 @@ export function StripFrame({ label, look, crest, name, letter, line, type, overa
   const who = (size) => (
     <div className="flex-1 min-w-0">
       <Fit text={name} one={ONE[size]} two={TWO[size]} className="head leading-[1.05]" />
-      {crest.team && (size === 'web' ? <>
-        <Fit text={getFullTeamName(crest.team, crest.league)} one={[15, 14, 13]} two={[13]} className="mt-0.5 leading-[1.2] font-bold" />
-        <div className="mt-px text-[14px] leading-[1.2] font-semibold">{leagueOf(crest.league)}</div>
-      </> : <p className="mt-1 text-[14px] leading-[1.2] font-bold">{getFullTeamName(crest.team, crest.league)}<span className="label font-medium">&nbsp;• <span className="whitespace-nowrap">{leagueOf(crest.league)}</span></span></p>)}
-      <div className="mt-[3px] web:mt-0.5 flex items-center gap-1.5 text-[14px] leading-[1.2] whitespace-nowrap">{letter && <Letter letter={letter} look={look} />}{line}</div>
+      {crest.team && (size === 'web' ? <Fit text={getFullTeamName(crest.team, crest.league)} one={[15, 14, 13]} two={[13]} className="mt-0.5 leading-[1.2] font-bold" />
+        : <p className="mt-1 text-[14px] leading-[1.2] font-bold">{getFullTeamName(crest.team, crest.league)}</p>)}
+      <div className="mt-[3px] web:mt-0.5 flex items-center gap-1.5 text-[14px] max-[379px]:text-[13px] leading-[1.2] whitespace-nowrap">{letter && <Letter letter={letter} look={look} />}{line}</div>
       {type && size === 'web' && <div className="head mt-0.5 text-[14px] leading-[1.2]">{type}</div>}
     </div>
   );
@@ -158,7 +189,7 @@ export function StripFrame({ label, look, crest, name, letter, line, type, overa
       <div className="strip-row relative z-10 bg-white web:sticky web:z-30 web:shadow-[0_-8px_24px_rgb(20_18_14/.10)]">
         <div className="relative max-w-[1280px] mx-auto px-4 py-3 web:px-10 web:py-0 web:min-h-[108px] web:flex web:items-center web:gap-4">
           <div className="flex items-center gap-3 web:gap-4 web:flex-1 min-w-0">
-            <Crest {...crest} className="w-[68px] h-[60px] web:w-20 web:h-[60px] web:mr-2" />
+            <ClubCrest key={`${crest.league}.${crest.team}`} {...crest} />
             <div className="contents web:hidden">{who('phone')}</div>
             <div className="contents max-web:hidden">{who('web')}</div>
             {total}

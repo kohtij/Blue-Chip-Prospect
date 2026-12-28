@@ -1,3 +1,4 @@
+import { leagueLabel } from '../data/euroLeagues';
 import { CLUB_RECORDS, LEAGUE_RECORDS } from '../data/hockeyRecords';
 
 // THE RECORD BOOK.
@@ -228,7 +229,7 @@ export function careerRecords(book, history = []) {
  */
 export function recordLine(rec, clubName) {
   const what = `${formatRecord(rec.key, rec.value)} ${RECORD_LABEL[rec.key]}`;
-  const where = rec.scope === 'league' ? `the ${rec.league} record` : `the ${clubName || rec.club} record`;
+  const where = rec.scope === 'league' ? `the ${leagueLabel(rec.league)} record` : `the ${clubName || rec.club} record`;
   const taken = rec.previousMine
     ? ` You beat your own, set in ${rec.previousYear}.`
     : rec.previousHolder

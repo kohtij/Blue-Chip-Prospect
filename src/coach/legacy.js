@@ -1,4 +1,5 @@
 // WHAT A COACHING CAREER ADDS UP TO, and where it's kept when it ends.
+import { leagueLabel } from '../data/euroLeagues.js';
 
 /** The totals of every finished season, and the season that beat its target by most. */
 export function coachingSummary(coach) {
@@ -82,10 +83,10 @@ export function trophyCase(coach) {
     if (hit) hit.years.push(year);
     else items.push({ name, kind, league, years: [year], order: items.length });
   };
-  for (const h of coach.history || []) if (h.champion) add(h.cup || `${h.league} Championship`, 'cup', h.league, h.year);
+  for (const h of coach.history || []) if (h.champion) add(h.cup || `${leagueLabel(h.league)} Championship`, 'cup', h.league, h.year);
   for (const h of coach.history || []) if (h.memCup === 'won') add('Memorial Cup', 'cup', h.league, h.year);
-  for (const a of coach.awards || []) add(a.name === 'Coach of the Year' ? `${a.league} Coach of the Year` : a.name, kindOf(a.league), a.league, a.year);
-  for (const h of coach.history || []) if (h.place === 1 && !h.firedMidSeason) add(FIRST_PLACE[h.league] || `${h.league} Regular-Season Title`, kindOf(h.league), h.league, h.year);
+  for (const a of coach.awards || []) add(a.name === 'Coach of the Year' ? `${leagueLabel(a.league)} Coach of the Year` : a.name, kindOf(a.league), a.league, a.year);
+  for (const h of coach.history || []) if (h.place === 1 && !h.firedMidSeason) add(FIRST_PLACE[h.league] || `${leagueLabel(h.league)} Regular-Season Title`, kindOf(h.league), h.league, h.year);
   return items
     .sort((a, b) => (SHELF[a.kind] - SHELF[b.kind]) || ((WEIGHT[b.league] || 1) - (WEIGHT[a.league] || 1)) || (a.order - b.order))
     .map(x => { const out = { ...x }; delete out.order; return out; });

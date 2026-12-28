@@ -8,6 +8,7 @@ import { say } from '../home/words';
 import { getFullTeamName } from '../utils/appHelpers';
 import { clubLook } from '../utils/clubLook';
 import { familyLine } from '../utils/family';
+import { leagueWithArticle } from '../utils/format';
 import { formatMoney, ordinal, rightsExpiryYear, withTeamArticle } from '../utils/gameHelpers';
 import { classSalt, compGroup, draftBoard, flagFor, groupName, leagueLabel, positionDraftSlot, roomProspect } from '../utils/peers';
 
@@ -49,7 +50,7 @@ export default function DraftScreen() {
     const againNextYear = (player.age + 1) < nextAgeOut;
     const isUSHL = player.league === 'USHL';
     const backLabel = player.league === 'NCAA' ? 'Back to the NCAA'
-      : euroLeagues.includes(player.league) ? `Back to ${leagueLabel(player.league)}`
+      : euroLeagues.includes(player.league) ? `Back to ${leagueWithArticle(player.league)}`
         : 'Return to Juniors';
     return (
       <Moment look={BLUE} title="Not Drafted" size={88} art={<Art svg={hanger} className="w-[230px] h-[232px] web:w-[480px] web:h-[484px]" />}
@@ -127,7 +128,7 @@ export default function DraftScreen() {
 
   const offered = isFirstRound || player.ovr >= 65;
   const until = rightsExpiryYear(player);
-  const backLabel = player.league === 'NCAA' ? 'Return to the NCAA' : euroLeagues.includes(player.league) ? `Back to ${leagueLabel(player.league)}` : 'Return to Juniors';
+  const backLabel = player.league === 'NCAA' ? 'Return to the NCAA' : euroLeagues.includes(player.league) ? `Back to ${leagueWithArticle(player.league)}` : 'Return to Juniors';
   const back = player.league === 'USHL' ? ['Explore Options', () => handleDraftChoice('EXPLORE_OPTIONS')] : [backLabel, () => handleDraftChoice('RETURN')];
   const short = getTeamData(clubId, 'NHL')?.name || getFullTeamName(clubId, 'NHL');
   const rows = board ? [...board.before, {

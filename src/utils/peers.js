@@ -446,30 +446,7 @@ export const shootsOf = (who) => {
 
 export const flagFor = (nat) => (nationalities || []).find(n => n.id === nat)?.img || null;
 
-// WHAT TO CALL A LEAGUE ON A BOARD.
-//
-// "U20" told you nothing: it is Finland's under-20 league, and nothing on
-// screen said so, while Sweden's sat beside it as "J20" and the two read as
-// the same kind of label for different things. The first pass at this spelled
-// the country out beside the code, which was correct and was also five more
-// words of grey capitals on a board that already had enough. The country is
-// carried by its flag instead, the same artwork the creation screen picks a
-// nationality with, and the text goes back to the bare code.
-//
-// The internal ids stay as they are, because the pace tables and the scoring
-// races key off them; this is only what gets printed.
-const LEAGUE_LABEL = {
-  CZE20: 'U20',
-  SVK20: 'U20',
-  SUI20: 'U20',
-  // The men's leagues whose internal id is a country rather than a league.
-  CZECH: 'ELH',
-  SLOVAK: 'EL',
-  SWISS: 'NL',
-  ...Object.fromEntries(Object.entries(EXTRA_LEAGUES).map(([id, l]) => [id, l.abbr]))
-};
-
-export const leagueLabel = (id) => (id ? (LEAGUE_LABEL[id] || id) : '');
+export { leagueLabel } from '../data/euroLeagues';
 
 // Whose league it is. The NHL and the AHL are deliberately absent: they are
 // two countries' leagues and a single flag on either would be wrong.
