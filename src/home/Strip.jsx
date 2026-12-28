@@ -26,7 +26,7 @@ const TWO = { web: [20, 18, 16], phone: [17, 16, 15, 14] };
 // The NHL, the AHL, the ECHL, the CHL, the USHL and college go without a flag. The AlpsHL is three countries'.
 const FLAG = { ...LEAGUE_COUNTRY, SPHL: 'USA', BCHL: 'CAN', ALPS: 'EU' };
 
-// A flat crest comes in a square picture. What's empty in it goes, so it fills its room and the league sits right under it.
+// The crests come in pictures with empty space of all sizes round them. That goes, so each one is as big as its room allows.
 const drawn = {};
 function trimOf(img) {
   // The NHL's are cropped in clubLook, and a picture from another site can't be read.
@@ -44,15 +44,20 @@ function trimOf(img) {
   const part = (v) => `calc(var(--h) * ${-v})`;
   return { '--h': `min(calc(var(--most) / ${1 - t - b}), calc(var(--w) / ${ratio * (1 - l - r)}))`, height: 'var(--h)', width: `calc(var(--h) * ${ratio})`, maxWidth: 'none', margin: [t, r * ratio, b, l * ratio].map(part).join(' ') };
 }
-/** The club's crest with its league under it. As high for a flat crest as for a tall one, so nothing below it moves. */
+/**
+ * The club's crest with its league under it. Every crest has the same room, whatever its shape, and sits in the middle
+ * of it, so the league is always in the same place. The column is as wide as the longest league, for the same reason.
+ */
 function ClubCrest({ team, league }) {
   const key = `${league}.${team}`;
   const [trim, setTrim] = useState(drawn[key]);
   const nat = FLAG[league];
   return (
-    <div className="shrink-0 min-w-[76px] h-[72px] web:min-w-24 web:h-[93px] flex flex-col items-center justify-center gap-1 web:gap-3 [--w:68px] [--most:54px] web:[--w:88px] web:[--most:64px]">
-      <Crest team={team} league={league} onLoad={e => setTrim(drawn[key] = trimOf(e.currentTarget))} className="w-(--w) h-(--most)" style={trim} />
-      {team && <span className="label flex items-center gap-[5px] web:gap-1.5 text-[13px] max-[379px]:text-[12px] web:text-[15px] leading-[1.1] whitespace-nowrap">
+    <div className="shrink-0 max-web:self-start w-[98px] max-[379px]:w-[93px] h-[72px] web:w-[116px] web:max-[1259px]:w-[102px] web:h-[87px] flex flex-col items-center gap-1 web:gap-2.5 [--w:68px] [--most:54px] web:[--w:88px] web:[--most:60px]">
+      <span className="w-(--w) h-(--most) flex items-center justify-center">
+        <Crest team={team} league={league} onLoad={e => setTrim(drawn[key] = trimOf(e.currentTarget))} className="w-(--w) h-(--most)" style={trim} />
+      </span>
+      {team && <span className="label flex items-center gap-[5px] web:gap-1.5 text-[13px] max-[379px]:text-[12px] web:text-[15px] web:max-[1259px]:text-[13px] leading-[1.1] whitespace-nowrap">
         {nat && <Flag nat={nat} src={nat === 'EU' ? '/img/flags/eu.svg' : null} className="w-auto h-3 web:h-3.5 outline-1 -outline-offset-1 outline-ink/20" />}{leagueLabel(league).replace(/^(Czech|Slovak) /, '')}
       </span>}
     </div>
