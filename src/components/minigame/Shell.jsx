@@ -92,12 +92,12 @@ export function GameFrame({ name, story, lead, when, versus, club, shape = {}, s
   );
 }
 
-/** A count, as blocks you can see filling without reading the number. */
-export function Pips({ label, filled, total, tone = 'good' }) {
+/** A count, as blocks you can see filling without reading the number. marks is right or wrong for each try, where every try has a block of its own. */
+export function Pips({ label, filled, total, tone = 'good', marks = null }) {
   return (
     <div className="hi-row">
       <b>{label}</b>
-      <span className="hi-blocks">{Array.from({ length: total }, (_, i) => <i key={i} className={i < filled ? (tone === 'bad' ? 'bad' : 'on') : ''} />)}</span>
+      <span className="hi-blocks">{Array.from({ length: total }, (_, i) => <i key={i} className={marks ? (marks[i] == null ? '' : marks[i] ? 'on' : 'bad') : i < filled ? (tone === 'bad' ? 'bad' : 'on') : ''} />)}</span>
       <strong>{filled}/{total}</strong>
     </div>
   );

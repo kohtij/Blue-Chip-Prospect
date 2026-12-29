@@ -145,6 +145,17 @@ export const CAPTAIN_TASTE_LINE = {
   veterans: 'The C here goes to someone who has been around a while.',
   room: 'The C here goes to whoever the locker room follows.'
 };
+/** The man in his room with the C. */
+export const captainOf = (room) => (room?.men || []).find(m => m.captain && m.pos !== 'G') || null;
+
+/**
+ * Whether he could be handed the C at all. Captains are made out of
+ * alternates: once in a long while somebody goes straight to it, and
+ * everybody else has worn an A somewhere first.
+ */
+export const readyForTheC = (player) => !!player.isAlternate
+  || (player.seasonHistory || []).some(s => s.isAlternate || s.isCaptain) || Math.random() < 0.03;
+
 export function captainMaterial(player, room, league) {
   if (!player || player.pos === 'G') return false;
   const ovr = player.ovr || 0;
@@ -251,6 +262,25 @@ export const makeMan = (seed, { pos, strength, slot, size, league, age, avoid, t
   return m;
 };
 
+/** Gives the C to somebody where nobody has it. */
+function appointCaptain(men, league) {
+  if (men.some(m => m.captain)) return;
+  const skaters = men.filter(m => m.pos !== 'G');
+  const eligible = skaters.filter(m => m.age >= 25 && m.ovr >= captainFloorOf(league));
+  // With nobody old and good enough, the best player takes it.
+  const next = eligible.length
+    ? [...eligible].sort((a, b) => (b.years - a.years) || (b.ovr - a.ovr))[0]
+    : [...skaters].sort((a, b) => b.ovr - a.ovr)[0];
+  if (next) next.captain = true;
+}
+
+/** The room once its captain has retired, with the C on the next man. */
+export function captainRetires(room, league) {
+  const men = (room?.men || []).filter(m => !m.captain).map(m => ({ ...m }));
+  appointCaptain(men, league);
+  return { ...room, men };
+}
+
 /**
  * Ages a room by one summer: everyone a year older, the worn-out ones gone,
  * and a replacement in for anybody who left.
@@ -303,15 +333,10 @@ export function advanceRoom(room, { strength = 0.5, league = 'NHL', find = null 
   // it on.
   for (const m of men) if (m.pos === 'G') m.captain = false;
   for (const m of men) if (m.captain && !keepsLetter(m, league)) m.captain = false;
-  if (!men.some(m => m.captain)) {
-    const skaters = men.filter(m => m.pos !== 'G');
-    const eligible = skaters.filter(m => m.age >= 25 && m.ovr >= captainFloorOf(league));
-    // With nobody old and good enough, the best player takes it.
-    const next = eligible.length
-      ? [...eligible].sort((a, b) => (b.years - a.years) || (b.ovr - a.ovr))[0]
-      : [...skaters].sort((a, b) => b.ovr - a.ovr)[0];
-    if (next) next.captain = true;
-  }
+  // Whose C it was, when it's come free: the summer the player can be given it (summer/letters).
+  const was = captainOf(room);
+  const captainLeft = was && !men.some(m => m.id === was.id && m.captain) ? was.name : null;
+  appointCaptain(men, league);
 
   // The men who have gone are not forgotten. The ones he actually shared ice
   // with are kept, so the retirement screen can still name the man he played
@@ -321,7 +346,7 @@ export function advanceRoom(room, { strength = 0.5, league = 'NHL', find = null 
     .sort((a, b) => (b.gp || 0) - (a.gp || 0))
     .slice(0, 6);
 
-  return { ...room, men, seed, alumni, leftLastSummer: left };
+  return { ...room, men, seed, alumni, leftLastSummer: left, captainLeft };
 }
 
 /**

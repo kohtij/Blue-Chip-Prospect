@@ -386,7 +386,9 @@ export function penaltyMinutes({ pos, games, physicality, archetype = '', jitter
     * Math.max(0.35, 1 + ((physicality || 55) - 55) * PIM_PER_PHY)
     * archetypeTraits(archetype, pos).pim
     * jitter;
-  return Math.max(0, Math.round(games * perGame));
+  const raw = games * perGame;
+  // A minor is two and a major five, so nobody ends a season on one or three.
+  return raw < 4 ? 2 * Math.floor(raw / 2 + Math.random()) : Math.round(raw);
 }
 
 // A DEFENCEMAN IS NOT A FORWARD WHO SCORES LESS.

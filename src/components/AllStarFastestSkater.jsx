@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useEffect, useFirstMove } from '../utils/still';
 import { Burst, FullSheet, Marker, Surface, Swatch } from './rink/Ice';
-import { GOLD, Star } from './rink/AllStarIce';
+import { GOLD } from './rink/AllStarIce';
 import { LAP_D, LAP_LEN, LAP_START_X, lapPoint } from './rink/geometry';
 import { EventHeader, Stage, Verdict, ActionButton } from './minigame/Shell';
 import { calm, span, useNow } from '../utils/play';
@@ -29,6 +29,12 @@ const clock = () => performance.now();
 // The record holder is up to speed over the first few strides, then flat out.
 const covered = (t) => t - 380 * (1 - Math.exp(-t / 380));
 const recordAt = (t) => covered(Math.max(0, t)) / covered(RECORD_MS);
+
+// Which way the lap is heading at a point on it, in degrees.
+function wayAt(frac) {
+  const a = lapPoint(Math.max(0, frac - 0.004)), b = lapPoint(Math.min(1, frac + 0.004));
+  return Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+}
 
 // The cut one skate leaves, a step off the line he's on.
 function cutAt(frac, leg) {
@@ -135,6 +141,7 @@ export default function AllStarFastestSkater({ onComplete, strategy }) {
   const wobble = stumble && !calm() ? Math.sin(now / 22) * 1.4 : 0;
   const record = recordAt(ms);
   const [gx, gy] = lapPoint(record > 1 ? Math.min(0.06, (record - 1) * 0.6) : record);
+  const gway = wayAt(record > 1 ? 0.01 : record);
   const left = targetStrides - strides;
   const crossed = result && !result.timedOut;
   const gap = crossed ? RECORD_MS / 1000 - result.endTime : (frac - record) * RECORD_MS / 1000;
@@ -163,7 +170,7 @@ export default function AllStarFastestSkater({ onComplete, strategy }) {
       verdict={
         <Verdict after={PLAY} show={!!result} won={result?.ovrBoost > 0} word={result?.word} detail={result?.msg} />
       }
-      caption={stumble ? 'Caught an edge. Find the rhythm again.' : 'Left, right, left, right. Gold is the record holder\'s lap.'}
+      caption={stumble ? 'Caught an edge. Find the rhythm again.' : 'Left, right, left, right. The purple line is the record.'}
     >
       <Surface view="0 0 200 100">
         <FullSheet />
@@ -186,9 +193,9 @@ export default function AllStarFastestSkater({ onComplete, strategy }) {
         </g>
         {crossed && <path d={`M ${LAP_START_X} 73 V 91`} stroke="#0B8A43" strokeWidth="7" opacity={0.9 * (1 - span(now - result.at, 120, 700))} />}
 
-        <g transform={`translate(${gx} ${gy})`}>
-          <circle r="4" fill="rgba(12,18,29,0.7)" stroke={GOLD} strokeWidth="1" />
-          <Star size={0.5} fill={GOLD} />
+        {/* The record is a line across the lane, so it can't be taken for a skater. */}
+        <g transform={`translate(${gx} ${gy}) rotate(${gway})`}>
+          <path d="M0 -9V9" stroke="#fff" strokeWidth="5" /><path d="M0 -8.3V8.3" stroke="#6D3BD1" strokeWidth="3.2" />
         </g>
         <Marker at={[sx, sy + wobble]} r="4.4" />
         {stumble && <Burst at={[sx, sy]} k={(now - stumbled) / STUMBLE_MS} size={0.8} />}

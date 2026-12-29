@@ -61,6 +61,9 @@ export function awardReason(award, r, player, leagues) {
   return `You won it with ${did}.`;
 }
 
+/** Whether his club had never won the Cup, or not for twenty years, before he did. */
+export const longWait = (r) => !!r?.cupWait && (r.cupWait.never || r.cupWait.gap >= 20);
+
 /** How the year ended: { title, ending, text }, with what the tiles need to know about it. */
 export function recapStory({ player, playoffs, seasonRecap, isJunior }) {
   // The league the title was won in is the one the playoffs were played
@@ -82,12 +85,12 @@ export function recapStory({ player, playoffs, seasonRecap, isJunior }) {
   const ncaaChamp = ncaa?.confChampion ? withTeamArticle(getFullTeamName(ncaa.confChampion, 'NCAA'), 'NCAA', true) : null;
   const ncaaInLine = !ncaa?.in ? null
     : ncaa.bid === 'auto'
-      ? `Won the ${ncaa.conf} tournament and its automatic bid to the NCAA tournament.`
-      : `Made the NCAA tournament as an at-large team, ${ordinal(ncaa.npiRank)} in the NCAA Power Index.`;
+      ? `You won the ${ncaa.conf} tournament, and its winner goes straight into the NCAA tournament.`
+      : `You were ${ordinal(ncaa.npiRank)} in the national ranking, and that was high enough for one of the ten places the committee gives out.`;
   const ncaaMissLine = !ncaa || ncaa.in ? null
     : `Missed the NCAA tournament. ${ncaa.conf === 'Independent'
         ? 'As an independent there was no conference tournament to win'
-        : `${ncaaChamp || 'Another team'} won the ${ncaa.conf} tournament`}, and at ${ordinal(ncaa.npiRank)} in the NCAA Power Index you were outside the at-large places${ncaa.lastAtLargeRank ? `. The last one went to the team ranked ${ordinal(ncaa.lastAtLargeRank)}` : ''}.`;
+        : `${ncaaChamp || 'Another team'} won the ${ncaa.conf} tournament`}. You were ${ordinal(ncaa.npiRank)} in the national ranking, which also counts how strong your opponents were${ncaa.lastAtLargeRank ? `. The committee’s last place went to the team ranked ${ordinal(ncaa.lastAtLargeRank)}` : ', and that was too low for the committee'}.`;
   const pw = seasonRecap?.playoffWins || 0;
   const hasHardware = seasonRecap?.awards && seasonRecap.awards.length > 0;
   // The wins a title takes, read off the bracket the playoffs were
@@ -157,7 +160,15 @@ export function recapStory({ player, playoffs, seasonRecap, isJunior }) {
          narrative = `${streak} in a row. Whatever the rest of the league is building, it's being built to beat you, and it isn't working. Nobody argues about the word dynasty any more.`;
      }
   } else if (seasonRecap?.titleWon === 1) {
-     if (titleLg === 'NHL') {
+     const lifted = player.isCaptain ? 'You wore the C, so you were the first one to lift it.' : 'It came down the line from the captain, and then it was in your hands.';
+     if (longWait(seasonRecap)) {
+         const { never, year, gap } = seasonRecap.cupWait;
+         const club = withTeamArticle(getFullTeamName(playoffs?.currentTeamId || player.team, 'NHL'), 'NHL', true);
+         narrativeTitle = 'The Wait Is Over';
+         narrative = never
+           ? `${club} had never won the Stanley Cup until this spring. Yours is the first team to do it, and they'll be saying all of your names in that city for as long as there's hockey there. ${lifted}`
+           : `${club} hadn't won the Stanley Cup since ${year}. That's ${gap} years. People left pucks and scarves on their grandparents' graves the next morning, and the parade had to move to a wider street. ${lifted}`;
+     } else if (titleLg === 'NHL') {
          narrativeTitle = 'Stanley Cup Champions';
          narrative = player.isCaptain
            ? 'Your name goes on the Stanley Cup. You wore the C, so you were the first one to lift it.'

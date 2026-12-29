@@ -21,7 +21,7 @@ function storyOf(league, team, { first, conference }) {
   return {
     NHL: 'Your name goes on the Stanley Cup. It came down the line from the captain, and then it was in your hands.',
     AHL: `${first ? 'Your first pro title. ' : ''}The Cup goes around the room in ${city}, and the call from the big club can wait a day.`,
-    NCAA: `Four wins in the tournament, two of them at the Frozen Four. The caps go up in ${city}.`,
+    NCAA: `Four wins in the tournament, two of them at the Frozen Four. The caps go up at ${city}.`,
     KHL: `The Gagarin Cup comes home to ${city}, and nobody in the room is going to sleep.`,
     SHL: `The gold helmets come out, and ${city} stays up all night.`,
     LIIGA: `Kanada-malja is lifted in ${city}, and it takes two of you to hold it.`

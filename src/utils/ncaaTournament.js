@@ -55,14 +55,54 @@ const seededRandom = (seed) => {
   };
 };
 
+// The seeds of a bracket of 8 or 16 in the order they're drawn, best against worst.
+const DRAW = { 8: [1, 8, 4, 5, 2, 7, 3, 6], 16: [1, 16, 8, 9, 4, 13, 5, 12, 2, 15, 7, 10, 3, 14, 6, 11] };
+const ROUND_NAMES = ['First Round', 'Quarterfinal', 'Semifinal', 'Final'];
+
+/**
+ * A conference tournament: one game a round, with byes for the best where the
+ * numbers don't fit. members are its teams in the order they finished.
+ * Returns the winner's id, and team's own road: { round, opp, won, score, ot }
+ * for each game it played, with a bye for a round it sat out.
+ */
+export function conferenceTournament(members, team, rng) {
+  const size = members.length > 8 ? 16 : 8;
+  let alive = DRAW[size].map(seed => (members[seed - 1] ? { t: members[seed - 1], seed } : null));
+  const names = ROUND_NAMES.slice(size === 16 ? 0 : 1);
+  const road = [];
+  for (const round of names) {
+    const next = [];
+    for (let i = 0; i < alive.length; i += 2) {
+      const [a, b] = [alive[i], alive[i + 1]];
+      if (!a || !b) {
+        if ((a || b)?.t.id === team) road.push({ round, bye: true });
+        next.push(a || b);
+        continue;
+      }
+      // The better team is the favourite, by how far apart they finished.
+      const aWins = rng() < 1 / (1 + Math.exp(-0.28 * (b.seed - a.seed)));
+      const lost = Math.floor(rng() * 4), ot = rng() < 0.2;
+      const score = [lost + (ot ? 1 : 1 + Math.floor(rng() * 3)), lost];
+      const [win, out] = aWins ? [a, b] : [b, a];
+      if (a.t.id === team || b.t.id === team) {
+        const won = win.t.id === team;
+        road.push({ round, opp: (won ? out : win).t.id, won, score: won ? score : [score[1], score[0]], ot });
+      }
+      next.push(win);
+    }
+    alive = next;
+  }
+  return { champion: alive[0].t.id, road };
+}
+
 /**
  * Who makes the tournament, and how.
  *
  * `standing` is where the player's team finished in the national table. Every
  * other team is placed by its strength. Returns the field (with seeds, how
  * each team got in and its regional), each conference's tournament winner,
- * and where the player's team stands: in or out, its NPI rank, and the rank
- * of the last at-large team in.
+ * and where the player's team stands: in or out, its NPI rank, the rank of the
+ * last at-large team in, and its road through the conference tournament.
  */
 export function ncaaSelection({ leagueState, team, standing, salt = '', forceIn = false }) {
   const n = ncaaTeams.length;
@@ -115,16 +155,15 @@ export function ncaaSelection({ leagueState, team, standing, salt = '', forceIn 
   const npiRank = new Map(npiOrder.map((t, i) => [t.id, i + 1]));
 
   // The conference tournaments. The regular-season leader is the favourite,
-  // but a conference tournament is short and anyone in it can get hot.
+  // but anyone in it can get hot for a week, and the winner is in.
   const champions = {};
+  let road = null;
   for (const conf of NCAA_AUTO_BID_CONFERENCES) {
     const members = byConf.get(conf) || [];
     if (!members.length) continue;
-    const weights = members.map((_, rank) => Math.exp(-0.45 * rank));
-    let roll = rng() * weights.reduce((sum, w) => sum + w, 0);
-    let pick = members[members.length - 1];
-    for (let i = 0; i < members.length; i++) { roll -= weights[i]; if (roll <= 0) { pick = members[i]; break; } }
-    champions[conf] = pick.id;
+    const played = conferenceTournament(members, team, rng);
+    champions[conf] = played.champion;
+    if (played.road.length) road = played.road;
   }
   const autoIds = new Set(Object.values(champions));
   let atLarge = npiOrder.filter(t => !autoIds.has(t.id)).slice(0, 16 - autoIds.size);
@@ -164,10 +203,19 @@ export function ncaaSelection({ leagueState, team, standing, salt = '', forceIn 
       conf: myConf,
       confChampion: champions[myConf] || null,
       npiRank: npiRank.get(team) || null,
-      lastAtLargeRank
+      lastAtLargeRank,
+      // His own way through the conference tournament, where he finished in the
+      // conference before it, and the sixteen, for the page that shows it.
+      road,
+      place: byConf.has(myConf) ? byConf.get(myConf).findIndex(t => t.id === team) + 1 : null,
+      of: byConf.get(myConf)?.length || null,
+      field
     }
   };
 }
+
+/** The conference as it reads after "in": the NCHC, but Hockey East. */
+export const inConference = (conf) => (/^(Hockey East|Atlantic Hockey America)$/.test(conf) ? conf : `the ${conf}`);
 
 /**
  * The first round in bracket order: each regional's two semifinals, with the

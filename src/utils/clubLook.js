@@ -5,7 +5,7 @@
 // what's written on it is whichever of white and black can be read.
 import { getTeamData, nhlTeams } from '../data/teams';
 import { readableOn } from './a11y';
-import { nationKit } from './kits';
+import { nationKit, nationSweater } from './kits';
 
 const INK = '#14120E';
 const parts = (hex) => (/^#[0-9a-f]{6}$/i.test(hex || '') ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) : null);
@@ -58,7 +58,9 @@ export function offerLook(teamId, league) {
 /** The same for a national team, with its flag. */
 export function nationLook(id, flag) {
   const kit = nationKit(id, flag, true);
-  return { ...ground(kit.pants, kit.trim), flag };
+  const sweater = nationSweater(id);
+  // The federation's crest, for the front of its sweater. Where there's no file for one the flag is there instead.
+  return { ...ground(kit.pants, kit.trim), flag, sweater, federation: `/img/federations/${id}.png` };
 }
 
 /** A club's crest, for a dark ground or a light one. Only the NHL's come in both. */

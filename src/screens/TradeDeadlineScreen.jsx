@@ -3,11 +3,11 @@ import { useAppContext } from '../AppContext';
 import { getFullTeamName } from '../utils/appHelpers';
 import { keptByClub } from '../utils/challenges';
 import { isDefence } from '../utils/production';
-import { LEAGUE_CONFIG, LEAGUE_LEVEL, deadlineInJanuary, getOpponentPool, juniorLeagues, nhlTeams, tradeMarketOf } from '../data/teams';
+import { LEAGUE_CONFIG, LEAGUE_LEVEL, deadlineInJanuary, getOpponentPool, getTeamData, juniorLeagues, nhlTeams, tradeMarketOf } from '../data/teams';
 import { handleTradeRequest as _handleTradeRequest } from '../handlers/handleTradeRequest';
 import { handleTransferPortal as _handleTransferPortal } from '../handlers/handleTransferPortal';
 import { hasProContract as _hasProContract, isRestricted, withTeamArticle } from '../utils/gameHelpers';
-import { ACTION, CONTRACT, OUTLOOK, RUMOUR, SEASON, SEASON_AMATEUR, STAKES, SUBTITLE, TRADE_FEEDBACK, TRADE_TITLE, TRANSFER_TITLE, inJanuary, pickFlavor as pickLine, tradeStanding, tradeStory } from '../data/deadlineFlavor';
+import { ACTION, COLLEGE_STAKES, CONTRACT, OUTLOOK, RUMOUR, SEASON, SEASON_AMATEUR, STAKES, SUBTITLE, TRADE_FEEDBACK, TRADE_TITLE, TRANSFER_TITLE, inJanuary, pickFlavor as pickLine, tradeStanding, tradeStory } from '../data/deadlineFlavor';
 import { Bit } from '../home/Strip';
 import { Go, Page, Press, Story } from '../home/kit';
 import { useLook } from '../home/look';
@@ -180,7 +180,10 @@ export default function TradeDeadlineScreen() {
 
           const showContract = hasProContract;
           const showRumour = canBeTraded && tradeChance > 0;
-          const stakes = pickFlavor(STAKES[isContender ? 'inRace' : 'outOfRace'], seed, 'stakes');
+          const independent = getTeamData(res.currentTeam, res.currentLg)?.ncaaConf === 'Independent';
+          // The bubble is the few places just outside. Further back than that he's a long way off.
+          const onBubble = standings <= playoffSpots + Math.max(2, Math.round(playoffSpots / 2));
+          const stakes = isCollege && !isContender && !independent ? COLLEGE_STAKES[onBubble ? 'bubble' : 'back'] : pickFlavor(STAKES[isContender ? 'inRace' : 'outOfRace'], seed, 'stakes');
 
           const handleSkip = () => {
              if (isProcessing) return;
@@ -391,9 +394,9 @@ export default function TradeDeadlineScreen() {
           };
 
           const where = `${ordinal(standings)} in ${leagueWithArticle(res.currentLg)}`;
-          const outlook = isProgram ? (isContender ? (noMarket ? 'Playoff Pace' : 'Tournament Pace') : 'On the Bubble')
+          const outlook = isProgram ? (isContender ? (noMarket ? 'Playoff Pace' : 'Tournament Pace') : onBubble ? 'On the Bubble' : 'Off the Pace')
             : isContender ? 'Buying' : isBottomTier ? 'Selling' : 'Undecided';
-          const spot = isCollege ? (isContender ? 'in the field' : 'outside the field') : isContender ? 'in a playoff spot' : 'out of the playoffs';
+          const spot = isCollege ? (isContender ? 'in the field' : onBubble ? 'just outside the field' : 'a long way outside the field') : isContender ? 'in a playoff spot' : 'out of the playoffs';
           const contractLine = contractKey === 'expiring' && res.currentLg === 'NHL' && !isRestricted(player)
             ? 'On July 1 you’re a free agent, and any club can sign you.' : pickFlavor(CONTRACT[contractKey], seed, 'contract');
           const tiles = [

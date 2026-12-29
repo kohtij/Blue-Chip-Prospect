@@ -1,7 +1,10 @@
 /** The back of a sweater on its hanger, in a club's colours, with a name and a number. With a letter it's the front, and the crest is laid over it (LetterScreen). */
 export default function Sweater({ name, number, letter, look, className = '' }) {
   const cut = 'M152 92L112 108Q84 118 74 148L36 300L92 318L116 226V392H284V226L308 318L364 300L326 148Q316 118 288 108L248 92Q200 116 152 92Z';
-  const body = look.bg, trim = look.edge, stripe = look.fg === '#FFFFFF' ? '#FFFFFF' : '#14120E';
+  // A national team's comes with colours of its own (utils/kits, SWEATERS): the body, the wide stripe and the thin one in it.
+  const [body, stripe, trim] = look.sweater || [look.bg, look.fg === '#FFFFFF' ? '#FFFFFF' : '#14120E', look.edge];
+  // White on the sweater, or the stripe's colour on one too light for it.
+  const pale = !!look.sweater && parseInt(body.slice(1, 3), 16) > 200 && parseInt(body.slice(3, 5), 16) > 180;
   return (
     <svg viewBox="0 0 400 420" role="img" aria-label={letter ? `A sweater with the ${letter} on the front` : `A sweater with ${name}, number ${number}, on the back`} className={className}>
       <path d="M0 18H400V30H0Z" fill="#14120E" opacity=".4" />
@@ -15,7 +18,7 @@ export default function Sweater({ name, number, letter, look, className = '' }) 
         <path d="M116 226V180M284 226V180" stroke={trim} strokeWidth="3" fill="none" />
       </g>
       <path d="M152 92Q200 116 248 92L242 84Q200 106 158 84Z" fill={trim} />
-      {letter ? <text x="258" y="172" textAnchor="middle" fill="#fff" stroke={trim} strokeWidth="7" strokeLinejoin="round" style={{ fontSize: 54, fontWeight: 900, paintOrder: 'stroke' }}>{letter}</text> : (
+      {letter ? <text x="264" y="157" textAnchor="middle" fill={pale ? stripe : '#fff'} stroke={pale ? body : trim} strokeWidth="6.5" strokeLinejoin="round" style={{ fontSize: 50, fontWeight: 900, paintOrder: 'stroke' }}>{letter}</text> : (
         <>
           <text x="200" y="158" textAnchor="middle" fill={look.fg} textLength={name.length > 11 ? 152 : undefined} lengthAdjust="spacingAndGlyphs" className="head" style={{ fontSize: 30, letterSpacing: '.02em' }}>{name}</text>
           <text x="200" y="263" textAnchor="middle" fill="#fff" stroke={trim} strokeWidth="10" strokeLinejoin="round" style={{ fontSize: 100, fontWeight: 900, fontStretch: '104%', letterSpacing: '-.045em', paintOrder: 'stroke' }}>{number}</text>

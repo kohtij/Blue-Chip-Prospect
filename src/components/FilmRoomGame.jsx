@@ -124,8 +124,9 @@ export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, 
   // for as long as you liked. A coach running tape doesn't wait: read the
   // diagram, answer, or he moves on without you.
   const clipMs = decisionMs(difficulty, clipTime[0], clipTime[1]);
-  // It starts once you've had time to read the answers.
-  const clipLeft = useCountdown(clipMs + READING, !finished && !shown ? `clip-${step}` : null, () => answer(null, -1));
+  // The time to read the answers is part of what the clock shows.
+  const total = clipMs + READING;
+  const clipLeft = useCountdown(total, !finished && !shown ? `clip-${step}` : null, () => answer(null, -1));
 
   // A, B and C (or 1, 2 and 3) answer.
   const pickKey = (i) => () => { const o = scenarios[step]?.options[i]; if (o) answer(o, i); };
@@ -142,7 +143,7 @@ export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, 
     <Stage
       story={current.frame}
       ask
-      hud={<><Pips label="Right" filled={marks.filter(Boolean).length} total={scenarios.length} /><Clock msLeft={Math.min(clipLeft, clipMs)} msTotal={clipMs} urgentAt={2500} /></>}
+      hud={<><Pips label="Right" filled={marks.filter(Boolean).length} total={scenarios.length} marks={marks} /><Clock msLeft={clipLeft} msTotal={total} urgentAt={2500} /></>}
       above={<div className="hi-clip"><b>Clip {step + 1} of {scenarios.length}</b><p>{current.frame}</p></div>}
       verdict={<Verdict show={finished} won={win} word={`${score} OUT OF ${scenarios.length}`} detail={said} />}
       caption={!shown ? current.question : shown.late ? copy?.late || 'Too slow. The coach stopped the tape and moved on.' : shown.isCorrect ? 'That\'s the one. Watch it work.' : 'Watch what they do with that.'}

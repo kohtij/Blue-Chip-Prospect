@@ -15,9 +15,9 @@ import { AroundTheLeague, Board, YearTiles } from '../home/Tiles';
 import { say } from '../home/words';
 import { getFullTeamName } from '../utils/appHelpers';
 import { clubLook, crestOn } from '../utils/clubLook';
-import { capFanStatus, formatLeagueName, ordinal, summariseStints, withTeamArticle } from '../utils/gameHelpers';
+import { capFanStatus, ordinal, summariseStints, withTeamArticle } from '../utils/gameHelpers';
 import { isDefence } from '../utils/production';
-import { clock, recapStory } from '../utils/recapStory';
+import { clock, longWait, recapStory } from '../utils/recapStory';
 import { recapTiles, roundTheLeague } from '../utils/recapTiles';
 
 /** The year in numbers, by position. */
@@ -99,7 +99,7 @@ export default function RecapScreen() {
     const y = last?.year;
     return (
       <Champions league={story.titleLg} team={playoffs?.currentTeamId || team} year={y ? `${y}-${String((y + 1) % 100).padStart(2, '0')}` : null}
-                 story={[story.streak > 1 || (story.titleLg === 'NHL' && player.isCaptain) ? story.text : null, mvp && 'You were named playoff MVP as well.'].filter(Boolean).join(' ') || null}
+                 story={[story.streak > 1 || longWait(r) || (story.titleLg === 'NHL' && player.isCaptain) ? story.text : null, mvp && 'You were named playoff MVP as well.'].filter(Boolean).join(' ') || null}
                  first={!(player.seasonHistory || []).slice(0, -1).some(s => s.titleWon)}
                  stats={playoffLine(r, player.pos)} go="Season Review" onGo={() => { setSeen(true); window.scrollTo(0, 0); }} />
     );
@@ -192,12 +192,13 @@ export default function RecapScreen() {
             {drawn ? <h1 tabIndex={-1} className="leading-none"><span className="sr-only">{story.title}</span><span aria-hidden="true" className="block max-w-[260px] web:max-w-[348px] [&>svg]:block [&>svg]:w-full [&>svg]:h-auto [&>svg]:overflow-visible" dangerouslySetInnerHTML={{ __html: drawn }} /></h1>
               : <Title size={62} phone={32}>{story.title}</Title>}
             <p className="mt-3 web:mt-4 text-[16px] web:text-[20px] leading-[1.45] font-medium">{say(story.text)}</p>
-            <p className="head mt-2 web:mt-3.5 text-[15px] web:text-[18px] leading-[1.2]">{[(amateur || league !== 'NHL') && formatLeagueName(league), !amateur && `${ordinal(story.season)} season as a pro`].filter(Boolean).join(', ')}</p>
+            {!amateur && <p className="head mt-2 web:mt-3.5 text-[15px] web:text-[18px] leading-[1.2]">{`${ordinal(story.season)} season as a pro`}</p>}
           </div>
         </div>
       )} foot={(
         <div className="flex flex-col web:flex-row gap-2 web:gap-2.5">
-          {moments.length > 0 && <Press onClick={() => setOpen(v => !v)} aria-expanded={open} aria-controls="moments" className="web:!px-6 web:min-h-[86px]">{open ? 'Hide the Moments' : `${moments.length} ${moments.length === 1 ? 'Moment' : 'Moments'} From the Year`}</Press>}
+          {moments.length > 0 && <Press onClick={() => setOpen(v => !v)} aria-expanded={open} aria-controls="moments" className="web:!px-6 web:min-h-[86px]">{/* Both texts are always there, one over the other, so the button keeps its size. */}
+            <span className="grid [&>*]:[grid-area:1/1] items-center"><span className={open ? 'invisible' : ''}>{`${moments.length} ${moments.length === 1 ? 'Moment' : 'Moments'} From the Year`}</span><span className={open ? '' : 'invisible'}>Hide the Moments</span></span></Press>}
           {/* Only with eligibility left: a transfer doesn't buy a fifth year. */}
           {player.league === 'NCAA' && (player.seasonHistory || []).filter(s => s.league === 'NCAA').length < 4 && <Press onClick={enterPortal} className="web:!px-6 web:min-h-[86px]">Enter the Transfer Portal</Press>}
           <Go onClick={() => advanceToOffseason()} className="web:flex-1 web:!w-auto max-web:!text-[21px] web:!text-[28px]">Go to the Offseason</Go>

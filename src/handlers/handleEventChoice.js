@@ -8,6 +8,7 @@ import { clubKey, withClub } from '../utils/clubs';
 import { hire, joinSummerGroup } from '../utils/staff';
 import { buyClub, ownerPush, PLANS, sellClub } from '../utils/juniorClub';
 import { brotherJoins, helpBrother } from './summer/relatives';
+import { lifeAfter } from './summer/privateLife';
 import { moveMan, worldMan } from '../utils/world';
 
 
@@ -95,6 +96,10 @@ export function handleEventChoice(ctx, choice) {
   // captaincy vote makes him captain when he wins it, not whatever happens.
   const actionStr = (rolledSuccess && choice.successAction) || choice.action || ''; 
   
+  // What it does to his life at home (summer/privateLife).
+  const life = choice.isRisky && !rolledSuccess ? choice.failLife : choice.life;
+  if (life) updated.life = lifeAfter(player, life);
+
   if (actionStr === 'HELP_BROTHER') updated = helpBrother(updated);
   else if (actionStr === 'BROTHER_JOINS') updated = brotherJoins(updated);
   else if (actionStr === 'SIGN_EXTENSION') {
@@ -158,7 +163,7 @@ export function handleEventChoice(ctx, choice) {
     // rest. One year, so he's a free agent in the summer. The season itself
     // carries on from here with the new club.
     const d = choice.actionData || {};
-    const played = 0.733;
+    const played = d.played ?? 0.733;
     const { wages } = salaryParts(updated.contract || {});
     updated.contract = {
       salary: d.salary || 0, years: 1, role: d.role, nhl: d.league === 'NHL',
@@ -168,6 +173,17 @@ export function handleEventChoice(ctx, choice) {
     updated.league = d.league;
     updated.teamsPlayedFor = withClub(updated.teamsPlayedFor, updated.team, updated.league);
     updated.rightsLapsedBy = d.from || null;
+    // He asked for his release and got it, so nobody holds his rights any more.
+    if (d.released) updated.rights = d.league === 'NHL' ? d.team : null;
+    updated.isCaptain = false;
+    updated.isAlternate = false;
+  } else if (actionStr === 'WAIVER_CLAIM') {
+    // Claimed while his contract was being ended: the contract goes with him.
+    updated.team = choice.actionData.team;
+    updated.league = 'NHL';
+    updated.rights = updated.team;
+    updated.contract = { ...updated.contract, nhl: true };
+    updated.teamsPlayedFor = withClub(updated.teamsPlayedFor, updated.team, updated.league);
     updated.isCaptain = false;
     updated.isAlternate = false;
   } else if (actionStr === 'SLUMP_RESPONSE') {
@@ -579,7 +595,11 @@ export function handleEventChoice(ctx, choice) {
   
   setPlayer(finalPlayer);
 
-  if (actionStr.includes('MINIGAME')) {
+  if (choice.next && (!choice.isRisky || rolledSuccess)) {
+      // One thing leads to another: a yes from the GM, a day on waivers, a club.
+      setActiveEvent(choice.next);
+      setScreen('event');
+  } else if (actionStr.includes('MINIGAME')) {
       triggerMinigame(minigameContext || 'season', choice.actionData);
   } else if (actionStr === 'SIGN_TWILIGHT_EUROPE') {
       // The market is opened through ctx.generateOffers. If it ever can't be

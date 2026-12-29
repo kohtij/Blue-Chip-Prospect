@@ -7,6 +7,7 @@ import { getOpponentPool } from '../data/teams';
 import { getFullTeamName } from './appHelpers';
 import { formatMoney, leagueWithArticle, ordinal, withTeamArticle } from './gameHelpers';
 import { playoffDrought } from './leagueYear';
+import { inConference } from './ncaaTournament';
 import { classWord } from './peers';
 import { legacyOf } from './legacyBuys';
 import { isDefence } from './production';
@@ -61,11 +62,13 @@ function regularSeason(player, r) {
   const confName = (c) => (c === 'East' ? 'the Eastern Conference' : c === 'West' ? 'the Western Conference' : `the ${c}`);
   const bits = [div && `${ordinal(div.place)} in the ${div.name} Division`, conf && `${ordinal(conf.place)} in ${confName(conf.name)}`].filter(Boolean);
   const how = r.standings === 1 ? 'Nobody in the league finished ahead of you.'
+    // How a college got in is a tile of its own (ncaaInLine): it can win its way in from anywhere.
+    : r.madePlayoffs && player.league === 'NCAA' ? ''
     : r.madePlayoffs ? 'That was good enough for the playoffs.'
       : r.standings >= (getOpponentPool(player.league)?.length || 20) - 3 ? 'It was a miserable year to be a fan there.' : 'It fell short of what the club wanted.';
   return {
     label, big: r.standings ? ordinal(r.standings) : null,
-    line: `${club(player.team, player.league, true)} finished ${r.standings ? ordinal(r.standings) : 'the season'} in ${leagueWithArticle(player.league)}${bits.length ? `, ${bits.join(' and ')}` : ''}. ${how}`
+    line: `${club(player.team, player.league, true)} finished ${r.standings ? ordinal(r.standings) : 'the season'} in ${leagueWithArticle(player.league)}${player.league === 'NCAA' && r.ncaa?.place ? `, and ${ordinal(r.ncaa.place)} of ${r.ncaa.of} in ${inConference(r.ncaa.conf)}` : ''}${bits.length ? `, ${bits.join(' and ')}` : ''}. ${how}`.trim()
   };
 }
 

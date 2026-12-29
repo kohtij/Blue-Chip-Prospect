@@ -45,7 +45,7 @@ export const SUBTITLE = {
   contender: [
     'Twenty-four hours to the deadline. The phones in the GM\'s office haven\'t stopped all week.',
     'One day out, and your club is shopping like everyone else in a playoff spot.',
-    'The deadline is tomorrow. Everything anyone is talking about here is who might be coming in.',
+    'The deadline is tomorrow. Everything anyone is talking about in the locker room is who might be coming in.',
     'A day left. Your club is in a playoff spot and the staff have been in meetings since Monday.',
     'Twenty-four hours to go. Somewhere out there a seller is waiting for your GM to call.'
   ],
@@ -157,7 +157,6 @@ export const SEASON = {
     'A few games left, and today decides who you play them for.',
     'A solid run so far. Where it goes is up to you.',
     'Nothing spectacular, nothing to apologize for.',
-    'You have done your job this year.',
     'Steady work, no headlines. The staff have noticed even if nobody else has.'
   ],
   quiet: [
@@ -186,7 +185,6 @@ export const SEASON_AMATEUR = {
     'There are games left. Where you play them is still open.',
     'A solid run so far. Where it goes is up to you.',
     'Nothing spectacular, nothing to apologize for.',
-    'You have done your job this season.',
     'Steady work, no headlines. Coaches notice that.'
   ],
   quiet: [
@@ -285,6 +283,12 @@ export const STAKES = {
     { label: 'ON THE OUTSIDE', note: 'Nothing left to chase but your own numbers.' },
     { label: 'RUNNING OUT OF ROAD', note: 'Every game from here is being watched with next season in mind.' }
   ]
+};
+
+// A college outside the field still has its conference tournament.
+export const COLLEGE_STAKES = {
+  bubble: { label: 'TWO WAYS IN', note: 'Climb into the field, or win your conference tournament.' },
+  back: { label: 'ONE WAY IN', note: "Win your conference tournament and you're in, wherever you're ranked." }
 };
 
 export const ACTION = {

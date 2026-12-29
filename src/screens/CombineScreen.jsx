@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAppContext } from '../AppContext';
 import bench from '../art/bench.svg?raw';
 import bike from '../art/bike.svg?raw';
+import { combineQuestions } from '../data/combineQuestions';
 import { projectDraftPick } from '../utils/draftScouting';
 import { isPress } from '../utils/a11y';
 import { calm } from '../utils/play';
@@ -16,66 +17,6 @@ const SCOUTS = [
   { name: "Player's Coach", trait: 'TEAM', wants: 'a team player', desc: 'Values chemistry, system buy-in, and locker-room leadership.' },
   { name: 'Desperate Franchise', trait: 'STAR', wants: 'a star', desc: 'Values swagger, highlight-reel plays, and an impact right away.' }
 ];
-
-// ==========================================
-// POSITION-SPECIFIC INTERVIEW QUESTIONS
-// ==========================================
-const POSITION_QUESTIONS = {
-  F: [
-    {
-      text: "You're down by 1 goal with 30 seconds left in a playoff game. What's your primary focus when you step on the ice?",
-      answers: [
-        { about: "the big hit", text: "Dump it in, lay a massive hit, and set a physical tone.", trait: "GRIT" },
-        { about: "the system", text: "Stick to the system and cycle the puck to find the open man.", trait: "TEAM" },
-        { about: "wanting the puck", text: "Demand the puck. I want it on my stick when the game is on the line.", trait: "STAR" }
-      ]
-    },
-    {
-      text: "Every forward has defensive flaws. How do you handle being benched for a missed backcheck?",
-      answers: [
-        { about: "blocking a shot", text: "Take it on the chin, go block a shot on my next shift, and earn my ice time back.", trait: "GRIT" },
-        { about: "watching the video", text: "Ask the assistant coach for video breakdown so I don't make the same mistake twice.", trait: "TEAM" },
-        { about: "scoring on the next shift", text: "I don't focus on the benching. I just go out and score on my next shift.", trait: "STAR" }
-      ]
-    }
-  ],
-  D: [
-    {
-      text: "An opposing power forward is driving hard down your wing on a 1-on-1. How do you defend it?",
-      answers: [
-        { about: "putting him through the glass", text: "Step up at the blue line and put him through the glass.", trait: "GRIT" },
-        { about: "gap control", text: "Maintain strict gap control and force him wide into my partner's coverage.", trait: "TEAM" },
-        { about: "the rush", text: "Poke the puck free and immediately start a 2-on-1 rush the other way.", trait: "STAR" }
-      ]
-    },
-    {
-      text: "You're logging 25+ minutes a night and your partner makes a costly giveaway. How do you react?",
-      answers: [
-        { about: "covering for your partner", text: "Grind it out and cover for him. Defencemen protect each other.", trait: "GRIT" },
-        { about: "picking your partner up", text: "Tap his pads on the bench and tell him we get the next one back.", trait: "TEAM" },
-        { about: "taking over", text: "Take over the next shift myself and carry the puck out of our zone.", trait: "STAR" }
-      ]
-    }
-  ],
-  G: [
-    {
-      text: "You just allowed a soft goal from centre ice in front of 20,000 hostile fans. How do you recover?",
-      answers: [
-        { about: "battling in the crease", text: "Battle harder in the crease. Make the next save as painful for them as possible.", trait: "GRIT" },
-        { about: "your routine", text: "Reset my breathing, trust my technical routine, and focus on the next shot.", trait: "TEAM" },
-        { about: "being the best player out there", text: "Wave it off. I know I'm the best player on this ice.", trait: "STAR" }
-      ]
-    },
-    {
-      text: "Our analytics team wants you to tweak your butterfly stance to match our tracking data. Are you receptive?",
-      answers: [
-        { about: "doing the dirty work", text: "I'll do whatever dirty work is necessary to stop pucks.", trait: "GRIT" },
-        { about: "buying in", text: "Whatever the coaching staff needs from me, I'm all in.", trait: "TEAM" },
-        { about: "your instincts", text: "I'll listen, but my natural instincts got me drafted for a reason.", trait: "STAR" }
-      ]
-    }
-  ]
-};
 
 // Helper to keep Math.random() strictly outside the React component scope
 const getRandomTarget = (exclude = -1) => {
@@ -306,7 +247,7 @@ export default function CombineScreen() {
   useEffect(() => {
      if (combinePhase === 2 && !interviewData) {
          const scout = SCOUTS[Math.floor(Math.random() * SCOUTS.length)];
-         const questionPool = POSITION_QUESTIONS[posGroup] || POSITION_QUESTIONS.F;
+         const questionPool = combineQuestions(player.pos);
          const q = questionPool[Math.floor(Math.random() * questionPool.length)];
          
          const shuffledAnswers = [...q.answers].sort(() => 0.5 - Math.random());
@@ -314,7 +255,7 @@ export default function CombineScreen() {
              setInterviewData({ scout, question: q, answers: shuffledAnswers });
          }, 0);
      }
-  }, [combinePhase, interviewData, posGroup]);
+  }, [combinePhase, interviewData, player.pos]);
 
   // Answering goes straight to the verdict, which reports the fit in its own
   // breakdown.

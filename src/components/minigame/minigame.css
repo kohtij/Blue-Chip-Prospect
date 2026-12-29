@@ -85,7 +85,7 @@ button.hi-btn:disabled { cursor: default; }
 .hi-key { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
 .hi-key span { display: flex; align-items: center; gap: 8px; }
 .hi-key svg { width: 26px; height: 26px; }
-.hi-key i { width: 24px; height: 24px; border-radius: 50%; border: 4px solid #D97900; background: #fff; }
+.hi-key i { width: 9px; height: 26px; border: 2px solid #fff; background: #6D3BD1; }
 .hi-shots { display: flex; gap: 5px; }
 .hi-shots i { flex: 1; height: 26px; background: var(--track); }
 .hi-shots .good { background: #0A7A3D; }

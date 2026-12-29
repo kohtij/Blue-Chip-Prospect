@@ -4,6 +4,7 @@ import { resolveNatDivision } from '../utils/international';
 import { getOpponentPool, getPrimaryRival, inIihfEvents, isAmateurLeague, LEAGUE_COUNTRY, nhlAndAhl, tradeMarketOf } from '../data/teams';
 import { lastTitle } from '../utils/titles';
 import { eventDeck } from '../data/economy';
+import { offIceDeck } from '../data/offIce';
 import { getFullTeamName } from '../utils/appHelpers';
 import { NEMESIS, pressRoom } from '../data/reporters';
 import { selectPressQuestions } from '../data/pressQuestions';
@@ -12,10 +13,11 @@ import { isDefence } from '../utils/production';
 import { buildRun } from '../utils/intlRun';
 import { grudgeAgainst, nhlSeasonsOf, onNhlContract, withTeamArticle } from '../utils/gameHelpers';
 import { rivalOf } from '../utils/peers';
-import { CAPTAIN_TASTE_LINE, captainMaterial, captainTaste, lineFor, roomFor } from '../utils/roster';
+import { CAPTAIN_TASTE_LINE, captainMaterial, captainOf, captainRetires, captainTaste, lineFor, readyForTheC, roomFor } from '../utils/roster';
 import { parentOf } from '../utils/rosterMoves';
 import { boyhoodLine, boyhoodShortlist } from '../utils/boyhood';
 import { seasonYear } from '../utils/season';
+import { clubKey } from '../utils/clubs';
 
 export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madePlayoffs, nextYear, standings, opts = {}) {
   const { player, playoffs, setActiveEvent, setActivePress, setMinigameContext, setPendingPlayoffs, setPlayer, setScreen, triggerMinigame } = ctx;
@@ -241,13 +243,16 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         return;
     }
 
-    // Captains are made out of alternates. A club hands the C to a man who has
-    // already worn a letter and shown what he does with it; handing it to
-    // someone who never has happens, but it is rare enough that it should feel
-    // like the exception rather than the normal route into the job.
-    const woreTheA = !!player.isAlternate
-      || (player.seasonHistory || []).some(s => s.isAlternate || s.isCaptain);
-    const wearsOrWoreTheA = woreTheA || Math.random() < 0.08;
+    // The torch and the vote both need a captain on his way out: a man old
+    // enough to call it a career. Once the story starts he's gone, and the room
+    // has given the C to somebody else unless it's the player who gets it.
+    const myRoom = roomFor(player.rooms, currentTeam, currentLg);
+    const oldCaptain = !player.isCaptain && captainOf(myRoom)?.age >= 33 ? captainOf(myRoom) : null;
+    const canBeCaptain = !!oldCaptain && captainMaterial(player, myRoom, currentLg) && readyForTheC(player);
+    const captainGoes = () => {
+      const key = clubKey(currentTeam, currentLg);
+      setPlayer(p => ({ ...p, rooms: { ...p.rooms, [key]: captainRetires(p.rooms?.[key], currentLg) } }));
+    };
 
     // STAGE 2 / 3: THE RESOLUTION
     if (lockerStage === 1 && currentLg === 'NHL') {
@@ -274,13 +279,13 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
             });
             setScreen('event');
             return;
-        } else if (coachTrust >= 80 && pAge >= 21 && wearsOrWoreTheA
-            && captainMaterial(player, roomFor(player.rooms, currentTeam, currentLg), currentLg)) {
+        } else if (coachTrust >= 80 && pAge >= 21 && canBeCaptain) {
             // RESOLUTION B: PASSING THE TORCH (You earned their respect)
             setPlayer(p => ({ ...p, storylines: { ...p.storylines, lockerRoom: 2 } })); // Ends arc
+            captainGoes();
             setActiveEvent({
                 title: '👑 PASSING THE TORCH',
-                desc: `You bought into the system and earned the old guard's respect. The captain has announced his retirement and told the press the "C" should go to you.`,
+                desc: `You bought into the system and earned the old guard's respect. ${oldCaptain.name}, the captain, is retiring at ${oldCaptain.age}, and he told the press the "C" should go to you.`,
                 choices: [
                     { label: 'Accept the captaincy', isRisky: false, feedback: 'You\'re the captain now.', effect: { fanStatus: 100, ovr: 2, rel: { coach: 20, teammates: 20 } }, action: 'MAKE_CAPTAIN' }
                 ],
@@ -908,8 +913,10 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
       return;
     }
 
-    if (Math.random() < 0.65) {
-      const eventRoll = Math.random();
+    // One year in three has nothing in it from the rink, and half of those have a story from home.
+    const atRink = Math.random() < 0.65;
+    if (atRink || Math.random() < 0.55) {
+      const eventRoll = atRink ? Math.random() : 1;
     
     // A5: Fixed Frequency. 35% chance dedicated to Press Conferences.
     if (eventRoll < 0.35) {
@@ -919,13 +926,13 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         // question in front of a college player who cannot be traded.
         const shuffledQ = selectPressQuestions(player, currentLg);
 
-        setActivePress({ journalists: pressRoom(currentLg, shuffledQ), questions: shuffledQ, currentQ: 0, answers: [] });
+        setActivePress({ journalists: pressRoom(currentLg, shuffledQ, currentTeam), questions: shuffledQ, currentQ: 0, answers: [] });
         setScreen('press');
     } else if (eventRoll < 0.65) { 
         triggerMinigame('season');
     } else {
         setMinigameContext('season');
-        let deck = eventDeck || [];
+        let deck = [...eventDeck, ...offIceDeck];
         
         // RULE: USA Hockey does not trade players around the USHL
         if (player.team === 'NTDP') {
@@ -945,13 +952,19 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         const cost = (c) => -Math.min(0, ...[c.effect, c.successEffect, c.failEffect].map(x => x?.money || 0));
         const affordable = (e) => (e.choices || []).every(c => cost(c) <= bank);
         const northAmerica = !LEAGUE_COUNTRY[currentLg];
+        const kidAge = seasonYear(player) - (player.life?.child || 0);
+        // Canadians and Americans are at home in each other's leagues.
+        const abroad = northAmerica ? !['CAN', 'USA'].includes(player.nat) : LEAGUE_COUNTRY[currentLg] !== player.nat;
         const market = tradeMarketOf(currentLg);
         const trades = !!market && market !== 'fees' && player.team !== 'NTDP';
         deck = deck.filter(e => (!e.minAge || (player.age || 0) >= e.minAge) && (!e.proOnly || pro)
-          && (!e.tradesOnly || trades) && (!e.northAmericaOnly || northAmerica) && affordable(e));
-        // A captain isn't in a captaincy vote, and nor is a man the room
-        // wouldn't give it to (captainMaterial).
-        if (player.isCaptain || !captainMaterial(player, roomFor(player.rooms, currentTeam, currentLg), currentLg)) {
+          && (!e.tradesOnly || trades) && (!e.northAmericaOnly || northAmerica) && affordable(e)
+          && (!e.maxAge || (player.age || 0) <= e.maxAge) && (!e.life || e.life.includes(player.life?.stage || 'single'))
+          && (!e.kid || (player.life?.child && kidAge >= e.kid[0] && kidAge <= e.kid[1]))
+          && (!e.abroad || abroad) && (!e.foreignTongue || (abroad && !northAmerica && LEAGUE_COUNTRY[currentLg] !== 'GBR' && LEAGUE_COUNTRY[currentLg] !== 'AUS')));
+        // There's a vote when the captain is on his way out, and only for a man
+        // the room would give it to.
+        if (!canBeCaptain) {
           deck = deck.filter(e => e.title !== 'The Captaincy Vote');
         }
         // Nothing he has seen in the last twelve draws, so the same scandal
@@ -959,6 +972,8 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         const dealt = player.dealtEvents || [];
         const fresh = deck.filter(e => !dealt.slice(-12).includes(e.title));
         if (fresh.length) deck = fresh;
+        const atHome = deck.filter(e => offIceDeck.includes(e)), atWork = deck.filter(e => !offIceDeck.includes(e));
+        if (atHome.length && atWork.length) deck = atRink && Math.random() < 0.6 ? atWork : atHome;
 
         if (deck.length > 0) {
            let randomEvt = deck[Math.floor(Math.random() * deck.length)];
@@ -970,7 +985,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
            if (randomEvt.title === 'The Captaincy Vote' && (player.age || 0) >= 30) {
              randomEvt = {
                ...randomEvt,
-               desc: 'The captain has retired and the room is choosing his replacement. It\'s between you and a young star the club has built its plans around.',
+               desc: 'The room is choosing the next captain. It\'s between you and a young star the club has built its plans around.',
                choices: [
                  { label: 'Put your name forward', subLabel: "You've been here longest. Ask the room for it.", isRisky: true, successChance: 0.6,
                    successFeedback: 'You won the vote. The room wanted the man who has seen it all.', successEffect: { fanStatus: 25, ovr: 0, rel: { teammates: 10 } }, successAction: 'MAKE_CAPTAIN',
@@ -982,7 +997,8 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
            }
            // Which way this club leans when it hands out the C, said in the vote.
            if (randomEvt.title === 'The Captaincy Vote') {
-             randomEvt = { ...randomEvt, desc: `${randomEvt.desc} ${CAPTAIN_TASTE_LINE[captainTaste(player.team)]}` };
+             captainGoes();
+             randomEvt = { ...randomEvt, desc: `${oldCaptain.name} is retiring at ${oldCaptain.age}. ${randomEvt.desc} ${CAPTAIN_TASTE_LINE[captainTaste(player.team)]}` };
            }
            // The derby against the club's actual rival, by name.
            if (randomEvt.title === 'The Derby' && rivalObj) {

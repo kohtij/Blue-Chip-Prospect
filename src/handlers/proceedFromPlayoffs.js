@@ -10,7 +10,7 @@ import { awardsFor } from '../data/leagueAwards';
 import { getFullTeamName, getPlayoffTitles, getWinsNeeded } from '../utils/appHelpers';
 import { isDefence } from '../utils/production';
 import { leagueLabel } from '../utils/peers';
-import { recordTitle } from '../utils/titles';
+import { lastTitle, recordTitle } from '../utils/titles';
 import { bracketResult, recordPlayoffResult } from '../utils/leagueYear';
 import { seasonYear } from '../utils/season';
 import { statBucketOf } from '../utils/gameHelpers';
@@ -138,6 +138,8 @@ export const proceedFromPlayoffs = ({
      playoffShots: pShots, playoffSho: pSho, titleWon: isCupWon ? 1 : 0, titleLeague: playoffs.currentLg, confTitleWon: playoffs.confTitleWon || false,
      confName: playoffs.playerConf === 'East' ? 'Eastern Conference' : playoffs.playerConf === 'West' ? 'Western Conference' : `${playoffs.playerConf} Conference`,
      leagueChampion: champion,
+     // How long his city had waited for this one, before it goes in the ledger.
+     cupWait: isCupWon && playoffs.currentLg === 'NHL' ? lastTitle(player.titleLedger, myPoId, seasonYear(player)) : null,
      eliminatedByName: poLoss ? getFullTeamName(poLoss.oppId, playoffs.currentLg) : null,
      eliminatedRound: poLoss ? poLoss.roundName : null,
      eliminatedBy: poLoss?.oppId || null, lostIn: poLoss?.games || null, sweptOut: !!poLoss && !poLoss.won,

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useAppContext } from '../AppContext';
 import { LEAGUE_CONFIG, deadlineInJanuary, getConferences, getOpponentPool, getPlayoffRounds, getPrimaryRival, getTeamData } from '../data/teams';
-import { getFullTeamName, getPlayoffTitles, placeOf } from '../utils/appHelpers';
+import { getFullTeamName, getPlayoffTitles, inPlace } from '../utils/appHelpers';
 import { clubKey } from '../utils/clubs';
 import { advanceFrontOffices, ensureFrontOffices } from '../utils/frontOffice';
 import { clubRecord, placeIn, projectedTable } from '../utils/leagueState';
@@ -849,7 +849,7 @@ export default function CoachApp() {
         note = s.gmNote || [canTrade && 'The more the owner likes you, the better your chances of a trade. If the GM says no, it might sour your relationship with the owner.', canTalk && 'A new contract needs an owner at 65 or more.'].filter(Boolean).map(t => boss(t)).join(' ');
       }
       const goOn = (className) => <Go onClick={nextCard} className={`web:!min-h-[60px] web:!text-[23px] web:!pl-6 web:!pr-5 ${className}`}>Continue</Go>;
-      const noted = note && <p className={`web:max-w-[640px] text-[16px] leading-[1.4] ${s.gmNote ? 'web:text-[17px] font-bold' : 'font-medium'}`}>{say(note)}</p>;
+      const noted = note && <p className={`web:max-w-[590px] text-[16px] leading-[1.4] ${s.gmNote ? 'web:text-[17px] font-bold' : 'font-medium'}`}>{say(note)}</p>;
       body = (
         <Standings look={look} team={s.team} league={s.league} steps={seasonSteps(s.league)} at={done ? 3 : s.card} me={me} title={firedNow ? boss('The Owner Wants a Word') : done ? 'Final Standings' : `After ${played} Games`}
                    size={s.size} table={<StandingsTable rows={table} team={s.team} league={s.league} spots={spots} field={field} target={target} look={look} />}
@@ -894,7 +894,7 @@ export default function CoachApp() {
         body = (
           <CallPage look={nhl} team={s.callUp} league="NHL" steps={seasonSteps('NHL')} at={s.card} title="A Call From the NHL"
                     text={`${withTeamArticle(getFullTeamName(s.callUp, 'NHL'), 'NHL', true)} fired their head coach this morning. The GM wants you behind their bench tonight, for the rest of this season and the next.`}
-                    options={[{ label: 'Take the Job', go: true }, { label: `Stay in ${placeOf(s.team, s.league)}` }]}
+                    options={[{ label: 'Take the Job', go: true }, { label: `Stay ${inPlace(s.team, s.league)}` }]}
                     onPick={(o) => (o.go ? takeCallUp() : saveSeason({ callUp: null, callUpDeclined: true }))} />
         );
       }

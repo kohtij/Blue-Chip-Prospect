@@ -15,8 +15,8 @@ const BY_TAG = {
   nhl: [
     ...R('TSN', 'Pierre LeBrun', 'Darren Dreger'),
     ...R('ESPN', 'Emily Kaplan', 'Kristen Shilton', 'Ryan S. Clark', 'Kevin Weekes'),
-    ...R('Sportsnet', 'Elliotte Friedman', 'Eric Engels'),
-    ...R('The Athletic', 'Chris Johnston', 'Michael Russo', 'Dom Luszczyszyn'),
+    ...R('Sportsnet', 'Elliotte Friedman'),
+    ...R('The Athletic', 'Chris Johnston', 'Dom Luszczyszyn'),
     ...R('Prime Video', 'Frank Seravalli'),
     ...R('SDPN', 'Steve Dangle')
   ],
@@ -35,6 +35,41 @@ const BY_TAG = {
     ...R('College Hockey News', 'Adam Wodon'),
     ...R('FloHockey', 'Chris Peters')
   ]
+};
+
+// The people who cover one NHL club for a living. Dallas and Washington have
+// nobody who could be confirmed, so the local paper's man asks there.
+const BY_CLUB = {
+  ANA: [...R('The Athletic', 'Eric Stephens'), ...R('The Hockey News', 'Derek Lee')],
+  BOS: R('The Athletic', 'Fluto Shinzawa'),
+  BUF: R('The Athletic', 'Matthew Fairburn'),
+  CAR: [...R('The News & Observer', 'Chip Alexander'), ...R('The Athletic', 'Cory Lavalette')],
+  CBJ: [...R('The Athletic', 'Aaron Portzline'), ...R('The Columbus Dispatch', 'Brian Hedger')],
+  CGY: R('FlamesNation', 'Ryan Pike'),
+  CHI: [...R('Chicago Sun-Times', 'Ben Pope'), ...R('The Athletic', 'Scott Powers')],
+  COL: R('The Denver Post', 'Corey Masisak'),
+  DET: [...R('Detroit Free Press', 'Helene St. James'), ...R('The Athletic', 'Max Bultman')],
+  EDM: R('The Athletic', 'Janson Duench'),
+  FLA: R('The Hockey News', 'David Dwork'),
+  LAK: R('The Athletic', 'Eric Stephens'),
+  MIN: R('The Athletic', 'Michael Russo'),
+  MTL: [...R('The Athletic', 'Arpon Basu'), ...R('Sportsnet', 'Eric Engels')],
+  NJD: R('The Athletic', 'Peter Baugh'),
+  NSH: R('The Athletic', 'Joe Rexrode'),
+  NYI: R('New York Post', 'Ethan Sears'),
+  NYR: [...R('New York Post', 'Mollie Walker'), ...R('The Athletic', 'Peter Baugh')],
+  OTT: [...R('Ottawa Citizen', 'Bruce Garrioch'), ...R('The Athletic', 'Julian McKenzie')],
+  PHI: [...R('The Philadelphia Inquirer', 'Jackie Spiegel'), ...R('The Athletic', 'Kevin Kurz')],
+  PIT: [...R('The Athletic', 'Josh Yohe'), ...R('Pittsburgh Tribune-Review', 'Seth Rorabaugh')],
+  SEA: R('The Seattle Times', 'Kate Shefte'),
+  SJS: R('The Athletic', 'Eric Stephens'),
+  STL: [...R('St. Louis Post-Dispatch', 'Matthew DeFranks'), ...R('The Athletic', 'Jeremy Rutherford')],
+  TBL: R('Tampa Bay Times', 'Eduardo A. Encina'),
+  TOR: [...R('The Athletic', 'Jonas Siegel'), ...R('TSN', 'Mark Masters')],
+  UTA: R('Deseret News', 'Brogan Houston'),
+  VAN: R('The Athletic', 'Thomas Drance'),
+  VGK: R('The Athletic', 'Jesse Granger'),
+  WPG: [...R('Winnipeg Free Press', 'Mike McIntyre'), ...R('The Athletic', 'Murat Ates')]
 };
 
 const BY_COUNTRY = {
@@ -77,9 +112,13 @@ const TONES = {
   neutral: ['professional', 'passionate']
 };
 
+/** Who covers his club: up to two of the three seats. The rest of the room came for the league. */
+export const beatOf = (league, team) => (league === 'NHL' && team ? BY_CLUB[team] || [LOCALS[0]] : []);
+
 /** One reporter per question. `id` is the answer that question is after. */
-export const pressRoom = (league, questions) => {
-  const room = shuffled(reportersFor(league));
+export const pressRoom = (league, questions, team = null) => {
+  const beat = beatOf(league, team);
+  const room = shuffled([...beat, ...shuffled(reportersFor(league))].slice(0, Math.max(3, questions.length)));
   return questions.map((q, i) => ({ ...room[i % room.length], id: shuffled(TONES[q.tag] || TONES.neutral)[0] }));
 };
 

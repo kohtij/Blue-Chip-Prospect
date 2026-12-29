@@ -67,7 +67,7 @@ export default function Offer({ team, league, name, sub, big, small, lines = [],
         {art || (
           <div className="self-start web:self-center shrink-0 flex flex-col items-center gap-2.5 web:gap-3">
             <Crest team={team} league={league} on={look} className="w-[76px] h-[72px] web:w-[clamp(84px,9.7vw,124px)] web:h-[clamp(80px,9.2vw,118px)]" alt="" />
-            {LEAGUE_CONFIG[league]?.logo && <img src={LEAGUE_CONFIG[league].logo} alt={leagueLabel(league)} className="w-[64px] h-[40px] web:w-[76px] web:h-[50px] object-contain" style={{ filter: inkOf(league, look) }} />}
+            {LEAGUE_CONFIG[league]?.logo && <img src={LEAGUE_CONFIG[league].logo} alt={leagueLabel(league)} className="w-[46px] h-[28px] web:w-[54px] web:h-[34px] object-contain" style={{ filter: inkOf(league, look) }} />}
           </div>
         )}
         <div className="min-w-0 flex-1">

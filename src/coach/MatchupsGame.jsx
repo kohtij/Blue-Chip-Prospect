@@ -133,7 +133,7 @@ export default function MatchupsGame({ onComplete, difficulty }) {
   return (
     <Stage
       above={<div className="hi-theirs"><svg viewBox="-6.2 -6.2 12.4 12.4" aria-hidden="true"><Skater at={[0, 0]} kind={r.theirs} of={theirs} /></svg><span><b>{title(LINES[r.theirs].theirs)}</b>{JOB[r.theirs]}, over the boards</span></div>}
-      hud={<Hud left={<Pips label="Matchups won" filled={good} total={rounds.length} />}
+      hud={<Hud left={<Pips label="Matchups won" filled={good} total={rounds.length} marks={marks} />}
                 right={<Clock msLeft={left} msTotal={ms} urgentAt={3000} />} />}
       caption={sent ? (sent.right ? 'The right line for it.' : `${LINES[r.answer].yours} was the call.`) : 'Pick the line that goes over the boards.'}>
       

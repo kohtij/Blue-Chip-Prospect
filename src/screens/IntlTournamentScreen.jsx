@@ -445,8 +445,9 @@ export default function IntlTournamentScreen() {
                 </Sides.Provider>
                 <div className="mt-4 web:mt-5 flex flex-col web:flex-row web:items-center gap-3 web:gap-4">
                   {canTimeout && <Press onClick={useTimeout} className="web:!text-[19px] web:min-h-[56px] web:!px-7 shrink-0">Call a Timeout</Press>}
-                  <p className="text-[16px] leading-[1.4] font-medium">{say(canTimeout ? "It shows you one play they've scouted. One per tournament, never in the final."
-                    : run.timeoutUsed ? 'Your timeout is spent. You get one per tournament.' : "A timeout shows you one play they've scouted. It takes 75 with your teammates or a letter, and there's none in the final.")}{board.options.some(o => run.usedPlays.includes(o.id)) && say(" You can use a play again, but they're more likely to have scouted it, so they know what's coming.")}</p>
+                  <div className="text-[16px] leading-[1.4] font-medium"><p>{say(canTimeout ? "It shows you one play they've scouted. One per tournament, never in the final."
+                    : run.timeoutUsed ? 'Your timeout is spent. You get one per tournament.' : "A timeout shows you one play they've scouted. It takes a relationship rating of 75 with your teammates or a letter, and there's none in the final.")}</p>
+                    {board.options.some(o => run.usedPlays.includes(o.id)) && <p className="mt-1.5">{say("You can use a play again, but they're more likely to have scouted it, so they know what's coming.")}</p>}</div>
                   <p className="flex gap-3 web:gap-3.5 web:shrink-0 web:ml-auto text-[15px] font-bold [&_svg]:w-6" aria-label="What the lines mean">
                   <span className="flex items-center gap-2"><i aria-hidden="true" className="w-[18px] h-[18px] rounded-full border-[3px] border-good p-[2px] [background-clip:content-box] bg-bad" />You</span>
                   <span className="flex items-center gap-2"><svg viewBox="0 0 30 8" className="w-[30px] h-2" aria-hidden="true"><path d="M0 4H30" stroke="#0A7A3D" strokeWidth="3" /></svg>Skating</span>
@@ -474,7 +475,7 @@ export default function IntlTournamentScreen() {
           </div>
           </div>
 
-          <aside className="bleed-left bg-blue text-white px-4 py-6 web:w-[400px] web:shrink-0 web:px-10 web:py-7" style={{ '--ground': BLUE.bg }}>
+          <aside data-still className="bleed-left bg-blue text-white px-4 py-6 web:w-[400px] web:shrink-0 web:px-10 web:py-7" style={{ '--ground': BLUE.bg }}>
             {run.group && <GroupTable run={run} />}
             <Road run={run} book={book} goalie={isG} next={!!outcome} ahead={outcome ? nextRound : round} />
             {/* By the knockouts he knows how it works, and the road needs the room. */}

@@ -126,7 +126,7 @@ export default function LineChangeGame({ onComplete, difficulty }) {
 
   return (
     <Stage
-      hud={<Hud left={<Pips label="Clean changes" filled={good} total={SHIFTS} />}
+      hud={<Hud left={<Pips label="Clean changes" filled={good} total={SHIFTS} marks={marks} />}
                 right={<div className="hi-row"><b>Legs</b><span className="hi-bar"><i className={legs < 0.35 ? 'bad' : ''} style={{ width: `${legs * 100}%` }} /></span></div>} />}
       verdict={<Verdict show={done} won={won} word={won ? 'FRESH LEGS' : 'CAUGHT OUT'} detail={`${good} of ${SHIFTS} changes right`} after={PLAY} />}
       caption={v ? v.text : 'Wait for the dump-in.'}>

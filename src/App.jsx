@@ -27,6 +27,7 @@ import { juniorDraftHistory } from './utils/juniorDrafts';
 import { AppContext } from './AppContext';
 import { useSlide } from './home/turn';
 import { NumberScreen, SignedScreen, LetterScreen } from './screens/ArrivalScreen';
+import SelectionScreen from './screens/SelectionScreen';
 import CreationScreen from './screens/CreationScreen';
 import ErrorBoundary from './components/ErrorBoundary';
 
@@ -931,9 +932,14 @@ function App() {
   const settled = !inCareer || coaching || ['draft', 'combine', 'transfer', 'negotiation', 'arbitration_minigame', 'minigame'].includes(screen);
   const justCame = player?.arrivedVia?.team === player?.team && player.arrivedVia?.season === (player.stats?.seasonsPlayed || 0);
   const issue = !settled && (screen === 'preseason' || player.justSigned || justCame) ? numberIssue(player) : null;
+  const playedFor = player?.seasonHistory?.at(-1)?.team || player?.team;
   const arrival = issue ? <NumberScreen key={issue.kind} player={player} issue={issue} onDone={(p) => { setPlayer(p); window.scrollTo(0, 0); }} />
     : !settled && player.justSigned ? <SignedScreen player={player} next={screen === 'preseason' ? 'Go to Pre-Season' : 'Carry On'} onDone={() => { setPlayer(p => ({ ...p, justSigned: null })); window.scrollTo(0, 0); }} />
-      : inCareer && !coaching && player.newLetter && player[player.newLetter === 'C' ? 'isCaptain' : 'isAlternate'] ? <LetterScreen key="letter" player={player} letter={player.newLetter} next="Carry On" onDone={() => { setPlayer(p => ({ ...p, newLetter: null })); window.scrollTo(0, 0); }} /> : null;
+      : inCareer && !coaching && player.newLetter && player[player.newLetter === 'C' ? 'isCaptain' : 'isAlternate'] ? <LetterScreen key="letter" player={player} letter={player.newLetter} next="Carry On" onDone={() => { setPlayer(p => ({ ...p, newLetter: null })); window.scrollTo(0, 0); }} />
+        // College hockey's conference tournament and the day the field is named, before either of what comes next.
+        : inCareer && !coaching && ['playoffs', 'recap'].includes(screen) && player.league === 'NCAA' && seasonRecap?.ncaa?.field && !seasonRecap.ncaa.seen
+          ? <SelectionScreen key="selection" team={playedFor} standing={seasonRecap.standings} ncaa={seasonRecap.ncaa}
+                             onDone={() => { setSeasonRecap(r => ({ ...r, ncaa: { ...r.ncaa, seen: true } })); window.scrollTo(0, 0); }} /> : null;
   // A different screen slides in (home/turn).
   const root = useRef(null);
   const shown = [page, arrival?.key ?? !!arrival, screen, screen === 'event' && activeEvent?.title, screen === 'playoffs' && playoffs?.activeRoundIndex].join();

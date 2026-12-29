@@ -234,8 +234,8 @@ export const summerGroupTier = (p) => (owns(p, 'centre') ? 2 : p?.summerGroup?.s
 // he changes it in the store or can't pay for it. See summer/staffing.
 export const SUMMER_GROUPS = [
   { tier: 0, label: 'At home', cost: 0, effect: "The club's program and your own work." },
-  { tier: 1, label: 'Training group', cost: 25000, effect: 'One of your three preseason options is always one of the stronger ones.' },
-  { tier: 2, label: 'Elite group', cost: 60000, effect: 'Two of your three preseason options are always among the stronger ones.' }
+  { tier: 1, label: 'Training group', cost: 25000, effect: 'You pick one of three workouts at camp. One of the three is always Rare or Epic, which means a bigger boost.' },
+  { tier: 2, label: 'Elite group', cost: 60000, effect: 'You pick one of three workouts at camp. Two of the three are always Rare or Epic, which means a bigger boost.' }
 ];
 export const joinSummerGroup = (p, tier) => {
   const g = SUMMER_GROUPS[tier] || SUMMER_GROUPS[0];

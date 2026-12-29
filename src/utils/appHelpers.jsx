@@ -97,7 +97,11 @@ export const getFullTeamName = (teamId, league) => {
 };
 
 /** Where a club plays: Berlin for Eisbären Berlin. A club in Europe has a place, and its name is the whole of it. */
-export const placeOf = (teamId, league) => { const t = getTeamData(teamId, league); return t?.place || t?.city || getFullTeamName(teamId, league); };
+export const placeOf = (teamId, league) => { const t = getTeamData(teamId, league); return t?.place || t?.city || (league === 'NCAA' && t?.name ? t.name.replace(NICKNAME, '') : getFullTeamName(teamId, league)); };
+// A college goes by its school: Canisius, from the Canisius Golden Griffins. Most nicknames are one word.
+const NICKNAME = / (Black Bears|River Hawks|Golden Gophers|Fighting Irish|Nittany Lions|Fighting Hawks|Golden Knights|Big Red|Big Green|Garnet Chargers|Yellow Jackets|Black Knights|Golden Griffins|Purple Eagles|\S+)$/;
+/** in Toronto, but at Canisius. */
+export const inPlace = (teamId, league) => `${league === 'NCAA' ? 'at' : 'in'} ${placeOf(teamId, league)}`;
 /** What a club goes by in a few words: Toronto, but Eisbären Berlin. */
 export const goesBy = (teamId, league) => getTeamData(teamId, league)?.city || getFullTeamName(teamId, league);
 

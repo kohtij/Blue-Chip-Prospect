@@ -73,6 +73,7 @@ export function numberIssue(player) {
     return null;
   }
   if (player.numberAsked || farm || here < 2 || !men.length || hash(`${player.name}${past.length}ask`) % 100 >= 7) return null;
-  const vets = men.filter(m => m.age >= 27);
+  // Somebody who came this summer.
+  const vets = men.filter(m => m.age >= 27 && !m.years);
   return vets.length ? { kind: 'asked', man: pick(vets, `${past.length}${player.name}`) } : null;
 }

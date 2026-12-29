@@ -9,6 +9,7 @@ import { coachFor, coachOpening, ensureClub, fileCoach, oldCoachesOf, playerArch
 import { teamStrengthOf } from '../utils/leagueState';
 import { shootsOf, teammatesFrom } from '../utils/peers';
 import { offSideEvent, offSideMove } from '../utils/offSide';
+import { askForRelease } from './release';
 import { runPostSeasonFlow } from './runPostSeasonFlow';
 import { clubVerdict } from './generateOffers';
 import { capFit } from '../utils/capSheets';
@@ -728,6 +729,16 @@ export function handleTrain(ctx, t) {
       advanceTo(stints, 1);
       setPlayer(p => ({ ...p, storylines: { ...(p.storylines || {}), alternateGiven: true } }));
       ctx.setActiveEvent(letter);
+      ctx.setScreen('event');
+      return;
+    }
+
+    // He's had enough of it, and asks the GM to end his contract (handlers/release).
+    const release = askForRelease(livePlayer, seg, ctx.currentYear);
+    if (release) {
+      advanceTo(stints, 1);
+      setPlayer(p => ({ ...p, storylines: { ...(p.storylines || {}), askedOut: true } }));
+      ctx.setActiveEvent(release);
       ctx.setScreen('event');
       return;
     }

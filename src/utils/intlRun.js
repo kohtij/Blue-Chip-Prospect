@@ -211,7 +211,7 @@ function nationalLetter(player, nation, context) {
     const elite = (nation?.iihfRank ?? 99) <= 6;
     const bar = elite ? 74 : 66;
     const ovr = player.ovr || 60;
-    if ((player.isCaptain || gen) && before >= 1 && ovr >= bar) return 'C';
+    if ((player.isCaptain || (gen && player.isAlternate)) && before >= 1 && ovr >= bar) return 'C';
     if ((player.isCaptain || player.isAlternate || gen) && ovr >= bar - 2) return 'A';
     if (!elite && ovr >= bar + 4) return 'A';
     return null;

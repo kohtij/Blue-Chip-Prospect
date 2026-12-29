@@ -5,7 +5,7 @@ import { getFullTeamName } from '../../utils/appHelpers';
 import { isCorePlayer } from '../../utils/rosterMoves';
 import { juniorLeagues } from '../../data/teams';
 import { nhlSeasonsOf, withTeamArticle } from '../../utils/gameHelpers';
-import { captainMaterial, roomFor } from '../../utils/roster';
+import { captainMaterial, captainOf, readyForTheC, roomFor } from '../../utils/roster';
 
 // ==========================================
 // THE LEADERSHIP GROUP (Alternate Captain)
@@ -22,6 +22,9 @@ import { captainMaterial, roomFor } from '../../utils/roster';
 // season and is eighteen, or sooner for a generational talent; an A to
 // anyone among its best three. He has to have played most of last season
 // with this club.
+//
+// WHO HAS THE C ALREADY. Nobody takes it off a captain who's still there: the
+// best player wears an A until he leaves, and the C is his from then on.
 export function letters({
   done, enterStage, LETTER, player, setActiveEvent, setPlayer, setScreen
 }) {
@@ -30,20 +33,21 @@ export function letters({
     const hist = player.seasonHistory || [];
     const lastSeason = hist[hist.length - 1];
     const sameRoom = lastSeason?.team === player.team && (lastSeason?.games || 0) >= 30;
-    const skaters = ((roomFor(player.rooms, player.team, player.league)?.men) || [])
+    const room = roomFor(player.rooms, player.team, player.league);
+    const skaters = (room?.men || [])
       .filter(m => m.pos !== 'G').map(m => m.ovr || 0).sort((a, b) => b - a);
     const gen = !!player.isGenerational;
     const age = player.age || 17;
     const top = (player.ovr || 0) >= (skaters[0] ?? 0);
     const topThree = (player.ovr || 0) >= (skaters[2] ?? 0);
-    const wantsC = top && (age >= 18 || gen) && (player.relationships?.coach ?? 50) >= 55;
+    const wantsC = top && (age >= 18 || gen) && (player.relationships?.coach ?? 50) >= 55 && !!room?.captainLeft && readyForTheC(player);
     const wantsA = !player.isAlternate && topThree && age >= 17;
-    const odds = wantsC ? (gen ? 0.85 : 0.55) : (gen ? 0.9 : 0.5);
+    const odds = wantsC ? 0.85 : top || gen ? 0.9 : 0.5;
     if (sameRoom && (wantsC || wantsA) && Math.random() < odds) {
       const clubName = withTeamArticle(getFullTeamName(player.team, player.league), player.league);
       setActiveEvent(wantsC ? {
         title: '👑 THE CAPTAINCY',
-        desc: `The coach called you into his office before the first skate of camp. The room voted over the summer, and it wasn't close: he wants the "C" on your sweater for ${clubName} this season.`,
+        desc: `The coach called you into his office before the first skate of camp. ${room.captainLeft} is gone, the room voted over the summer, and it wasn't close: he wants the "C" on your sweater for ${clubName} this season.`,
         choices: [
           { label: 'Wear the C', subLabel: 'Lead the room from the first day of camp.', isRisky: false, feedback: "You're the captain. The letter goes on before the opener.", effect: { fanStatus: 30, ovr: 1, rel: { coach: 15, teammates: 15 } }, action: 'MAKE_CAPTAIN' },
           { label: 'Ask him to give it to an older player', subLabel: 'Lead without the letter for one more year.', isRisky: false, feedback: 'You turned the C down. The older players noticed, and the room was yours anyway.', effect: { fanStatus: 10, ovr: 0, rel: { teammates: 20 } } }
@@ -64,21 +68,20 @@ export function letters({
     }
   }
 
-  // THE C IN THE NHL. A club doesn't leave its best player without one for
-  // long: once he's been there a while and the room would have him
-  // (captainMaterial), the coach asks. The vote and the torch are other roads.
-  if (done < LETTER && player.league === 'NHL' && !player.holdout && !player.isCaptain) {
+  // THE C IN THE NHL, in the summer the captain has left. The best player in
+  // the room is the first man they ask, and anyone else the room would follow
+  // (captainMaterial) might be. The vote and the torch are other roads.
+  const room = roomFor(player.rooms, player.team, player.league);
+  const best = (player.ovr || 0) >= Math.max(0, ...(room?.men || []).filter(m => m.pos !== 'G').map(m => m.ovr || 0));
+  if (done < LETTER && player.league === 'NHL' && !player.holdout && !player.isCaptain && room?.captainLeft) {
     const hist = player.seasonHistory || [], last = hist.at(-1);
-    const room = roomFor(player.rooms, player.team, 'NHL');
-    const best = (player.ovr || 0) >= Math.max(0, ...(room?.men || []).filter(m => m.pos !== 'G').map(m => m.ovr || 0));
     const here = hist.filter(s => s.team === player.team && s.league === 'NHL').length;
-    const star = best && (player.ovr || 0) >= 84;
-    if (last?.team === player.team && (last.games || 0) >= 30 && here >= (player.isGenerational ? 2 : star ? 3 : 5)
-        && (player.relationships?.coach ?? 50) >= 50 && captainMaterial(player, room, 'NHL')
-        && Math.random() < (star ? 0.4 : 0.12) + (player.isAlternate ? 0.1 : 0)) {
+    if (last?.team === player.team && (last.games || 0) >= 30 && here >= (best ? 1 : 3)
+        && (player.relationships?.coach ?? 50) >= 45 && captainMaterial(player, room, 'NHL')
+        && readyForTheC(player) && Math.random() < (best ? 0.9 : 0.4)) {
       setActiveEvent({
         title: '👑 THE CAPTAINCY',
-        desc: `The coach and the GM asked you to come in a day before camp. The captain's job is open, they've talked to the older players, and the same name came back from all of them. They want you to wear the "C".`,
+        desc: `The coach and the GM asked you to come in a day before camp. ${room.captainLeft} is gone, so the captain's job is open. They've talked to the older players, and the same name came back from all of them. They want you to wear the "C".`,
         choices: [
           { label: 'Wear the C', subLabel: 'Take the room, and everything that comes with it.', isRisky: false, feedback: `You said yes before he'd finished asking.`, effect: { fanStatus: 60, ovr: 1, rel: { coach: 15, teammates: 15 } }, action: 'MAKE_CAPTAIN' },
           { label: 'Say it should be somebody else', subLabel: 'Stay the best player in the room and let another man do the talking.', isRisky: false, feedback: 'You gave them a name, and they went with it. He came by your stall to say thanks.', effect: { fanStatus: 0, ovr: 0, rel: { teammates: 20 } } }
@@ -115,18 +118,20 @@ export function letters({
     const core = isCorePlayer(player);
     const base = trust >= 80 ? 0.45 : trust >= 70 ? 0.30 : 0.18;
     const odds = gen ? Math.min(0.80, base * 1.75) : core ? Math.min(0.65, base * 1.5) : base;
-    const minSeasons = gen ? 1 : core ? 2 : 3;
+    const minSeasons = gen || best ? 1 : core ? 2 : 3;
     const minOvr = core ? 78 : 82;
     // Nobody that good is asked how he gets on with the coach first.
-    const star = (player.ovr || 0) >= 86;
+    const star = best || (player.ovr || 0) >= 86;
+    const captain = captainOf(room);
     const minTrust = star ? 45 : core ? 60 : 65;
 
-    if (player.league === 'NHL' && proSeasons >= minSeasons && trust >= minTrust && player.ovr >= minOvr
-        && sameRoom && earnedIt && Math.random() < (star ? Math.max(0.55, odds) : odds)) {
+    if (player.league === 'NHL' && proSeasons >= minSeasons && trust >= minTrust && (best || player.ovr >= minOvr)
+        && sameRoom && (best || earnedIt) && Math.random() < (best ? 0.9 : star ? Math.max(0.55, odds) : odds)) {
       setPlayer(p => ({ ...p, storylines: { ...p.storylines, alternateGiven: true } }));
       setActiveEvent({
         title: '🅰️ THE LEADERSHIP GROUP',
-        desc: `Camp opened this morning and the coach pulled you into his office before the first skate. He likes your work in the room and the way the young guys follow you around. He wants an "A" on your sweater for the season ahead.`,
+        desc: best && captain ? `Camp opened this morning and the coach pulled you into his office before the first skate. You're the best player he has. ${captain.name} is the captain, and he stays the captain for as long as he's here, so the coach wants an "A" on your sweater.`
+          : `Camp opened this morning and the coach pulled you into his office before the first skate. He likes your work in the room and the way the young guys follow you around. He wants an "A" on your sweater for the season ahead.`,
         choices: [
           { label: 'Accept the responsibility', subLabel: 'Wear the letter and set the tone from the first day of camp.', isRisky: false, feedback: 'You\'re an alternate captain. The letter goes on the sweater before the opener.', effect: { fanStatus: 25, ovr: 1, rel: { coach: 15, teammates: 15 } }, action: 'MAKE_ALTERNATE' },
           { label: 'Tell him to give it to someone else', subLabel: 'Pass it to a teammate who has waited longer for it.', isRisky: false, feedback: 'You turned the letter down and told him to give it to someone who had waited longer. The room noticed that too.', effect: { fanStatus: 10, ovr: 0, rel: { teammates: 20 } } }

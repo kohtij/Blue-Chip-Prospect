@@ -226,10 +226,12 @@ export function checkPlayoffs(ctx, currentLg, currentTeamId, standings, opts = {
     }
 
     // THE NCAA FIELD. Sixteen teams by conference titles and the NPI, seeded
-    // into four regionals (see utils/ncaaTournament). The season has already
-    // said he's in, so he's kept in.
+    // into four regionals (see utils/ncaaTournament). The season named them, and
+    // he's seen it (SelectionScreen), so it's the same field. A save from before
+    // it was kept draws one with him in it.
+    const named = ctx.seasonRecap?.ncaa?.field;
     const ncaaPairs = currentLg === 'NCAA'
-      ? ncaaFirstRound(ncaaSelection({ leagueState: ctx.player?.leagueState, team: currentTeamId, standing: standings, salt: seasonYear(ctx.player || {}), forceIn: true }).field)
+      ? ncaaFirstRound(named?.some(t => t.id === currentTeamId) ? named : ncaaSelection({ leagueState: ctx.player?.leagueState, team: currentTeamId, standing: standings, salt: seasonYear(ctx.player || {}), forceIn: true }).field)
       : null;
     if (ncaaPairs) {
       const at = ncaaPairs.findIndex(([a, b]) => a?.id === currentTeamId || b?.id === currentTeamId);

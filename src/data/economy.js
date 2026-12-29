@@ -211,7 +211,7 @@ export const eventDeck = [
   },
   // NEW: OFF-ICE / PERSONAL LIFE EVENTS
   {
-    title: 'The High-Profile Romance', minAge: 20,
+    title: 'The High-Profile Romance', minAge: 20, life: ['single'],
     desc: 'You have started dating a very famous pop star. The paparazzi are swarming your house and following you to the arena. It\'s starting to get in the way of the hockey.',
     choices: [
       { label: 'Embrace the limelight', subLabel: "Go public and let the attention follow you to the rink.", isRisky: true, successChance: 0.5, successFeedback: 'You leaned into it. You\'re half of the most photographed couple in the country, and your jersey is selling everywhere.', successEffect: { fanStatus: 150, ovr: 0, money: 45000, rel: { media: 20 } }, failFeedback: 'It got to you. You looked lost on the ice, and the coach sat you to protect the team.', failEffect: { fanStatus: 50, ovr: -2, money: 0, rel: { coach: -25, teammates: -10 } } },

@@ -7,9 +7,10 @@ import { useSlide } from '../home/turn';
 import { say } from '../home/words';
 import Sweater from '../home/Sweater';
 import { surnameOf } from '../data/names';
-import { getFullTeamName, goesBy, placeOf } from '../utils/appHelpers';
+import { getFullTeamName, goesBy, inPlace, placeOf } from '../utils/appHelpers';
 import { clubLook } from '../utils/clubLook';
-import { capFanStatus, formatMoney3, withTeamArticle } from '../utils/gameHelpers';
+import { capFanStatus, formatMoney3, ordinal, withTeamArticle } from '../utils/gameHelpers';
+import { roomFor } from '../utils/roster';
 import { seasonYear } from '../utils/season';
 import { freeNumber, numbersLike, withNumber } from '../utils/sweater';
 import { bannersOf, retiredFor } from '../data/retiredNumbers';
@@ -43,7 +44,7 @@ function NewNumber({ player, look, taken, onPick }) {
         ))}
       </div>
       {bad ? <p role="status" className="mt-4 bg-white px-4 py-4 text-[16px] web:text-[18px] font-semibold">{bad}</p>
-        : <Go className="mt-3 web:mt-[18px]" onClick={() => onPick(n)}>{`Wear ${n} in ${placeOf(team, league)}`}</Go>}
+        : <Go className="mt-3 web:mt-[18px]" onClick={() => onPick(n)}>{`Wear ${n} ${inPlace(team, league)}`}</Go>}
     </>
   );
 }
@@ -59,6 +60,16 @@ const Banner = ({ look, name, number }) => (
     </div>
   </div>
 );
+
+const PLAYS = { C: 'centre', LW: 'left winger', RW: 'right winger', LD: 'defenceman', RD: 'defenceman', D: 'defenceman', G: 'goalie' };
+/** Who's asking: how old he is, how long he's been at it and how good he is, next to the rest of the room. */
+function newcomer(player, man) {
+  const same = (roomFor(player.rooms, player.team, player.league)?.men || []).filter(m => (m.pos === 'G') === (man.pos === 'G'));
+  const above = same.filter(m => (m.ovr || 0) > (man.ovr || 0)).length;
+  const good = man.pos === 'G' ? (above ? 'He’s here to back up.' : 'He’s here to start.')
+    : above < 3 ? 'He’s already one of the best players on this team.' : above < same.length / 2 ? 'He’ll play big minutes for you.' : 'He’s here for depth, on the lower lines.';
+  return `${man.name} is a ${man.age}-year-old ${PLAYS[man.pos] || 'forward'}, new here this summer and ${man.age >= 21 ? `starting his ${ordinal(man.age - 19)} season as a pro` : 'just out of junior'}. ${good} He wore ${player.number} everywhere he played before this. He's at your stall, and he's brought a watch.`;
+}
 
 /** issue is what utils/sweater says stands in the way. onDone gets the player as he leaves the room. */
 export function NumberScreen({ player, issue, onDone }) {
@@ -111,7 +122,7 @@ export function NumberScreen({ player, issue, onDone }) {
   // A newcomer wants yours.
   const give = (out) => () => { setNow({ ...after(player, out), numberAsked: true }); setWent('pick'); };
   if (went) return page(shirt(last, number), `${last} Has Your ${number}`, 'He puts it on that afternoon. You need another number.', <NewNumber player={player} look={look} taken={number} onPick={wear} />);
-  return page(shirt(surnameOf(player.name), number), `${last} Wants Your ${number}`, `${man.name} wore it everywhere he played before he got here. He's at your stall, and he's brought a watch.`, (
+  return page(shirt(surnameOf(player.name), number), `${last} Wants Your ${number}`, newcomer(player, man), (
     <Choices>
       <Choice title="Sell It to Him" line="He pays what the number is worth to him." onClick={give({ money: SALE, fans: -10 })} outs={[{ v: `+${formatMoney3(SALE)}`, l: 'the watch' }, { v: '-10', l: 'fans', bad: true }]} />
       <Choice title="Let Him Have It" line="No watch, no speech. You hand it over." onClick={give({ mates: 10, fans: -10 })} outs={[{ v: '+10', l: 'teammates' }, { v: '-10', l: 'fans', bad: true }]} />
@@ -125,7 +136,7 @@ export function SignedScreen({ player, next, onDone }) {
   const { team, league, justSigned: s } = player;
   const look = clubLook(team, league), college = league === 'NCAA';
   const from = seasonYear(player), city = placeOf(team, league), club = goesBy(team, league);
-  const title = college ? `Off to Play for the ${city}` : s.matched ? `${club} Matched It` : s.traded ? `Traded to ${club}` : s.isNew ? `Signed in ${city}` : `Staying in ${city}`;
+  const title = college ? `Off to Play for the ${getFullTeamName(team, league)}` : s.matched ? `${club} Matched It` : s.traded ? `Traded to ${club}` : s.isNew ? `Signed in ${city}` : `Staying in ${city}`;
   return (
     <Page alone>
       <Band look={look} className="overflow-hidden web:flex-1 web:flex" inner="web:min-h-[580px] pt-5 pb-7 web:py-9 web:flex web:flex-col web:items-end web:justify-end">
@@ -154,14 +165,16 @@ export function SignedScreen({ player, next, onDone }) {
 
 /** The day the letter goes on, the club's or his country's: who he is, and the front of the sweater. */
 export function LetterScreen({ player, letter, country = null, next, onDone }) {
+  const [noCrest, setNoCrest] = useState(false);
   const { team, league } = player;
   const look = country ? country.look : clubLook(team, league), captain = letter === 'C';
   const whose = country ? country.name : withTeamArticle(getFullTeamName(team, league), league);
   const art = (
     <div className="relative w-[250px] web:w-[540px]">
       <Sweater letter={letter} look={look} className="w-full h-auto" />
-      {country ? <img src={look.flag} alt="" className="absolute left-1/2 -translate-x-1/2 top-[47%] w-[27%] border-2 border-white" />
-        : <Crest team={team} league={league} on={look} alt="" className="absolute left-1/2 -translate-x-1/2 top-[44%] w-[34%] h-[24%]" />}
+      {country && noCrest ? <img src={look.flag} alt="" className="absolute left-1/2 -translate-x-1/2 top-[42%] w-[27%] border-2 border-white" />
+        : country ? <img src={look.federation} alt="" onError={() => setNoCrest(true)} className="absolute left-1/2 -translate-x-1/2 top-[41%] w-[33%] h-[23%] object-contain" />
+        : <Crest team={team} league={league} on={look} alt="" className="absolute left-1/2 -translate-x-1/2 top-[41%] w-[33%] h-[23%]" />}
     </div>
   );
   return (

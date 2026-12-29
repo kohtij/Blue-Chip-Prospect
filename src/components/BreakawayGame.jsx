@@ -259,7 +259,7 @@ export default function BreakawayGame({ player, onComplete, difficulty = 0 }) {
   const saves = results.filter(Boolean).length;
   return (
     <>
-      <OneBreakaway tally={<Pips label={`Saved, need ${need}`} filled={saves} total={total} />} count={results.length} key={results.length} player={player} difficulty={difficulty} onComplete={handle} />
+      <OneBreakaway tally={<Pips label={`Saved, need ${need}`} filled={saves} total={total} marks={results} />} count={results.length} key={results.length} player={player} difficulty={difficulty} onComplete={handle} />
     </>
   );
 }

@@ -68,6 +68,20 @@ const NATION = {
   HUN: ['#C8102E', '#1B7A43'], POL: ['#DC143C', '#FFFFFF'], LTU: ['#1B7A43', '#FDB913'], EST: ['#0072CE', '#111111'], ROU: ['#FCD116', '#002B7F'], NED: ['#F36C21', '#21468B']
 };
 
+// The dark sweater each country really wears, for the day he gets a letter: the
+// body, the wide stripe, and the thin stripe inside it.
+const SWEATERS = {
+  CAN: ['#C8102E', '#FFFFFF', '#14120E'], USA: ['#0A2A66', '#FFFFFF', '#C8102E'], SWE: ['#FECB00', '#005B99', '#FECB00'], FIN: ['#003580', '#FFFFFF', '#003580'],
+  CZE: ['#C8102E', '#FFFFFF', '#11457E'], SVK: ['#0B4EA2', '#FFFFFF', '#EE1C25'], RUS: ['#C8102E', '#FFFFFF', '#1C3F94'], SUI: ['#D52B1E', '#FFFFFF', '#D52B1E'],
+  GER: ['#111111', '#DD0000', '#FFCC00'], LAT: ['#8C1D2F', '#FFFFFF', '#8C1D2F'], DEN: ['#C8102E', '#FFFFFF', '#C8102E'], NOR: ['#BA0C2F', '#FFFFFF', '#00205B'],
+  AUT: ['#C8102E', '#FFFFFF', '#C8102E'], FRA: ['#1F3F8F', '#FFFFFF', '#EF4135'], BLR: ['#B3202A', '#FFFFFF', '#00843D'], KAZ: ['#00AFCA', '#FEC50C', '#00AFCA'],
+  SVN: ['#1E5AA8', '#FFFFFF', '#6FC5E8'], GBR: ['#012169', '#FFFFFF', '#C8102E'], ITA: ['#1B5FAA', '#FFFFFF', '#1B5FAA'], CHN: ['#C8102E', '#FFCC00', '#C8102E'],
+  AUS: ['#0B6B3A', '#FFCD00', '#0B6B3A'], UKR: ['#0057B7', '#FFD700', '#0057B7'], JPN: ['#111827', '#FFFFFF', '#BC002D'], KOR: ['#C8102E', '#FFFFFF', '#0A2A66'],
+  HUN: ['#C8102E', '#FFFFFF', '#1B7A43'], POL: ['#DC143C', '#FFFFFF', '#DC143C'], LTU: ['#1B7A43', '#FDB913', '#C1272D'], EST: ['#0072CE', '#111111', '#FFFFFF'],
+  ROU: ['#FCD116', '#002B7F', '#CE1126'], NED: ['#F36C21', '#FFFFFF', '#21468B']
+};
+export const nationSweater = (id) => SWEATERS[id] || null;
+
 /** A national team's sweater, from the nation's id and its flag. */
 export function nationKit(id, flag, home) {
   const [bg, color] = NATION[id] || ['#1f3a68', WHITE];

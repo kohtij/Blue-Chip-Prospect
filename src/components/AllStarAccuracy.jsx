@@ -25,6 +25,11 @@ const spot = (q, a, b) => [
   MOUTH.yTop + (MOUTH.yBot - MOUTH.yTop) * mix(q.y[0], q.y[1], b)
 ];
 
+// The frame draws the game once before it starts and again when it does, so
+// where the targets hang is kept out here: they stay put when the clock starts.
+const hung = { spots: null };
+const hang = () => (hung.spots ??= QUADRANTS.map(q => spot(q, Math.random(), Math.random())));
+
 // Called at twenty seconds, the same as the skating race, so a round that's
 // never finished can't hold the season up.
 const LIMIT_MS = 20000;
@@ -56,7 +61,7 @@ function Shards({ at, k, r }) {
 }
 
 export default function AllStarAccuracy({ onComplete, strategy }) {
-  const [spots, setSpots] = useState(() => QUADRANTS.map(q => spot(q, 0.5, 0.5)));
+  const [spots] = useState(hang);
   const [start, setStart] = useState(null);
   const [shots, setShots] = useState([]);     // { i, at }: which target, and when it was shot
   const [result, setResult] = useState(null);
@@ -66,6 +71,7 @@ export default function AllStarAccuracy({ onComplete, strategy }) {
   const finish = (ms, timedOut = false) => {
     if (doneRef.current) return;
     doneRef.current = true;
+    hung.spots = null;
     const endTime = Math.round(ms / 10) / 100; // as the clock shows it
 
     let ovrBoost = 0, fanBoost = 0, msg = '', word = 'FINISHED';
@@ -94,7 +100,6 @@ export default function AllStarAccuracy({ onComplete, strategy }) {
   }, [start]);
 
   const startShooting = () => {
-    setSpots(QUADRANTS.map(q => spot(q, Math.random(), Math.random())));
     setStart(performance.now());
   };
 

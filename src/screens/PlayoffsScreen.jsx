@@ -4,7 +4,7 @@ import { getFullTeamName, getGamesPerMatchup, getPlayoffTitles, getWinsNeeded } 
 import { getPlayoffRounds, getPrimaryRival } from '../data/teams';
 import PlayoffBracket from '../components/PlayoffBracket';
 import TrophyImage from '../components/TrophyImage';
-import { applyOvrDelta, grudgeAgainst, recomputeOvr } from '../utils/gameHelpers';
+import { applyOvrDelta, grudgeAgainst, recomputeOvr, withTeamArticle } from '../utils/gameHelpers';
 import { Band, Choice, Choices, Crest, Go, Page, Title, Verdict } from '../home/kit';
 import { ground } from '../home/look';
 import Scoreboard from '../home/Scoreboard';
@@ -238,13 +238,14 @@ export default function PlayoffsScreen() {
   const isSeriesFinal = isLastRound && !isSingleGame && !board;
   const isLastGameOfFinal = isSeriesFinal && matchStatus === 'playing'
     && myWins === roundWinsNeeded - 1 && oppWins === roundWinsNeeded - 1;
+  const boardFinal = !!board && isLastRound && matchStatus === 'playing' && !isSidelined;
   const numberWord = (n) => ['zero', 'one', 'two', 'three', 'four', 'five'][n] || String(n);
   const pickLine = board
     ? (() => {
         // The same board all tournament, so the line says where he is on it
         // rather than what a series is.
         const left = deck.length - revealedIdx.length;
-        return `One press, one game. ${left} square${left === 1 ? '' : 's'} left, ${pressesLeft} win${pressesLeft === 1 ? '' : 's'} from the title.`;
+        return `Each square is a game, one wrong choice and you're out. Choose carefully. ${left} square${left === 1 ? '' : 's'} left, ${pressesLeft} win${pressesLeft === 1 ? '' : 's'} from the title.`;
       })()
     : isSingleGame
       ? 'One game, winner advances. Pick a card.'
@@ -314,7 +315,8 @@ export default function PlayoffsScreen() {
       <div key={i} className={`${box} bg-[#D3DFEA]`}><Crest team={isWin ? myTeamId : activeOpponentId} league={lg} className={`opacity-30 ${small ? 'w-8 h-7 web:w-12 web:h-10' : 'w-12 h-10 web:w-[74px] web:h-[61px]'}`} alt="" /></div>
     );
     const pick = () => handleGridClick(playoffs.activeRoundIndex, playerMatchIndex, i);
-    // Level going into the last game of the final, every card left is the final shift.
+    // Level going into the last game of the final, every card left is the final shift. So is every square left on a tournament board once it's down to the final.
+    if (boardFinal) return <button key={`${i}-shift`} type="button" data-card onClick={() => triggerMinigame('finals')} className={`press wide w-full ${box} !text-center text-[17px] web:text-[24px] leading-[1.02]`}>Final<br />Shift</button>;
     if (isLastGameOfFinal) return <button key={`${i}-shift`} type="button" data-card onClick={pick} className={`press wide w-full ${box} !text-center text-[19px] web:text-[30px] leading-[1.02]`}>Final<br />Shift</button>;
     if (item?.rigged) return <button key={i} type="button" data-card onClick={pick} disabled={over} aria-label={`Card ${i + 1}, a sure win`} className={`head w-full ${box} !text-center bg-picked cursor-pointer hover:brightness-95 text-[17px] web:text-[25px] leading-[1.1]`}>Sure<br />Win</button>;
     return (
@@ -368,6 +370,11 @@ export default function PlayoffsScreen() {
         <Choice title="Play it safe" line="The usual answers. Talk about hockey." onClick={() => handleBadBloodAnswer('safe')} />
       </Choices>
     );
+  } else if (boardFinal) {
+    // The square that got him here stays turned over, and every one left is the shift.
+    heading = 'You’re in the Final';
+    line = `That was the right square. You play ${withTeamArticle(getFullTeamName(activeOpponentId, lg), lg)} for the title: third period, tie game, and one shift to settle it. Every square left is that shift.`;
+    main = <div className="grid grid-cols-4 gap-1.5 web:gap-2.5">{deck.map(card)}</div>;
   } else if (isLastRound && !isSeriesFinal) {
     // A final that's one game is one shift.
     if (!over) {
@@ -382,12 +389,12 @@ export default function PlayoffsScreen() {
     <Page>
       {activeMatch && (
         <>
-          <Scoreboard mine={{ team: myTeamId, league: lg, seed: seedOf(myTeamId) }} theirs={{ team: activeOpponentId, league: lg, seed: seedOf(activeOpponentId) }} score={[scoreA, scoreB]} />
+          <div data-still><Scoreboard mine={{ team: myTeamId, league: lg, seed: seedOf(myTeamId) }} theirs={{ team: activeOpponentId, league: lg, seed: seedOf(activeOpponentId) }} score={[scoreA, scoreB]} /></div>
           <Band inner="py-4 web:py-3.5 flex flex-col-reverse web:flex-row web:items-center gap-4 web:gap-12">
             <div className="web:w-[700px] shrink-0">{main}
-              <div className="web:hidden">{under(action)}</div>
+              <div data-still className="web:hidden">{under(action)}</div>
             </div>
-            <div className="flex-1 min-w-0" aria-live="polite">
+            <div data-still className="flex-1 min-w-0" aria-live="polite">
               <Title size={54} phone={27}>{heading}</Title>
               <p className="mt-1.5 web:mt-2.5 text-[16px] web:text-[20px] leading-[1.42] font-semibold">{say(line)}</p>
               <div className="max-web:hidden">{under(action)}</div>
@@ -395,7 +402,7 @@ export default function PlayoffsScreen() {
           </Band>
         </>
       )}
-      <PlayoffBracket playoffs={playoffs} player={player} />
+      <div data-still><PlayoffBracket playoffs={playoffs} player={player} /></div>
     </Page>
   );
 }

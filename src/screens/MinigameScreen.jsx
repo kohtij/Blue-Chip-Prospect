@@ -4,7 +4,7 @@ import { findMinigame } from '../data/minigames';
 import { getStakes, momentLine, seasonMoment } from '../utils/stakes';
 import { LEAGUE_CONFIG, getOpponentPool, getPrimaryRival } from '../data/teams';
 import { matchKits } from '../utils/kits';
-import { getFullTeamName } from '../utils/appHelpers';
+import { getFullTeamName, getPlayoffTitles } from '../utils/appHelpers';
 import { withTeamArticle } from '../utils/format';
 import LivePlay from '../components/minigame/LivePlay';
 import { title } from '../components/minigame/frame';
@@ -43,7 +43,9 @@ export default function MinigameScreen() {
     pool: getOpponentPool(player.league) || [], div: seasonRecap?.groupPlaces?.div,
     rival: getPrimaryRival(player.team, player.league)?.id || null
   }) : null));
-  const stakes = moment ? { ...baseStakes, label: moment.label } : baseStakes;
+  // Every league has a final of its own, and only the NHL's is for the Stanley Cup.
+  const stakes = moment ? { ...baseStakes, label: moment.label }
+    : where === 'finals' ? { ...baseStakes, label: getPlayoffTitles(playoffs?.currentLg || player.league).final } : baseStakes;
   const matchup = moment ? {
     line: momentLine(moment.kind, ...[false, true].map(start => withTeamArticle(getFullTeamName(moment.opp, player.league), player.league, start)), moment.race)
   } : null;

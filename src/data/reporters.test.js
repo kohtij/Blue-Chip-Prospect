@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 
 const server = await createServer({ logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true } });
-const { LEAGUE_CONFIG } = await server.ssrLoadModule('/src/data/teams.js');
-const { pressRoom, reportersFor } = await server.ssrLoadModule('/src/data/reporters.js');
+const { LEAGUE_CONFIG, nhlTeams } = await server.ssrLoadModule('/src/data/teams.js');
+const { beatOf, pressRoom, reportersFor } = await server.ssrLoadModule('/src/data/reporters.js');
 await server.close();
 
 test('every league has a full press room, and the question sets the tone', () => {
@@ -18,4 +18,16 @@ test('every league has a full press room, and the question sets the tone', () =>
   }
   assert.ok(reportersFor('LIIGA').some(r => r.name === 'Tommi Seppälä'));
   assert.equal(reportersFor('KHL')[0].outlet, 'Local Paper');
+});
+
+test("every NHL club has its own beat writers in the room", () => {
+  const hand = [{ tag: 'negative' }, { tag: 'positive' }, { tag: 'neutral' }];
+  for (const { id } of nhlTeams) {
+    const beat = beatOf('NHL', id);
+    assert.ok(beat.length >= 1 && beat.length <= 2, id);
+    const room = pressRoom('NHL', hand, id);
+    assert.equal(new Set(room.map(r => r.name)).size, 3, id);
+    assert.ok(beat.every(b => room.some(r => r.name === b.name)), id);
+  }
+  assert.equal(beatOf('AHL', 'TOR').length, 0);
 });

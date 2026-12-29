@@ -1,6 +1,7 @@
 import { formatMoney } from '../utils/gameHelpers';
 import { salaryParts } from '../utils/bonuses';
 import { celebrateTitle } from './summer/celebration';
+import { privateLife } from './summer/privateLife';
 import { bestFriend, doctorsVerdict, otherGoaltender, rehabilitation, cityTurns } from './summer/storylines';
 import { buyout } from './summer/buyout';
 import { frontOffices, promotionAndRelegation, clubsAndCoaches } from './summer/clubs';
@@ -153,6 +154,7 @@ export function advanceToOffseason(ctx) {
   })) return;
 
   if (!boughtOut && !bestFriend({ mark, marks, player, setActiveEvent, setPlayer, setScreen })) return;
+  if (!boughtOut && !privateLife({ mark, marks, player, setActiveEvent, setScreen })) return;
 
   // The rest of the summer runs once. The aging curve, the ELC slide and the
   // contract application all sit inside this block, so coming back for camp can
