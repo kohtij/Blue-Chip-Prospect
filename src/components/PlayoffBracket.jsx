@@ -13,64 +13,54 @@ import TrophyImage from './TrophyImage';
 // East on the right where a league has them, and the final between the two. On
 // a phone they're one over the other, each running the way it does on the web,
 // with the final still in the middle.
-// Winners stand on white and the beaten fade into the ground. His own club has
-// its colour, and so does the line of its run.
+// A series is one box with a gap before the next, and an arm runs from each to
+// the round after it. The beaten go grey. His own club has its colour.
 //
 // Every place in it is there from the first night and stays put to the last: a
 // round nobody has reached holds an empty box.
 const label = (t) => String(t.abbr || t.id).slice(0, 3).toUpperCase();
 
-/** One side of it: { teams, series } a round, as bracketTree gives them. */
+/** One side of it: { teams, series } a round, as bracketTree gives them. A series is one box, the two teams on top of each other. */
 function Side({ rounds, flip, phone, W, league, me, look, needs, single, started, reseeds }) {
   // A short window gets shorter rows, so the whole bracket is in it.
-  const short = window.innerHeight < 880;
-  const rowH = phone ? 34 : rounds.length <= 2 ? 50 : short ? 31 : 37;
-  const boxH = phone ? 29 : short ? 27 : 32;
-  const n = rounds.length;
-  const gap = phone ? 23 : 30;
+  const short = window.innerHeight < 880, n = rounds.length;
+  const row = phone ? 28 : n <= 2 ? 36 : short ? 25 : 31;
+  const boxH = row * 2 + 2, step = boxH + (phone ? 14 : n <= 2 ? 22 : short ? 12 : 16);
+  const gap = phone ? 16 : 26;
   const w = Math.min(phone ? 160 : 150, (W - gap * (n - 1)) / n);
-  const H = rowH * rounds[0].teams.length;
+  const H = step * rounds[0].series.length;
   const X = (k) => (flip ? W - w - k * (w + gap) : k * (w + gap));
-  const Y = (k, i) => (i + 0.5) * rowH * 2 ** k;
-  // How long the longest seed is, so the crests stand under one another.
-  const seeds = w < 130 ? 0 : Math.max(...rounds[0].teams.map(t => String((t && seedMark(t.seedLabel, t.seed)) || '').length));
-  const lines = [];
-  rounds.forEach(({ series }, k) => {
-    if (k === n - 1 || reseeds) return;
-    series.forEach((m, i) => {
-      const winner = seriesWinner(m, needs(k));
-      const from = flip ? X(k) : X(k) + w;
-      const to = flip ? X(k + 1) + w : X(k + 1);
-      const mid = (from + to) / 2;
-      [0, 1].forEach(j => {
-        const t = rounds[k].teams[2 * i + j];
-        if (winner ? winner.id !== t?.id : true) return;
-        lines.push({ key: `${k}-${i}-${j}`, d: `M${from} ${Y(k, 2 * i + j)}H${mid}V${Y(k + 1, i)}H${to}`, mine: t.id === me });
-      });
-    });
-  });
+  const Y = (k, i) => (i + 0.5) * step * 2 ** k;
+  // How long the longest seed is, so the crests stand under one another. A phone has no room for them.
+  const seeds = phone ? 0 : Math.max(...rounds[0].teams.map(t => String((t && seedMark(t.seedLabel, t.seed)) || '').length));
+  // The arms are there from the first night: they say who the winner of a series meets.
+  const arms = reseeds ? [] : rounds.slice(0, -1).flatMap(({ series }, k) => series.map((_, i) => {
+    const from = flip ? X(k) : X(k) + w, to = flip ? X(k + 1) + w : X(k + 1);
+    return `M${from} ${Y(k, i)}H${(from + to) / 2}V${Y(k + 1, i >> 1)}H${to}`;
+  }));
+  const team = (t, m, k) => {
+    if (!t) return <span className="flex-1 bg-current/10" />;
+    const winner = seriesWinner(m, needs(k)), mine = t.id === me, out = !!winner && winner.id !== t.id;
+    const wins = m && m.wins1 != null && started(k) && !single(k) && (m.team1?.id === t.id || m.team2?.id === t.id) ? winsOf(m, t.id) : null;
+    return (
+      <div title={t.name} className={`flex-1 min-h-0 flex items-center px-2 gap-1.5 ${mine ? '' : out ? 'bg-[#B9C6D3] text-ink' : 'bg-white text-ink'}`} style={mine ? ground(look) : undefined}>
+        {seeds > 0 && k === 0 && <span className="text-[14px] leading-none font-medium text-center shrink-0" style={{ width: seeds * 9 + 1 }}>{seedMark(t.seedLabel, t.seed)}</span>}
+        <Crest team={t.id} league={league} on={mine ? look : 'light'} alt="" className={phone ? 'w-[22px] h-[18px]' : 'w-[26px] h-5'} />
+        <b className="flex-1 text-[14px] web:text-[15px] leading-none !font-extrabold">{label(t)}</b>
+        {wins != null && <b className="text-[17px] web:text-[18px] leading-none !font-black tabular-nums">{wins}</b>}
+      </div>
+    );
+  };
   return (
     <div className={`relative ${phone ? 'w-full' : 'shrink-0'}`} style={{ width: phone ? undefined : W, height: H }}>
       <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" className="absolute inset-0 w-full h-full" fill="none" preserveAspectRatio="none">
-        {lines.map(l => <path key={l.key} d={l.d} stroke={l.mine ? look.bg : 'currentColor'} strokeOpacity={l.mine ? 1 : 0.5} strokeWidth={l.mine ? 4 : 2} vectorEffect="non-scaling-stroke" />)}
+        {arms.map(d => <path key={d} d={d} stroke="currentColor" strokeOpacity=".6" strokeWidth="2" vectorEffect="non-scaling-stroke" />)}
       </svg>
-      {rounds.map(({ teams, series }, k) => teams.map((t, i) => {
-        const at = { left: `${(X(k) / W) * 100}%`, top: Y(k, i) - boxH / 2, width: `${(w / W) * 100}%`, height: boxH };
-        if (!t) return <span key={`${k}-${i}`} className="absolute bg-current/10" style={at} />;
-        const m = series[i >> 1];
-        const winner = seriesWinner(m, needs(k));
-        const out = !!winner && winner.id !== t.id;
-        const mine = t.id === me;
-        const wins = m && m.wins1 != null && started(k) && !single(k) && (m.team1?.id === t.id || m.team2?.id === t.id) ? winsOf(m, t.id) : null;
-        return (
-          <div key={`${k}-${i}`} title={t.name} className={`absolute flex items-center px-2 gap-1.5 ${flip ? 'flex-row-reverse' : ''} ${mine || out ? '' : 'bg-white text-ink'} ${out && !mine ? 'opacity-70' : ''}`} style={{ ...at, ...(mine ? ground(look) : {}) }}>
-            {seeds > 0 && k === 0 && <span className="text-[14px] leading-none font-medium text-center opacity-80 shrink-0" style={{ width: seeds * 9 + 1 }}>{seedMark(t.seedLabel, t.seed)}</span>}
-            {w > 70 && <Crest team={t.id} league={league} on={mine ? look : out ? 'dark' : 'light'} alt="" className={phone ? 'w-[22px] h-[18px]' : 'w-7 h-[22px]'} />}
-            <b className={`flex-1 text-[14px] web:text-[15px] leading-none !font-extrabold ${flip ? 'text-right' : ''}`}>{label(t)}</b>
-            {wins != null && <b className="text-[17px] web:text-[18px] leading-none !font-black tabular-nums">{wins}</b>}
-          </div>
-        );
-      }))}
+      {rounds.map(({ teams, series }, k) => series.map((m, i) => (
+        <div key={`${k}-${i}`} className="absolute flex flex-col gap-0.5" style={{ left: `${(X(k) / W) * 100}%`, top: Y(k, i) - boxH / 2, width: `${(w / W) * 100}%`, height: boxH }}>
+          {team(teams[2 * i], m, k)}{team(teams[2 * i + 1], m, k)}
+        </div>
+      )))}
     </div>
   );
 }
@@ -119,11 +109,11 @@ export default function PlayoffBracket({ playoffs, player }) {
   return (
     <Band look={look.deep} as="div" role="region" aria-label="Playoff bracket" inner="py-5 web:py-3.5">
       <div className="max-web:hidden flex items-center justify-between gap-4">
-        {sides[0] && <Side rounds={sides[0]} W={470} {...props} />}
+        {sides[0] && <Side rounds={sides[0]} W={480} {...props} />}
         <div className="flex-1 min-w-0 flex flex-col items-center text-center">
           {final}
         </div>
-        {sides[1] && <Side rounds={sides[1]} W={470} flip {...props} />}
+        {sides[1] && <Side rounds={sides[1]} W={480} flip {...props} />}
       </div>
       <div className="web:hidden flex flex-col gap-6">
         {sides[0] && <Side rounds={sides[0]} W={358} phone {...props} />}

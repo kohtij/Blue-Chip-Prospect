@@ -48,6 +48,8 @@ const BY_CLUB = {
   CGY: R('FlamesNation', 'Ryan Pike'),
   CHI: [...R('Chicago Sun-Times', 'Ben Pope'), ...R('The Athletic', 'Scott Powers')],
   COL: R('The Denver Post', 'Corey Masisak'),
+  // The Athletic has nobody on the Stars or the Capitals (December 2026).
+  DAL: [...R('The Dallas Morning News', 'Lia Assimakopoulos'), ...R('DLLS Sports', 'Sam Nestler')],
   DET: [...R('Detroit Free Press', 'Helene St. James'), ...R('The Athletic', 'Max Bultman')],
   EDM: R('The Athletic', 'Janson Duench'),
   FLA: R('The Hockey News', 'David Dwork'),
@@ -69,7 +71,8 @@ const BY_CLUB = {
   UTA: R('Deseret News', 'Brogan Houston'),
   VAN: R('The Athletic', 'Thomas Drance'),
   VGK: R('The Athletic', 'Jesse Granger'),
-  WPG: [...R('Winnipeg Free Press', 'Mike McIntyre'), ...R('The Athletic', 'Murat Ates')]
+  WPG: [...R('Winnipeg Free Press', 'Mike McIntyre'), ...R('The Athletic', 'Murat Ates')],
+  WSH: R('Monumental Sports Network', 'Tarik El-Bashir')
 };
 
 const BY_COUNTRY = {
@@ -113,7 +116,7 @@ const TONES = {
 };
 
 /** Who covers his club: up to two of the three seats. The rest of the room came for the league. */
-export const beatOf = (league, team) => (league === 'NHL' && team ? BY_CLUB[team] || [LOCALS[0]] : []);
+export const beatOf = (league, team) => (league === 'NHL' && team ? BY_CLUB[team] || [] : []);
 
 /** One reporter per question. `id` is the answer that question is after. */
 export const pressRoom = (league, questions, team = null) => {

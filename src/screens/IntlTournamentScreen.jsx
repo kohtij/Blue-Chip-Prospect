@@ -14,14 +14,14 @@ import { BLUE, ground } from '../home/look';
 import { say, signed, titled } from '../home/words';
 import { useSlide } from '../home/turn';
 import { nationLook } from '../utils/clubLook';
-import { nationKit } from '../utils/kits';
+import { nationKits } from '../utils/kits';
 import { Sides } from '../components/rink/sides';
 import { DIVISIONS, nationOf } from '../utils/iihf';
 import { flagFor } from '../utils/peers';
 import { getStakes } from '../utils/stakes';
 import { isDefence } from '../utils/production';
 import {
-  prepareRound, resolvePick, advanceRun, commitRun, sitsOut, resolveSat, groupTable
+  nationalTrust, prepareRound, resolvePick, advanceRun, commitRun, sitsOut, resolveSat, groupTable
 } from '../utils/intlRun';
 import PlayCard from '../components/PlayCard';
 import { LetterScreen } from './ArrivalScreen';
@@ -145,13 +145,15 @@ export default function IntlTournamentScreen() {
   const round = board?.round;
   const stakes = getStakes(minigameContext, round?.kind === 'knockout' ? 'SEMIFINAL' : null, round?.opponent?.tier);
 
+  const trust = nationalTrust(player, run);
+
   // The one ability on the screen: a timeout to get the scouting report. It is
   // the captain's call, so it is gated on the room trusting you, and it is gone
   // once the final starts, when there is nothing left to learn.
   const canTimeout =
     !run.timeoutUsed && !outcome && !done &&
     round && round.key !== 'FINAL' && round.key !== 'DECIDER' &&
-    ((player.relationships?.teammates ?? 50) >= 75 || player.isCaptain || player.isAlternate);
+    (trust >= 75 || !!run.letter);
 
   const finishTournament = useCallback((finishedRun) => {
     const { updatedPlayer, summary } = commitRun({
@@ -280,7 +282,7 @@ export default function IntlTournamentScreen() {
     setBoard(b => ({ ...b, flagged: b.flagged || b.scoutedIds[0] }));
   };
 
-  const clubs = { mine: nationKit(player.nat, flagFor(player.nat), true), theirs: nationKit(round?.opponent?.id, round?.opponent?.img, false) };
+  const clubs = nationKits({ id: player.nat, flag: flagFor(player.nat) }, { id: round?.opponent?.id, flag: round?.opponent?.img });
 
   // Where he stands on this roster, in the line under the title: the extra man,
   // until a night off the bench gets him in for good.
@@ -446,7 +448,7 @@ export default function IntlTournamentScreen() {
                 <div className="mt-4 web:mt-5 flex flex-col web:flex-row web:items-center gap-3 web:gap-4">
                   {canTimeout && <Press onClick={useTimeout} className="web:!text-[19px] web:min-h-[56px] web:!px-7 shrink-0">Call a Timeout</Press>}
                   <div className="text-[16px] leading-[1.4] font-medium"><p>{say(canTimeout ? "It shows you one play they've scouted. One per tournament, never in the final."
-                    : run.timeoutUsed ? 'Your timeout is spent. You get one per tournament.' : "A timeout shows you one play they've scouted. It takes a relationship rating of 75 with your teammates or a letter, and there's none in the final.")}</p>
+                    : run.timeoutUsed ? 'Your timeout is spent. You get one per tournament.' : `A timeout shows you one play they've scouted. It takes a letter, or a relationship rating of 75 with your national team. You're at ${trust}. You can't call one in the final.`)}</p>
                     {board.options.some(o => run.usedPlays.includes(o.id)) && <p className="mt-1.5">{say("You can use a play again, but they're more likely to have scouted it, so they know what's coming.")}</p>}</div>
                   <p className="flex gap-3 web:gap-3.5 web:shrink-0 web:ml-auto text-[15px] font-bold [&_svg]:w-6" aria-label="What the lines mean">
                   <span className="flex items-center gap-2"><i aria-hidden="true" className="w-[18px] h-[18px] rounded-full border-[3px] border-good p-[2px] [background-clip:content-box] bg-bad" />You</span>

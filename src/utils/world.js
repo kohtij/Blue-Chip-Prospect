@@ -19,6 +19,8 @@
 import { brotherName, drawName, surnameOf } from '../data/names';
 import { countryProLeagues, getOpponentPool, isAmateurLeague, LEAGUE_COUNTRY, nhlAndAhl, nhlTeams } from '../data/teams';
 import { draftOrder } from './leagueState';
+import { clubKey } from './clubs';
+import { handOutLetters } from './letters';
 import { BROTHER_ID, clubNow, summerMarket } from './market';
 import { gaussianNoise, isDefence, rateSeason } from './production';
 import { FIRST_SEASON } from './season';
@@ -229,21 +231,77 @@ function uncall(w) {
   w.drafted = false;
 }
 
+// ── The letters, and the men who call it a career (utils/letters) ───────────
+
+const where = (at) => { const c = clubNow(at); return c?.team ? `${c.league}:${c.team}` : null; };
+// Everybody who can wear one: the world's men, and his draft class at the clubs they play for.
+const lettered = (w, peers) => [
+  ...w.men.map(m => ({ id: m.id, pos: m.pos, age: m.age, ovr: m.ovr, letter: m.letter, at: where(m.now) })),
+  ...(peers || []).filter(p => !p.retired && p.season).map(p => {
+    const id = peerWorldId(p), at = where(p.season), had = w.classLetters?.[id];
+    return { id, pos: p.pos, age: p.age, ovr: p.ovr, at, letter: had?.at === at ? had.letter : null };
+  })
+];
+const withLetter = (m, letter) => { const n = { ...m, letter }; if (!letter) delete n.letter; return n; };
+
+// His own club is told by the men he sees: his room when he plays, his roster when he coaches.
+function ownClub(player) {
+  if (player?.coach?.job && player.coach.men?.length) {
+    const { job, men } = player.coach;
+    return { at: where(job), letter: null, men: men.filter(m => m.worldId && !m.gone).map(m => ({ id: m.worldId, letter: m.captain ? 'C' : m.alt ? 'A' : null })), all: true };
+  }
+  if (!player?.team || player.coach) return null;
+  const c = (player.rooms?.[clubKey(player.team, player.league)]?.men || []).find(m => m.captain && m.pos !== 'G');
+  return { at: where({ league: player.league, team: player.team }), letter: player.isCaptain ? 'C' : player.isAlternate ? 'A' : null, men: c?.worldId && !player.isCaptain ? [{ id: c.worldId, letter: 'C' }] : [] };
+}
+
+function giveLetters(w, player, peers = player?.peers) {
+  const his = ownClub(player);
+  const list = lettered(w, peers);
+  if (his) {
+    const known = new Map(his.men.map(m => [m.id, m.letter]));
+    for (const m of list) {
+      if (m.at !== his.at) continue;
+      if (known.has(m.id)) m.letter = known.get(m.id);
+      // Only one of them is the captain, and it's the one he knows.
+      else if (his.all) m.letter = null;
+      else if (known.size && m.letter === 'C') m.letter = 'A';
+    }
+  }
+  const got = handOutLetters(list, his);
+  w.men = w.men.map(m => ((got.get(m.id) || undefined) === m.letter ? m : withLetter(m, got.get(m.id))));
+  w.classLetters = Object.fromEntries(list.filter(m => m.id < BROTHER_ID && got.has(m.id)).map(m => [m.id, { letter: got.get(m.id), at: m.at }]));
+}
+
+// A man's career is over. The ones with a name are kept for good, everybody else until next summer.
+// A junior or a college player who goes no further never had one.
+function callsItACareer(w, m) {
+  const at = clubNow(m.now) || clubNow(m.season) || {}, { season } = w;
+  if (!at.team || isAmateurLeague(at.league)) return;
+  w.retired = [...(w.retired || []), { season, id: m.id, name: m.name, nat: m.nat, pos: m.pos, age: m.age, nhl: m.nhl || 0, league: at.league, team: at.team, letter: m.letter || null }];
+}
+const remembered = (r, season) => r.season === season || r.nhl >= 4;
+
 const classAge = (peers, player) => (peers || []).find(p => !p.retired)?.age ?? player?.age ?? 16;
 
 // A season: everyone a year older and playing for the club he's with. The June
 // draft before it is held first, if nobody has run it.
 function playYear(w, { player }) {
   if (!w.drafted) quietDraft(w, player.leagueState);
+  w.retired = (w.retired || []).filter(r => remembered(r, w.season + 1));
+  giveLetters(w, player);
+  const done = [];
   w.men = w.men.flatMap(was => {
     const m = { ...was, age: was.age + 1 };
     if (m.id === BROTHER_ID) m.peak = player.family?.peak ?? m.peak;
     else if (m.age === 20 && m.pick) m.peak = turnsOut(m.peak);
     if (m.age < 16) return [m];
     const next = play(m);
+    if (!next && m.now?.team) done.push(m);
     return next ? [next] : [];
   });
   w.season += 1;
+  done.forEach(m => callsItACareer(w, m));
   w.drafted = false;
 }
 
@@ -259,6 +317,15 @@ function summer(w, { player, peers = player.peers, state = player.leagueState, o
   w.men = after.men; w.nextId = after.nextId;
   // A man who's had a career and is done can have a son in the game one day.
   const still = new Set(w.men.map(m => m.id));
+  const was = new Map(before.map(m => [m.id, m.now]));
+  for (const m of before) if (!still.has(m.id) && m.now?.team && m.age >= 20) callsItACareer(w, m);
+  for (const p of peers || []) if (p.justRetired) {
+    const id = peerWorldId(p);
+    callsItACareer(w, { ...p, id, nhl: p.career?.seasons, now: (player.peers || []).find(x => x.id === p.id)?.season, letter: w.classLetters?.[id]?.letter });
+  }
+  // A letter stays at the club it was given at.
+  w.men = w.men.map(m => (m.letter && where(was.get(m.id)) !== where(m.now) ? withLetter(m) : m));
+  giveLetters(w, player, peers);
   for (const m of before) {
     if (m.nhl < 4 || m.age < 33 || still.has(m.id) || Math.random() > 0.08) continue;
     w.dads[w.nextDad] = { name: m.name, nat: m.nat, peak: m.peak, nhl: m.nhl, team: m.season?.league === 'NHL' ? m.season.team : m.draftedBy };
@@ -363,8 +430,9 @@ export async function openWorld(player) {
     if (!isHis(w, player)) return missed();
     // The night was filed and the career wasn't: it hasn't happened to him.
     if (w.drafted && beforeDraft(player) && classAge(player.peers, player) >= 18 && !(player.passedOver || []).includes(yearOf(w))) uncall(w);
-    const saved = w.season; const old = !w.dads;
+    const saved = w.season; const old = !w.dads || !w.retired;
     catchUp(w, player);
+    if (!w.retired) { w.retired = []; giveLetters(w, player); }
     world = w; previous = null;
     since('opened', t);
     if (old || w.season !== saved) file(w);
@@ -484,6 +552,41 @@ export const worldMan = (player, id, name) => {
   return m && (!name || m.name === name) ? m : null;
 };
 
+/**
+ * Who wears the letters at a club: { c, a: [..] }, each { id, name, pos, age },
+ * or you: true for the player himself.
+ */
+export function lettersAt(player, league, team) {
+  const w = worldFor(player), at = where({ league, team }), his = ownClub(player);
+  const mine = his?.at === at ? his : null;
+  const known = new Map((mine?.men || []).map(m => [m.id, m.letter]));
+  const taken = mine && (known.size || mine.letter === 'C');
+  const wears = lettered(w, player.peers).filter(m => m.at === at)
+    .map(m => ({ ...m, letter: known.has(m.id) ? known.get(m.id) : mine?.all ? null : taken && m.letter ? 'A' : m.letter }))
+    .filter(m => m.letter);
+  const named = ({ id, pos, age }) => ({ id, pos, age, name: (w.men.find(m => m.id === id) || (player.peers || []).find(p => peerWorldId(p) === id))?.name });
+  const you = { you: true, name: player.name, pos: player.pos, age: player.age };
+  const c = mine?.letter === 'C' ? you : wears.filter(m => m.letter === 'C').map(named)[0] || null;
+  return { c, a: [...(mine?.letter === 'A' ? [you] : []), ...wears.filter(m => m.letter === 'A').map(named)].slice(0, 2) };
+}
+
+/** Everybody who called it a career this summer, in every league: { name, pos, age, nhl seasons, league, team, letter }. */
+export function retiredThisSummer(player) {
+  const w = [world, previous].find(x => isHis(x, player));
+  return (w?.retired || []).filter(r => r.season === w.season);
+}
+
+/** A man who retires in a story of the player's own: he's out of the game everywhere, and his C goes to somebody else. */
+export function retireMan(player, id) {
+  const w = worldFor(player);
+  const m = w.men.find(x => x.id === id);
+  if (!m) return;
+  callsItACareer(w, { ...m, letter: 'C' });
+  w.men = w.men.filter(x => x !== m);
+  giveLetters(w, player);
+  file(w);
+}
+
 /** A trade outside the summer: he's with this club from now on, or with another one in his league. */
 export function moveMan(player, id, to = null) {
   const w = worldFor(player);
@@ -491,7 +594,7 @@ export function moveMan(player, id, to = null) {
     if (m.id !== id) return m;
     const now = to || { league: m.now.league, team: other(m.now.league, m.now.team) };
     // A junior who changes clubs stays with the new one next summer too.
-    return { ...m, now, ...(isAmateurLeague(now.league) ? { juniorLeague: now.league, juniorTeam: now.team } : {}) };
+    return { ...withLetter(m), now, ...(isAmateurLeague(now.league) ? { juniorLeague: now.league, juniorTeam: now.team } : {}) };
   });
   file(w);
 }

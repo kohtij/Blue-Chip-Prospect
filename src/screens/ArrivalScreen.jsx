@@ -9,6 +9,7 @@ import Sweater from '../home/Sweater';
 import { surnameOf } from '../data/names';
 import { getFullTeamName, goesBy, inPlace, placeOf } from '../utils/appHelpers';
 import { clubLook } from '../utils/clubLook';
+import { isImageRetry } from '../utils/images';
 import { capFanStatus, formatMoney3, ordinal, withTeamArticle } from '../utils/gameHelpers';
 import { roomFor } from '../utils/roster';
 import { seasonYear } from '../utils/season';
@@ -172,8 +173,8 @@ export function LetterScreen({ player, letter, country = null, next, onDone }) {
   const art = (
     <div className="relative w-[250px] web:w-[540px]">
       <Sweater letter={letter} look={look} className="w-full h-auto" />
-      {country && noCrest ? <img src={look.flag} alt="" className="absolute left-1/2 -translate-x-1/2 top-[42%] w-[27%] border-2 border-white" />
-        : country ? <img src={look.federation} alt="" onError={() => setNoCrest(true)} className="absolute left-1/2 -translate-x-1/2 top-[41%] w-[33%] h-[23%] object-contain" />
+      {country && (noCrest || !look.badge) ? <img src={look.flag} alt="" className="absolute left-1/2 -translate-x-1/2 top-[42%] w-[27%] border-2 border-white" />
+        : country ? <img src={look.badge} alt="" onError={e => isImageRetry(e) || setNoCrest(true)} className={`absolute left-1/2 -translate-x-1/2 top-[41%] w-[33%] h-[23%] object-contain ${look.boxed ? 'mix-blend-multiply' : ''}`} />
         : <Crest team={team} league={league} on={look} alt="" className="absolute left-1/2 -translate-x-1/2 top-[41%] w-[33%] h-[23%]" />}
     </div>
   );

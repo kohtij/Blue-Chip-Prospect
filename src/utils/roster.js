@@ -333,9 +333,9 @@ export function advanceRoom(room, { strength = 0.5, league = 'NHL', find = null 
   // it on.
   for (const m of men) if (m.pos === 'G') m.captain = false;
   for (const m of men) if (m.captain && !keepsLetter(m, league)) m.captain = false;
-  // Whose C it was, when it's come free: the summer the player can be given it (summer/letters).
+  // Whose C it was, when he has left: the summer the player can be given it (summer/letters).
   const was = captainOf(room);
-  const captainLeft = was && !men.some(m => m.id === was.id && m.captain) ? was.name : null;
+  const captainLeft = was && !men.some(m => m.id === was.id) ? was.name : null;
   appointCaptain(men, league);
 
   // The men who have gone are not forgotten. The ones he actually shared ice

@@ -9,7 +9,8 @@ import { useAppContext } from '../AppContext';
 import { LEAGUE_COUNTRY, juniorLeagues, nationalities, nhlAndAhl } from '../data/teams';
 import { bonusCeiling, salaryParts } from '../utils/bonuses';
 import { clubPerksHere } from '../utils/clubPerks';
-import { clubLook } from '../utils/clubLook';
+import { clubLook, nationLook } from '../utils/clubLook';
+import { nationalTrust } from '../utils/intlRun';
 import { accruedSeasons, formatMoney, getActiveStat, isRestricted, onNhlContract, resolveRole, summariseStints } from '../utils/gameHelpers';
 import { getFullTeamName } from '../utils/appHelpers';
 import { leagueLabel, shootsOf } from '../utils/peers';
@@ -46,18 +47,18 @@ function trimOf(img) {
 }
 /**
  * The club's crest with its league under it. Every crest has the same room, whatever its shape, and sits in the middle
- * of it, so the league is always in the same place. The column is as wide as the longest league, for the same reason.
+ * of it, so the league is always in the same place. A national team's has nothing under it, so it sits in the middle of it all. The column is as wide as the longest league, for the same reason.
  */
-function ClubCrest({ team, league }) {
-  const key = `${league}.${team}`;
+function ClubCrest({ team, league, src }) {
+  const key = src || `${league}.${team}`, nat = FLAG[league];
   const [trim, setTrim] = useState(drawn[key]);
-  const nat = FLAG[league];
+  const box = { onLoad: e => setTrim(drawn[key] = trimOf(e.currentTarget)), className: 'w-(--w) h-(--most)', style: trim };
   return (
-    <div className="shrink-0 max-web:self-start w-[98px] max-[379px]:w-[93px] h-[72px] web:w-[116px] web:max-[1259px]:w-[102px] web:h-[87px] flex flex-col items-center gap-1 web:gap-2.5 [--w:68px] [--most:54px] web:[--w:88px] web:[--most:60px]">
+    <div className={`shrink-0 max-web:self-start w-[98px] max-[379px]:w-[93px] h-[72px] web:w-[116px] web:max-[1259px]:w-[102px] web:h-[87px] flex flex-col items-center ${src ? 'justify-center' : ''} gap-1 web:gap-2.5 [--w:68px] [--most:54px] web:[--w:88px] web:[--most:60px]`}>
       <span className="w-(--w) h-(--most) flex items-center justify-center">
-        <Crest team={team} league={league} onLoad={e => setTrim(drawn[key] = trimOf(e.currentTarget))} className="w-(--w) h-(--most)" style={trim} />
+        {src ? <img src={src} alt="" {...box} className={`${box.className} object-contain shrink-0`} /> : <Crest team={team} league={league} {...box} />}
       </span>
-      {team && <span className="label flex items-center gap-[5px] web:gap-1.5 text-[13px] max-[379px]:text-[12px] web:text-[15px] web:max-[1259px]:text-[13px] leading-[1.1] whitespace-nowrap">
+      {team && !src && <span className="label flex items-center gap-[5px] web:gap-1.5 text-[13px] max-[379px]:text-[12px] web:text-[15px] web:max-[1259px]:text-[13px] leading-[1.1] whitespace-nowrap">
         {nat && <Flag nat={nat} src={nat === 'EU' ? '/img/flags/eu.svg' : null} className="w-auto h-3 web:h-3.5 outline-1 -outline-offset-1 outline-ink/20" />}{leagueLabel(league).replace(/^(Czech|Slovak) /, '')}
       </span>}
     </div>
@@ -175,8 +176,8 @@ export function StripFrame({ label, look, crest, name, letter, line, type, overa
   const who = (size) => (
     <div className="flex-1 min-w-0">
       <Fit text={name} one={ONE[size]} two={TWO[size]} className="head leading-[1.05]" />
-      {crest.team && (size === 'web' ? <Fit text={getFullTeamName(crest.team, crest.league)} one={[15, 14, 13]} two={[13]} className="mt-0.5 leading-[1.2] font-bold" />
-        : <p className="mt-1 text-[14px] leading-[1.2] font-bold">{getFullTeamName(crest.team, crest.league)}</p>)}
+      {crest.team && (size === 'web' ? <Fit text={crest.name || getFullTeamName(crest.team, crest.league)} one={[15, 14, 13]} two={[13]} className="mt-0.5 leading-[1.2] font-bold" />
+        : <p className="mt-1 text-[14px] leading-[1.2] font-bold">{crest.name || getFullTeamName(crest.team, crest.league)}</p>)}
       <div className="mt-[3px] web:mt-0.5 flex items-center gap-1.5 text-[14px] max-[379px]:text-[13px] leading-[1.2] whitespace-nowrap">{letter && <Letter letter={letter} look={look} />}{line}</div>
       {type && size === 'web' && <div className="head mt-0.5 text-[14px] leading-[1.2]">{type}</div>}
     </div>
@@ -267,6 +268,50 @@ function dealNote(player) {
   ].filter(Boolean).join('. ');
 }
 
+/** The strip at a tournament. The run on screen is the one the tournament page saves as it goes. */
+function NationStrip({ player, tier, changes, onCareer, onShop, onRetire }) {
+  const { screenProgress } = useAppContext();
+  const at = screenProgress?.kind === 'intl' ? screenProgress.data : null;
+  const run = at?.run || player.intlRun;
+  const nation = nationalities.find(n => n.id === player.nat);
+  const look = nationLook(player.nat, nation?.img);
+  const goalie = player.pos === 'G', st = run?.stats || {}, n = st.games || 0;
+  const been = (player.seasonHistory || []).flatMap(h => h.intl || (h.intlData ? [h.intlData] : []));
+  const medals = been.filter(t => /medal/i.test(t.finish || '')).length;
+  const role = run?.letter === 'C' ? 'Captain' : run?.letter === 'A' ? 'Alternate' : run?.depth && !run.promoted ? (goalie ? 'Backup' : 'Extra Man') : goalie ? 'Starter' : 'Regular';
+  const trust = nationalTrust(player, at?.done ? null : run);
+  return (
+    <StripFrame
+      where="intl-tournament" label="Your player" look={look} name={player.name} letter={run?.letter || null} fold="Tournament, Fans and Teammates"
+      crest={{ team: player.nat, league: 'nation', name: nation?.name || player.nat, src: look.badge || nation?.img }}
+      line={<span className="label">{player.pos} • {goalie ? 'Catches' : 'Shoots'} {shootsOf(player)} • Age {player.age}</span>}
+      type={player.archetype || null} overall={player.ovr}
+      ratings={RATINGS.map(r => ({ key: r.key, hue: r.hue, l: r.name(goalie), short: r.key === 'hockeyIQ' ? 'IQ' : null, v: getActiveStat(player, r.key) }))}
+      changes={changes} up={changes?.ovr || 0}
+      buttons={<>
+        <StripButton onClick={onCareer}>Your Career</StripButton>
+        {onShop && <StripButton onClick={onShop}>Shop</StripButton>}
+      </>}
+      retire={<Retire onRetire={onRetire} />}
+      bands={[
+        { cols: 'web:grid-cols-[1.35fr_1fr]', of: <>
+          <Bits title="This Tournament" items={goalie ? [
+            { v: n, l: 'Games' }, { v: st.shots ? (st.saves / st.shots).toFixed(3).slice(1) : '.000', l: 'Save Percentage', short: 'SV%' },
+            { v: n ? ((st.shots - st.saves) / n).toFixed(2) : '0.00', l: 'Goals Against', short: 'GAA' }, { v: st.sho || 0, l: 'Shutouts' }
+          ] : [
+            { v: n, l: 'Games' }, { v: st.g || 0, l: 'Goals' }, { v: st.a || 0, l: 'Assists' }, { v: (st.g || 0) + (st.a || 0), l: 'Points' },
+            { v: st.pm > 0 ? `+${st.pm}` : st.pm || 0, l: '+/-' }, { v: st.sog || 0, l: 'Shots' }
+          ]} />
+          <Bits title={`With ${nation?.sentenceName || nation?.name || 'Your Country'}`} items={[{ v: role, l: 'Role' }, { v: been.length + (at?.done ? 0 : 1), l: 'Tournaments' }, { v: medals, l: medals === 1 ? 'Medal' : 'Medals' }]} />
+        </> },
+        { cols: 'web:grid-cols-[1.35fr_1fr]', of: <>
+          <Fans fans={player.fanStatus || 0} tier={tier} />
+          <Behind people={[['National Team', trust]]} wide />
+        </> }
+      ]} />
+  );
+}
+
 // The screens where his season and his contract are what it's about.
 const OPENS = ['preseason', 'recap', 'transfer', 'negotiation', 'arbitration_minigame'];
 
@@ -307,6 +352,8 @@ export default function Strip({ screen, onCareer, onShop, onRetire }) {
     });
     setScreen('event');
   };
+  // With his country the strip is his country's: its crest, its letter, this tournament and the men he's there with.
+  if (screen === 'intl-tournament') return <NationStrip player={player} tier={tier} changes={statChanges} onCareer={onCareer} onShop={onShop} onRetire={onRetire} />;
   const toi = s.avgToi > 0 && `${Math.floor(s.avgToi)}:${String(Math.round((s.avgToi % 1) * 60)).padStart(2, '0')}`;
   const rel = player.relationships || {};
   return (

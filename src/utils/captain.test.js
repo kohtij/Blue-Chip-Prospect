@@ -39,7 +39,7 @@ test('a room says whose C came free, and never goes without one', () => {
     const was = captainOf(room);
     room = advanceRoom(room, { league: 'NHL' });
     assert.equal(room.men.filter(m => m.captain).length, 1);
-    if (captainOf(room).id === was.id) assert.equal(room.captainLeft, null); else assert.equal(room.captainLeft, was.name);
+    assert.equal(room.captainLeft, room.men.some(m => m.id === was.id) ? null : was.name);
   }
   const after = captainRetires(room, 'NHL');
   assert.ok(!after.men.some(m => m.id === captainOf(room).id));

@@ -18,6 +18,7 @@ import { parentOf } from '../utils/rosterMoves';
 import { boyhoodLine, boyhoodShortlist } from '../utils/boyhood';
 import { seasonYear } from '../utils/season';
 import { clubKey } from '../utils/clubs';
+import { retireMan } from '../utils/world';
 
 export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madePlayoffs, nextYear, standings, opts = {}) {
   const { player, playoffs, setActiveEvent, setActivePress, setMinigameContext, setPendingPlayoffs, setPlayer, setScreen, triggerMinigame } = ctx;
@@ -251,6 +252,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
     const canBeCaptain = !!oldCaptain && captainMaterial(player, myRoom, currentLg) && readyForTheC(player);
     const captainGoes = () => {
       const key = clubKey(currentTeam, currentLg);
+      if (oldCaptain?.worldId) retireMan(player, oldCaptain.worldId);
       setPlayer(p => ({ ...p, rooms: { ...p.rooms, [key]: captainRetires(p.rooms?.[key], currentLg) } }));
     };
 

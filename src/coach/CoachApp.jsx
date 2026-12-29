@@ -28,7 +28,7 @@ import { leagueToWin } from '../utils/challenges';
 import { playerArchetype } from '../utils/roster';
 import { coachFriends, friendRole, friendWas, gmKey, hireFriend, ownBench, retiredFriends, tiesFor, withTies } from './ties';
 import { legacyLine, legacySummer } from '../utils/legacyBuys';
-import { boughtTiles } from '../utils/recapTiles';
+import { boughtTiles, captainsRetired } from '../utils/recapTiles';
 import { parentOf } from '../utils/rosterMoves';
 import { FEDERATION, PRESS, TOURNEY, afterSeries, benchOf, celebration, cupRun, fireBench, intlOffer, playIntl, pressAfter, specialTeamsSeason, staffBill, staffEffects } from './extras';
 import { importsOn, intakeOf, involvementOf, lotteryPick, prospectsFor, realKids } from './draft';
@@ -467,6 +467,7 @@ export default function CoachApp() {
         ...(pr.mine ? [{ name: pr.mine.dir === 'up' ? 'Promoted' : 'Relegated', crest: mine, line: `${withTeamArticle(club, mine.league, true)} ${pr.mine.dir === 'up' ? 'won promotion to' : 'were relegated to'} ${leagueName(pr.mine.to)}.` }] : []),
         ...friends.news,
         ...pr.news.slice(0, 2).map(line => ({ name: 'Promotion and Relegation', line })),
+        ...captainsRetired(after),
         ...peers.filter(x => x.justRetired).slice(0, 2).map(x => ({ name: x.name, line: 'Retired this summer. He was in your draft year.' }))
       ]
     };

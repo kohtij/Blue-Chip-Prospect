@@ -186,6 +186,20 @@ function drawField(player, context, division, year, count) {
   return field.length >= count ? field : [...field, ...others(near.flatMap(i => ladder[i]))].slice(0, count);
 }
 
+// HOW THE OTHER MEN ON THE NATIONAL TEAM SEE HIM.
+//
+// Its own rating, apart from his club's: they only know him from tournaments.
+// It starts at 50, and it moves by turning up, by winning and losing together,
+// and by a medal. A career from before 4.6.1 starts from the tournaments it's had.
+const MEDAL_TRUST = { Gold: 12, Silver: 8, Bronze: 6 };
+export function nationalTrust(player, run = null) {
+  const before = (player.seasonHistory || []).flatMap(s => s.intl || (s.intlData ? [s.intlData] : []));
+  const base = player.nationalTrust ?? Math.min(80, 50 + before.length * 5 + (before.at(-1)?.letter ? 5 : 0));
+  if (!run) return Math.round(base);
+  const games = (run.road || []).reduce((n, r) => n + (r.won ? 2 : -2), 0);
+  return Math.max(0, Math.min(100, Math.round(base + 4 + games)));
+}
+
 // Does the national team give him a letter.
 //
 // Nothing in the tournament ever mentioned this, and a player who wears an A
@@ -264,7 +278,7 @@ function nationalLetter(player, nation, context) {
 
   const clubLetter = player.isCaptain ? 10 : player.isAlternate ? 5 : 0;
   const profile = Math.min(8, Math.floor((player.fanStatus || 0) / 90));
-  const trusted = ((player.relationships?.teammates ?? 50) - 50) * 0.12;
+  const trusted = (nationalTrust(player) - 50) * 0.12;
 
   const standing = (player.ovr || 60)
     + clubLetter
@@ -1107,6 +1121,8 @@ export function commitRun({ run, player, safeNationalities, unlockAchievement })
   } else {
     updated.pendingIntl = { intlData, awards: fullAward ? [fullAward] : [] };
   }
+
+  updated.nationalTrust = Math.min(100, nationalTrust(player, run) + (Object.entries(MEDAL_TRUST).find(([m]) => String(awardName || '').includes(m))?.[1] || 0));
 
   // Nothing of the run is left on the player, so a club game after it isn't
   // played at tournament difficulty.

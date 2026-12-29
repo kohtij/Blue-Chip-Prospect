@@ -15,6 +15,7 @@ import { awardReason } from './recapStory';
 import { calm, titled } from '../home/words';
 import { recordLine } from './records';
 import { lineFor, roomFor } from './roster';
+import { retiredThisSummer } from './world';
 
 const WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const club = (id, league, cap) => withTeamArticle(getFullTeamName(id, league), league, cap);
@@ -201,6 +202,14 @@ export function recapTiles(player, r, story) {
   return out;
 }
 
+/** The NHL captains who called it a career this summer, but for his own, who has a story. */
+export function captainsRetired(player) {
+  return retiredThisSummer(player)
+    .filter(m => m.letter === 'C' && m.league === 'NHL' && m.age >= 31 && !(player.league === 'NHL' && m.team === player.team))
+    .sort((a, b) => b.nhl - a.nhl).slice(0, 2)
+    .map(m => ({ name: m.name, crest: { team: m.team, league: 'NHL' }, line: `Retired at ${m.age}, as captain of ${club(m.team, 'NHL')}.${m.nhl > 1 ? ` He played ${m.nhl} seasons in the NHL.` : ''}` }));
+}
+
 /** What everybody else won: the scoring race, the best at his position, the best rookie, his rival and his draft class. */
 export function roundTheLeague(player, r) {
   const out = [];
@@ -231,6 +240,6 @@ export function roundTheLeague(player, r) {
   const rival = theRival(player, r);
   if (rival) out.push({ name: rival.label, line: rival.line, crest: (r.rival.season.team || r.rival.team) && { team: r.rival.season.team || r.rival.team, league: r.rival.season.league } });
   if (r.classNews) out.push({ name: titled(`Your ${classWord(player)}`), line: r.classNews.line });
-  return out;
+  return [...out, ...captainsRetired(player)];
 }
 
