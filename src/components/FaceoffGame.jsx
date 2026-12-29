@@ -150,17 +150,12 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
 
   return (
     <Stage
-      keys={'Left, down and right arrows, or 1,\u00a02\u00a0and\u00a03'}
+      who={[['C', 'Centre'], ['W', 'Winger'], ['D', 'Defenceman']]}
       hud={
         <Hud
           left={<span className="hi-say">
             {`${dot === 'left' ? 'Left' : 'Right'} dot, your ${strong ? 'strong side' : 'backhand side'}`}
           </span>}
-          right={
-            <span className="hi-say">
-              {warned && !done ? 'Warned once' : ' '}
-            </span>
-          }
         />
       }
       verdict={
@@ -233,6 +228,7 @@ export default function FaceoffGame({ player, onComplete, difficulty = 0 }) {
           <ActionButton
             key={m.label}
             wide
+            k={String(i + 1)}
             onClick={() => strike(i)}
             disabled={done}
             state={!done ? 'idle' : tossed ? 'spent' : i === open.now ? 'right' : i === pick ? 'wrong' : 'spent'}

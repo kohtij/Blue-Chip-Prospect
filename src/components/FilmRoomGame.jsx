@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useAppContext } from '../AppContext';
 import { ZoneSheet, Marker, Puck, Burst, Surface } from './rink/Ice';
 import { ZONE_VIEW } from './rink/geometry';
-import { Pips, Clock, Stage, Verdict } from './minigame/Shell';
+import { Pips, Clock, Stage, Verdict, Cap } from './minigame/Shell';
 import Press from './minigame/Press';
 import { useGameKeys } from '../utils/a11y';
 import { decisionMs, useCountdown } from '../utils/decisionClock';
@@ -78,6 +78,8 @@ function Board({ clip, at, call }) {
 }
 
 
+const READING = 3000;
+
 // pool and copy let another career mode bring its own clips and wording.
 export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, copy = null, clipTime = [10500, 8000] }) {
   const { player } = useAppContext();
@@ -122,7 +124,8 @@ export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, 
   // for as long as you liked. A coach running tape doesn't wait: read the
   // diagram, answer, or he moves on without you.
   const clipMs = decisionMs(difficulty, clipTime[0], clipTime[1]);
-  const clipLeft = useCountdown(clipMs, !finished && !shown ? `clip-${step}` : null, () => answer(null, -1));
+  // It starts once you've had time to read the answers.
+  const clipLeft = useCountdown(clipMs + READING, !finished && !shown ? `clip-${step}` : null, () => answer(null, -1));
 
   // A, B and C (or 1, 2 and 3) answer.
   const pickKey = (i) => () => { const o = scenarios[step]?.options[i]; if (o) answer(o, i); };
@@ -139,7 +142,7 @@ export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, 
     <Stage
       story={current.frame}
       ask
-      hud={<><Pips label="Right" filled={marks.filter(Boolean).length} total={scenarios.length} /><Clock msLeft={clipLeft} msTotal={clipMs} urgentAt={2500} /></>}
+      hud={<><Pips label="Right" filled={marks.filter(Boolean).length} total={scenarios.length} /><Clock msLeft={Math.min(clipLeft, clipMs)} msTotal={clipMs} urgentAt={2500} /></>}
       above={<div className="hi-clip"><b>Clip {step + 1} of {scenarios.length}</b><p>{current.frame}</p></div>}
       verdict={<Verdict show={finished} won={win} word={`${score} OUT OF ${scenarios.length}`} detail={said} />}
       caption={!shown ? current.question : shown.late ? copy?.late || 'Too slow. The coach stopped the tape and moved on.' : shown.isCorrect ? 'That\'s the one. Watch it work.' : 'Watch what they do with that.'}
@@ -148,7 +151,7 @@ export default function FilmRoomGame({ onComplete, difficulty = 0, pool = null, 
       <div className="hi-btns hi-answers">
         {current.options.map((opt, i) => (
           <Press key={i} disabled={!!shown || finished} onPress={() => answer(opt, i)}
-                 className={`hi-btn ${!shown ? 'idle' : opt.isCorrect ? 'right' : shown.i === i ? 'wrong' : 'spent'}`}><span>{opt.text}</span></Press>
+                 className={`hi-btn ${!shown ? 'idle' : opt.isCorrect ? 'right' : shown.i === i ? 'wrong' : 'spent'}`}><span>{opt.text}</span><Cap k={String(i + 1)} /></Press>
         ))}
       </div>
     </Stage>

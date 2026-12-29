@@ -51,7 +51,7 @@ export function slumpEvent(player, seg) {
   const sv = seg.shots > 0 ? (seg.saves / seg.shots).toFixed(3).replace('0.', '.') : '.000';
 
   const desc = isGoalie
-    ? `A ${sv} save percentage over your last ${gp} games. The goals that are beating you aren't the hard ones, and you can hear the crowd go quiet every time a shot comes in from the point. The goalie coach wants to talk.`
+    ? `A ${sv} save percentage over your last ${gp} games. The goals that are beating you aren't the hard ones. You can hear the crowd go quiet every time a shot comes in from the point.\nThe goalie coach wants to talk.`
     : goals === 0
       ? `No goals in your last ${gp} games and ${pts} point${pts === 1 ? '' : 's'} in total. You're getting chances, and every one of them is finding a pad, a post or a stick. The reporters have started counting.`
       : `${goals} goal${goals === 1 ? '' : 's'} and ${pts} point${pts === 1 ? '' : 's'} in your last ${gp} games. You're getting chances, and every one of them is finding a pad, a post or a stick. The reporters have started counting.`;

@@ -4,7 +4,7 @@
 // signed and carries its unit, in the names the coach card uses.
 //
 //   TEAM      the Team rating on the card
-//   ROOM      the Dressing Room bar
+//   ROOM      the Locker Room bar
 //   OWNER     the Owner bar
 //   PRESS     the Press & Fans bar
 //   REP       Reputation
@@ -24,9 +24,9 @@ export const teamMetric = (x) => `${sign(Math.round(x * 500) / 10)} TEAM`;
 export function perkChips(p) {
   const perks = [
     p.strength && { name: 'Team', effect: teamMetric(p.strength) },
-    p.room && { name: 'Dressing room', effect: `${sign(p.room)} ROOM` },
+    p.room && { name: 'Locker room', effect: `${sign(p.room)} ROOM` },
     p.owner && { name: 'Owner', effect: `${sign(p.owner)} OWNER` },
-    p.press && { name: 'Press and fans', effect: `${sign(p.press)} PRESS` },
+    p.press && { name: 'Press & fans', effect: `${sign(p.press)} PRESS` },
     p.moments && { name: 'Bench calls', effect: `+${Math.round(p.moments * 100)}%` },
     p.playoffs && { name: 'Team, playoffs', effect: teamMetric(p.playoffs) },
     p.growth && { name: 'Tactics, good season', effect: `+${p.growth * 3} TAC` },
@@ -45,13 +45,13 @@ export function systemChips(sys, ratings, archetype) {
   const round = Math.round(fit * 500) / 10;
   const perks = [
     ...(round > 0 ? [{ name: 'Team', effect: teamMetric(fit) }] : []),
-    ...(sys.room > 0 ? [{ name: 'Dressing room', effect: `${sign(sys.room)} ROOM` }] : []),
+    ...(sys.room > 0 ? [{ name: 'Locker room', effect: `${sign(sys.room)} ROOM` }] : []),
     ...(sys.later ? [{ name: 'Team, once they know it', effect: teamMetric(sys.later) }] : []),
     ...(sys.playoffs ? [{ name: 'Team, playoffs', effect: teamMetric(sys.playoffs) }] : [])
   ];
   const flaws = [
     ...(round < 0 ? [{ name: 'Team', effect: teamMetric(fit) }] : []),
-    ...(sys.room < 0 ? [{ name: 'Dressing room', effect: `${sign(sys.room)} ROOM` }] : []),
+    ...(sys.room < 0 ? [{ name: 'Locker room', effect: `${sign(sys.room)} ROOM` }] : []),
     ...(sys.start ? [{ name: 'Team, while they learn it', effect: teamMetric(sys.start) }] : [])
   ];
   const leans = sys.leans.length ? `Leans on your ${list(sys.leans.map(k => UNIT[k]))}` : null;
@@ -81,7 +81,7 @@ export const addGains = (a = {}, b = {}) => {
 };
 
 // What a call does, as chips: green for what it gives, red for what it costs.
-const BAR_NAMES = [['room', 'Dressing room', 'ROOM'], ['owner', 'Owner', 'OWNER'], ['press', 'Press and fans', 'PRESS']];
+const BAR_NAMES = [['room', 'Locker room', 'ROOM'], ['owner', 'Owner', 'OWNER'], ['press', 'Press & fans', 'PRESS']];
 const surname = (name) => name.split(' ').slice(1).join(' ') || name;
 const split = (chips) => ({ perks: chips.filter(c => !c.flaw), flaws: chips.filter(c => c.flaw) });
 

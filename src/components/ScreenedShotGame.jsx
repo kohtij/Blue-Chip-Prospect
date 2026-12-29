@@ -111,7 +111,6 @@ export default function ScreenedShotGame({ player, onComplete, difficulty = 0, c
 
   return (
     <Stage
-      keys={'Left, up and right arrows, or 1,\u00a02\u00a0and\u00a03'}
       hud={
         <Hud
           left={null}
@@ -156,8 +155,9 @@ export default function ScreenedShotGame({ player, onComplete, difficulty = 0, c
       {phase === 'hidden' && <Callout text="Can't see it" y="12%" />}
 
       <div className="hi-btns">
-        {SIDES.map(s => (
+        {SIDES.map((s, i) => (
           <ActionButton
+            k={String(i + 1)}
             key={s.id}
             wide
             onClick={() => commit(s.id)}

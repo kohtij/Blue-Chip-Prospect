@@ -161,8 +161,8 @@ export default function DekeGame({ player, onComplete, difficulty = 0 }) {
   useEffect(() => {
     const onKey = (e) => {
       if (e.repeat) return;
-      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); goRef.current(-1); }
-      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); goRef.current(1); }
+      if (e.key === '1' || e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); goRef.current(-1); }
+      if (e.key === '2' || e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); goRef.current(1); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -218,7 +218,6 @@ export default function DekeGame({ player, onComplete, difficulty = 0 }) {
 
   return (
     <Stage
-      keys="Left and right arrows to go"
       hud={
         <>
           <Hud
@@ -273,6 +272,7 @@ export default function DekeGame({ player, onComplete, difficulty = 0 }) {
         {[{ side: -1, label: 'Go left' }, { side: 1, label: 'Go right' }].map(b => (
           <ActionButton
             key={b.side}
+            k={b.side < 0 ? '1' : '2'}
             wide
             onClick={() => go(b.side)}
             disabled={phase === 'done' || phase === 'beat'}

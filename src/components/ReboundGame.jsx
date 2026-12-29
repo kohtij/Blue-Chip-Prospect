@@ -119,7 +119,7 @@ export default function ReboundGame({ player, onComplete, difficulty = 0 }) {
     return () => clearTimeout(t);
   }, [phase, cfg, flightMs, to]);
 
-  useGameKeys({ ArrowLeft: () => resolve(-1), a: () => resolve(-1), ArrowRight: () => resolve(1), d: () => resolve(1) }, status === 'live');
+  useGameKeys({ '1': () => resolve(-1), '2': () => resolve(1), ArrowLeft: () => resolve(-1), a: () => resolve(-1), ArrowRight: () => resolve(1), d: () => resolve(1) }, status === 'live');
 
   const live = phase === 'shot';
   const over = phase === 'result';
@@ -180,10 +180,9 @@ export default function ReboundGame({ player, onComplete, difficulty = 0 }) {
 
   return (
     <Stage
-      keys="Left and right arrows to kick it"
       hud={
         <Hud
-          left={<Pips label="Dead rebounds" filled={saves} total={NEEDED} />}
+          left={<Pips label="Clean kicks" filled={saves} total={NEEDED} />}
           
         />
       }
@@ -233,6 +232,7 @@ export default function ReboundGame({ player, onComplete, difficulty = 0 }) {
         {[{ side: -1, label: 'Kick it left' }, { side: 1, label: 'Kick it right' }].map(b => (
           <ActionButton
             key={b.side}
+            k={b.side < 0 ? '1' : '2'}
             wide
             onClick={() => resolve(b.side)}
             disabled={!live}

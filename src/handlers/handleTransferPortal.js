@@ -72,7 +72,7 @@ export function handleTransferPortal(ctx, { res }) {
   } else {
     setActiveEvent({
       title: 'NOBODY CALLED',
-      desc: 'You put your name in the portal and waited. What came back were programs a level below where you already are, and none of them could offer you more than you have. Your coach has known your name was in there since the first morning.',
+      desc: 'You put your name in the portal and waited. What came back were programs a level below where you already are, and none of them could offer you more than you have.\nYour coach has known your name was in there since the first morning.',
       choices: [
         {
           label: 'Withdraw and finish the season here',

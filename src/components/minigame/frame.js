@@ -17,15 +17,16 @@ export const SHAPES = {
   shootout: { wide: 0.95, tall: true, below: 0 },
   crease: { wide: 0.95, tall: true, below: 0 },
   onetimer: { narrow: 1 },
-  film: { narrow: 1, start: 'Roll the Tape', hold: true, below: 212 },
+  faceoff: { narrow: 0.92 },
+  film: { narrow: 0.87, start: 'Roll the Tape', hold: true, below: 212 },
   fastestSkater: { narrow: 0.5, start: 'On the Clock' },
   accuracy: { start: 'On the Clock', below: 0 },
   saveStreak: { start: 'In the Net', below: 0 },
-  hardestShot: { below: 240 },
+  hardestShot: { narrow: 0.74, below: 240 },
   deflect: { start: 'Get Set' },
   challenge: { narrow: 0.66, below: 180, start: 'See the Replay' },
-  whiteboard: { narrow: 1, wide: 0.675, below: 74, also: 0.33, start: 'Take the Timeout' },
+  whiteboard: { narrow: 0.7, wide: 0.675, below: 74, also: 0.33, start: 'Take the Timeout' },
   linechange: { narrow: 113 / 136, start: 'Behind the Bench' },
-  pullgoalie: { narrow: 113 / 136, start: 'Behind the Bench' },
-  matchups: { narrow: 100 / 136, wide: 0.675, below: 128, also: 0.21, start: 'Behind the Bench' }
+  pullgoalie: { narrow: 0.8, start: 'Behind the Bench' },
+  matchups: { narrow: 0.56, wide: 0.675, below: 128, also: 0.21, start: 'Behind the Bench' }
 };

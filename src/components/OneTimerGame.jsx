@@ -152,7 +152,6 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
         status === 'won' || status === 'lost' ? null
           : 'Your stick comes through at the amber bar.'
       }
-      keys="Space or Enter to shoot"
     >
       <Surface view={ZONE_VIEW}>
         <ZoneSheet give={give} />
@@ -196,7 +195,7 @@ export default function OneTimerGame({ player, onComplete, difficulty = 0 }) {
           : <Puck at={at} r={2} />}
       </Surface>
 
-      <div className="hi-btns"><ActionButton onClick={fire} disabled={!live} state={live ? 'idle' : won ? 'right' : status === 'lost' ? 'wrong' : 'spent'}>{status === 'waiting' ? 'Wait for the feed' : live ? 'Rip it' : 'Shot gone'}</ActionButton></div>
+      <div className="hi-btns"><ActionButton k="Space" onClick={fire} disabled={!live} state={live ? 'idle' : won ? 'right' : status === 'lost' ? 'wrong' : 'spent'}>{status === 'waiting' ? 'Wait for the feed' : live ? 'Rip it' : 'Shot gone'}</ActionButton></div>
     </Stage>
   );
 }

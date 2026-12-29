@@ -229,7 +229,7 @@ export default function NegotiationScreen() {
   const Ask = ({ type, title, line, off, explain }) => (off ? (
     <p className="flex-1 min-w-0 bg-white px-3.5 py-3 web:px-[18px] web:py-4 flex flex-col justify-center"><b className="head text-[18px] web:text-[20px] leading-[1.1]">{title}</b><span className="mt-1 text-[15px] web:text-[16px] leading-[1.25] font-medium">{say(off)}</span></p>
   ) : (
-    <button type="button" data-choice title={explain} onClick={() => push(type)} className="press flex-1 min-w-0 px-3.5 py-3 web:px-[18px] web:py-4 flex flex-col justify-center">
+    <button type="button" data-choice title={explain} onClick={() => push(type)} className="press !bg-white !text-ink hover:!bg-picked border-[3px] border-ink flex-1 min-w-0 px-3 py-2.5 web:px-[15px] web:py-[13px] flex flex-col justify-center">
       <span className="head text-[18px] web:text-[20px] leading-[1.1]">{title}</span><span className="mt-1 text-[15px] web:text-[16px] leading-[1.25] font-semibold">{line}</span>
     </button>
   ));
@@ -242,8 +242,8 @@ export default function NegotiationScreen() {
       <Split look={look} story={(
         <>
           <Crest team={offer.team} league={lg} on={look} className="max-web:hidden w-[150px] h-[110px] [object-position:left]" />
-          <h1 className="sr-only">Contract talks with {getFullTeamName(offer.team, lg)}</h1>
-          <div className="flex items-start justify-between gap-3 web:mt-8">
+          <h1 className="head text-[21px] web:text-[30px] leading-[1.1] web:mt-6">The {getFullTeamName(offer.team, lg)} Offer You</h1>
+          <div className="flex items-start justify-between gap-3 mt-2 web:mt-4">
             <Stat v={money(n.currentSalary)} l="a year" size="text-[46px] web:text-[86px]" small="text-[15px] web:text-[19px]" />
             <Crest team={offer.team} league={lg} on={look} className="web:hidden w-[92px] h-[72px]" />
           </div>
@@ -252,7 +252,7 @@ export default function NegotiationScreen() {
             <Stat v={`${n.currentYears} ${n.currentYears === 1 ? 'Year' : 'Years'}`} l="on the deal" size="text-[23px] web:text-[33px]" />
             <Stat v={money(n.currentSalary * n.currentYears)} l="in all" size="text-[23px] web:text-[33px]" />
             {clauseLeague && <Stat v={nmc ? 'No-Move' : ntc ? 'No-Trade' : 'None'} l="trade protection" size="text-[23px] web:text-[33px]" />}
-            {clauseLeague && <Stat v={sb ? 'Half' : 'None'} l="paid up front" size="text-[23px] web:text-[33px]" />}
+            {clauseLeague && <Stat v={sb ? 'Half' : 'Nothing'} l="paid up front" size="text-[23px] web:text-[33px]" />}
             {gp && <Stat v={money(bonusCeiling(veteranBonuses()))} l="for games played" size="text-[23px] web:text-[33px]" />}
             {/* One payment the day he signs, from the offer's perks. */}
             {cashBonus > 0 && <Stat v={money(cashBonus)} l="when you sign" size="text-[23px] web:text-[33px]" />}
@@ -260,7 +260,7 @@ export default function NegotiationScreen() {
           <div className="mt-5 web:mt-8">
             <p className="flex items-baseline justify-between gap-3 text-[16px] web:text-[18px] font-bold"><span>His Patience</span><span>{n.status === 'busted' ? 'Gone' : mood.word}</span></p>
             <div role="meter" aria-label="His patience" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.round(n.gmPatience))} className="mt-2 h-4 web:h-5" style={{ background: 'color-mix(in srgb, currentColor 28%, transparent)' }}><div className="h-full" style={{ width: `${Math.max(0, n.gmPatience)}%`, background: 'currentColor', transition: 'width .3s' }} /></div>
-            <p className="mt-2 text-[15px] web:text-[17px] font-medium">{`${Math.min(n.rounds, n.maxRounds)} of ${n.maxRounds} asks used${hasAgent ? ', with your agent in the room' : ''}`}</p>
+            <p className="mt-2 text-[16px] web:text-[17px] font-medium">{`${Math.min(n.rounds, n.maxRounds)} of ${n.maxRounds} asks used${hasAgent ? ', with your agent in the room' : ''}`}</p>
           </div>
         </>
       )}>

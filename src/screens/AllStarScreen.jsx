@@ -31,10 +31,10 @@ const getHostCities = (league) => {
 };
 
 const SKILLS = {
-  accuracy: { Play: AllStarAccuracy, name: 'Accuracy Shooting', story: 'Four targets hang in the corners. Press them as fast as you can.' },
-  hardestShot: { Play: AllStarHardestShot, name: 'Hardest Shot', story: 'Three shots, and the best one counts. Let it go when the marker is in the green.' },
+  accuracy: { Play: AllStarAccuracy, name: 'Accuracy Shooting', story: 'Four targets hang in the corners. Hit all four in under 3.5 seconds to win. Two seconds is the record.' },
+  hardestShot: { Play: AllStarHardestShot, name: 'Hardest Shot', story: 'Three shots, and the best one counts. Shoot when the marker is in the green. You need to beat 100 mph to win.' },
   fastestSkater: { Play: AllStarFastestSkater, name: 'Fastest Skater', story: 'One lap against the record. Left, right, left, right, and don’t break the rhythm.' },
-  saveStreak: { Play: AllStarSaveStreak, name: 'Save Streak', story: 'Ten of the best come down one at a time. Get to the ring before the puck does.' }
+  saveStreak: { Play: AllStarSaveStreak, name: 'Save Streak', story: 'Ten of the best shooters in the league come down one at a time. Get to the ring before the puck does. Seven saves wins it.' }
 };
 
 export default function AllStarScreen() {
@@ -248,7 +248,7 @@ export default function AllStarScreen() {
           {isCaptain && (
             <div className="mt-4 web:mt-7 bg-navy px-4 py-3.5 web:px-[22px] web:py-5">
               <h2 className="head text-[18px] web:text-[21px] leading-[1.12]">Pick Your Team</h2>
-              <p className="mt-1 text-[15px] web:text-[17px] leading-[1.4] font-medium">You draft a squad for the {eventName}. What you go for helps you in the skills on Saturday.</p>
+              <p className="mt-1 text-[16px] web:text-[17px] leading-[1.4] font-medium">You draft a squad for the {eventName}. What you go for helps you in the skills on Saturday.</p>
               <div role="group" aria-label="What you go for" className="mt-3 grid grid-cols-3 gap-1.5">
                 {[['speed', 'Speed'], ['power', 'Power'], ['grit', '200-Foot']].map(([key, label]) => <Press key={key} on={captainStrategy === key} onClick={() => handleCaptainDraft(key)} className="!px-2">{label}</Press>)}
               </div>

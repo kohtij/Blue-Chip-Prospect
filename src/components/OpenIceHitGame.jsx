@@ -189,7 +189,6 @@ export default function OpenIceHitGame({ player, onComplete, difficulty = 0 }) {
 
   return (
     <Stage
-      keys="Space or Enter to hit"
       hud={
         <Hud
           left={<Pips label="Won" filled={won} total={RUSHES} />}
@@ -251,7 +250,7 @@ export default function OpenIceHitGame({ player, onComplete, difficulty = 0 }) {
 
       <div className="hi-btns">
         <ActionButton
-          wide
+          k="Space"
           onClick={hit}
           disabled={!live}
           state={over ? (HOW[how][0] ? 'right' : 'wrong') : headUp ? 'warn' : 'idle'}

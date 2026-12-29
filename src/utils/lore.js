@@ -95,7 +95,7 @@ export function coachBackground(coach, archetype) {
   const past = homeLg ? pickBy(s, COACH_PAST_EURO)(s, homeLg)
     : abroad ? pickBy(s, COACH_PAST_ABROAD)(s)
       : pickBy(s, COACH_PAST)(s);
-  return `${past} ${SYSTEM_LINE[coach.system] || SYSTEM_LINE.balanced} ${reputation(coach.quality ?? 50)} ${fitLine}`;
+  return `${past} ${SYSTEM_LINE[coach.system] || SYSTEM_LINE.balanced} ${reputation(coach.quality ?? 50)}\n${fitLine}`;
 }
 
 export function coachIntro(coach, { clubName, archetype, league }) {
@@ -111,7 +111,7 @@ export function coachIntro(coach, { clubName, archetype, league }) {
       : `, who has been behind the bench there for ${SEASONS[years] || years} seasons`;
   return {
     title: years === 0 ? '👔 THE NEW COACH' : '👔 YOUR NEW COACH',
-    desc: `Your coach with ${theClub(clubName, league)} is ${coach.name}${tenure}. ${coachBackground(coach, archetype)}`,
+    desc: `Your coach with ${theClub(clubName, league)} is ${coach.name}${tenure}.\n${coachBackground(coach, archetype)}`,
     choices: [
       { label: 'Ask what he wants from you', subLabel: 'Knock on his door before camp starts.', isRisky: false,
         feedback: 'He talked for forty minutes and drew three diagrams. You left knowing exactly where you stand.',
@@ -258,7 +258,7 @@ export function arrivalIntro(man, kind, { clubName, fromName, samePos, league })
 
   if (kind === 'eager') return {
     title: '🙌 HE WANTED THIS',
-    desc: `${Club} ${move}. He's ${article(man.age)} ${man.age}-year-old ${pos}, and he hasn't hidden how he feels about it: this is where he wanted to play. He grew up watching this ${club}, and he was at the rink the day after the news broke, a week before anyone asked him to be.${rivalry}`,
+    desc: `${Club} ${move}. He's ${article(man.age)} ${man.age}-year-old ${pos}, and he hasn't hidden how he feels about it: this is where he wanted to play.\nHe grew up watching this ${club}. He was at the rink the day after the news broke, a week before anyone asked him to be.${rivalry}`,
     choices: [
       { label: 'Show him around', subLabel: 'The rink, the city, where the team eats.', isRisky: false,
         feedback: "You showed him the rink, the city and the best place for breakfast. He hasn't stopped thanking you since.",

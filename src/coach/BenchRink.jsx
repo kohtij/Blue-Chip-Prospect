@@ -13,8 +13,9 @@ export default function BenchRink({ cam, now, benches = true, gate, open = false
     <Surface view={`0 0 136 ${benches ? 113 : 100}`}>
       <g transform={`translate(${-cam} 0)`}>
         <FullSheet give={give} />
-        {[[38, 'Your End'], [162, 'Their End']].map(([x, text]) => (
-          <text key={x} x={x} y="9.5" textAnchor="middle" fontSize="5" fontWeight="900" fill="#5E6E7E">{text}</text>
+        {/* Whole or not at all: near the edge of what the camera sees, the words move in. */}
+        {[[38, 'Your End'], [162, 'Their End']].map(([x, text]) => [x, Math.min(cam + 119, Math.max(cam + 17, x)), text]).filter(([x, at]) => Math.abs(at - x) < 20).map(([x, at, text]) => (
+          <text key={x} x={at} y="9.5" textAnchor="middle" fontSize="5" fontWeight="900" fill="#5E6E7E">{text}</text>
         ))}
         {benches && (
           <g strokeWidth="0.8" fill="#DCE5EC" stroke="#9FB2C4">

@@ -116,8 +116,7 @@ export default function PullGoalieGame({ onComplete, difficulty }) {
       </div>}
       hud={<Hud left={null}
                 right={<span className="hi-say">{ours ? 'Your puck' : 'Their puck'}</span>} />}
-      caption="Watch who has the puck, and which end it's in."
-      keys="Space or Enter pulls the goalie.">
+      caption="Watch who has the puck, and in which end.">
       <div className="hi-over">
         <BenchRink cam={camFor(at[0])} now={now} gate={[76, 89]} open={left} give={give} noGoalie
                    beaten={[0, left && call.right ? -0.75 * span(t, 860, 1080) : 0]}>
@@ -142,7 +141,7 @@ export default function PullGoalieGame({ onComplete, difficulty }) {
               )}
             </NetMouth>
           </svg>
-        <ActionButton onClick={pull} disabled={!!call} state={call ? (call.right ? 'right' : 'wrong') : 'idle'}>Pull the Goalie</ActionButton>
+        <ActionButton k="Space" onClick={pull} disabled={!!call} state={call ? (call.right ? 'right' : 'wrong') : 'idle'}>Pull the Goalie</ActionButton>
       </div>
     </Stage>
   );

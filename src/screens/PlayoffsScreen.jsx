@@ -252,7 +252,7 @@ export default function PlayoffsScreen() {
         ? `Game ${myWins + oppWins + 1}. Every card is the final shift.`
         : isLastRound && myWins === roundWinsNeeded - 1
           ? `Pick a card to play Game ${myWins + oppWins + 1}. Turn over a win and the final shift decides it.`
-          : `Pick a card to play Game ${myWins + oppWins + 1}. First to ${numberWord(roundWinsNeeded)} wins.`;
+          : `Pick a card to play Game ${myWins + oppWins + 1}.${myWins + oppWins ? '' : ' Each card hides a win or a loss, so it comes down to luck.'} First to ${numberWord(roundWinsNeeded)} wins.`;
 
   const lg = playoffs.currentLg;
   const mine = clubLook(myTeamId, lg);
@@ -339,7 +339,7 @@ export default function PlayoffsScreen() {
   const asCaptain = player.isCaptain && !isSidelined && !(isLastRound && !isSeriesFinal);
   const speechButton = (
     <button type="button" onClick={speak} className={`press w-full flex items-stretch ${canSpeak && !speechUsed ? '' : 'invisible'}`}>
-      <span className="flex-1 px-4 py-3 web:px-5 web:py-4"><b className="head block text-[18px] web:text-[21px] leading-[1.15]">Captain’s Speech</b><span className="block mt-1 text-[15px] web:text-[16px] leading-[1.35] font-medium">Turns one card into a sure win.</span></span>
+      <span className="flex-1 px-4 py-3 web:px-5 web:py-4"><b className="head block text-[18px] web:text-[21px] leading-[1.15]">Captain’s Speech</b><span className="block mt-1 text-[16px] leading-[1.35] font-medium">Turns one card into a sure win.</span></span>
       <span className="bg-bad text-white w-[92px] web:w-[110px] flex flex-col justify-center px-3.5"><b className="wide text-[22px] web:text-[26px] leading-none">-10</b><span className="mt-1 text-[14px] web:text-[15px] font-medium leading-none">Coach</span></span>
     </button>
   );

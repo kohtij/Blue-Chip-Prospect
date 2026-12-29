@@ -12,7 +12,7 @@ import { ZoneSheet, Marker, Move, Puck, Surface, NetMouth, Goalie } from './rink
 import { titled } from '../home/words';
 import { MOUTH, MOUTH_VIEW, ZONE_VIEW } from './rink/geometry';
 
-function Rink({ diagram, tone, myLabel, view }) {
+function Rink({ diagram, tone, view }) {
   const d = diagram || {};
   // Everywhere a body is standing: arrows stop short of these, and a puck
   // underneath one is not drawn.
@@ -26,10 +26,11 @@ function Rink({ diagram, tone, myLabel, view }) {
   return (
     <Surface view={view || ZONE_VIEW}>
       <ZoneSheet />
-      {(d.opp || []).map((p, i) => <Marker key={`o${i}`} at={p.at || p} label={p.label} kind="opp" />)}
-      {(d.mates || []).map((p, i) => <Marker key={`m${i}`} at={p.at || p} label={p.label} kind="mate" />)}
+      {/* The lines go under the players. */}
       {(d.moves || []).map((m, i) => <Move key={`v${i}`} move={m} tone={tone} stops={stops} />)}
-      {d.me && <Marker at={d.me} label={myLabel} ring={dim ? '#8ea0b5' : tone} tired={dim ? 1 : 0} />}
+      {(d.opp || []).map((p, i) => <Marker key={`o${i}`} at={p.at || p} kind="opp" r={4.6} />)}
+      {(d.mates || []).map((p, i) => <Marker key={`m${i}`} at={p.at || p} kind="mate" r={4.6} />)}
+      {d.me && <Marker at={d.me} label={null} r={5.4} ring={dim ? '#8ea0b5' : tone} tired={dim ? 1 : 0} />}
       {d.puck
         && !stops.some(s => Math.hypot(d.puck[0] - s[0], d.puck[1] - s[1]) < 5)
         && !(d.moves || []).some(m => Math.hypot(d.puck[0] - m.from[0], d.puck[1] - m.from[1]) < 6) && (
@@ -76,21 +77,21 @@ function SaveRink({ save, tone, wears }) {
           <Puck at={s.held} r={1.7} />
         </g>
       )}
+      {(s.moves || []).map((m, i) => <Move key={`v${i}`} move={m} tone={tone === 'dim' ? 'dim' : undefined} stops={stops} />)}
       {(s.opp || []).map((p, i) => <Marker key={`o${i}`} at={p.at} label={p.label} kind="opp" r={p.r || 4.1} />)}
       {(s.mates || []).map((p, i) => <Marker key={`m${i}`} at={p.at} label={p.label} kind="mate" />)}
-      {(s.moves || []).map((m, i) => <Move key={`v${i}`} move={m} tone={tone === 'dim' ? 'dim' : undefined} stops={stops} />)}
       {s.puck && <Puck at={s.puck} />}
     </Surface>
   );
 }
 
-const TAGS = { tape: ['On Tape', '#C2122B'], flagged: ['Scouted', '#C2122B'], favourite: ['Room’s Play', '#1443C4'] };
+const TAGS = { tape: ['Seen on Tape', '#C2122B'], flagged: ['Scouted', '#C2122B'], favourite: ['Room’s Play', '#1443C4'] };
 
 /**
  * state: 'open' | 'tape' (they've watched it) | 'flagged' (the timeout found it) | 'favourite'
  * wears: the goalie's sweater (utils/kits), on a goaltender's plays
  */
-export default function PlayCard({ play, state = 'open', onPick, myLabel = '', view, wears = null }) {
+export default function PlayCard({ play, state = 'open', onPick, view, wears = null }) {
   // Lines are coloured by what they are (see INK in Ice.jsx). This is only the ring round you.
   const seen = state === 'tape' || state === 'flagged';
   const tone = state === 'favourite' ? '#1443C4' : seen ? 'dim' : '#0A7A3D';
@@ -100,7 +101,7 @@ export default function PlayCard({ play, state = 'open', onPick, myLabel = '', v
       <span className="block shrink-0 bg-white web:w-[58%]"><span className={`block ${seen ? 'opacity-45' : ''}`}>
         {play.save
           ? <SaveRink save={play.save} tone={tone} wears={wears} />
-          : <Rink diagram={play.diagram} tone={tone} myLabel={myLabel} view={view} />}
+          : <Rink diagram={play.diagram} tone={tone} view={view} />}
       </span></span>
       <span className="flex-1 min-w-0 flex items-center justify-center web:justify-start px-1 py-2 min-[1280px]:px-2 text-center web:text-left text-[14px] web:text-[14px] min-[1280px]:text-[15px] leading-[1.15] font-extrabold">{titled(play.name)}</span>
       {tag && <span className="absolute left-0 top-0 whitespace-nowrap px-1.5 web:px-2 py-1 text-white text-[13px] web:text-[14px] leading-[1.1] font-extrabold" style={{ background: tag[1] }}>{tag[0]}</span>}

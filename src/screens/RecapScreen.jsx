@@ -53,7 +53,7 @@ function Scouting({ b, before }) {
   return (
     <section className="bg-white px-4 py-5 web:px-10 web:py-8">
       <h2 className="head text-[21px] web:text-[25px] leading-[1.1]">NHL Central Scouting</h2>
-      <p className="mt-1.5 max-w-[760px] text-[16px] web:text-[18px] leading-[1.42] font-medium">
+      <p className="mt-1.5 max-w-[640px] text-[16px] web:text-[18px] leading-[1.42] font-medium">
         {say(`You're ${ordinal(b.myRank)} among ${b.list}${moved > 0 ? `, up ${moved} ${moved === 1 ? 'place' : 'places'} from last winter` : moved < 0 ? `, down ${-moved} ${moved === -1 ? 'place' : 'places'} from last winter` : before ? ', exactly where you were last winter' : ''}. ${b.ahead ? `${b.ahead.name} is the one directly in front of you. ` : ''}${b.projectedPick ? `That projects to the ${ordinal(Math.ceil(b.projectedPick / 32))} round, around pick ${b.projectedPick}.` : 'As things stand, that is outside the seven rounds.'}`)}
       </p>
       <div className="label mt-4 flex items-center gap-2 web:gap-4 px-2 pb-1.5 text-[14px] web:text-[15px]" aria-hidden="true">
@@ -77,7 +77,7 @@ function Scouting({ b, before }) {
         ))}
       </ol>
       {b.rows.some(r => r.rank > 5 && !r.me) && <Press onClick={() => setAll(v => !v)} aria-expanded={all} className="mt-3">{all ? 'Show the Top Five' : 'Show the Top Ten'}</Press>}
-      {b.family && <p className="mt-3 text-[15px] web:text-[16px] leading-[1.4] font-medium">{say(b.family)}</p>}
+      {b.family && <p className="mt-3 text-[16px] leading-[1.4] font-medium">{say(b.family)}</p>}
     </section>
   );
 }

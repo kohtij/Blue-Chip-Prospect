@@ -38,10 +38,10 @@ export function juniorPaths({
         const clubName = getFullTeamName(club, nextLeague);
         const step = {
           label: `Move up to ${clubName}`,
-          subLabel: own ? 'Same club, older dressing room.' : 'A new club, and a better league to play in.',
+          subLabel: own ? 'Same club, older locker room.' : 'A new club, and a better league to play in.',
           isRisky: false,
           feedback: own
-            ? "You moved up a dressing room. Same rink, same badge, bigger and older players."
+            ? "You moved up a locker room. Same rink, same badge, bigger and older players."
             : `You packed a bag and signed with ${clubName}.`,
           effect: { fanStatus: 8, ovr: 1, money: 0 },
           action: 'JUNIOR_STEP_UP',
@@ -113,8 +113,8 @@ export function juniorPaths({
               : `A two-year contract at $120K a season, and a fight for minutes in ${leagueWithArticle(stepLeague)}.`,
             isRisky: false,
             feedback: player.pos === 'G'
-              ? `You signed a two-year deal with the senior side. Third goalie, practice reps, and a dressing room where nobody cares how good you were in junior.`
-              : `You signed a two-year deal with the senior side. Fourth line, hard minutes, and a dressing room where nobody cares how good you were in junior.`,
+              ? `You signed a two-year deal with the senior side. Third goalie, practice reps, and a locker room where nobody cares how good you were in junior.`
+              : `You signed a two-year deal with the senior side. Fourth line, hard minutes, and a locker room where nobody cares how good you were in junior.`,
             effect: { fanStatus: 25, ovr: 1, money: 0 },
             action: 'NORDIC_STEP_UP',
             actionData: { id: seniorId, league: stepLeague }

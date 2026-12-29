@@ -188,7 +188,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         setPlayer(p => ({ ...p, storylines: { ...p.storylines, franchiseDuo: 2 } }));
         setActiveEvent({
             title: '🖊️ SIGNED TOGETHER',
-            desc: `${friend.name} was going into a contract year, and the whole city was waiting to hear whether the club could keep both of you. This morning the GM called you into his office, and ${friend.name} was already sitting there with a pen in his hand. He's signed long term. The two of you are staying together.`,
+            desc: `${friend.name} was going into a contract year, and the whole city was waiting to hear whether the club could keep both of you.\nThis morning the GM called you into his office, and ${friend.name} was already sitting there with a pen in his hand.\nHe's signed long term. The two of you are staying together.`,
             choices: [
                 { label: 'Take him out to celebrate', subLabel: 'Dinner, then wherever the night goes.', isRisky: false, feedback: `You took ${friend.name} out to celebrate, and half the room turned up uninvited. Somebody posted a photo, and the fans loved it.`, effect: { fanStatus: 40, ovr: 0, money: 0, rel: { teammates: 20 } } },
                 { label: 'Plan next summer together', subLabel: 'Same trainer, same rink, every morning.', isRisky: false, feedback: `You booked the same trainer for both of you, at six every morning. ${friend.name} has complained about it every day since, and he hasn't missed a session.`, effect: { fanStatus: 10, ovr: 1, money: 0, rel: { teammates: 10 } } }
@@ -204,7 +204,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         setPlayer(p => ({ ...p, storylines: { ...p.storylines, franchiseDuo: 2 } }));
         setActiveEvent({
             title: '💼 THE BUSINESS OF HOCKEY',
-            desc: `${friendName ? `${friendName}, your best friend on the team,` : 'Your best friend on the team'} is entering a contract year. The GM pulls you aside and says they can't afford to keep both of you under the salary cap unless you agree to restructure your own contract and defer a large part of your salary.`,
+            desc: `${friendName ? `${friendName}, your best friend on the team,` : 'Your best friend on the team'} is entering a contract year.\nThe GM pulls you aside. They can't afford to keep both of you under the salary cap. It only works if you restructure your contract and defer a large part of your salary.`,
             choices: [
                 { label: 'Restructure and defer salary', subLabel: 'Give up millions of your own money to keep your friend around.', isRisky: false, feedback: `You deferred millions to keep you and ${friendName || 'your friend'} together, and the fans won't forget it.`, effect: { fanStatus: 100, ovr: 1, money: -2500000, rel: { teammates: 50, coach: 20 } } },
                 { label: 'Keep your contract intact', subLabel: 'Let business be business, even if it costs the friendship.', isRisky: false, feedback: `You told the GM hockey is a business. ${friendName || 'Your friend'} was traded the next day, and the room went quiet. You have never felt so alone in this league.`, effect: { fanStatus: -50, ovr: -2, money: 0, rel: { teammates: -40 } }, action: 'TRADE_FRIEND', actionData: { team: currentTeam, lg: currentLg } }
@@ -316,8 +316,8 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
         setActiveEvent({
             title: '🏙️ THE SAVIOUR ARRIVES',
             desc: drought.never
-              ? `The ${cityName} have never won a championship, and the city has stopped pretending it doesn't think about it. The media and the fans have decided you're the one who ends this streak. Their expectations are high, but they love you already.`
-              : `The ${cityName} haven't won since ${drought.year}, ${drought.gap} years of it now, and the city wears every one of them. The media and the fans have decided you're the one who ends this streak. Their expectations are high, but they love you already.`,
+              ? `The ${cityName} have never won a championship, and the city has stopped pretending it doesn't think about it.\nThe media and the fans have decided you're the one who ends this streak. Their expectations are high, but they love you already.`
+              : `The ${cityName} haven't won since ${drought.year}, ${drought.gap} years of it now, and the city wears every one of them.\nThe media and the fans have decided you're the one who ends this streak. Their expectations are high, but they love you already.`,
             choices: [
                 { label: 'Embrace the pressure', subLabel: 'Publicly commit to winning a championship for this city.', isRisky: false, feedback: 'You told the press you\'re here to win a Cup. The city is ready to run through a brick wall for you.', effect: { fanStatus: 50, ovr: 1, money: 0 } },
                 { label: 'Downplay the hype', subLabel: 'Manage expectations instead of making bold promises.', isRisky: true, successChance: 0.5, successFeedback: 'You kept expectations down, the media stayed calm, and the fans still liked what they heard.', successEffect: { fanStatus: 20, ovr: 0, rel: { media: 20 } }, failFeedback: 'The media accused you of lacking confidence. They wanted a promise and didn\'t get one.', failEffect: { fanStatus: -15, ovr: 0, rel: { media: -20 } } }
@@ -366,7 +366,7 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
 
         setActiveEvent({
             title: '🧳 THE BREAKING POINT',
-            desc: `The season is over, and the **${destName}** have made you an off-the-books promise: let them trade for you, and they'll pay you a fortune to get away from all this. Warm weather, half-empty press rooms, and nobody waiting for you at the airport.`,
+            desc: `The season is over, and the **${destName}** have made you an off-the-books promise. Let them trade for you, and they'll pay you a fortune to get you away from all this and into a better situation.\nWarm weather, half-empty press rooms, and nobody waiting for you at the airport.`,
             choices: [
                 { label: 'Stay and fight', subLabel: 'Pledge your loyalty to the city, for better or worse.', isRisky: true, successChance: 0.5, successFeedback: 'You told the city you\'re staying. The fans were in tears. You won\'t ever have to pay for a drink here again.', successEffect: { fanStatus: 150, ovr: 2, rel: { teammates: 20 } }, failFeedback: 'You stayed, and the coverage is affecting your love for the game more than you thought it would.', failEffect: { fanStatus: 10, ovr: -2, rel: { media: -10 } } },
                 // The club's own card, as every trade offer in an event gets, so

@@ -78,7 +78,7 @@ export default function ChallengeGame({ onComplete, difficulty }) {
   }, [call]);
   const left = useCountdown(ms, call ? null : 'challenge', () => decide(false));
   const step = (d) => () => setPicked(Math.max(0, Math.min(FRAMES - 1, shown + d)));
-  useGameKeys({ ArrowLeft: step(-1), ArrowRight: step(1), c: () => decide(true), l: () => decide(false) }, !call);
+  useGameKeys({ ArrowLeft: step(-1), ArrowRight: step(1), '1': () => decide(true), '2': () => decide(false), c: () => decide(true), l: () => decide(false) }, !call);
 
   // --- the drawing ---------------------------------------------------------
   const t = !call ? 0 : calm() ? PLAY : Math.max(0, now - call.at);
@@ -100,7 +100,7 @@ export default function ChallengeGame({ onComplete, difficulty }) {
       hud={<Hud left={<span className="hi-say">Frame {f + 1} of {FRAMES}</span>}
                 right={<Clock msLeft={left} msTotal={ms} urgentAt={3000} />} />}
       caption="Offside if both skates are past the blue line while the puck is still on it."
-      keys="Left and right arrows scrub the replay. C challenges, L lets it stand.">
+      keys="Left and right arrows play the replay.">
       <div className="hi-over">
         <Surface view="0 0 100 66">
           <defs>
@@ -141,12 +141,12 @@ export default function ChallengeGame({ onComplete, difficulty }) {
       </div>
       <div className="hi-scrub">
           <button type="button" onClick={step(-1)} disabled={!!call} aria-label="Back a frame"><Arrow back /></button>
-          {Array.from({ length: FRAMES }, (_, i) => <button key={i} type="button" onClick={() => setPicked(i)} disabled={!!call} aria-label={`Frame ${i + 1}`} aria-current={i === f}>{i + 1}</button>)}
+          {Array.from({ length: FRAMES }, (_, i) => <button key={i} type="button" onClick={() => setPicked(i)} disabled={!!call} aria-label={`Frame ${i + 1}`} aria-current={i === f}><span aria-hidden="true" className="block w-2.5 h-2.5 rounded-full bg-current" /></button>)}
           <button type="button" onClick={step(1)} disabled={!!call} aria-label="Forward a frame"><Arrow /></button>
         </div>
         <div className="hi-btns">
-          <ActionButton wide state={call?.challenge === true ? (call.right ? 'right' : 'wrong') : 'idle'} onClick={() => decide(true)} disabled={!!call}>Challenge</ActionButton>
-          <ActionButton wide state={call?.challenge === false ? (call.right ? 'right' : 'wrong') : 'idle'} onClick={() => decide(false)} disabled={!!call}>Let it stand</ActionButton>
+          <ActionButton k="1" state={call?.challenge === true ? (call.right ? 'right' : 'wrong') : 'idle'} onClick={() => decide(true)} disabled={!!call}>Challenge</ActionButton>
+          <ActionButton k="2" state={call?.challenge === false ? (call.right ? 'right' : 'wrong') : 'idle'} onClick={() => decide(false)} disabled={!!call}>Let it stand</ActionButton>
         </div>
     </Stage>
   );

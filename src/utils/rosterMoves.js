@@ -253,7 +253,7 @@ export function moveEvent(move, p, seg, teamName, share = 1) {
     });
     return {
       title: '⏳ THE WAIVER WIRE',
-      desc: `It hasn't been working: ${statLine(p, seg)}, and fewer minutes every week. The GM called you in after practice. ${FromName} need the roster spot. You aren't waiver-exempt any more, so you went on the wire at noon yesterday. Every other club has until 2:00 PM today to put in a claim. If nobody does, you go down to the AHL. If somebody does, you go to them.`,
+      desc: `It hasn't been working: ${statLine(p, seg)}, and fewer minutes every week. The GM called you in after practice. ${FromName} need the roster spot.\nYou aren't waiver-exempt any more, so you went on the wire at noon yesterday. Every other club has until 2:00 PM today to put in a claim.\nIf nobody does, you go down to the AHL. If somebody does, you go to them.`,
       choices: [
         wait('Sit by the phone', 'Watch the clock run down to 2:00.', claimed ? '' : 'You put the phone down and started packing.', { rel: { coach: claimed ? 0 : 4 } }),
         wait('Go skate it off', 'Get on the ice and let your agent take the call.', claimed ? 'You were still in your gear when you heard.' : 'You found out in the parking lot, still sweating.', { rel: { coach: claimed ? 0 : 6 } }),
@@ -265,7 +265,7 @@ export function moveEvent(move, p, seg, teamName, share = 1) {
   }
 
   // Sent down.
-  const desc = `It hasn't been working: ${statLine(p, seg)}, and fewer minutes every week. The GM called you in after practice. You're going down to ${toName} to play big minutes and find your game. You're waiver-exempt, so nobody else got the chance to claim you.`;
+  const desc = `It hasn't been working: ${statLine(p, seg)}, and fewer minutes every week. The GM called you in after practice.\nYou're going down to ${toName} to play big minutes and find your game. You're waiver-exempt, so nobody else got the chance to claim you.`;
   return {
     title: '📉 SENT DOWN TO THE AHL',
     desc,
@@ -283,7 +283,7 @@ export function moveEvent(move, p, seg, teamName, share = 1) {
 export function conditioningEvent(p, seg, ahlName, nhlName) {
   return {
     title: '🏥 CONDITIONING STINT',
-    desc: `You're cleared, but the staff want to see you play real games before you're back in their lineup. You went down to the ${ahlName} on a conditioning loan and put up ${statLine(p, seg)}. Your legs feel like yours again, and the ${nhlName} want you back for the next game.`,
+    desc: `You're cleared, but the staff want to see you play real games before you're back in their lineup. You went down to the ${ahlName} on a conditioning loan and put up ${statLine(p, seg)}.\nYour legs feel like yours again, and the ${nhlName} want you back for the next game.`,
     choices: [
       { label: 'Back to the big club', subLabel: 'Rejoin the team.', isRisky: false,
         feedback: 'You were back in the lineup two nights later.', effect: { fanStatus: 0, ovr: 0 } }

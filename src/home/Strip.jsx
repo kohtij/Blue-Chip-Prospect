@@ -86,8 +86,8 @@ const Up = ({ n, className = '' }) => <span className={`px-1 mr-1 text-[12px] we
 
 /** A bar with a name and a number, for the people who have an opinion of you. */
 export const Meter = ({ name, v, up, wide }) => (
-  <div className="flex-1 min-w-0 web:flex web:items-center web:gap-2.5">
-    <span className={`flex items-baseline justify-between text-[13px] web:text-[15px] leading-[1.1] ${wide ? "web:w-[122px]" : "web:w-[84px]"}`}><span className="label">{name}</span><b className="head web:hidden text-[14px]">{up ? <Up n={up} /> : null}{v}</b></span>
+  <div className="flex-1 min-w-0 flex flex-col justify-end web:flex-row web:items-center web:gap-2.5">
+    <span className={`flex items-baseline justify-between gap-2 text-[13px] web:text-[15px] leading-[1.1] ${wide ? "web:w-[122px]" : "web:w-[84px]"}`}><span className="label">{name}</span><b className="head web:hidden text-[14px]">{up ? <Up n={up} /> : null}{v}</b></span>
     <span aria-hidden="true" className="block max-web:mt-1 h-[7px] web:h-3.5 web:flex-1" style={{ background: `linear-gradient(90deg, currentColor ${v}%, color-mix(in srgb, currentColor 28%, transparent) 0)` }} />
     <b className="head max-web:hidden w-[34px] text-right text-[17px] leading-none relative">{up ? <Up n={up} className="absolute right-full mr-1 -top-0.5" /> : null}{v}</b>
   </div>
@@ -152,7 +152,7 @@ export function Retire({ onRetire, what = 'Your career ends here, and you can’
   return (
     <div className="web:relative">
       <button type="button" onClick={() => setAsking(a => !a)} aria-expanded={asking}
-              className={`min-h-10 web:min-h-[46px] min-w-[60px] px-2 !text-center text-[15px] underline underline-offset-[3px] cursor-pointer hover:text-ink ${asking ? 'font-bold' : 'font-semibold text-[#4A5560]'}`}>{asking ? 'Cancel' : word}</button>
+              className={`min-h-11 web:min-h-[46px] min-w-[60px] px-2 !text-center text-[15px] underline underline-offset-[3px] cursor-pointer hover:text-ink ${asking ? 'font-bold' : 'font-semibold text-[#4A5560]'}`}>{asking ? 'Cancel' : word}</button>
       {asking && (
         <div className="absolute z-30 left-4 right-4 top-[calc(100%-4px)] web:left-auto web:right-0 web:top-auto web:bottom-[calc(100%+8px)] web:w-[340px] bg-white border-[3px] border-ink p-4 web:p-5 shadow-[0_10px_34px_rgb(20_18_14/.28)]">
           <b className="head block text-[20px] web:text-[22px] leading-[1.1]">{title}</b>
@@ -223,7 +223,7 @@ export function StripFrame({ label, look, crest, name, letter, line, type, overa
   );
 }
 /** A button of the strip. under puts it on a line of its own on the web: beside the others it took the room his name needs. */
-export const StripButton = ({ under, ...props }) => <Press className={`flex-1 web:flex-auto !min-h-10 ${under ? 'web:!min-h-9 web:order-last web:basis-full' : 'web:!min-h-[46px]'} !px-2 web:!px-[15px] !text-[15px] whitespace-nowrap`} {...props} />;
+export const StripButton = ({ under, ...props }) => <Press className={`flex-1 web:flex-auto !min-h-11 ${under ? 'web:!min-h-9 web:order-last web:basis-full' : 'web:!min-h-[46px]'} !px-2 web:!px-[15px] !text-[15px] whitespace-nowrap`} {...props} />;
 
 /** Whether his national team has him, and what it calls him there. */
 function countryWord(player) {
@@ -294,7 +294,7 @@ export default function Strip({ screen, onCareer, onShop, onRetire }) {
   const callMeeting = () => {
     setActiveEvent({
       title: 'Team Meeting',
-      desc: 'As captain, you can shut the dressing room door and talk to the team. A good speech lifts the room. Do it too often and they stop listening.',
+      desc: 'As captain, you can shut the locker room door and talk to the team. A good speech lifts the room. Do it too often and they stop listening.',
       choices: [{
         label: 'Deliver a fiery speech', isRisky: true, successChance: 0.65,
         successFeedback: 'Nobody said a word while you talked, and they went out of that room flying.',

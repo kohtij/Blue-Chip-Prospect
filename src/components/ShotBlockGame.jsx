@@ -175,7 +175,7 @@ export default function ShotBlockGame({ player, onComplete, difficulty = 0 }) {
 
   return (
     <Stage
-      keys={'Left, up and right arrows, or 1,\u00a02\u00a0and\u00a03'}
+      who={[['D', 'Defenceman'], ['G', 'Goalie']]}
       hud={
         <Hud
           left={<Pips label="Blocked" filled={blocks} total={NEEDED} />}
@@ -238,8 +238,9 @@ export default function ShotBlockGame({ player, onComplete, difficulty = 0 }) {
       </Surface>
 
       <div className="hi-btns">
-        {LANES.map(l => (
+        {LANES.map((l, i) => (
           <ActionButton
+            k={String(i + 1)}
             key={l.id}
             wide
             onClick={() => commit(l.id)}

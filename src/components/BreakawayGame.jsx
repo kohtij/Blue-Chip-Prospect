@@ -98,8 +98,8 @@ function OneBreakaway({ tally,  player, onComplete, difficulty = 0 }) {
   // Keys: 1, 2 and 3 (or left, down and right) for the three plans, then the
   // left and right arrows for the pads.
   useGameKeys({
-    '1': () => phase === 'setup' && start(-1),
-    '2': () => phase === 'setup' && start(0),
+    '1': () => (phase === 'setup' ? start(-1) : pad(-1)),
+    '2': () => (phase === 'setup' ? start(0) : pad(1)),
     '3': () => phase === 'setup' && start(1),
     ArrowDown: () => phase === 'setup' && start(0),
     ArrowLeft: () => (phase === 'setup' ? start(-1) : pad(-1)),
@@ -150,7 +150,6 @@ function OneBreakaway({ tally,  player, onComplete, difficulty = 0 }) {
   return (
     <Stage
       above={tally}
-      keys={'Left, down and right arrows, or 1,\u00a02\u00a0and\u00a03, then left and right for the pads'}
       hud={
         <Hud
           left={<span className="hi-say">
@@ -202,8 +201,9 @@ function OneBreakaway({ tally,  player, onComplete, difficulty = 0 }) {
 
       {/* The plan first, then the pads, in the same row at the same height. */}
       <div className="hi-btns">
-        {choosing ? PLANS.map(c => (
+        {choosing ? PLANS.map((c, i) => (
           <ActionButton
+            k={String(i + 1)}
             key={c.label}
             wide
             onClick={() => start(c.lean)}
@@ -214,6 +214,7 @@ function OneBreakaway({ tally,  player, onComplete, difficulty = 0 }) {
           </ActionButton>
         )) : PADS.map(b => (
           <ActionButton
+            k={b.side < 0 ? '1' : '2'}
             key={b.side}
             wide
             onClick={() => pad(b.side)}

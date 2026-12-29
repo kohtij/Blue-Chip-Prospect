@@ -213,7 +213,7 @@ function Records({ records }) {
           return (
             <li key={i} className="bg-ice px-4 py-3.5 web:px-6 web:py-5 flex items-start gap-4 web:gap-6">
               <b className="wide shrink-0 min-w-[64px] web:min-w-[96px] text-[28px] web:text-[42px] leading-none">{formatRecord(r.key, r.value)}</b>
-              <span><b className="head block text-[17px] web:text-[21px] leading-[1.15]">{label.charAt(0).toUpperCase() + label.slice(1)}</b><span className="block mt-1 text-[15px] web:text-[17px] leading-[1.4] font-medium">{say(`${r.scope === 'league' ? `${leagueLabel(r.league)} record` : `${getFullTeamName(r.club, r.league)} record`}, set in ${seasonLabel(r.year)}.${taken}`)}</span></span>
+              <span><b className="head block text-[17px] web:text-[21px] leading-[1.15]">{label.charAt(0).toUpperCase() + label.slice(1)}</b><span className="block mt-1 text-[16px] web:text-[17px] leading-[1.4] font-medium">{say(`${r.scope === 'league' ? `${leagueLabel(r.league)} record` : `${getFullTeamName(r.club, r.league)} record`}, set in ${seasonLabel(r.year)}.${taken}`)}</span></span>
             </li>
           );
         })}

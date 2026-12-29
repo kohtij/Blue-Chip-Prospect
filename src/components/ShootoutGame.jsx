@@ -6,8 +6,9 @@ import { momentEdge } from '../data/archetypes';
 import { MovingPuck, NetMouth, Goalie, Puck, Surface } from './rink/Ice';
 import { MOUTH, MOUTH_VIEW, MOUTH_ZONES } from './rink/geometry';
 import { Stage, Hud, Clock, Verdict } from './minigame/Shell';
+import { RINGS } from './minigame/how';
 import Press from './minigame/Press';
-import { useZoneKeys, ZONE_KEY_HINT } from '../utils/a11y';
+import { useZoneKeys } from '../utils/a11y';
 import { PLAY_MS, along, easeBoth, easeOut, mix, netGive, span, usePlay } from '../utils/play';
 
 // The shootout, from the shooter's end.
@@ -119,7 +120,7 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0, clubs
       if (down) return 'He was flat on the ice and that corner was wide open.';
       return `${zone.label.toLowerCase()}, and he never got a piece of it.`;
     }
-    if (zone.id === 2 && down) return 'He was already down. The five hole shut before you shot.';
+    if (zone.id === 2 && down) return 'He was already down. The gap between his pads closed before you shot.';
     if (across && toHisSide) return 'You shot into the side he had already taken away.';
     if (!down && zone.id <= 1) return `He was standing tall. That's his ${glove ? 'glove' : 'blocker'}, all day.`;
     return `He had the ${zone.label.toLowerCase()} covered and swallowed it.`;
@@ -162,7 +163,7 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0, clubs
 
   return (
     <Stage
-      keys={ZONE_KEY_HINT}
+      how={RINGS}
       hud={
         <Hud
           left={<span className="hi-say">
@@ -205,14 +206,15 @@ export default function ShootoutGame({ player, onComplete, difficulty = 0, clubs
                 stroke={stroke} strokeWidth={hit ? 1.5 : 0.7}
                 strokeDasharray={hit ? undefined : '2.2 2.4'}
               />
-              <line x1={z.x - 2.2} y1={z.y} x2={z.x + 2.2} y2={z.y} stroke={stroke} strokeWidth="0.7" />
-              <line x1={z.x} y1={z.y - 2.2} x2={z.x} y2={z.y + 2.2} stroke={stroke} strokeWidth="0.7" />
+              <path className="hi-zone cross" d={`M ${z.x - 2.2} ${z.y} h 4.4 M ${z.x} ${z.y - 2.2} v 4.4`} stroke={stroke} strokeWidth="0.7" />
+              <text className={`hi-zone ${z.id === 2 ? '' : 'letter'}`} x={z.x} y={z.y + 1.6} textAnchor="middle" fontSize="4.4" fontWeight="900" fill="#14120E" stroke="#F5F9FC" strokeWidth="1.1" paintOrder="stroke">{'QESAD'[mirror ? (SWAP[z.id] ?? z.id) : z.id]}</text>
             </g>
           );
         })}
           <g transform={mirror ? 'matrix(-1 0 0 1 100 0)' : undefined}>
             <Goalie shift={drawShift} down={drawDown} reach={reach} wears={clubs?.theirs} mirrored={mirror} />
           </g>
+          <text className="hi-zone letter" x={zones[2].x} y={zones[2].y + 1.6} textAnchor="middle" fontSize="4.4" fontWeight="900" fill="#14120E" stroke="#F5F9FC" strokeWidth="1.8" paintOrder="stroke">S</text>
         </NetMouth>
 
         {!shot && status === 'live' && <Puck at={blade} r={2.2} />}

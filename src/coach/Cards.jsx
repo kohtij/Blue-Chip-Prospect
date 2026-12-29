@@ -223,7 +223,7 @@ export function Standings({ look, team, league, steps, at, title, me, size, targ
         <>
           <Crest team={team} league={league} on={look} className="max-web:hidden w-[104px] h-[104px] mb-8" alt="" />
           <div className="flex items-center justify-between gap-3"><Title size={47} phone={32} className="min-w-0 flex-1">{title}</Title><Crest team={team} league={league} on={look} className="web:hidden w-[92px] h-[76px]" alt="" /></div>
-          <div className="mt-3 web:mt-[26px] flex items-end gap-4 web:gap-6">
+          <div className="mt-3 web:mt-[26px] flex flex-wrap items-end gap-x-4 gap-y-3 web:gap-x-6">
             <span className={`worn text-[62px] leading-[.8] ${target.place > 9 ? 'web:text-[74px]' : 'web:text-[96px]'}`} style={{ '--worn': 'clamp(6px, .8vw, 8px)', '--edge': look.edge }}>{ordinal(target.place)}</span>
             <p className="web:pb-1"><b className="wide block text-[24px] web:text-[28px] min-[1280px]:text-[32px] leading-none whitespace-nowrap">{me.w}-{me.l}-{me.otl}</b><span className="label block mt-0.5 text-[15px] web:text-[16px] font-medium whitespace-nowrap">{target.name ? `${me.pts} points` : `of ${size}, ${me.pts} points`}</span></p>
           </div>
@@ -235,7 +235,7 @@ export function Standings({ look, team, league, steps, at, title, me, size, targ
           {notes.filter(Boolean).map((n, i) => <p key={i} className="mt-3 web:mt-3.5 text-[16px] web:text-[18px] leading-[1.45] font-medium">{say(n)}</p>)}
         </>
       )}>
-        <div className="max-web:order-2">{table}</div>
+        <div className="order-2">{table}</div>
         {children}
       </Split>
     </Page>
@@ -243,12 +243,11 @@ export function Standings({ look, team, league, steps, at, title, me, size, targ
 }
 
 /** Something that wants an answer beside the table. */
-export const Office = ({ title, line, foot, children }) => (
+export const Office = ({ title, line, children }) => (
   <section className="bg-pale px-4 py-4 web:px-6 web:py-5">
     <h2 className="head text-[18px] web:text-[21px] leading-[1.15]">{title}</h2>
     {line && <p className="mt-1.5 text-[17px] web:text-[19px] leading-[1.35] font-semibold">{say(line)}</p>}
     {children}
-    {foot && <p className="mt-2.5 text-[15px] web:text-[16px] leading-[1.4] font-medium">{say(foot)}</p>}
   </section>
 );
 

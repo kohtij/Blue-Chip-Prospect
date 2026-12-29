@@ -143,7 +143,7 @@ export const captainTaste = (team) => CAPTAIN_TASTE[[...String(team || '')].redu
 export const CAPTAIN_TASTE_LINE = {
   stars: "The C here goes to the club's best player, however young he is.",
   veterans: 'The C here goes to someone who has been around a while.',
-  room: 'The C here goes to whoever the dressing room follows.'
+  room: 'The C here goes to whoever the locker room follows.'
 };
 export function captainMaterial(player, room, league) {
   if (!player || player.pos === 'G') return false;

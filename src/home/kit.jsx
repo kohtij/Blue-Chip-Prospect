@@ -71,7 +71,10 @@ export function Title({ children, size = 88, phone = 36, className = '', as: Tag
   return <Tag ref={ref} tabIndex={-1} className={`wide leading-[.98] web:leading-[.95] text-[length:var(--phone)] web:text-[length:var(--size)] ${className}`} style={{ '--size': `${size}px`, '--phone': `${phone}px` }}>{say(children)}</Tag>;
 }
 
-export const Lead = ({ children, className = '' }) => <p className={`mt-3 web:mt-6 text-[17px] web:text-[21px] leading-[1.45] font-medium ${className}`}>{say(children)}</p>;
+/** A text with a line break in it is that many paragraphs. */
+const paragraphs = (x) => (typeof x === 'string' ? x.split('\n') : [x]).map((p, i) => <p key={i}>{say(p)}</p>);
+
+export const Lead = ({ children, className = '' }) => <div className={`mt-3 web:mt-6 text-[17px] web:text-[21px] leading-[1.45] font-medium flex flex-col gap-[.7em] ${className}`}>{Array.isArray(children) && children[0]?.type === 'p' ? children : paragraphs(children)}</div>;
 
 /** A button there's nothing to press for yet. */
 export const OFF = '!bg-[#C9D3DE] !text-[#46505C]';
@@ -131,7 +134,7 @@ export function Choice({ title, line, outs = [], risk, tag, picked, className = 
         {risk != null && <Risky {...(typeof risk === 'number' ? { chance: risk } : { word: risk })} />}
         {tag}
         <span className={`head leading-[1.14] ${line ? `text-[20px] ${tag ? 'web:text-[23px]' : 'web:text-[25px]'}` : 'text-[18px] web:text-[22px]'}`}>{titled(title)}</span>
-        {line && <span className={`lines mt-[5px] text-[16px] web:text-[17px] leading-[1.35] font-medium ${tag ? '' : 'web:mt-2'}`}>{say(line)}</span>}
+        {line && <span className={`lines mt-[5px] web:max-w-[600px] text-[16px] web:text-[17px] leading-[1.35] font-medium ${tag ? '' : 'web:mt-2'}`}>{say(line)}</span>}
         {lead}
       </span>
       {outs.length > 0 && <Outs outs={outs} />}
@@ -169,9 +172,9 @@ export function Steps({ steps, at, look = BLUE }) {
         <ol className="flex">
           {steps.map((s, i) => (
             <li key={s.name} aria-current={i === at ? 'step' : undefined}
-                className={`flex-1 min-w-0 px-1 py-2 web:px-5 web:py-3.5 max-web:text-center ${i === at ? 'bg-white text-ink' : 'border-r-2 border-white/15 last:border-0'}`}>
-              <b className={`head block web:text-[19px] leading-[1.15] ${steps.length > 3 ? 'text-[13.5px] max-web:[font-stretch:96%]' : 'text-[14px]'}`}>{s.short ? <><span className="web:hidden">{s.short}</span><span className="max-web:hidden">{s.name}</span></> : s.name}</b>
-              {s.sub && <span className="block mt-0.5 text-[13px] web:text-[16px] leading-[1.15] font-medium">{s.sub}</span>}
+                className={`flex-1 min-w-0 px-1 py-1.5 web:px-0 web:py-3 web:first:pl-10 web:last:pr-10 max-web:text-center ${i === at ? '' : 'opacity-75 [&_b]:!font-semibold'}`}>
+              <b className={`head block w-fit max-web:mx-auto web:text-[19px] leading-[1.15] border-b-[3px] ${i === at ? 'border-picked' : 'border-transparent'} ${steps.length > 3 ? 'text-[13.5px] max-web:[font-stretch:96%]' : 'text-[14px]'}`}>{s.short ? <><span className="web:hidden">{s.short}</span><span className="max-web:hidden">{s.name}</span></> : s.name}</b>
+              {s.sub && <span className="block mt-[3px] text-[13px] web:text-[16px] leading-[1.15] font-medium">{s.sub}</span>}
             </li>
           ))}
         </ol>
@@ -215,7 +218,7 @@ export function Moment({ look, art, title, lettered, size = 76, children, before
         <div className={`relative min-w-0 web:flex-1 ${text}`}>
           {before}
           {lettered ? <h1 tabIndex={-1}><span className="sr-only">{title}</span><Art svg={lettered} className="max-w-[340px] web:max-w-[560px] [&>svg]:!h-auto [&>svg]:overflow-visible" /></h1> : <Title size={size}>{title}</Title>}
-          <div className="mt-3 web:mt-5 flex flex-col gap-3 web:gap-4 text-[16px] web:text-[20px] leading-[1.45] font-medium">{say(children)}</div>
+          <div className="mt-3 web:mt-5 flex flex-col gap-3 web:gap-4 text-[16px] web:text-[20px] leading-[1.45] font-medium">{typeof children === 'string' ? paragraphs(children) : say(children)}</div>
         </div>
       </Band>
       <Band inner="py-4 web:py-[26px]">
@@ -234,7 +237,7 @@ export function Moment({ look, art, title, lettered, size = 76, children, before
 const lengthOf = (n) => (Array.isArray(n) ? n.reduce((t, x) => t + lengthOf(x), 0) : typeof n === 'string' ? n.length : n?.props ? lengthOf(n.props.children) : 0);
 
 /** The story panel of a Split: a crest, a title and what happened. vs is the other club of a game. A long text is set smaller, to stay on the page. */
-export function Story({ look, team, league, vs, title, size = 80, children, before, after }) {
+export function Story({ look, team, league, vs, title, size = 80, phone, children, before, after }) {
   const long = lengthOf(children) > 250;
   return (
     <>
@@ -244,7 +247,7 @@ export function Story({ look, team, league, vs, title, size = 80, children, befo
         </div>
       ) : team && <Crest team={team} league={league} on={look} className="max-web:hidden w-[104px] h-[104px]" />}
       <div className={`flex items-center justify-between gap-3 ${vs ? 'mt-3.5' : ''} ${vs || team ? 'web:mt-8' : ''}`}>
-        <div className="min-w-0 flex-1">{before}<Title size={long ? Math.min(size, 52) : size}>{title}</Title></div>
+        <div className="min-w-0 flex-1">{before}<Title size={long ? Math.min(size, 52) : size} phone={phone}>{title}</Title></div>
         {!vs && team && <Crest team={team} league={league} on={look} className="web:hidden w-[84px] h-[84px]" />}
       </div>
       <Lead className={long ? 'web:!mt-4 web:!text-[19px] web:!leading-[1.42]' : 'web:!mt-5'}>{children}</Lead>
@@ -266,7 +269,7 @@ export function Verdict({ title, line, word, good, className = '' }) {
     <div className={`flex items-stretch bg-white ${className}`}>
       <div className="flex-1 min-w-0 px-4 py-3 web:px-6 web:py-4">
         <p className="head text-[17px] web:text-[21px] leading-[1.2]">{title}</p>
-        {line && <p className="mt-1 text-[15px] web:text-[17px] leading-[1.35] font-medium">{line}</p>}
+        {line && <p className="mt-1 text-[16px] web:text-[17px] leading-[1.35] font-medium">{line}</p>}
       </div>
       <b className="head w-[92px] web:w-[130px] shrink-0 px-2 web:px-4 flex items-center justify-center text-center text-white text-[17px] web:text-[20px] leading-[1.1]" style={{ background: good ? '#0A7A3D' : good === null ? '#46505C' : '#C2122B' }}>{word}</b>
     </div>

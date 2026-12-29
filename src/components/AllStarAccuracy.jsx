@@ -66,14 +66,14 @@ export default function AllStarAccuracy({ onComplete, strategy }) {
   const finish = (ms, timedOut = false) => {
     if (doneRef.current) return;
     doneRef.current = true;
-    const endTime = ms / 1000;
+    const endTime = Math.round(ms / 10) / 100; // as the clock shows it
 
     let ovrBoost = 0, fanBoost = 0, msg = '', word = 'FINISHED';
     if (timedOut) {
       word = 'TIME'; msg = 'The clock ran out with targets still standing. The crowd gave you a polite hand anyway.';
     } else if (endTime <= 2.0) {
       word = 'RECORD'; ovrBoost = 2; fanBoost = 50; msg = 'All four gone in under two seconds. The building is on its feet.';
-    } else if (endTime <= 3.5) {
+    } else if (endTime < 3.5) {
       word = 'CLEARED'; ovrBoost = 1; fanBoost = 20; msg = 'Four for four, and quick enough to put on a show.';
     } else {
       fanBoost = 5; msg = 'You cleared all four, but not at the pace that wins this.';
@@ -148,7 +148,7 @@ export default function AllStarAccuracy({ onComplete, strategy }) {
           : result ? (result.word === 'TIME' ? 'Time' : 'All four down') : `${left} target${left === 1 ? '' : 's'} left`}
         />
       }
-      keys="Keyboard: 7 and 9 for the top corners, 1 and 3 for the low ones."
+      how={<><span className="hi-click">Click</span><span className="hi-tapped">Tap</span> a target<span className="hi-click">, or press Q, E, A or D</span>.</>}
       verdict={
         <Verdict after={PLAY} show={!!result} won={result?.ovrBoost > 0} word={result?.word} detail={result?.msg} />
       }

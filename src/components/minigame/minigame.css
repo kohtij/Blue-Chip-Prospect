@@ -12,7 +12,7 @@
 .hi { --r: var(--narrow); --ih: calc(100cqw * var(--r)); }
 .hi.wait .hi-ice > :not(.hi-gate) { pointer-events: none; }
 /* The game is dealt again at the start, so what it says about itself waits until then. */
-.hi.wait :is(.hi-line, .hi-say, .hi-clip, .hi-answers) { visibility: hidden !important; }
+.hi.wait :is(.hi-ask .hi-line, .hi-say, .hi-clip, .hi-answers) { visibility: hidden !important; }
 .hi-word { white-space: nowrap; }
 .hi-arrow { width: 26px; height: 26px; flex-shrink: 0; }
 .hi-keys { display: none; }
@@ -149,6 +149,29 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
   .hi-card:hover:enabled { background: #FFC61A; color: #14120E; }
 }
 
+.hi-keys.later { visibility: hidden; }
+.hi-cap { display: none; font-family: inherit; }
+.hi-click { display: none; }
+.hi-who { display: flex; flex-wrap: wrap; font-weight: 600; }
+.hi-who span { display: inline-flex; align-items: center; gap: 6px; }
+.hi-who b { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid currentColor; font-weight: 900; }
+.hi-zone { display: none; }
+@container hi-frame (min-width: 900px) {
+  .hi .hi-who { margin-top: 20px; font-size: 16px; gap: 8px 18px; }
+  .hi .hi-who b { width: 30px; height: 30px; font-size: 14px; }
+  @media (pointer: fine) {
+    .hi .hi-click { display: inline; } .hi .hi-tapped { display: none; }
+    .hi .hi-keys { font-size: 17px; }
+    .hi .hi-cap { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-width: 40px; height: 40px; padding: 0 8px; border: 2.5px solid currentColor; border-radius: 6px; font-size: 20px; font-weight: 800; font-stretch: 100%; letter-spacing: 0; line-height: 1; }
+    .hi .hi-cap.long { font-size: 17px; padding: 0 12px; }
+    .hi .hi-btn:has(.hi-cap) .hi-arrow { display: none; }
+    .hi .hi-answers .hi-btn { justify-content: space-between; gap: 12px; }
+    .hi .hi-cardline .hi-cap { margin-left: auto; min-width: 34px; height: 34px; font-size: 17px; }
+    .hi .hi-zone.letter { display: inline; } .hi .hi-zone.cross { display: none; }
+  }
+}
+.hi-zone.cross { display: inline; }
+
 @keyframes hi-band{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 @keyframes bcp-sway{from{transform:translateX(calc(var(--sway)*-1))}to{transform:translateX(var(--sway))}}
 @keyframes hi-tap{from{transform:scale(.35);opacity:.95}to{transform:scale(1.5);opacity:0}}
@@ -156,7 +179,7 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
 @container hi-frame (min-width: 900px) {
   .hi { --r: var(--wide); min-height: calc(100svh - var(--dash)); }
   .hi .hi-under, .hi .hi-narrow { display: none; }
-  .hi .hi-gate .hi-arrow { width: 34px; height: 34px; }
+  .hi .hi-gate .hi-arrow { width: 30px; height: 30px; }
   @media (pointer: fine) { .hi .hi-keys { display: block; margin-top: 18px; font-size: 15px; line-height: 1.4; font-weight: 500; text-wrap: balance; } }
   /* Its colour runs on to the edge of the screen. */
   .hi .hi-panel { order: 2; flex: 1; min-width: 0; padding: 40px; box-shadow: 0 0 0 100vmax var(--club); clip-path: inset(0 -100vmax 0 0); }
@@ -170,7 +193,8 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
   .hi h1 { font-size: 50px; margin-top: 10px; }
   .hi .hi-story { font-size: 18px; margin-top: 16px!important; }
   .hi .hi-hud { margin-top: 26px; gap: 16px; font-size: 20px; }
-  .hi .hi-line { margin-top: 24px!important; font-size: 20px; min-height: 81px; }
+  .hi .hi-line { margin-top: 24px!important; font-size: 20px; min-height: 54px; }
+  .hi .hi-hud:not(:has(> :not(.hi-before))) { display: none; }
   .hi .hi-hud>* { min-height: 36px; }
   .hi .hi-panel>.hi-row { margin-top: 26px; font-size: 20px; }
   .hi .hi-row strong { font-size: 38px; min-width: 2.75em; text-align: right; }
@@ -188,8 +212,9 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
   .hi .hi-verdict { padding: 26px 32px 28px; }
   .hi .hi-verdict b { font-size: 78px; }
   .hi .hi-verdict span { font-size: 21px; margin-top: 12px; }
-  .hi .hi-gate { top: calc(var(--ih) - 128px); }
-  .hi .hi-gate button { height: 96px; padding: 0 34px 0 32px; gap: 26px; font-size: 34px; border-radius: 0 48px 48px 0; }
+  .hi .hi-gate.narrow { display: none; } .hi .hi-panel { display: flex; flex-direction: column; } .hi .hi-gate.wide { position: static; margin-top: auto; padding-top: 24px; }
+  .hi .hi-gate button { width: 100%; height: 88px; padding: 0 28px 0 26px; gap: 14px; font-size: 27px; border-radius: 0 48px 48px 0; box-shadow: 0 0 0 4px #fff; }
+  .hi .hi-before { display: none; }
   .hi .hi-call { font-size: 24px; padding: 10px 20px; }
   .hi .hi-beat { margin-top: 26px; }
   .hi .hi-beat i { height: 24px; }
@@ -233,6 +258,8 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
   .hi .hi-story { font-size: 16px; margin-top: 12px!important; }
   .hi .hi-hud { margin-top: 14px; gap: 10px; font-size: 17px; }
   .hi .hi-under, .hi .hi-ask { order: 2; }
+  /* The space under the buttons is no reason to move the page. */
+  .hi .hi-ice { scroll-margin-bottom: -24px; }
   .hi .hi-line { font-size: 17px; padding: 12px 16px 0; min-height: 66px; display: flex; align-items: center; justify-content: center; text-align: center; }
   .hi .hi-hud>* { min-height: 26px; }
   .hi .hi-panel>.hi-row { margin-top: 14px; font-size: 17px; }
@@ -245,8 +272,18 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
   .hi .hi-verdict { padding: 16px 16px 18px; }
   .hi .hi-verdict b { font-size: 42px; }
   .hi .hi-verdict span { font-size: 16px; margin-top: 8px; }
-  .hi .hi-gate { top: calc(var(--ih) - 82px); }
-  .hi .hi-gate button { height: 64px; padding: 0 24px 0 22px; gap: 18px; font-size: 23px; border-radius: 0 32px 32px 0; }
+  .hi .hi-gate.wide, .hi .gone { display: none !important; } .hi .hi-gate.narrow { position: static; order: 2; padding: 10px 16px 0; height: 66px; }
+  .hi .hi-before { min-height: 0; font-size: 16px; line-height: 1.35; font-weight: 800; text-wrap: balance; }
+  .hi-hud > :nth-child(1) { grid-row: 1; } .hi-hud > :nth-child(2) { grid-row: 2; } .hi-hud > :nth-child(3) { grid-row: 3; }
+  .hi-hud > .hi-say:nth-child(1) ~ .hi-before { grid-row: 1; }
+  .hi-hud > .hi-say:nth-child(2) ~ .hi-before { grid-row: 2; }
+  .hi-hud > .hi-say:nth-child(1) + .hi-say ~ .hi-before { grid-row: 1 / 3; }
+  /* The clip's own words take the place of the story once it runs. */
+  .hi .hi-story.swaps { height: 0; overflow: visible; }
+  .hi:not(.wait) .hi-story.swaps { visibility: hidden; }
+  .hi .hi-who { margin-top: 10px; font-size: 14px; gap: 4px 14px; }
+  .hi .hi-who b { width: 22px; height: 22px; font-size: 12px; }
+  .hi .hi-gate button { width: 100%; height: 56px; padding: 0 22px 0 20px; gap: 18px; font-size: 22px; border-radius: 0 32px 32px 0; box-shadow: none; }
   .hi .hi-call { font-size: 17px; padding: 7px 14px; }
   .hi .hi-beat { margin-top: 14px; }
   .hi .hi-beat i { height: 16px; }
@@ -259,7 +296,8 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
   .hi .hi-meter { padding: 14px 16px 0; }
   .hi .hi-tries div { padding: 0 8px; font-size: 14px; }
   .hi .hi-tries strong { font-size: 18px; }
-  .hi .hi-clip { margin-top: 12px; }
+  .hi .hi-clip { margin-top: 12px; min-height: 48px; }
+  .hi .hi-clip b { display: none; }
   .hi .hi-clip b { font-size: 17px; }
   .hi .hi-clip p { font-size: 16px; }
   .hi .hi-scrub { padding: 14px 16px 0; }
@@ -269,6 +307,7 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
   .hi .hi-cards { padding: 14px 16px 24px; }
   .hi .hi-cardline { font-size: 15px; padding: 9px 8px; min-height: 54px; }
   .hi .hi-card svg.hi-badge { width: 18px; height: 18px; }
+  .hi .hi-cardline:has(.hi-badge) { min-height: 34px; }
   .hi .hi-legs { padding: 0 8px 10px; font-size: 14px; }
   .hi .hi-late { margin-top: 12px; }
   .hi .hi-late strong { font-size: 40px; line-height: 1; }

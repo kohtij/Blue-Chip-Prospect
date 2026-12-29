@@ -37,7 +37,7 @@ const MEDAL = {
   Silver: { '--rim': '#8E9BA8', '--metal': '#DCE3E9', '--star': '#66727F' },
   Bronze: { '--rim': '#8A4B1F', '--metal': '#D08A4F', '--star': '#6E3A16' }
 };
-const WORD = ['no', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'];
+const WORD = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 const TITLE = { wjc: 'World Juniors', olympics: 'Winter Olympics', worlds: 'World Championship' };
 const short = (s) => (s.length > 3 ? s.charAt(0) + s.slice(1).toLowerCase() : s);
 const DARK = '#0E318F';
@@ -206,11 +206,11 @@ export default function IntlTournamentScreen() {
   const medalGame = ['FINAL', 'BRONZE'].includes(round?.key);
   const deciderGame = ['DECIDER', 'RELEG'].includes(round?.key);
   const stageRule = !round || round.kind === 'group' ? null
-    : deciderGame ? "Get read and it's over, and there's no escape in one of these."
-      : medalGame ? "A medal game. Get read and it's over, and there's no escape in one of these."
+    : deciderGame ? "Pick a scouted play and it's over. There's no overtime to save you in this one."
+      : medalGame ? "A medal game. Pick a scouted play and it's over. There's no overtime to save you in this one."
         : run?.escapeUsed
-          ? "Get read and you're out, and your escape is already spent."
-          : "Get read and you're out, unless you spend your one escape.";
+          ? "Pick a scouted play and you're out. You've already had your overtime."
+          : "Pick a scouted play and the game goes to overtime. That can only happen once in the tournament. After that, you're out.";
 
   // The next game is another screen, and so are the letter, the last chance and
   // how it ended. A result only comes in where the board was.
@@ -299,8 +299,8 @@ export default function IntlTournamentScreen() {
   // What comes after this result: the last line of the road.
   const nextRound = outcome && !outcome.advanced.finish ? outcome.advanced.rounds[outcome.advanced.index] : null;
   const scoutedLine = board.scoutedIds.length === 1
-    ? 'One of these nine is in their pre-scout. Pick it and the night is gone.'
-    : `${WORD[board.scoutedIds.length] || board.scoutedIds.length} of these nine are in their pre-scout.`;
+    ? `They've scouted one of these nine plays.${stageRule ? '' : ' Pick it and you lose.'}`
+    : `They've scouted ${WORD[board.scoutedIds.length] || board.scoutedIds.length} of these nine plays.`;
   const outcomeLine = outcome ? (outcome.sat
     ? (outcome.survived
       ? (isG ? 'The starter got it done, and you watched it from the end of the bench.' : 'They won it without you. You watched from the press box.')
@@ -428,7 +428,7 @@ export default function IntlTournamentScreen() {
             {live ? (
               <>
                 <div className="flex flex-col-reverse web:flex-row web:items-start web:justify-between gap-3 web:gap-8">
-                  <div className="text-[16px] web:text-[18px] leading-[1.42] font-medium">
+                  <div className="web:max-w-[640px] text-[16px] web:text-[18px] leading-[1.42] font-medium">
                     {note && <p className="mb-2"><b className="head">{note[0]}.</b> {say(note[1])}</p>}
                     <p>{say(`${PICK_PROMPT[player.pos] || 'Pick the play.'} ${scoutedLine}${stageRule ? ` ${stageRule}` : ''}`)}</p>
                     {run.seesFavourite && <p className="mt-1.5">{say("This group has run one of these plays a thousand times together. It doesn't matter if the other team knows it's coming.")}</p>}
@@ -438,16 +438,17 @@ export default function IntlTournamentScreen() {
                 <Sides.Provider value={clubs}>
                   <div className="mt-4 web:mt-5 grid grid-cols-3 gap-2 web:gap-3">
                     {board.options.map(play => (
-                      <PlayCard key={play.id} play={play} onPick={handlePick} myLabel={player.pos} view={viewFor(player.pos)} wears={clubs.mine}
+                      <PlayCard key={play.id} play={play} onPick={handlePick} view={viewFor(player.pos)} wears={clubs.mine}
                                 state={(run.seesFavourite && run.favourite === play.id) ? 'favourite' : board.flagged === play.id ? 'flagged' : run.usedPlays.includes(play.id) ? 'tape' : 'open'} />
                     ))}
                   </div>
                 </Sides.Provider>
-                <div className="mt-4 web:mt-5 flex flex-col web:flex-row web:items-center gap-3 web:gap-6">
+                <div className="mt-4 web:mt-5 flex flex-col web:flex-row web:items-center gap-3 web:gap-4">
                   {canTimeout && <Press onClick={useTimeout} className="web:!text-[19px] web:min-h-[56px] web:!px-7 shrink-0">Call a Timeout</Press>}
-                  <p className="text-[15px] web:text-[16px] leading-[1.4] font-medium">{say(canTimeout ? "It shows you one play they've scouted. One per tournament, never in the final."
-                    : run.timeoutUsed ? 'Your timeout is spent. You get one per tournament.' : "A timeout shows you one play they've scouted. It takes 75 with your teammates or a letter, and there's none in the final.")}</p>
-                  <p className="flex gap-4 web:gap-[18px] web:shrink-0 web:ml-auto text-[15px] web:text-[16px] font-bold" aria-label="What the lines mean">
+                  <p className="text-[16px] leading-[1.4] font-medium">{say(canTimeout ? "It shows you one play they've scouted. One per tournament, never in the final."
+                    : run.timeoutUsed ? 'Your timeout is spent. You get one per tournament.' : "A timeout shows you one play they've scouted. It takes 75 with your teammates or a letter, and there's none in the final.")}{board.options.some(o => run.usedPlays.includes(o.id)) && say(" You can use a play again, but they're more likely to have scouted it, so they know what's coming.")}</p>
+                  <p className="flex gap-3 web:gap-3.5 web:shrink-0 web:ml-auto text-[15px] font-bold [&_svg]:w-6" aria-label="What the lines mean">
+                  <span className="flex items-center gap-2"><i aria-hidden="true" className="w-[18px] h-[18px] rounded-full border-[3px] border-good p-[2px] [background-clip:content-box] bg-bad" />You</span>
                   <span className="flex items-center gap-2"><svg viewBox="0 0 30 8" className="w-[30px] h-2" aria-hidden="true"><path d="M0 4H30" stroke="#0A7A3D" strokeWidth="3" /></svg>Skating</span>
                   <span className="flex items-center gap-2"><svg viewBox="0 0 30 8" className="w-[30px] h-2" aria-hidden="true"><path d="M0 4H30" stroke="#1D5FD0" strokeWidth="3" strokeDasharray="6 4" /></svg>Pass</span>
                   <span className="flex items-center gap-2"><svg viewBox="0 0 30 8" className="w-[30px] h-2" aria-hidden="true"><path d="M0 4Q4 -2 8 4T16 4T24 4T30 4" fill="none" stroke="#C76A00" strokeWidth="2.6" /></svg>Shot</span>
@@ -480,8 +481,8 @@ export default function IntlTournamentScreen() {
             {run.road.length < 3 && (
               <div>
                 <h2 className="head text-[21px] web:text-[24px] leading-[1.1] mb-2">How It Works</h2>
-                <p className="text-[15px] web:text-[16px] leading-[1.42] font-medium">{say("Every game is one read: pick a play and hope their video staff hasn't already seen it. Stronger countries have scouted more of yours, and a play you've run is the first one they look for.")}</p>
-                {run.group && <p className="mt-3 text-[15px] web:text-[16px] leading-[1.42] font-medium">A win is 3 points, or 2 in overtime. An overtime loss is 1.</p>}
+                <p className="text-[16px] leading-[1.42] font-medium">{say("Every game is one read: pick a play and hope their video staff hasn't already seen it. Stronger countries have scouted more of yours, and a play you've run is the first one they look for.")}</p>
+                {run.group && <p className="mt-3 text-[16px] leading-[1.42] font-medium">A win is 3 points, or 2 in overtime. An overtime loss is 1.</p>}
               </div>
             )}
           </aside>

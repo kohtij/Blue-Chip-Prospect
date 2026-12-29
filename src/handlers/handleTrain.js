@@ -101,7 +101,7 @@ function midSeasonTermination(p, seg, year) {
   const calls = choices.length - 1;
   return {
     title: '✂️ CUT LOOSE',
-    desc: `The GM called you in before practice. The ${club} are done with you, and they want to put you on unconditional waivers and tear up your contract. It isn't a buyout, and it only happens if you agree: you'd give up what's left on the deal and be free to sign anywhere today. Your agent already has ${calls === 1 ? 'a club' : 'two clubs'} on the phone.`,
+    desc: `The GM called you in before practice. The ${club} are done with you.\nIf you agree, they'll tear up your contract today. You give up the rest of the money, but you can sign anywhere.\nYour agent already has ${calls === 1 ? 'a club' : 'two clubs'} on the phone.`,
     choices,
     madePlayoffs: false,
     isMidSeasonEvent: true
@@ -159,8 +159,8 @@ export function midSeasonLetter(player, seg) {
 
   const clubName = withTeamArticle(getFullTeamName(player.team, player.league), player.league, true);
   const desc = newArrival
-    ? `You weren't here last season, but thirty games in, the room has made up its mind about you. The coach caught you walking off after the morning skate: there's an "A" going spare and he would like it on your sweater for the rest of the year.`
-    : `The year is getting away from this team. ${clubName} sit ${ordinal(seg.standings)} coming out of December, and the coach has started rearranging the furniture, beginning with who he leans on. He wants a letter on the sweater of someone who has actually been playing, and in this room right now, that's you.`;
+    ? `You weren't here last season, but thirty games in, the room has made up its mind about you.\nThe coach caught you before you got to the locker room after the morning skate. There's an "A" going spare, and he'd like it on your sweater.`
+    : `The year is getting away from this team. ${clubName} sit ${ordinal(seg.standings)} coming out of December, and the coach has started rearranging the furniture, beginning with who he leans on.\nHe wants a letter on the sweater of someone who has actually been playing, and in this room right now, that's you.`;
 
   return {
     title: '🅰️ THE LEADERSHIP GROUP',
@@ -292,7 +292,7 @@ export function holdoutCall(player) {
   };
   return {
     title: '🗓️ THE DECEMBER 1 DEADLINE',
-    desc: `It's the last week of November and you've missed ${missed} games. An RFA who hasn't signed by December 1 can't play in the NHL this season, and the GM knows it as well as you do. He's called with what he says is his final offer: a ${terms}. ${improved ? 'He found a little more money.' : 'He hasn\'t moved a dollar.'}${os ? ` Your agent has another call on hold: ${osClub} will sign you to an offer sheet, ${os.years} year${os.years > 1 ? 's' : ''} at $${os.salary.toLocaleString('en-US')} a year.` : ''}`,
+    desc: `It's the last week of November and you've missed ${missed} games. An RFA who hasn't signed by December 1 can't play in the NHL this season, and the GM knows it as well as you do.\nHe's called with what he says is his final offer: a ${terms}. ${improved ? 'He found a little more money.' : 'He hasn\'t moved a dollar.'}${os ? `\nYour agent has another call on hold: ${osClub} will sign you to an offer sheet, ${os.years} year${os.years > 1 ? 's' : ''} at $${os.salary.toLocaleString('en-US')} a year.` : ''}`,
     choices: [
       sign,
       ...(sheet ? [sheet] : []),
@@ -709,7 +709,7 @@ export function handleTrain(ctx, t) {
       setPlayer(p => ({ ...p, storylines: { ...(p.storylines || {}), iihfBanNoted: true } }));
       ctx.setActiveEvent({
         title: '🚫 NO WORLD JUNIORS',
-        desc: `The World Juniors start on Boxing Day, and ${country} isn't in them. The IIHF has kept Russia and Belarus out of its tournaments since 2022, so no call is coming this year, or for any other IIHF event while the suspension stands. Any teammates who made their own country's team fly out tomorrow, and you stay behind.`,
+        desc: `The World Juniors start on Boxing Day, and ${country} isn't in them.\nThe IIHF has kept Russia and Belarus out of its tournaments since 2022. No international hockey while the suspension stands.\nAny teammates who made their own country's team fly out tomorrow, and you stay behind.`,
         choices: [{ label: 'Back to work', subLabel: 'The season keeps going without the break.', isRisky: false,
           feedback: 'You stayed with your club over the holidays while the tournament went on without you.',
           effect: { fanStatus: 0, ovr: 0, money: 0 } }],
@@ -769,7 +769,7 @@ export function handleTrain(ctx, t) {
         lingering: { key: 'nag', label: 'nagging injury', games: 14, lingers: true } } }));
       ctx.setActiveEvent({
         title: '🤕 THE NAGGING INJURY',
-        desc: `You took a nasty slash to the wrist and the team doctor says it's a hairline fracture. You can sit out for 4 weeks to let it heal, or shoot up with painkillers and play through it to help the team keep pace in the standings.`,
+        desc: `You took a nasty slash to the wrist and the team doctor says it's a hairline fracture.\nYou can sit out for 4 weeks to let it heal. Or you can take painkillers and play through it, to help the team keep pace in the standings.`,
         choices: [
           {
             label: 'Rest and heal',
@@ -967,7 +967,7 @@ export function handleTrain(ctx, t) {
           // him in for less in July. Any other no is the silence.
           ctx.setActiveEvent(verdict === 'cap' ? {
             title: '📝 A TALK WITH THE GM',
-            desc: `Your contract runs out in July, and the GM calls you and your agent into his office. He's straight with you: they want to keep you, but next season's money is mostly spoken for, and the most he could find is well under what you'll be worth on the open market. He'd rather trade you now and get something back than lose you for nothing in the summer, if that's what you want.${player.isCaptain ? " You wear the C here, and he says that's what makes this call so hard." : ''}`,
+            desc: `Your contract runs out in July, and the GM calls you and your agent into his office.\nHe's straight with you: they want to keep you, but next season's money is mostly spoken for. The most he could do is well under what you'll be worth on the open market.\nHe'd rather trade you now and get something back than lose you for nothing in the summer, if that's what you want.${player.isCaptain ? " You wear the C here, and he says that's what makes this call so hard." : ''}`,
             choices: [
               { label: 'Ask him to move you at the deadline', subLabel: 'He takes calls, and you finish the year somewhere that can pay you.', isRisky: false,
                 feedback: "He said he'd see what's out there, and he'd tell you before anyone else did.",
@@ -1035,7 +1035,7 @@ export function handleTrain(ctx, t) {
           advanceTo(stints, 2);
           ctx.setActiveEvent({
               title: '📝 MID-SEASON EXTENSION',
-              desc: `The GM pulls you into the office before practice. ${summerWord[0]} We want you here." They slide a contract across the desk: ${extTerm} at ${formatMoney(extSalary)} a year, ${formatMoney(extSalary * extYears)} in all, starting next season. You can lock in your future right now, ${summerWord[1]}.`,
+              desc: `The GM pulls you into the office before practice. ${summerWord[0]} We want you here."\nThey slide a contract across the desk: ${extTerm} at ${formatMoney(extSalary)} a year, ${formatMoney(extSalary * extYears)} in all, starting next season.\nYou can lock in your future right now, ${summerWord[1]}.`,
               choices: [
                   { 
                     label: 'Sign the extension', 
@@ -1431,8 +1431,8 @@ export function handleTrain(ctx, t) {
          const exempt = waiverExempt(player);
          moveTitle = '🔁 DOWN AND BACK';
          moveDesc = exempt
-             ? `It wasn't a good autumn. They sent you down without so much as a phone call to anybody else, because at your age and on your contract they don't need one, and you spent ${ahlGames} games in the American League before the call came to go back up. You finished the year in the NHL. Nobody in the room brings it up.`
-             : `It wasn't a good autumn. You were put on waivers, you cleared, and you spent ${ahlGames} games in the American League before the call came to go back up. You finished the year in the NHL, and you know now exactly how quickly it can go the other way.`;
+             ? `It wasn't a good autumn. They sent you down without a phone call to anybody else, because at your age and on your contract they don't need one. You spent ${ahlGames} games in the American League before the call came to go back up.\nYou finished the year in the NHL. Nobody in the room brings it up.`
+             : `It wasn't a good autumn. You were put on waivers, you cleared, and you spent ${ahlGames} games in the American League before the call came to go back up.\nYou finished the year in the NHL, and you know now exactly how quickly it can go the other way.`;
      } else if (wasAHLtoNHL) {
          const isFirst = !(player.seasonHistory || []).some(s => gamesInLeague(s, 'NHL') > 0);
          moveTitle = isFirst ? '🚨 WELCOME TO THE SHOW' : '📈 CALLED UP';
@@ -1441,7 +1441,7 @@ export function handleTrain(ctx, t) {
          const forNextYear = recap.waiverEvent === 'EARNED_PROMOTION';
          moveDesc = forNextYear
              ? (isFirst
-                 ? `The GM came down to see you after the last regular-season game. You'll finish the year here, playoffs and all, and when camp opens in September you'll be in the NHL dressing room. Everybody you have ever played with is already texting you.`
+                 ? `The GM came down to see you after the last regular-season game. You'll finish the year here, playoffs and all, and when camp opens in September you'll be in the NHL locker room.\nEverybody you have ever played with is already texting you.`
                  : `The parent club has seen enough. You finish the year with the farm team, and next season starts with you back in the NHL.`)
              : isFirst
              ? `The call came at eight in the morning. Pack a bag, be at the airport by noon, you're in the lineup tomorrow night. Everybody you have ever played with is already texting you, and your mother is crying down the phone.`

@@ -31,7 +31,7 @@ const ME = [49.5, 73.5];
 const PUCK = [57.5, 67];
 const BACK = [68.5, 71];
 
-const toneOf = (speed) => (speed >= 105 ? GOLD : speed >= 100 ? '#0B8A43' : '#fff');
+const toneOf = (speed) => (speed >= 105 ? GOLD : speed > 100 ? '#0B8A43' : '#fff');
 
 export default function AllStarHardestShot({ onComplete, strategy }) {
   // idle, live with the meter running, or shot. at is when it began.
@@ -53,7 +53,7 @@ export default function AllStarHardestShot({ onComplete, strategy }) {
     if (play.phase !== 'live') return;
     const at = performance.now();
     const power = meterAt(at - play.at);
-    const speed = 82 + (100 - Math.abs(power - 50) * 2) * 0.26 + Math.random() * 2;
+    const speed = Math.round((82 + (100 - Math.abs(power - 50) * 2) * 0.26 + Math.random() * 2) * 10) / 10; // as the gun shows it
     const all = [...tries, speed];
     setTries(all);
     setPlay({ phase: 'shot', at, power, aim: [50 + (Math.random() - 0.5) * 34, mix(46, 24, span(speed, 84, 104)) + Math.random() * 3] });
@@ -63,10 +63,10 @@ export default function AllStarHardestShot({ onComplete, strategy }) {
     let ovrBoost = 0, fanBoost = 0, msg = '';
     if (best >= 105) {
       ovrBoost = 2; fanBoost = 50; msg = 'Past a hundred and five. You won the thing and the radar gun needed a sit down.';
-    } else if (best >= 100) {
+    } else if (best > 100) {
       ovrBoost = 1; fanBoost = 20; msg = 'Through the hundred mark, and the crowd came for exactly that.';
     } else {
-      fanBoost = 5; msg = 'Three good swings, but triple digits stayed out of reach.';
+      fanBoost = 5; msg = 'Three good swings, but none of them beat 100.';
     }
     if (strategy === 'grit') fanBoost += 15;
     setResult({ best, msg, ovrBoost });
@@ -92,9 +92,9 @@ export default function AllStarHardestShot({ onComplete, strategy }) {
   if (phase === 'live') blade = along(PUCK, [BACK[0] + Math.sin(now / 160) * 0.5, BACK[1] + Math.sin(now / 230) * 0.4], easeOut(span(t, 0, 260)));
   if (shot) blade = t < HIT ? along(BACK, PUCK, (t / HIT) ** 2) : bez(PUCK, [46, 60], [55, 58], easeOut(span(t, HIT, 260)));
   const jolt = shot && t > there ? (1 - span(t, there, there + 260)) * Math.sin((t - there) / 11) * mix(0.2, 1.1, span(speed, 90, 106)) : 0;
-  const ink = speed >= 100 ? toneOf(speed) : '#e2e8f0';
+  const ink = speed > 100 ? toneOf(speed) : '#e2e8f0';
   const power = shot ? play.power : phase === 'live' ? meterAt(t) : 0;
-  const said = speed >= 105 ? 'Flush' : speed >= 100 ? 'Through the hundred' : speed >= 92 ? 'Not quite flush' : 'Off the heel';
+  const said = speed >= 105 ? 'Flush' : speed > 100 ? 'Through the hundred' : speed >= 92 ? 'Not quite flush' : 'Off the heel';
 
   return (
     <Stage
@@ -108,7 +108,6 @@ export default function AllStarHardestShot({ onComplete, strategy }) {
           note={phase === 'idle' ? 'Three shots, the best one counts' : shot ? (read ? said : 'On the gun') : best ? 'Your best so far' : 'Wind it up'}
         />
       }
-      keys="Space or Enter to shoot"
       verdict={
         <Verdict
           after={PLAY}
@@ -150,7 +149,7 @@ export default function AllStarHardestShot({ onComplete, strategy }) {
           })}
         </div>
       </div>
-      <div className="hi-btns"><ActionButton onClick={shoot} disabled={shot} state={shot ? 'spent' : 'idle'}>{result ? 'Done' : shot ? 'On the gun' : 'Let it go'}</ActionButton></div>
+      <div className="hi-btns"><ActionButton k="Space" onClick={shoot} disabled={shot} state={shot ? 'spent' : 'idle'}>{result ? 'Done' : shot ? 'On the gun' : 'Let it go'}</ActionButton></div>
     </Stage>
   );
 }

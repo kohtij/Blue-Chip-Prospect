@@ -139,8 +139,8 @@ export default function TransferScreen() {
         : europeBoard ? 'Every club here is in Europe. Pick where you play next season.'
           : has('QUALIFYING OFFER', 'RFA EXTENSION') ? (qualified
             // What a qualifying offer is, said once, so taking it isn't a button with no explanation.
-            ? `You're a restricted free agent. ${Home} qualified you at ${formatMoney3(qualified.salary)} for one year, which keeps your rights with them. Take a longer deal, or sign that and be restricted again next summer.`
-            : `You're a restricted free agent. ${Home} hold your rights, but other clubs can send you an offer sheet that they can match.`)
+            ? `You're a restricted free agent, so ${home} can match any offer you get. They offered you one year at ${formatMoney3(qualified.salary)} to keep that right. Sign a longer deal, or take the year and be in the same place next summer.`
+            : `You're a restricted free agent. Another club can send you an offer sheet, but ${home} can match it and keep you.`)
             : leavingAmateur ? leavingAmateur
               : teamDidNotOffer && isRestricted(player) ? `${OwnerThe} didn't give you a qualifying offer, so you're an unrestricted free agent and any club can sign you.`
                 : situationText ? situationText
@@ -173,14 +173,14 @@ export default function TransferScreen() {
     if (fans) (fans > 0 ? plus : minus).push([isOwn(o) ? `Staying with ${club}` : fans < 0 ? `Leaving ${home}` : college ? 'Going to college' : o.type === 'PRO CONTRACT' ? 'Turning pro' : `Playing for ${club}`, `${signed(fans)} fans`]);
     if (own && o !== own && !isOwn(o) && nhl && own.league === 'NHL') {
       const more = o.salary - own.salary, longer = o.years - own.years;
-      if (Math.abs(more) >= 25000) (more > 0 ? plus : minus).push([`Pays ${formatMoney3(Math.abs(more))} a year ${more > 0 ? 'more' : 'less'} than ${home}`, '']);
-      if (longer > 0) plus.push([`${years(longer)} longer than ${home} offered`, '']);
+      if (Math.abs(more) >= 25000) (more > 0 ? plus : minus).push([`A year ${more > 0 ? 'more' : 'less'} than ${home}`, `${more > 0 ? '+' : '-'}${formatMoney3(Math.abs(more))}`]);
+      if (longer > 0) plus.push([`Longer than ${home} offered`, `+${years(longer)}`]);
     }
     if (college && o.salary > 0) plus.push(['Sponsorship money', formatMoney3(o.salary)]);
     // The clause in the contract has a line of its own below.
     plus.push(...(o.perks || []).filter(p => !/no-move/i.test(p.name || '')).map(perkShown));
-    if (o.sbShare > 0) plus.push(['Paid up front', `${Math.round(o.sbShare * 100)}% each July 1`]);
-    if (o.bonuses?.length) plus.push(['Games bonuses', `up to ${formatMoney(bonusCeiling(o.bonuses))}`]);
+    if (o.sbShare > 0) plus.push(['Paid up front each July 1', `${Math.round(o.sbShare * 100)}%`]);
+    if (o.bonuses?.length) plus.push(['In games bonuses, at most', formatMoney(bonusCeiling(o.bonuses))]);
     if (o.nmc) plus.push(["No-movement clause, so they can't trade you or send you down", '']); else if (o.ntc) plus.push(["No-trade clause, so they can't trade you without asking", '']);
     minus.push(...(o.flaws || []).filter(f => !(o.ntc && f.effect === 'Can be traded')).map(f => (f.effect === 'Can be traded' ? { name: 'No trade protection' } : f)));
     if (sheet) minus.push([`${Home} can match it`, '']);
@@ -189,7 +189,7 @@ export default function TransferScreen() {
     return (
       <Offer key={o.team} team={o.team} league={o.league || 'NHL'}
              sub={isOwn(o) ? (o.type === 'QUALIFYING OFFER' ? 'Your club’s qualifying offer' : `Stay with ${club}`) : sheet ? 'Offer Sheet' : back ? 'Where you started' : isRival(o) ? 'Your arch-rivals' : league}
-             big={college ? years(o.years).replace('y', 'Y') : formatMoney3(o.salary)} small={college ? 'to play' : `/year, ${years(o.years)}`}
+             big={college ? years(o.years).replace('y', 'Y') : formatMoney3(o.salary)} small={college ? null : `/year, ${years(o.years)}`}
              lines={[college ? 'Full scholarship' : o.role?.replace(/ [A-Z](?=[a-z])/g, w => w.toLowerCase()), o.standing && `Projected to finish ${ordinal(o.standing)} in the standings`,
                o.capLeft < 0 && 'They’d have to move a contract to fit you', sheet && `${Home} would get ${offerSheetCompLong(o.salary, summerNow)}`]}
              perks={plus} flaws={minus}

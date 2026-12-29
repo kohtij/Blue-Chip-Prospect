@@ -203,12 +203,11 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
 
   // The arrow keys (or A and D) work the two sides, one shove a press, the
   // same as a tap on the buttons. Holding a key down doesn't repeat it.
-  useGameKeys({ ArrowLeft: () => shove(-1), a: () => shove(-1),
+  useGameKeys({ '1': () => shove(-1), '2': () => shove(1), ArrowLeft: () => shove(-1), a: () => shove(-1),
     ArrowRight: () => shove(1), d: () => shove(1) }, status === 'live');
 
   return (
     <Stage
-      keys="Left and right arrows, or A and D, to work for position"
       hud={
         <Hud
           left={
@@ -295,7 +294,7 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
         <Puck at={at} r="2.3" glow={status === 'live' && inLane} />
       </Surface>
 
-      <div className="hi-btns">{[-1, 1].map(d => <ActionButton key={d} onClick={() => shove(d)} disabled={status !== 'live'}>{d < 0 ? 'Work left' : 'Work right'}</ActionButton>)}</div>
+      <div className="hi-btns">{[-1, 1].map(d => <ActionButton key={d} k={d < 0 ? '1' : '2'} onClick={() => shove(d)} disabled={status !== 'live'}>{d < 0 ? 'Work left' : 'Work right'}</ActionButton>)}</div>
     </Stage>
   );
 }

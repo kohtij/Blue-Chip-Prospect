@@ -76,7 +76,7 @@ export default function CoachDashboard({ onCareer, onRoster, onOpenShop }) {
                   { cols: s ? 'web:grid-cols-[1fr_1.3fr_.9fr]' : 'web:grid-cols-[1.3fr_1fr]', of: <>
                     {s && <Bits title="How You Coach" items={[{ v: byId(ARCHETYPES, coach.archetype)?.name, l: 'Type', className: 'web:hidden' }, { v: picked(SYSTEMS, s.system || s.picks?.system), l: 'System' }, { v: picked(PERKS, s.perk || s.picks?.perk), l: 'Perk' }]} />}
                     <Fans title="Reputation" fans={coach.reputation} ladder={LADDER} tier={{ label: rep.label, req: rep.next ? rep.next - coach.reputation : 0, next: rep.next, nextLabel: rep.nextLabel, need: 'Every club knows you' }} />
-                    <Behind people={[['Dressing Room', coach.room ?? 50], [boss('Owner', job?.league), coach.owner ?? 50], ['Press and Fans', coach.press ?? 50]]} wide />
+                    <Behind people={[['Locker Room', coach.room ?? 50], [boss('Owner', job?.league), coach.owner ?? 50], ['Press & Fans', coach.press ?? 50]]} wide />
                   </> }
                 ]} />
   );

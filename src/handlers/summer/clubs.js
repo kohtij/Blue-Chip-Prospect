@@ -234,8 +234,8 @@ export function clubsAndCoaches({
       // Who the new man is: where he played, how he coaches, what his last
       // players thought of him. See utils/lore.js.
       desc: myFiring.left
-        ? `${myFiring.out} stepped away on the first Monday of the summer. He said he'd won what he came to win and wanted to go out on top. ${myFiring.in} has the job. ${coachBackground(incoming, mine)}`
-        : `${myFiring.out} was let go on the first Monday of the summer. ${myFiring.in} has the job. ${coachBackground(incoming, mine)}`,
+        ? `${myFiring.out} stepped away on the first Monday of the summer. He said he'd won what he came to win and wanted to go out on top.\n${myFiring.in} has the job. ${coachBackground(incoming, mine)}`
+        : `${myFiring.out} was let go on the first Monday of the summer.\n${myFiring.in} has the job. ${coachBackground(incoming, mine)}`,
       choices: [
         { label: 'Go and see him', subLabel: 'Get in front of the new man before camp and find out where you stand.', isRisky: false, feedback: 'You went to the rink in July and sat in his office for an hour. Whatever else happens, he knows your name and what you want.', effect: { fanStatus: 0, ovr: 0, rel: { coach: 10 } } },
         { label: 'Wait for camp like everybody else', subLabel: 'Let the work do the talking in September.', isRisky: false, feedback: 'You stayed away all summer and turned up in September with everyone else.', effect: { fanStatus: 0, ovr: 1 } }

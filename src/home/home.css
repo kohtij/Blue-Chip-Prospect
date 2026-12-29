@@ -117,6 +117,7 @@
 
 /* A big moment has the page to itself. */
 :has(> main .alone) > .player-strip { display: none; }
+@media (width < 1200px) { :has(> main .hi-frame) > .player-strip { display: none; } }
 
 /* THE BOTTOM OF THE WINDOW on the web. The strip's white row (Strip.jsx) is
    frozen to it, and with the height for it so is the footer under that, so

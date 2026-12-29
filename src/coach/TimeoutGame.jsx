@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useEffect } from '../utils/still';
 import { Burst, Marker, MovingPuck, Puck, Stick, Surface, ZoneSheet } from '../components/rink/Ice';
 import { ZONE_VIEW, wavePath } from '../components/rink/geometry';
-import { Clock, Hud, Stage, Verdict } from '../components/minigame/Shell';
+import { Clock, Hud, Stage, Verdict, Cap } from '../components/minigame/Shell';
 import { title } from '../components/minigame/frame';
 import Press from '../components/minigame/Press';
 import { useGameKeys } from '../utils/a11y';
@@ -129,7 +129,7 @@ export default function TimeoutGame({ onComplete, difficulty }) {
       hud={<Hud left={null}
                 right={<Clock msLeft={left} msTotal={ms} urgentAt={3000} />} />}
       caption="The X's are theirs. Pick the play that finds your open man."
-      keys="A, B and C pick a play.">
+    >
       <div className="hi-over">
         <div>
         <Surface view={ZONE_VIEW}>
@@ -159,11 +159,11 @@ export default function TimeoutGame({ onComplete, difficulty }) {
                  detail={won ? 'They left him alone' : `${SPOTS[open].label} was open`} />
       </div>
       <div className="hi-cards">
-        {order.map((spot) => (
+        {order.map((spot, i) => (
           <Press key={spot} onPress={() => choose(spot)} disabled={!!call}
                   className={`hi-card ${!call ? '' : spot === open ? 'right' : pick === spot ? 'wrong' : 'spent'}`}>
             <Whiteboard spot={spot} />
-            <span className="hi-cardline"><b>{title(SPOTS[spot].label)}</b></span>
+            <span className="hi-cardline"><b>{title(SPOTS[spot].label)}</b><Cap k={String(i + 1)} /></span>
           </Press>
         ))}
       </div>

@@ -56,14 +56,17 @@ function ProspectCard({ pr, onBack, onTender, tag, cta }) {
     <article className="flex-1 min-w-0 bg-white flex flex-col">
       <div className="px-3.5 py-3 web:px-5 web:py-[18px] web:min-h-[114px] flex items-center gap-3 web:gap-3.5" style={ground(look)}>
         {p?.clubId ? <Crest team={p.clubId} league={p.clubLeague} on={look} className="w-[60px] h-[60px] web:w-[74px] web:h-[78px]" /> : flagFor(pr.man.nat) && <Flag nat={pr.man.nat} className="w-[56px] h-[38px]" />}
-        <div className="flex-1 min-w-0"><h3 className="head text-[19px] web:text-[21px] leading-[1.05]">{pr.man.name}</h3><p className="mt-1 text-[15px] web:text-[16px] leading-[1.25] font-bold">{[POSITION[pr.man.pos], g ? null : pr.man.archetype].filter(Boolean).join(', ')}</p></div>
-        <p className="text-center"><b className="wide block text-[36px] web:text-[44px] leading-[.9]">{pr.man.ovr}</b><span className="label text-[14px]">Overall</span></p>
+        <div className="flex-1 min-w-0">
+          <h3 className="head text-[19px] web:text-[21px] leading-[1.05]">{pr.man.name}</h3>
+          <p className="mt-1.5 text-[15px] web:text-[16px] leading-[1.35] font-medium"><b className="font-extrabold">{pr.man.pos}</b>{` • ${p?.hand} • Age ${pr.man.age}`}<span className="flex items-center gap-2">{p?.clubId && <Flag nat={pr.man.nat} className="w-6 h-4" />}{[p?.height, p?.weight].filter(Boolean).join(' • ')}</span></p>
+        </div>
+        <p className="text-center"><b className="wide block text-[40px] web:text-[48px] leading-[.9]">{pr.man.ovr}</b><span className="label text-[14px]">Overall</span></p>
       </div>
       <div className="flex-1 px-3.5 py-3.5 web:px-5 web:py-[18px]">
-        <p className="flex flex-wrap gap-1.5"><Tag bg={CEILING[pr.ceiling] || WILL_HUE.open}>{titled(pr.ceiling)}</Tag>{pr.will && <Tag bg={WILL_HUE[pr.will.level]}>{titled(WILL[pr.will.level].label)}</Tag>}</p>
+        <p className="flex flex-wrap gap-1.5"><Tag bg={CEILING[pr.ceiling] || WILL_HUE.open}>{titled(pr.ceiling)}</Tag>{!g && <span className="px-2 py-1 bg-pale text-ink text-[14px] font-extrabold leading-[1.1]">{pr.man.archetype}</span>}{pr.will && <Tag bg={WILL_HUE[pr.will.level]}>{titled(WILL[pr.will.level].label)}</Tag>}</p>
         {p && <dl className="mt-3 web:mt-3.5 flex justify-between gap-1 text-center" aria-label="The scouts’ grades">{p.grades.map(x => <div key={x.name} className="flex flex-col-reverse"><dt className="text-[14px] text-[#46505C]">{x.name.replace('Hockey IQ', 'IQ')}</dt><dd className="head text-[21px] web:text-[25px] leading-[1.1]">{x.value}</dd></div>)}</dl>}
-        <p className="mt-3 text-[15px] web:text-[16px] leading-[1.4] font-medium">{p && <span className="block"><b className="font-extrabold">{line}</b>{whereFrom(p) && `, ${whereFrom(p)}`}</span>}<span className="flex items-center gap-2">{[`Age ${pr.man.age}`, p?.height, p?.weight, p?.hand].filter(Boolean).join(', ')}{p?.clubId && <Flag nat={pr.man.nat} className="w-6 h-4" />}</span></p>
-        <ul className="list-none mt-3 flex flex-col gap-1.5 text-[15px] web:text-[16px] leading-[1.35] font-medium">
+        <p className="mt-3 text-[15px] web:text-[16px] leading-[1.4] font-medium">{p && <span className="block"><b className="font-extrabold">{line}</b>{whereFrom(p) && `, ${whereFrom(p)}`}</span>}</p>
+        <ul className="list-none mt-3 flex flex-col gap-1.5 text-[16px] leading-[1.35] font-medium">
           {[...(pr.perks || []).slice(0, pr.will ? 1 : 2).map(t => [t, true]), ...(pr.flaws || []).slice(0, 1).map(t => [t, false]), ...(pr.will ? [[pr.will.reason, pr.will.level === 'eager']] : [])].map(([t, good]) => <li key={t} className="flex gap-2.5"><Mark good={good} />{say(t)}</li>)}
         </ul>
         {tag && <p className="mt-2.5 text-[16px] font-extrabold text-bad">{tag}</p>}
@@ -214,12 +217,11 @@ export default function Combine({ player, coach, save, onStart }) {
             <Band look={look} className="overflow-hidden" inner="py-5 web:py-7 web:min-h-[250px] web:flex web:items-center">
               <div className="flex items-center justify-between web:contents">
                 <Crest team={team} league={league} on={look} className="w-[104px] h-[88px] web:absolute !max-w-none web:-left-[60px] web:-top-[68px] web:w-[470px] web:h-[386px]" alt="" />
-                {picks && row.pick && <span className="worn text-[84px] web:text-[150px] leading-[.8] web:absolute web:right-[calc(100%-590px)]" style={{ '--worn': 'clamp(8px, 1vw, 11px)', '--edge': look.edge }}>{row.pick}</span>}
               </div>
-              <div className="relative max-web:mt-4 web:ml-[570px] min-w-0 flex-1">
-                {picks && row.pick && <p className="head text-[16px] web:text-[20px]">{row.round ? `Round ${row.round}, ` : ''}Pick {row.pick}</p>}
+              <div className="relative max-web:mt-4 web:ml-[440px] min-w-0 flex-1">
+                {picks && row.pick && <p className="head text-[20px] web:text-[28px]">{row.round ? `Round ${row.round}, ` : ''}Pick {row.pick}</p>}
                 <Title size={head.title.length > 14 ? 48 : 60} phone={34} className="mt-1 web:mt-2">{head.title}</Title>
-                <p className="mt-2 web:mt-3 text-[16px] web:text-[18px] leading-[1.45] font-medium">{say(head.line)}</p>
+                <p className="mt-2 web:mt-3 web:max-w-[640px] text-[16px] web:text-[18px] leading-[1.45] font-medium">{say(head.line)}</p>
               </div>
             </Band>
             <Band inner="py-4 web:pt-[26px] web:pb-7">

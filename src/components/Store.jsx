@@ -52,7 +52,7 @@ export default function Store({ player, shop, onClose }) {
         <h3 className="head flex-1 min-w-0 text-[18px] web:text-[21px] leading-[1.12]">{say(name)}</h3>
         {price && <b className="head shrink-0 text-[17px] web:text-[20px] leading-[1.12]">{price}</b>}
       </div>
-      {desc && <p className="mt-1.5 text-[15px] web:text-[16px] leading-[1.4] font-medium">{say(desc)}</p>}
+      {desc && <p className="mt-1.5 text-[16px] leading-[1.4] font-medium">{say(desc)}</p>}
       {children}
       <div className="mt-auto pt-3 flex items-end justify-between gap-4">
         <p className="text-[15px] web:text-[16px] leading-[1.3] font-bold text-balance">{say(effect)}</p>
@@ -155,9 +155,9 @@ export default function Store({ player, shop, onClose }) {
           {shelf === 'staff' && !coach && isPro(player) && (
             <div className="mt-3 web:mt-5 bg-pale px-4 py-3.5 web:px-[22px] web:py-5">
               <h3 className="head text-[18px] web:text-[21px] leading-[1.12]">Your Summers</h3>
-              {owns(player, 'centre') ? <p className="mt-1.5 text-[15px] web:text-[16px] leading-[1.4] font-medium">At your own training centre, the same as an elite group, every summer and for nothing.</p> : (
+              {owns(player, 'centre') ? <p className="mt-1.5 text-[16px] leading-[1.4] font-medium">At your own training centre, the same as an elite group, every summer and for nothing.</p> : (
                 <>
-                  <p className="mt-1 text-[15px] web:text-[16px] leading-[1.4] font-medium">How you train every summer, from next summer on.</p>
+                  <p className="mt-1 text-[16px] leading-[1.4] font-medium">How you train every summer, from next summer on.</p>
                   <div className="mt-2.5 grid grid-cols-3 gap-1.5" role="group" aria-label="Your summers">
                     {SUMMER_GROUPS.map(g => (
                       <button key={g.tier} type="button" aria-pressed={(player.summerPlan ?? 0) === g.tier} onClick={() => shop.summerPlan(g.tier)} className="press min-h-[60px] px-3 web:px-4 py-2 max-web:!text-center">

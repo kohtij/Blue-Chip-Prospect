@@ -48,7 +48,7 @@ function Leaders({ men, onSave }) {
           </label>
         ))}
       </div>
-      <p className="mt-3 text-[15px] web:text-[16px] leading-[1.4] font-medium">Taking the C off a man hurts his trust in you and the room’s. A young captain can rub the veterans the wrong way.</p>
+      <p className="mt-3 text-[16px] leading-[1.4] font-medium">Taking the C off a man hurts his trust in you and the room’s. A young captain can rub the veterans the wrong way.</p>
       {clash || same ? <p className="head mt-3 min-h-12 flex items-center text-[16px]">{clash ? 'Pick three different players' : 'These are your captains now'}</p>
         : <Press className="mt-3 w-full web:w-auto web:!px-8" onClick={() => onSave({ c: picked[0], a: picked.slice(1) })}>Hand Out the Letters</Press>}
     </div>

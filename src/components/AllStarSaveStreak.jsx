@@ -4,8 +4,9 @@ import { Goalie, Marker, MovingPuck, Puck, Stick, Surface } from './rink/Ice';
 import { AllStarIce, GOLD, Star } from './rink/AllStarIce';
 import { MOUTH, MOUTH_FAR_VIEW, MOUTH_ZONES } from './rink/geometry';
 import { EventHeader, Stage, Verdict } from './minigame/Shell';
+import { SAVES } from './minigame/how';
 import { along, calm, easeBoth, easeOut, mix, netGive, span, useNow } from '../utils/play';
-import { useZoneKeys, ZONE_KEY_HINT } from '../utils/a11y';
+import { useZoneKeys } from '../utils/a11y';
 import { ALL_STARS } from '../utils/kits';
 
 // Save streak.
@@ -145,7 +146,7 @@ export default function AllStarSaveStreak({ onComplete, strategy }) {
           note={phase === 'idle' ? 'Ten of the best, one at a time' : left ? `${left} shooter${left === 1 ? '' : 's'} left` : 'That was the last one'}
         />
       }
-      keys={ZONE_KEY_HINT}
+      how={SAVES}
       hud={
         <div className="hi-shots">{Array.from({ length: TOTAL }, (_, i) => <i key={i} className={i < marks.length ? (marks[i] ? 'good' : 'bad') : ''} />)}</div>
       }
@@ -192,6 +193,7 @@ export default function AllStarSaveStreak({ onComplete, strategy }) {
         )}
         {front}
 
+        {MOUTH_ZONES.map(z => <text key={`k${z.id}`} className="hi-zone letter" x={z.x} y={z.y + 1.6} textAnchor="middle" fontSize="4.4" fontWeight="900" fill="#14120E" stroke="#F5F9FC" strokeWidth="1.1" paintOrder="stroke">{'QESAD'[z.id]}</text>)}
         {phase === 'shot' && (
           <circle cx={hole[0]} cy={hole[1]} r="9.5" fill="transparent" className="cursor-pointer" onPointerDown={() => handleSave(zone)} />
         )}

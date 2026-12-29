@@ -18,7 +18,7 @@ export const Part = ({ title, sub, bg = '#EAF0F5', fg, children, before, classNa
   <section className={`bleed ${className}`} style={{ '--ground': bg, background: bg, color: fg }}>
     <div className="max-w-[1280px] mx-auto px-4 py-6 web:px-10 web:pt-11 web:pb-12">
       <div className="flex items-center gap-3">{before}<h2 className="wide text-[26px] web:text-[44px] leading-[.98]">{say(title)}</h2></div>
-      {sub && <p className="mt-1.5 web:mt-2.5 text-[15px] web:text-[18px] leading-[1.35] font-semibold">{say(sub)}</p>}
+      {sub && <p className="mt-1.5 web:mt-2.5 text-[16px] web:text-[18px] leading-[1.35] font-semibold">{say(sub)}</p>}
       {children}
     </div>
   </section>

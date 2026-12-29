@@ -238,7 +238,7 @@ export function celebration({ cup, league, streak = 1, total = 1, captain = null
   const owner = streak >= 2 ? 'The owner hugged you on the ice and asked how many more you had in you.'
     : 'The owner found you on the ice and wouldn\'t let go.';
   const parade = stanley
-    ? `A million people lined the parade route. ${run} ${room} ${owner} Then the Cup's keeper hands you the schedule: like every man on the roster, you get it for a day this summer.`
+    ? `A million people lined the parade route. ${run} ${room} ${owner}\nThen the Cup's keeper hands you the schedule: like every man on the roster, you get it for a day this summer.`
     : `The city shut down the main street for the ${cup} parade. ${run} ${room} ${owner}`;
   // A title has already filled the owner's and the press's bars (reviewSeason),
   // so the parade's call is worth Reputation, which has no ceiling and is what

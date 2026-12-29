@@ -28,7 +28,7 @@ export function OfferPage({ look, title, line, children, after, size = 72 }) {
     <Page>
       <Band look={look} inner="py-5 web:py-0 web:min-h-[184px] web:flex web:items-center web:gap-11">
         <Title size={size} className="web:shrink-0 web:max-w-[720px]">{title}</Title>
-        <p className="max-web:mt-2.5 text-[16px] web:text-[19px] leading-[1.45] font-medium">{say(line)}</p>
+        <p className="max-web:mt-2.5 web:max-w-[660px] text-[16px] web:text-[19px] leading-[1.45] font-medium">{say(line)}</p>
       </Band>
       <Band inner="max-web:!px-0 pt-0 pb-4 web:py-6 flex flex-col gap-5 web:gap-4">{children}</Band>
       {after}
@@ -36,16 +36,23 @@ export function OfferPage({ look, title, line, children, after, size = 72 }) {
   );
 }
 
+// What it's worth leads, big, where that is a number: +25 fans, $250K. What comes every season says so in its name.
+const NUMBER = /^([+-]?\$?[\d.,]+[KM%]?(?: (?:fans|OVR|years?|places?))?)( a season)?$/i;
+
 const Column = ({ title, rows, bad }) => (
   <div className="flex-1 min-w-0 px-4 py-3 web:px-[clamp(12px,1.7vw,22px)] web:py-5 text-white" style={{ background: bad ? '#C2122B' : '#0A7A3D' }}>
     <h3 className="head flex items-center gap-2.5 text-[18px] web:text-[21px] leading-none">
       <svg viewBox="0 0 18 18" aria-hidden="true" className="w-[18px] h-[18px]"><path d={bad ? 'M1 9H17' : 'M1 9H17M9 1V17'} stroke="currentColor" strokeWidth="4" /></svg>{title}
     </h3>
     <ul className="mt-2.5 web:mt-3.5 flex flex-col gap-1.5 web:gap-2 list-none p-0">
-      {/* One line each, read straight through, with what it's worth at the end of it. */}
-      {rows.map(([name, worth]) => (
-        <li key={name + worth} className="text-[16px] leading-[1.3] font-medium">{say(name)}{worth && <>, <b className="!font-black whitespace-nowrap">{worth}</b></>}</li>
-      ))}
+      {rows.map(([name, worth]) => {
+        const [, number, yearly] = NUMBER.exec(worth) || [];
+        return number ? (
+          <li key={name + worth} className="flex items-baseline gap-2.5 web:block leading-[1.2]"><b className="wide block shrink-0 max-web:w-[122px] text-[21px] web:text-[25px] leading-[1.05] whitespace-nowrap">{number}</b><span className="block text-[16px] font-medium">{say(name)}{yearly && ', every season'}</span></li>
+        ) : (
+          <li key={name + worth} className="text-[16px] leading-[1.3] font-medium">{say(name)}{worth && <>, <b className="!font-black">{worth}</b></>}</li>
+        );
+      })}
     </ul>
   </div>
 );

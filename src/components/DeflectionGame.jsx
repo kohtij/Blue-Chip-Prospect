@@ -5,6 +5,7 @@ import { momentEdge } from '../data/archetypes';
 import { buildShot, judge } from '../utils/tipShot';
 import { SlotSheet, Marker, Puck, Stick, Surface } from './rink/Ice';
 import { SLOT, SLOT_VIEW } from './rink/geometry';
+import { useGameKeys } from '../utils/a11y';
 import { Stage, Hud, Verdict, ActionButton } from './minigame/Shell';
 import { PLAY_MS, along, easeBoth, easeOut, netGive, span, usePlay } from '../utils/play';
 
@@ -139,6 +140,8 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
     settle(judge(shot, performance.now() - shotAtRef.current), performance.now() - shotAtRef.current);
   };
 
+  useGameKeys({ ' ': tip, Enter: tip }, phase === 'winding' || phase === 'flying');
+
   const revealed = phase === 'result';
 
   // THE PLAY, OFF THREE CLOCKS: him loading it, the shot on its way, and what
@@ -190,11 +193,9 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
 
   return (
     <Stage
-      hud={
-        <Hud
-          left={null}
-        />
-      }
+      who={[['D', 'Defenceman'], ['F', 'Forward'], ['G', 'Goalie']]}
+      how="Count along with his taps, then press Tip one beat after the shot."
+      hud={<Hud />}
       above={<div className="hi-beat" aria-hidden="true">{[...Array.from({ length: shot.beats }, () => 'Tap'), 'Shot', 'Tip'].map((label, i) => {
         const lit = label === 'Tip' ? revealed : label === 'Shot' ? phase === 'flying' || (revealed && !jumped) : phase !== 'ready' && (beat > i || phase === 'flying' || revealed);
         return <span key={i} className={`${lit ? 'on' : ''} ${label === 'Tip' ? 'tip' : ''} ${label === 'Tip' && revealed ? (won ? 'good' : 'bad') : ''}`}><i />{label}</span>;
@@ -207,9 +208,7 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
         revealed ? null
           : phase === 'flying'
             ? 'He has shot it. Press Tip on the next beat.'
-            : phase === 'winding'
-              ? 'Count along with his taps.'
-              : 'He\'s loading it up.'
+            : 'Count along with his taps.'
       }
     >
       <Surface view={SLOT_VIEW}>
@@ -275,7 +274,7 @@ export default function DeflectionGame({ player, onComplete, difficulty = 0 }) {
             taps light as they land and the shot lights when it goes. The last
             dot never lights while it is live, because that is the one you are
             supposed to press on. */}
-        {!revealed && <div className="hi-btns"><ActionButton onClick={tip}>Tip</ActionButton></div>}
+        {!revealed && <div className="hi-btns"><ActionButton k="Space" onClick={tip}>Tip</ActionButton></div>}
         {revealed && (
           <div className="hi-btns"><div className="hi-btn spent"><span>{shot.typeLabel}, {jumped ? 'he hadn\'t shot yet' : Math.abs(off) < 15 ? 'right on it' : `${Math.abs(off)} ms ${off < 0 ? 'early' : 'late'}`}
           </span></div></div>

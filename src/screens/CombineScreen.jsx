@@ -364,7 +364,7 @@ export default function CombineScreen() {
   );
 
   if (combinePhase === 1) {
-    const how = { F: 'Press Push while the bar is in the green.', D: 'Press Pedal as fast as you can until the five seconds are gone.', G: 'Tap each square as it lights up, before the ten seconds are gone. On a keyboard the keys 1 to 9 match the board, top row first.' }[posGroup];
+    const how = { F: 'Press Push while the bar is in the green.', D: 'Press Pedal as fast as you can for five seconds. The scouts want to see at least 16 strokes.', G: <><span className="web:hidden">Tap</span><span className="max-web:hidden">Click</span> each square as it lights up. You have ten seconds. The scouts want to see you get at least 12.<span className="max-web:hidden"> The keys 1 to 9 match the board, top row first.</span></> }[posGroup];
     const turns = vo2Score;
     return (
       <Page alone>

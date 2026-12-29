@@ -820,6 +820,36 @@ export default function CoachApp() {
         po.opponent = draw ? opponentIn(draw, start, s.team) : pickOpponent(po, s.sim.strengths, s.team);
         save({ ...coach, phase: 'playoffs', season: { ...s, playoffs: po } });
       };
+      // THE FRONT OFFICE: what he can ask the GM for, once a season each, on one row with the way on. On a phone the way on is first.
+      let asks = [], note = '';
+      const going = !done && !firedNow && !s.callUp && !s.presser;
+      if (going) {
+        const gm = s.gm || {};
+        // Not once the CHL's deadline has gone.
+        const canTrade = !!MARKET[s.league] && !gm.trade && !(deadlineInJanuary(s.league) && s.sim.segment >= 2);
+        const canCall = ['NHL', 'AHL'].includes(s.league) && !gm.callup;
+        const canTalk = coach.job.years <= 1 && !gm.contract;
+        const ask = (kind, run) => { const out = run(); save({ ...out.coach, season: { ...out.coach.season, gm: { ...gm, [kind]: true }, gmNote: out.note } }); };
+        const trade = () => ask('trade', () => {
+          if (!chance(Math.min(0.8, 0.3 + coach.owner / 200))) return { coach: applyEffects(coach, { owner: -5 }), note: "The GM said there's nothing out there, and he didn't like being asked." };
+          const d = deadlineDeal(player, coach.men, { league: s.league, team: s.team, strength: playersWorth, buyer: true, keep: Object.values(s.cast || {}) });
+          if (!d) return { coach, note: 'The GM looked, but nobody would trade with you.' };
+          return { coach: applyEffects({ ...coach, men: d.men }, { owner: -3 }), note: `The GM traded ${d.out.name} for ${d.in.name}, a ${d.in.age}-year-old ${d.pos}.` };
+        });
+        const callUp = () => ask('callup', () => {
+          const k = callUpKid(player, coach.men, { league: s.league, team: s.team });
+          return k ? { coach: applyEffects({ ...coach, men: k.men }, { room: 2 }), note: `${k.in.name}, ${k.in.age}, is up from the farm. ${k.out.name} goes the other way.` } : { coach, note: 'There was nobody ready on the farm.' };
+        });
+        const talk = () => ask('contract', () => {
+          if (coach.owner < 65) return { coach, note: boss('The owner wants to see how the year ends before he talks money.') };
+          const salary = Math.round(coach.job.salary * 1.15 / 5000) * 5000;
+          return { coach: { ...coach, job: { ...coach.job, years: coach.job.years + 2, salary } }, note: `Two more years, at ${money(salary)} a season.` };
+        });
+        asks = [canTrade && ['Ask for a Trade', trade], canCall && ['Call Up a Prospect', callUp], canTalk && ['Talk Contract', talk]].filter(Boolean);
+        note = s.gmNote || [canTrade && 'The more the owner likes you, the better your chances of a trade. If the GM says no, it might sour your relationship with the owner.', canTalk && 'A new contract needs an owner at 65 or more.'].filter(Boolean).map(t => boss(t)).join(' ');
+      }
+      const goOn = (className) => <Go onClick={nextCard} className={`web:!min-h-[60px] web:!text-[23px] web:!pl-6 web:!pr-5 ${className}`}>Continue</Go>;
+      const noted = note && <p className={`web:max-w-[640px] text-[16px] leading-[1.4] ${s.gmNote ? 'web:text-[17px] font-bold' : 'font-medium'}`}>{say(note)}</p>;
       body = (
         <Standings look={look} team={s.team} league={s.league} steps={seasonSteps(s.league)} at={done ? 3 : s.card} me={me} title={firedNow ? boss('The Owner Wants a Word') : done ? 'Final Standings' : `After ${played} Games`}
                    size={s.size} table={<StandingsTable rows={table} team={s.team} league={s.league} spots={spots} field={field} target={target} look={look} />}
@@ -842,45 +872,18 @@ export default function CoachApp() {
             );
           })()}
           {s.pressNote && <p className="px-4 py-3.5 web:px-6 web:py-5 bg-pale text-[17px] web:text-[19px] leading-[1.4] font-semibold">{say(s.pressNote)}</p>}
-          {/* THE FRONT OFFICE: what he can ask the GM for, once a season each. */}
-          {!done && !firedNow && !s.callUp && !s.presser && (() => {
-            const gm = s.gm || {};
-            // Not once the CHL's deadline has gone.
-            const canTrade = !!MARKET[s.league] && !gm.trade && !(deadlineInJanuary(s.league) && s.sim.segment >= 2);
-            const canCall = ['NHL', 'AHL'].includes(s.league) && !gm.callup;
-            const canTalk = coach.job.years <= 1 && !gm.contract;
-            if (!canTrade && !canCall && !canTalk && !s.gmNote) return null;
-            const ask = (kind, run) => { const out = run(); save({ ...out.coach, season: { ...out.coach.season, gm: { ...gm, [kind]: true }, gmNote: out.note } }); };
-            const trade = () => ask('trade', () => {
-              if (!chance(Math.min(0.8, 0.3 + coach.owner / 200))) return { coach: applyEffects(coach, { owner: -5 }), note: "The GM said there's nothing out there, and he didn't like being asked." };
-              const d = deadlineDeal(player, coach.men, { league: s.league, team: s.team, strength: playersWorth, buyer: true, keep: Object.values(s.cast || {}) });
-              if (!d) return { coach, note: 'The GM looked, but nobody would trade with you.' };
-              return { coach: applyEffects({ ...coach, men: d.men }, { owner: -3 }), note: `The GM traded ${d.out.name} for ${d.in.name}, a ${d.in.age}-year-old ${d.pos}.` };
-            });
-            const callUp = () => ask('callup', () => {
-              const k = callUpKid(player, coach.men, { league: s.league, team: s.team });
-              return k ? { coach: applyEffects({ ...coach, men: k.men }, { room: 2 }), note: `${k.in.name}, ${k.in.age}, is up from the farm. ${k.out.name} goes the other way.` } : { coach, note: 'There was nobody ready on the farm.' };
-            });
-            const talk = () => ask('contract', () => {
-              if (coach.owner < 65) return { coach, note: boss('The owner wants to see how the year ends before he talks money.') };
-              const salary = Math.round(coach.job.salary * 1.15 / 5000) * 5000;
-              return { coach: { ...coach, job: { ...coach.job, years: coach.job.years + 2, salary } }, note: `Two more years, at ${money(salary)} a season.` };
-            });
-            return (
-              <Office title="The Front Office" line={s.gmNote}
-                      foot={[canTrade && 'A trade is likelier when the owner is behind you, and a refusal costs you with him.', canTalk && 'A new contract needs an owner at 65 or more.'].filter(Boolean).map(t => boss(t)).join(' ')}>
-                {(canTrade || canCall || canTalk) && (
-                  <div className="mt-3 flex flex-col web:flex-row gap-2">
-                    {canTrade && <Press className="flex-1 web:min-h-[60px]" onClick={trade}>Ask for a Trade</Press>}
-                    {canCall && <Press className="flex-1 web:min-h-[60px]" onClick={callUp}>Call Up a Prospect</Press>}
-                    {canTalk && <Press className="flex-1 web:min-h-[60px]" onClick={talk}>Talk Contract</Press>}
-                  </div>
-                )}
-              </Office>
-            );
-          })()}
+          {going && (
+            <div className="flex flex-col gap-2.5">
+              {goOn('web:hidden')}
+              <div className="flex flex-col web:flex-row web:items-center gap-2.5 web:gap-4">
+                {asks.length > 0 && <div className="flex max-web:flex-wrap gap-2 shrink-0">{asks.map(([l, ask]) => <Press key={l} onClick={ask} className="max-web:flex-1 web:!min-h-[60px] web:!px-5">{l}</Press>)}</div>}
+                {asks.length < 2 && <div className="web:flex-1">{noted}</div>}
+                {goOn('max-web:hidden web:!w-[230px] web:ml-auto shrink-0')}
+              </div>
+              {asks.length > 1 && noted}
+            </div>
+          )}
           {firedNow && <Go onClick={() => finishSeason(coach, { firedMidSeason: true })}>Season Review</Go>}
-          {!firedNow && !done && !s.callUp && !s.presser && <Go onClick={nextCard}>Continue</Go>}
           {done && inField && <Go onClick={toPlayoffs}>Start the Playoffs</Go>}
           {done && !inField && <Go onClick={() => finishSeason(coach)}>Season Review</Go>}
         </Standings>
@@ -1130,7 +1133,7 @@ export default function CoachApp() {
       body = (
         <CallPage {...home} title="One More Season" text={boss(text)}
                   options={[
-                    { label: 'Get behind the bench one last time for a farewell season', key: 'farewell', works: staying ? { perks: [{ name: 'Dressing room', effect: '+5 ROOM' }, { name: 'Press and fans', effect: '+10 PRESS' }] } : {} },
+                    { label: 'Get behind the bench one last time for a farewell season', key: 'farewell', works: staying ? { perks: [{ name: 'Locker room', effect: '+5 ROOM' }, { name: 'Press & fans', effect: '+10 PRESS' }] } : {} },
                     { label: 'Call it a career', key: 'done' }
                   ]}
                   onPick={({ key }) => {

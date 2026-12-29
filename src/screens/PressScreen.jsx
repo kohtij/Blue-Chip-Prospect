@@ -59,9 +59,9 @@ export default function PressScreen() {
           </div>
           <ol aria-label="The questions" className="list-none mt-2 flex gap-2">
             {[0, 1, 2].map(i => (
-              <li key={i} aria-current={i === currentQ ? 'step' : undefined} className="flex-1 px-3 py-2 web:px-4 web:py-2.5" style={i === currentQ ? { background: '#fff', color: '#14120E' } : ground(look.deep)}>
+              <li key={i} aria-current={i === currentQ ? 'step' : undefined} className={`flex-1 py-2 web:py-2.5 ${i === currentQ ? '' : 'opacity-75'}`}>
                 <span className="block text-[14px] web:text-[15px] leading-[1.2] font-semibold">Question {i + 1}</span>
-                <b className="head block text-[15px] web:text-[18px] leading-[1.2]">{i < currentQ ? (hit(i) ? 'Match' : 'Miss') : i === currentQ ? 'Now' : 'Next'}</b>
+                <b className={`head block w-fit text-[15px] web:text-[18px] leading-[1.2] ${i === currentQ ? 'border-b-4 border-current pb-0.5' : ''}`}>{i < currentQ ? (hit(i) ? 'Match' : 'Miss') : i === currentQ ? 'Now' : 'Next'}</b>
               </li>
             ))}
           </ol>

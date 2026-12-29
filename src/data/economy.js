@@ -105,7 +105,7 @@ export const eventDeck = [
     // When the club has a rival on file, runPostSeasonFlow puts its name in
     // the first sentence.
     title: 'The Derby',
-    desc: "It's derby night. The game sold out in an hour, your family wants four more tickets, and the visiting fans have had the bar across the street since noon. A reporter stops you on the way into the room and asks if this one means more.",
+    desc: "It's derby night. The game sold out in an hour, and your family wants four more tickets. The visiting fans have been at the sports bar across the street since noon.\nA reporter stops you on the way into the room and asks if this one means more.",
     choices: [
       { label: 'Give him a headline', subLabel: 'Say what the whole building thinks of them.', isRisky: true, successChance: 0.5,
         successFeedback: "You said they'd be golfing by April, then went out and beat them. The clip was on every station in town by midnight.",

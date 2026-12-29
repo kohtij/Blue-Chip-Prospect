@@ -191,7 +191,7 @@ export function cityTurns({
       setPlayer(p => ({ ...p, storylines: { ...p.storylines, fanSour: 1 } }));
       setActiveEvent({
           title: '📻 THE CITY HAS FOUND ITS NAME',
-          desc: `${barrenYears} springs in a row now, and every one of them has ended the same way. The callers have stopped blaming the coach. They have your cap hit memorized, they have a shift of yours from a Tuesday in November on a loop, and for the first time there are people in this city who would rather watch somebody else wear your number.`,
+          desc: `${barrenYears} springs in a row now, and every one of them has ended the same way. The callers have stopped blaming the coach.\nThey have your cap hit memorized, and a shift of yours from a Tuesday in November on a loop. For the first time, there are people in this city who would rather watch somebody else wear your number.`,
           choices: [
               { label: 'Wear it', subLabel: 'Stand at your stall and say the losing is on you before anyone asks.', isRisky: false, feedback: 'You took it all on yourself in front of the cameras. The room won\'t forget that. The callers were back the next morning anyway.', effect: { fanStatus: -10, ovr: 0, rel: { teammates: 25, media: 20, coach: 10 } } },
               { label: 'Point at the roster', subLabel: 'Say out loud that one player can\'t be the whole problem.', isRisky: true, successChance: 0.40, successFeedback: 'You said what everyone in that room was thinking, and the front office spent a week answering for it instead of you.', successEffect: { fanStatus: 25, ovr: 0, rel: { media: 10, coach: -25, teammates: -10 } }, failFeedback: 'It came out as a franchise player blaming his teammates. The clip ran for four days.', failEffect: { fanStatus: -70, ovr: -1, rel: { teammates: -35, media: -25 } } },
@@ -219,7 +219,7 @@ export function cityTurns({
       setPlayer(p => ({ ...p, storylines: { ...p.storylines, fanSour: 2 } }));
       setActiveEvent({
           title: '🧨 THE FRONT OFFICE HAS RUN OUT OF ROAD',
-          desc: `The GM asked you to meet him in his office. He didn't want to do this and he said so twice. The building is half empty by the third period, the season-ticket renewals are the worst they have been in a decade, and ownership has decided that something has to visibly change. ${sourDestName} have an offer on the table and he's asking you to let it happen, for the sake of the franchise.`,
+          desc: `The GM asked you to meet him in his office. He didn't want to do this and he said so twice.\nThe building is half empty by the third period, and season-ticket renewals are the worst they've been in a decade. Ownership has decided that something has to change.\n${sourDestName} have an offer on the table and he's asking you to let it happen, for the sake of the franchise.`,
           choices: [
               { label: 'Let it happen', subLabel: `Waive your protection and report to ${sourDestName}.`, isRisky: false, feedback: `You signed off on it. The statement went out at nine the next morning and by lunchtime half the city was thanking you and the other half was arguing about who they just lost.`, effect: { fanStatus: -30, ovr: 0, rel: { media: 10, coach: -5 } }, action: 'TRADE_REQUEST_ACCEPTED', actionData: { teamObj: sourDest, lg: 'NHL' } },
               { label: 'Refuse', subLabel: 'You have the protection in your deal. Make them live with the room they built.', isRisky: true, successChance: 0.45, successFeedback: 'You told him no and then you went out and had the best year of your life. By Christmas they were chanting your name again.', successEffect: { fanStatus: 60, ovr: 2, rel: { coach: -15, teammates: 15 } }, failFeedback: 'You told him no, and the whole miserable business followed you into the season. The boos started in the home opener.', failEffect: { fanStatus: -90, ovr: -2, rel: { coach: -30, media: -20 } } }
@@ -263,7 +263,7 @@ export function bestFriend({ mark, marks, player, setActiveEvent, setPlayer, set
     setPlayer(p => ({ ...p, storylines: { ...p.storylines, duoAd: true } }));
     setActiveEvent({
         title: '📺 THE NICKNAME SELLS',
-        desc: `The nickname the fans gave you and ${friend.name} is on T-shirts all over the city, and a local car dealer wants the two of you in a TV ad. It's two days of filming in August, and the money is good.`,
+        desc: `The nickname the fans gave you and ${friend.name} is on T-shirts all over the city. A local car dealer wants you both in a TV ad.\nIt's two days of filming in August, and the money is good.`,
         choices: [
             { label: 'Do it together', subLabel: 'Two days on set with your best friend.', isRisky: false, feedback: `You did eleven takes of the same line because ${friend.name} couldn't stop laughing. The ad runs during every home game, and people shout the line at you in the street.`, effect: { fanStatus: 25, ovr: 0, money: 60000, rel: { teammates: 8 } } },
             { label: 'Let him do it alone', subLabel: 'Summers are for training.', isRisky: false, feedback: `${friend.name} did it on his own and made it look easy. He sent you the cheque for dinner anyway.`, effect: { fanStatus: 0, ovr: 0, money: 0 } }

@@ -177,7 +177,7 @@ export function trainingCamp({
         const train = (stats) => ({ action: 'HOLDOUT_TRAIN', actionData: { stats } });
         ctx.setActiveEvent({
             title: '🛑 CAMP OPENS WITHOUT YOU',
-            desc: `Training camp opened this morning and your stall is empty. You're holding out for a better deal, and the ${club} still hold your rights, so you can't sign or play anywhere else. Nobody can stop you training, though. Your agent expects the GM to call again once the season's a couple of weeks old.`,
+            desc: `Training camp opened this morning and your stall is empty. You're holding out for a better deal, and the ${club} still hold your rights, so you can't sign or play anywhere else.\nNobody can stop you training, though. Your agent expects the GM to call again once the season's a couple of weeks old.`,
             choices: [
                 {
                     label: 'Rent ice with a skills coach',
@@ -223,7 +223,7 @@ export function trainingCamp({
               const drafted = [player.draftTeam, player.rights].includes(currentTeam);
               const club = (start) => withTeamArticle(getFullTeamName(currentTeam, player.league), player.league, start);
               if (arrivedMidSeason) return `You came over at the deadline and finished the year here, but a handful of games isn't the same as a camp. This is the first time you get the system from day one, with the room watching how you handle it.`;
-              if (signedThisSummer) return `You signed here in July and you've never pulled this sweater on. You walk into a room where you know nobody, and the system on the whiteboard isn't the one you spent years learning. How you carry yourself this week decides where you start the season.`;
+              if (signedThisSummer) return `You signed here in July and you've never pulled this sweater on. You walk into a room where you know nobody, and the system on the whiteboard isn't the one you spent years learning.\nHow you carry yourself this week decides where you start the season.`;
               if (drafted) return `${club(true)} drafted you, and this is your first camp as one of their players. The veterans know your name and not much else. How you carry yourself this week decides where you start the season.`;
               return `It's your first camp with ${club()}. You walk into a room where you know nobody, and the system on the whiteboard isn't the one you're used to. How you carry yourself this week decides where you start the season.`;
             })(),

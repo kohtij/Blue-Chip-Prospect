@@ -123,6 +123,7 @@ export default function AllStarFastestSkater({ onComplete, strategy }) {
   const go = () => { if (race === null) setRace(clock()); };
   useFirstMove(go);
   useGameKeys({
+    '1': () => handleStride('L'), '2': () => handleStride('R'),
     ArrowLeft: () => handleStride('L'), a: () => handleStride('L'),
     ArrowRight: () => handleStride('R'), d: () => handleStride('R')
   }, !result);
@@ -152,7 +153,6 @@ export default function AllStarFastestSkater({ onComplete, strategy }) {
           : crossed ? 'Over the line' : `${left} stride${left === 1 ? '' : 's'} to the line`}
         />
       }
-      keys={'Left and right arrows, or A\u00a0and\u00a0D, to stride'}
       hud={
         <div className="hi-key">
           <span><Swatch of={ALL_STARS.mine} className="w-6 h-6" />You</span>
@@ -195,7 +195,7 @@ export default function AllStarFastestSkater({ onComplete, strategy }) {
       </Surface>
       <div className="hi-btns">
         {['L', 'R'].map(leg => (
-          <ActionButton key={leg} onClick={() => handleStride(leg)} disabled={!!result}
+          <ActionButton key={leg} k={leg === 'L' ? '1' : '2'} onClick={() => handleStride(leg)} disabled={!!result}
                         state={race === null ? 'idle' : stumble ? 'wrong' : !result && expectedLeg === leg ? 'right' : 'spent'}>
             {leg === 'L' ? 'Left' : 'Right'}
           </ActionButton>

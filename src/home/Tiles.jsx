@@ -15,8 +15,8 @@ export function Board({ look, story, children, foot, className = '' }) {
       <div className="web:flex web:w-full web:max-w-[1280px]">
         <section className="relative overflow-hidden web:overflow-visible bleed-left shrink-0 px-4 py-5 web:px-10 web:py-9 web:w-[520px]" style={ground(look)}>{story}</section>
         <section className="flex-1 min-w-0 flex flex-col">
-          <div className={`web:flex-1 web:grid ${className}`}>{children}</div>
-          {foot && <div className="px-4 py-4 web:px-10 web:pt-7 web:pb-9">{foot}</div>}
+          <div className={`max-web:contents web:flex-1 web:grid ${className}`}>{children}</div>
+          {foot && <div className="max-web:order-2 px-4 py-4 web:px-10 web:pt-7 web:pb-9">{foot}</div>}
         </section>
       </div>
     </div>
@@ -28,7 +28,7 @@ export const Tile = ({ label, big, line, kind, look, children, className = '', s
   <div className={`px-4 py-3.5 web:px-[26px] web:py-6 min-w-0 ${className}`} style={tileLook(kind, look)}>
     {label && <h2 className="head text-[16px] web:text-[18px] leading-[1.15]">{label}</h2>}
     {big && <b className={`wide block mt-1 web:mt-2 leading-[1.02] ${size}`}>{big}</b>}
-    {line && <p className="mt-1.5 web:mt-2.5 text-[15px] web:text-[17px] leading-[1.42] font-medium text-balance">{say(line)}</p>}
+    {line && <p className="mt-1.5 web:mt-2.5 text-[16px] web:text-[17px] leading-[1.42] font-medium text-balance">{say(line)}</p>}
     {children}
   </div>
 );
@@ -62,7 +62,7 @@ const YearTile = ({ n, label, big, img, crest, line, look, won, half, end }) => 
       )}
       <div className="min-w-0 flex-1">
         <h2 className="head text-[19px] web:text-[21px] leading-[1.1]">{titled(label)}</h2>
-        <p className="mt-1 web:mt-1.5 text-[15px] web:text-[16px] leading-[1.4] font-medium">{say(line)}</p>
+        <p className="mt-1 web:mt-1.5 text-[16px] leading-[1.4] font-medium">{say(line)}</p>
       </div>
     </li>
   );
@@ -81,7 +81,7 @@ export const AroundTheLeague = ({ list }) => (list.length ? (
         {list.map((x, i) => (
           <li key={i} className="bg-ice px-4 py-3 web:px-5 web:py-4 flex items-center gap-3.5 web:gap-5">
             {x.crest && <Crest {...x.crest} alt="" className="w-[46px] h-[42px] web:w-[60px] web:h-[54px]" />}
-            <div className="flex-1 min-w-0"><b className="head block text-[17px] web:text-[20px] leading-[1.15]">{say(x.name)}</b><p className="mt-1 text-[15px] web:text-[16px] leading-[1.4] font-medium">{say(x.line)}</p></div>
+            <div className="flex-1 min-w-0"><b className="head block text-[17px] web:text-[20px] leading-[1.15]">{say(x.name)}</b><p className="mt-1 text-[16px] leading-[1.4] font-medium">{say(x.line)}</p></div>
             {x.img && <img src={x.img} alt="" className="shrink-0 h-[50px] max-w-[46px] web:h-[62px] web:max-w-[60px] object-contain" />}
           </li>
         ))}

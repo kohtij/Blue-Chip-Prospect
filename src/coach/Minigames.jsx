@@ -42,12 +42,12 @@ function FilmGame({ onComplete, difficulty }) {
 }
 
 const COACH_GAMES = {
-  film: { Play: FilmGame, story: 'Three clips of what they like to do, and the players are waiting to hear the plan.' },
+  film: { Play: FilmGame, story: 'Watch three clips of what they like to do, and pick the play that beats each one. Get two right and you win.' },
   challenge: { Play: ChallengeGame, story: 'They just scored, and your video coach thinks the zone entry was offside. Find the last frame with the puck on the line and look at his back skate. A wrong challenge costs you a penalty.' },
-  whiteboard: { Play: TimeoutGame, story: 'Thirty seconds to draw up a play. Their coverage is cheating one way, and one of your three has been left alone.' },
+  whiteboard: { Play: TimeoutGame, story: 'Pick a play before the time runs out. Their coverage leans one way, and one of your three players is open.' },
   linechange: { Play: LineChangeGame, story: 'Change once your man has dumped it in deep and before their defenceman gets to it. Two of the three have to be right.' },
-  pullgoalie: { Play: PullGoalieGame, story: 'You’re a goal down. Pull him when you have the puck in their end, with between two minutes and one minute left.' },
-  matchups: { Play: MatchupsGame, story: 'Your checkers against their top line, your grinders against their checkers, your scorers against their grinders. Never send a line that just came off.' }
+  pullgoalie: { Play: PullGoalieGame, story: 'You’re a goal down. Pull your goalie when you have the puck in their end. You get one chance.' },
+  matchups: { Play: MatchupsGame, story: 'Send the Shutdown line against their top line, your Grinders against their checking line, and your Scorers against their fourth line. Never send a line that just came off.' }
 };
 
 // In these two his club is on the road, in white: the other coach has the last

@@ -6,8 +6,9 @@ import { momentEdge } from '../data/archetypes';
 import { NetMouth, Goalie, Marker, Puck, MovingPuck, Stick, Surface } from './rink/Ice';
 import { MOUTH, MOUTH_FAR_VIEW, MOUTH_ZONES } from './rink/geometry';
 import { Stage, Hud, Pips, Verdict } from './minigame/Shell';
+import { SAVES } from './minigame/how';
 import { along, calm, easeBoth, easeOut, mix, netGive, span, useNow } from '../utils/play';
-import { useZoneKeys, ZONE_KEY_HINT } from '../utils/a11y';
+import { useZoneKeys } from '../utils/a11y';
 
 // Rapid fire in the crease.
 //
@@ -184,7 +185,7 @@ export default function CreaseGame({ player, onComplete, difficulty = 0, six = n
 
   return (
     <Stage
-      keys={ZONE_KEY_HINT}
+      how={SAVES}
       hud={
         <Hud
           left={<Pips label="Saves" filled={saves} total={needed} />}
@@ -246,6 +247,7 @@ export default function CreaseGame({ player, onComplete, difficulty = 0, six = n
         ))}
         {front}
 
+        {MOUTH_ZONES.map(z => <text key={`k${z.id}`} className="hi-zone letter" x={z.x} y={z.y + 1.6} textAnchor="middle" fontSize="4.4" fontWeight="900" fill="#14120E" stroke="#F5F9FC" strokeWidth="1.1" paintOrder="stroke">{'QESAD'[z.id]}</text>)}
         {/* Hit areas, over everything, so a tap lands on the shot. */}
         {!over && shots.filter(s => !s.out).map(s => (
           <circle key={s.id} cx={s.zone.x} cy={s.zone.y} r="9.5" fill="transparent"

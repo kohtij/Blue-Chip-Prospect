@@ -129,8 +129,7 @@ export default function LineChangeGame({ onComplete, difficulty }) {
       hud={<Hud left={<Pips label="Clean changes" filled={good} total={SHIFTS} />}
                 right={<div className="hi-row"><b>Legs</b><span className="hi-bar"><i className={legs < 0.35 ? 'bad' : ''} style={{ width: `${legs * 100}%` }} /></span></div>} />}
       verdict={<Verdict show={done} won={won} word={won ? 'FRESH LEGS' : 'CAUGHT OUT'} detail={`${good} of ${SHIFTS} changes right`} after={PLAY} />}
-      caption={v ? v.text : 'Wait for the dump-in.'}
-      keys="Space or Enter makes the change.">
+      caption={v ? v.text : 'Wait for the dump-in.'}>
       <BenchRink cam={camFor(puckX)} now={now} gate={[65, 97]} open={!!v && !v.tired} give={[give, 0]} beaten={[beaten, 0]}
                  say={v && !done ? { good: v.right, text: v.right ? 'GOOD CHANGE' : 'WRONG TIME' } : null}>
         {mine.map((at, i) => <Man key={i} at={at} legs={legs} />)}
@@ -141,7 +140,7 @@ export default function LineChangeGame({ onComplete, difficulty }) {
         {puck}
       </BenchRink>
       <div className="hi-btns">
-        <ActionButton wide onClick={change} disabled={!!v} state={v ? (v.right ? 'right' : 'wrong') : 'idle'}>Change</ActionButton>
+        <ActionButton k="Space" onClick={change} disabled={!!v} state={v ? (v.right ? 'right' : 'wrong') : 'idle'}>Change</ActionButton>
       </div>
     </Stage>
   );

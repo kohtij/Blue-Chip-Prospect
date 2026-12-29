@@ -418,7 +418,7 @@ export const EVENTS = [
   {
     id: 'owner-in-the-room', title: 'The Owner Comes Downstairs',
     when: ({ coach }) => (coach?.owner ?? 60) < 40,
-    text: 'After a bad loss the owner walks into the dressing room unannounced and asks you, in front of everyone, what the plan is.',
+    text: 'After a bad loss the owner walks into the locker room unannounced and asks you, in front of everyone, what the plan is.',
     options: [
       { label: 'Answer him there', odds: 0.5, effects: { owner: 8, room: 5 }, result: 'Calm, clear, two minutes. He nodded and left. The players saw you hold your ground.',
         fail: { effects: { owner: -6, room: -4 }, result: 'He didn\'t like the answer and said so. Everyone heard.' } },
@@ -954,20 +954,20 @@ export const OFFER_TRAITS = [
   { id: 'youngcore', name: 'A Young Core', line: 'The best players are 21 and getting better.', kind: 'good', strength: 0.015,
     perks: [{ name: 'Team, every season', effect: '+0.8 TEAM' }] },
   { id: 'bigmarket', name: 'Big Market', line: 'Every word you say is in the paper. Win here and everyone knows.', kind: 'mixed', press: -10, repScale: 1.3,
-    perks: [{ name: 'Reputation from winning', effect: '+30% REP' }], flaws: [{ name: 'Press and fans, from day one', effect: '-10 PRESS' }] },
+    perks: [{ name: 'Reputation from winning', effect: '+30% REP' }], flaws: [{ name: 'Press & fans, from day one', effect: '-10 PRESS' }] },
   { id: 'smallmarket', name: 'Small Market', line: "Nobody's watching, for better or worse.", kind: 'mixed', press: 15, repScale: 0.8,
-    perks: [{ name: 'Press and fans, from day one', effect: '+15 PRESS' }], flaws: [{ name: 'Reputation from winning', effect: '-20% REP' }] },
+    perks: [{ name: 'Press & fans, from day one', effect: '+15 PRESS' }], flaws: [{ name: 'Reputation from winning', effect: '-20% REP' }] },
   { id: 'rebuild', name: 'Rebuilding', line: "The owner knows it's a long job and won't ask much at first.", kind: 'good', targetShift: 2,
     perks: [{ name: "Easier target, two seasons", effect: '+2 PLACES' }] },
   { id: 'fractured', name: 'A Split Room', line: "Two cliques, and they don't talk to each other.", kind: 'bad', room: -15,
-    flaws: [{ name: 'Dressing room, from day one', effect: '-15 ROOM' }] },
+    flaws: [{ name: 'Locker room, from day one', effect: '-15 ROOM' }] },
   { id: 'loyalroom', name: 'The Players Want You', line: 'The leadership group asked for you by name.', kind: 'good', room: 10,
-    perks: [{ name: 'Dressing room, from day one', effect: '+10 ROOM' }] },
+    perks: [{ name: 'Locker room, from day one', effect: '+10 ROOM' }] },
   { id: 'meddler', name: 'A Meddling Owner', line: 'He likes to pick the power play himself.', kind: 'bad', owner: -5, strength: -0.01,
     flaws: [{ name: 'Team, every season', effect: '-0.5 TEAM' }, { name: 'Owner, from day one', effect: '-5 OWNER' }] },
   // The junior club he owns (ties.js). Never drawn for anybody else's.
   { id: 'own', name: 'You Own the Club', line: 'You gave yourself the job, and the papers bring it up every week.', kind: 'mixed', press: -15, repScale: 0.7,
-    flaws: [{ name: 'Press and fans, from day one', effect: '-15 PRESS' }, { name: 'Reputation from winning', effect: '-30% REP' }] }
+    flaws: [{ name: 'Press & fans, from day one', effect: '-15 PRESS' }, { name: 'Reputation from winning', effect: '-30% REP' }] }
 ];
 
 // A YEAR ON TV, after a firing: a little Reputation back, and one night a

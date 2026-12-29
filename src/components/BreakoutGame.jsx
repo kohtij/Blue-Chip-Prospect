@@ -197,7 +197,6 @@ export default function BreakoutGame({ player, onComplete, difficulty = 0 }) {
 
   return (
     <Stage
-      keys={'Left, up and right arrows, or 1,\u00a02\u00a0and\u00a03'}
       hud={
         <Hud
           left={null}
@@ -262,8 +261,9 @@ export default function BreakoutGame({ player, onComplete, difficulty = 0 }) {
       </Surface>
 
       <div className="hi-btns">
-        {LANES.map(l => (
+        {LANES.map((l, i) => (
           <ActionButton
+            k={String(i + 1)}
             key={l.id}
             wide
             onClick={() => pass(l.id)}

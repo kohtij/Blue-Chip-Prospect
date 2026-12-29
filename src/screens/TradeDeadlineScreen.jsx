@@ -402,6 +402,10 @@ export default function TradeDeadlineScreen() {
             showContract && { kind: 'pale', label: 'Your Contract', big: isExpiring ? 'Expiring' : `${player.contract.years} ${player.contract.years === 1 ? 'Year' : 'Years'} Left`, line: contractLine },
             { kind: 'deep', label: 'What’s Left', big: calm(stakes.label), line: stakes.note }
           ].filter(Boolean);
+          // One of them leads: the rumour mill, or the first where there's none.
+          const lead = Math.max(0, tiles.findIndex(t => t.kind === 'main'));
+          tiles.unshift(...tiles.splice(lead, 1));
+          tiles.forEach((t, i) => { t.kind = i ? (t.kind === 'deep' ? 'pale' : undefined) : 'deep'; });
           const leave = isCollege ? [handleTransferPortal, hasDemandedTrade ? 'Your Name Is In' : 'Enter the Portal']
             : canBeTraded && [handleTradeRequest, hasDemandedTrade ? 'Request Submitted' : isFees ? 'Ask to Leave' : 'Demand a Trade'];
 
@@ -417,14 +421,14 @@ export default function TradeDeadlineScreen() {
                 <Story look={look} team={res.currentTeam} league={res.currentLg} size={64}
                        title={isProgram ? 'The Stretch Run' : isFees ? 'Transfer Deadline' : 'Trade Deadline'}
                        after={res.partial && (
-                         <div className="mt-4 web:mt-6 flex justify-between gap-2">{seasonStats.map(b => <Bit key={b.l} {...b} />)}</div>
+                         <div className="mt-4 web:mt-6 flex gap-6 web:gap-8">{seasonStats.map(b => <Bit key={b.l} {...b} />)}</div>
                        )}>
                   {pickFlavor(SUBTITLE[isCollege ? 'college' : noMarket ? (juniorLeagues.includes(res.currentLg) ? 'noMarketJunior' : 'noMarketPro') : isProgram ? 'program' : outlookKey], seed, 'subtitle')}
                   {res.partial ? ` ${pickFlavor((isProgram ? SEASON_AMATEUR : SEASON)[seasonTier], seed, 'season')}` : ''}
                 </Story>
               )}>
                 {tiles.map(({ heat, ...t }, i) => (
-                  <Tile key={t.label} look={look} {...t} className={`web:min-h-[200px] ${tiles.length % 2 && i === tiles.length - 1 ? 'web:col-span-2' : ''} ${i % 2 || i === tiles.length - 1 ? 'web:bleed-right web:!pr-10' : ''}`}>
+                  <Tile key={t.label} look={look} {...t} size={i ? 'text-[20px] web:text-[25px]' : 'text-[30px] web:text-[56px]'} className={`${i ? 'max-web:order-3 web:min-h-[160px]' : 'max-web:order-1 web:min-h-[220px]'} ${!i || (tiles.length % 2 === 0 && i === tiles.length - 1) ? 'web:col-span-2' : ''} ${!i || i % 2 === 0 || i === tiles.length - 1 ? 'web:bleed-right web:!pr-10' : ''}`}>
                     {/* How loud it is: the screen knows the odds. */}
                     {heat && <div role="img" aria-label={`${Math.round(tradeChance * 100)}% chance of being moved`} className="mt-3 flex gap-[3px]">{[1, 2, 3, 4].map(n => <span key={n} className={`h-3 web:h-4 flex-1 ${n <= heat ? 'bg-picked' : 'bg-current/25'}`} />)}</div>}
                   </Tile>

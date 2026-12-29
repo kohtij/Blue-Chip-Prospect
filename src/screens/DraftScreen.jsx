@@ -177,11 +177,11 @@ export default function DraftScreen() {
                 );
               })}
             </ol>
-            {board.family && <p className="mt-3 text-[15px] web:text-[16px] leading-[1.4] font-medium">{say(board.family)}</p>}
+            {board.family && <p className="mt-3 text-[16px] leading-[1.4] font-medium">{say(board.family)}</p>}
           </>
         )}
-        {!offered && <p className="mt-4 text-[16px] web:text-[18px] leading-[1.42] font-medium">{say(`${ClubName(clubId)} want you to develop for another year before they offer you an entry-level contract.${until ? ` They hold your rights until the summer of ${until}.` : ''}`)}</p>}
-        {lotteryLine && <p className="label mt-4 text-[15px] web:text-[16px] leading-[1.4]">{say(lotteryLine)}</p>}
+        {!offered && <p className="mt-4 web:max-w-[640px] text-[16px] web:text-[18px] leading-[1.42] font-medium">{say(`${ClubName(clubId)} want you to develop for another year before they offer you an entry-level contract.${until ? ` They hold your rights until the summer of ${until}.` : ''}`)}</p>}
+        {lotteryLine && <p className="label mt-4 web:max-w-[600px] text-[16px] leading-[1.4]">{say(lotteryLine)}</p>}
         <Onward className="flex flex-col-reverse web:flex-row gap-2 web:gap-2.5">
           {offered ? (
             <>

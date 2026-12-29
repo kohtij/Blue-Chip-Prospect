@@ -2,7 +2,7 @@ import { useContext, useRef, useState } from 'react';
 import { useEffect } from '../utils/still';
 import { Burst, Disc, MovingPuck, Puck } from '../components/rink/Ice';
 import { Sides } from '../components/rink/sides';
-import { Clock, Hud, Pips, Stage, Verdict } from '../components/minigame/Shell';
+import { Clock, Hud, Pips, Stage, Verdict, Cap } from '../components/minigame/Shell';
 import { title } from '../components/minigame/frame';
 import Press from '../components/minigame/Press';
 import { useGameKeys } from '../utils/a11y';
@@ -135,8 +135,7 @@ export default function MatchupsGame({ onComplete, difficulty }) {
       above={<div className="hi-theirs"><svg viewBox="-6.2 -6.2 12.4 12.4" aria-hidden="true"><Skater at={[0, 0]} kind={r.theirs} of={theirs} /></svg><span><b>{title(LINES[r.theirs].theirs)}</b>{JOB[r.theirs]}, over the boards</span></div>}
       hud={<Hud left={<Pips label="Matchups won" filled={good} total={rounds.length} />}
                 right={<Clock msLeft={left} msTotal={ms} urgentAt={3000} />} />}
-      caption={sent ? (sent.right ? 'The right line for it.' : `${LINES[r.answer].yours} was the call.`) : 'Pick the line that goes over the boards.'}
-      keys="1, 2 or 3 sends a line.">
+      caption={sent ? (sent.right ? 'The right line for it.' : `${LINES[r.answer].yours} was the call.`) : 'Pick the line that goes over the boards.'}>
       
       <div className="hi-over">
         <BenchRink cam={cam} now={now} benches={false} gate={[74, 91]} open={!!line} give={give} beaten={beaten}
@@ -169,7 +168,7 @@ export default function MatchupsGame({ onComplete, difficulty }) {
                 <rect y="52" width="90" height="6" fill="#243044" />
                 <rect y="52" width="90" height="1" fill="#52627c" />
               </svg>
-              <span className="hi-cardline"><Badge kind={y.kind} fill="currentColor" className="hi-badge" /><b>{JOB[y.kind]}</b></span>
+              <span className="hi-cardline"><Badge kind={y.kind} fill="currentColor" className="hi-badge" /><b>{JOB[y.kind]}</b><Cap k={String(i + 1)} /></span>
               <span className="hi-legs"><i className={y.tired ? 'bad' : ''} />{y.tired ? 'Just came off' : 'Fresh legs'}</span>
             </Press>
           );

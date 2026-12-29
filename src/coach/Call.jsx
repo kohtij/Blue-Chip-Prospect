@@ -34,7 +34,7 @@ function Option({ o, onPick }) {
         <span className="min-w-0">
           {o.risky && o.exact == null && <Risky chance={o.chance} />}
           <span className="head block text-[20px] web:text-[28px] leading-[1.1]">{say(titled(o.label))}</span>
-          {o.line && <span className="lines block mt-1 text-[15px] web:text-[17px] leading-[1.3] font-semibold">{say(o.line)}</span>}
+          {o.line && <span className="lines block mt-1 text-[16px] web:text-[17px] leading-[1.3] font-semibold">{say(o.line)}</span>}
         </span>
         {o.exact != null && <span className="shrink-0 text-right"><b className="wide block text-[30px] web:text-[46px] leading-[.9]">{Math.round(o.exact * 100)}%</b><span className="text-[14px] font-medium opacity-80">to work</span></span>}
       </span>
@@ -56,7 +56,7 @@ export function Came({ label, result, success, chips, go, onGo }) {
         {word && <b className="px-[9px] pt-1 pb-[5px] text-white text-[15px] web:text-[16px] leading-[1.1] font-extrabold" style={{ background: success ? GREEN : RED }}>{word}</b>}
         <b className="head text-[18px] web:text-[21px] leading-[1.2]">{say(titled(label))}</b>
       </p>
-      <p className="mt-3 web:mt-5 text-[19px] web:text-[27px] leading-[1.36] font-bold">{say(result)}</p>
+      <p className="head mt-3 web:mt-5 text-[27px] web:text-[44px] leading-[1.12]">{say(result)}</p>
       {gains.length > 0 && <Gains items={gains} className="mt-4 web:mt-7" />}
       <Onward><Go onClick={onGo}>{go}</Go></Onward>
     </div>
@@ -71,7 +71,7 @@ export function CallPage({ look, team, league, vs, steps, at, title, text, befor
     <Page>
       {steps && <Steps steps={steps} at={at} look={look} />}
       <Split look={look} story={(
-        <Story look={look} team={team} league={league} vs={vs} title={title} size={sizeOf(title)} before={before} after={after}>{text}</Story>
+        <Story look={look} team={team} league={league} vs={vs} title={title} size={children ? 34 : sizeOf(title)} phone={children ? 24 : 36} before={before} after={after}>{text}</Story>
       )}>
         {children || <Options options={options} onPick={onPick} />}
       </Split>

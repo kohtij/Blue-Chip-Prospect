@@ -20,6 +20,8 @@ import { isDefence } from '../utils/production';
 const words = (text) => String(text || '').split(/(\*\*.*?\*\*|\*.*?\*)/g).map((part, i) => (
   part.startsWith('**') ? <b key={i}>{say(part.slice(2, -2))}</b> : part.startsWith('*') && part.length > 1 ? <em key={i}>{say(part.slice(1, -1))}</em> : say(part)
 ));
+/** One paragraph for each line of the text. */
+const paragraphs = (text) => String(text || '').split('\n').map((p, i) => <p key={i}>{words(p)}</p>);
 
 const GROUPS = { biz: 'Business', health: 'Health', dev: 'Development' };
 /** The summer's payroll: the year's total, a bar split by person, and a line each with its share. */
@@ -216,7 +218,7 @@ export default function EventScreen() {
       <Moment look={look} title={title} go={carryOn(only)} gains={[{ v: '+100', l: 'Fans' }, { v: '+2', l: 'OVR' }]}
               before={<div className="mb-3 web:mb-6"><Crest {...who} on={look} className="w-12 h-11 web:w-[84px] web:h-[70px]" /></div>}
               art={<Art svg={torch} className="w-[164px] h-[180px] web:w-[420px] web:h-[462px]" />}>
-        <p>{words(activeEvent.desc)}</p>
+        {paragraphs(activeEvent.desc)}
       </Moment>
     );
   }
@@ -226,7 +228,7 @@ export default function EventScreen() {
       <Moment look={look} title={title} size={64} text="web:max-w-[620px]" choices={prepared.map(row)} picking={picked !== null}
               before={<div className="mb-3 web:mb-6"><Crest {...who} on={look} className="w-12 h-11 web:w-[84px] web:h-[70px]" /></div>}
               art={<Art svg={silverStick} className="w-[290px] h-[214px] web:w-[540px] web:h-[400px]" />}>
-        {activeEvent.desc.split('\n').map(p => <p key={p}>{words(p)}</p>)}
+        {paragraphs(activeEvent.desc)}
       </Moment>
     );
   }
@@ -240,7 +242,7 @@ export default function EventScreen() {
               before={from && from.team !== to.team && <FromTo from={from} to={to} look={l} />}
               art={waiting ? <Art svg={bag} className="w-[230px] web:w-[460px]" style={{ '--bag': l.deep.bg }} /> : <BigCrest {...to} look={l} />}
               note={plain ? only.choice.subLabel : null} go={plain && carryOn(only)} choices={plain ? null : prepared.map(row)} picking={picked !== null}>
-        <p>{words(activeEvent.desc)}</p>
+        {paragraphs(activeEvent.desc)}
       </Moment>
     );
   }
@@ -253,7 +255,7 @@ export default function EventScreen() {
     return (
       <Moment look={look} title={title} lettered={ENDINGS[moved]} note={only?.choice.subLabel} go={only && carryOn(only)} choices={only ? null : prepared.map(row)} picking={picked !== null}
               art={<Art svg={endingArt[moved].replaceAll('__CREST__', crestOn(player.team, player.league, false) || '').replaceAll('__LG__', league).replace('font-size="32"', `font-size="${size}" dy="${(size - 32) * 0.36}"`)} className="w-[190px] h-[190px] web:w-[420px] web:h-[440px]" style={{ '--club': look.bg }} />}>
-        <p>{words(activeEvent.desc)}</p>
+        {paragraphs(activeEvent.desc)}
       </Moment>
     );
   }
@@ -275,7 +277,7 @@ export default function EventScreen() {
           // Anything with no money in it leads with where the club will finish.
           const place = d?.teamStandings != null && ordinal(Number(d.teamStandings));
           const [big, small] = isJunior ? (d.importPick ? [`${ordinal(d.importPick)}`, 'in the import draft'] : [LEAGUE_CONFIG[club.league]?.games || 68, 'games a season'])
-            : isCollege || (transfer && money > 0) ? (money > 0 ? [formatMoney3(money), 'in sponsorships'] : ['4 Years', 'to play'])
+            : isCollege || (transfer && money > 0) ? (money > 0 ? [formatMoney3(money), 'in sponsorships'] : ['4 Years', null])
               : isTrade && !transfer && c.salary > 0 ? [formatMoney3(c.salary), `/year, ${c.years} ${c.years === 1 ? 'year' : 'years'} left`]
                 : place ? [place, 'projected finish'] : [null, null];
           const word = isJunior ? 'Sign' : transfer ? 'Commit' : 'Accept Trade';
@@ -303,7 +305,7 @@ export default function EventScreen() {
       <Split look={look} story={(
         <Story look={look} {...who} vs={vs} title={title}
                size={long > 11 ? 50 : title.length > 24 ? 54 : title.length > 14 || long > 9 ? 62 : 80} after={activeEvent.bill && <Bill bill={activeEvent.bill} />}>
-          {words(activeEvent.desc)}
+          {paragraphs(activeEvent.desc)}
         </Story>
       )}>
         {simple ? (

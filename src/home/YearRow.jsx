@@ -17,12 +17,13 @@ function yearAt(player, { screen, over }) {
 }
 
 export default function YearRow({ screen }) {
-  const { player, seasonRecap } = useAppContext();
+  const { player, seasonRecap, activeEvent } = useAppContext();
   const { team, league } = player;
   const games = LEAGUE_CONFIG[league]?.games || 82;
   // The nine-game trial and the first call-up are in October, before anything else.
   const first = player.trial ? player.trial.segment?.games || 9 : player.debut ? 1 : null;
-  const at = yearAt(player, { screen, over: !!seasonRecap });
+  // The letters are handed out at camp, a stage before camp itself.
+  const at = screen === 'event' && /LEADERSHIP GROUP|THE CAPTAINCY/.test(activeEvent?.title) && player.offseason ? 0 : yearAt(player, { screen, over: !!seasonRecap });
   const steps = [
     first ? { name: 'October', short: 'Oct', sub: `Game ${first}` } : { name: 'September', short: 'Sep', sub: 'Camp' },
     // How far in: the shares of the schedule handleTrain plays before each stop.

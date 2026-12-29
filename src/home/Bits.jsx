@@ -59,7 +59,7 @@ export const TOAST_MS = 4400;
 /** What slides in when you've earned something: { label, name, desc }. */
 export function Toast({ toast }) {
   return (
-    <div data-nosnippet aria-hidden="true" style={{ animationDuration: `${TOAST_MS}ms` }} className="toast home fixed z-50 top-2.5 inset-x-2.5 web:top-5 web:right-5 web:left-auto web:w-[376px] !bg-white border-[3px] border-ink shadow-[0_10px_34px_rgb(20_18_14/.28)] flex items-center gap-3 web:gap-4 px-3.5 py-2.5 web:px-[18px] web:py-4">
+    <div data-nosnippet aria-hidden="true" style={{ animationDuration: `${TOAST_MS}ms` }} className="toast home fixed z-50 top-2.5 inset-x-2.5 web:top-auto web:bottom-[calc(max(var(--dash),108px)+20px)] web:left-5 web:right-auto web:w-[376px] !bg-white border-[3px] border-ink shadow-[0_10px_34px_rgb(20_18_14/.28)] flex items-center gap-3 web:gap-4 px-3.5 py-2.5 web:px-[18px] web:py-4">
       <span className="w-10 h-10 web:w-11 web:h-11 shrink-0 bg-good text-white flex items-center justify-center"><Tick className="w-7 h-7" /></span>
       <span className="min-w-0">
         <span className="block text-[14px] leading-[1.2] font-medium">{toast.label || 'Achievement Unlocked'}</span>

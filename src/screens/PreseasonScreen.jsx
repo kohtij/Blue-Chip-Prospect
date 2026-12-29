@@ -55,10 +55,10 @@ export default function PreseasonScreen() {
         // Not a demotion. He signed, he came to camp, and the club decided he
         // plays another year where he already is.
         return { title: 'Back to Junior for a Year', type: 'ASSIGNMENT', label: 'Go and dominate it', sub: 'One more year as the best player in the league.',
-          desc: `You signed, you came to camp, and the staff told you what they tell most of their first-rounders: go and be the best player in your league for one more year. You're back with ${withTeamArticle(getFullTeamName(move.team, move.lg), move.lg)}, and they expect you to be the best man on the ice every night.` };
+          desc: `You signed and you came to camp. The staff told you what they tell most of their top prospects: go and be the best player in your league for one more year.\nYou're back with ${withTeamArticle(getFullTeamName(move.team, move.lg), move.lg)}, and they expect you to be the best man on the ice every night.` };
       case 'CAMP_ASSIGNMENT':
         return { title: 'Assigned to the AHL', type: 'DEMOTION', label: 'Head down, work', sub: 'Play your way back up.',
-          desc: `The list of cuts went up at camp and your name was on it. You have been assigned to the ${ahl()} to start the year. The team sees your potential. If they didn't, you would have been shipped off somewhere else by now.` };
+          desc: `The list of cuts went up at camp and your name was on it. You have been assigned to the ${ahl()} to start the year.\nThe team sees your potential. If they didn't, you would have been shipped off somewhere else by now.` };
       case 'ECHL_REASSIGNMENT':
         return { title: 'Sent Down to the ECHL', type: 'DEMOTION', label: 'Head down, work', sub: 'Grind your way back up the depth chart.',
           desc: `You have been reassigned from the AHL to the ${getFullTeamName(move.team, 'ECHL')} (ECHL). It's time to put your head down and grind your way back up the depth chart.` };
@@ -99,7 +99,7 @@ export default function PreseasonScreen() {
     if (move.reason === 'CLAIMED' || move.reason === 'WAIVERS') {
       setRosterMoveNotice({
         title: 'The Waiver Wire', label: 'Wait for 2:00 PM', sub: 'Every other club gets one day to claim you.',
-        wait: true, desc: `Training camp came to an end and your name wasn't on the opening-night roster. You aren't waiver-exempt any more, so you went on the waiver wire at noon yesterday. Every other club in the league has until 2:00 PM today to put in a claim. If nobody does, you start the year in the AHL. If somebody does, you're on the first flight there.`,
+        wait: true, desc: `Training camp came to an end and your name wasn't on the opening-night roster.\nYou aren't waiver-exempt any more, so you went on the waiver wire at noon yesterday. Every other club in the league has until 2:00 PM today to put in a claim.\nIf nobody does, you start the year in the AHL. If somebody does, you're on the first flight there.`,
         from, then: { ...move, ...noticeFor(move), from }, next: moved
       });
       return;
