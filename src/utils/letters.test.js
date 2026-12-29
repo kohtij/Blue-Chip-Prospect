@@ -21,6 +21,21 @@ test('a captain keeps the C, and an alternate takes over when he goes', () => {
   assert.ok(![...his.values()].includes('C'));
 });
 
+test('each club picks its captain its own way, and not always its best man', () => {
+  const picks = (team) => {
+    let best = 0;
+    for (let k = 0; k < 200; k++) {
+      const men = Array.from({ length: 18 }, (_, i) => ({ id: `${k}-${i}`, pos: 'C', age: 22 + (i * 5 + k) % 14, ovr: 86 - i, at: `NHL:${team}` }));
+      const c = men.find(m => handOutLetters(men).get(m.id) === 'C');
+      assert.ok(c.ovr > 74, 'he plays every night');
+      if (men.filter(m => m.ovr > c.ovr).length < 2) best += 1;
+    }
+    return best / 200;
+  };
+  const [stars, veterans, room] = ['TOR', 'BOS', 'VAN'].map(picks);
+  assert.ok(stars > 0.7 && veterans < 0.5 && room < 0.5, JSON.stringify({ stars, veterans, room }));
+});
+
 test('every NHL club has a captain and two alternates each year, and the ones who retire are written down', () => {
   let p = {
     age: 20, pos: 'C', name: 'Test Player', team: 'MTL', league: 'NHL', draftTeam: 'MTL', draftPick: 1, draftYear: 2026,

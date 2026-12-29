@@ -5,7 +5,7 @@
 // what's written on it is whichever of white and black can be read.
 import { getTeamData, nhlTeams } from '../data/teams';
 import { readableOn } from './a11y';
-import { JERSEYS } from '../data/jerseys';
+import { JERSEYS, jerseyOf } from '../data/jerseys';
 import { NATION } from './kits';
 
 const INK = '#14120E';
@@ -58,9 +58,7 @@ export function offerLook(teamId, league) {
 
 /** The same for a national team, with its flag. */
 export function nationLook(id, flag) {
-  const { crest: badge, boxed, home } = JERSEYS[id] || {};
-  // badge is what's on the front of its sweater (data/jerseys). boxed is one drawn on white, for a white ground only.
-  return { ...ground(...(NATION[id] || ['#1f3a68', '#FFFFFF'])), flag, sweater: home || null, badge, boxed };
+  return { ...ground(...(NATION[id] || ['#1f3a68', '#FFFFFF'])), flag, badge: JERSEYS[id]?.crest, jersey: jerseyOf(id), ink: JERSEYS[id]?.ink };
 }
 
 /** A club's crest, for a dark ground or a light one. Only the NHL's come in both. */

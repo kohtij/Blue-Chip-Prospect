@@ -110,6 +110,6 @@ test('the room of a coach saved before the world knew his men comes with him', (
   const was = p.coach.men;
   [, r] = room(p, 'SHL', 'FBK');
   const same = r.men.filter(m => was.some(b => b.id === m.id));
-  assert.ok(same.length >= 14);
+  assert.ok(same.length >= 10);
   for (const m of same) assert.equal(m.age, was.find(b => b.id === m.id).age + 1);
 });

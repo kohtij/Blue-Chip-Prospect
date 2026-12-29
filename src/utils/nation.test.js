@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createServer } from 'vite';
 
 // The club lists need Vite to load.
@@ -11,7 +12,9 @@ test('every country has its crest and both its jerseys, and no game is played in
   const all = [...T.nationalities, ...T.RIVAL_NATIONS];
   for (const { id } of all) {
     const j = D.JERSEYS[id];
-    assert.match(j?.crest || '', /^\/img\/(wiki|sl|crests)\/.+\.(svg|png|gif)$/, id);
+    assert.match(j?.crest || '', /^\/img\/(wiki|crests)\/.+\.(svg|png|gif)$/, id);
+    for (const home of [true, false]) assert.ok(fs.existsSync(`public${D.jerseyOf(id, home)}`), D.jerseyOf(id, home));
+    assert.match(j.ink, /^#[0-9A-F]{6}$/i, id);
     for (const set of [j.home, j.away]) assert.ok(set.length === 6 && set.every((c, i) => (i === 1 && c === null) || /^#[0-9A-F]{6}$/i.test(c)), id);
   }
   for (const a of all) for (const b of all) {

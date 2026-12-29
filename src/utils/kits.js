@@ -4,7 +4,7 @@
 // colours in the stripes and its crest on the chest. Everything comes off the
 // club itself (data/teams), so any club in the game has one. A national team
 // wears its flag. rink/Sweaters draws them.
-import { JERSEYS } from '../data/jerseys';
+import { JERSEYS, jerseyOf } from '../data/jerseys';
 import { getOpponentPool, getTeamData, nhlTeams } from '../data/teams';
 
 const WHITE = '#f4f6fa';
@@ -75,13 +75,11 @@ export function nationKit(id, flag, home) {
   const plain = kit(bg, color, home, [flag].filter(Boolean), true);
   const real = JERSEYS[id]?.[home ? 'home' : 'away'];
   if (!real) return plain;
-  const [body, , stripe, line, pants, helmet] = real;
+  const [body, sleeve, stripe, line, pants, helmet] = real;
   const light = luminance(body) > 0.5, dark = [body, stripe, pants].find(c => luminance(c) < 0.45) || '#111827';
-  // A crest drawn on white is only for a white jersey.
-  const { boxed, crestAway } = JERSEYS[id], crest = (!home && crestAway) || JERSEYS[id].crest, shown = crest && (!boxed || body === '#FFFFFF');
   return {
-    ...plain, ...(shown ? { crests: [crest, flag].filter(Boolean), flag: false } : {}), body, trim: stripe, second: line, pants, helmet, mark: light ? dark : body,
-    line: luminance(body) < 0.06 ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.6)', ring: lit(stripe) ? stripe : light ? dark : WHITE, ink: light ? dark : '#fff'
+    ...plain, crests: [], flag: false, jersey: jerseyOf(id, home), body, sleeve, trim: stripe, second: line, pants, helmet, mark: light ? dark : body,
+    line: luminance(body) < 0.06 ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.6)', ring: lit(stripe) && stripe !== body ? stripe : light ? dark : WHITE, ink: light ? dark : '#fff'
   };
 }
 

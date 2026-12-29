@@ -13,7 +13,8 @@ import { isDefence } from '../utils/production';
 import { buildRun } from '../utils/intlRun';
 import { grudgeAgainst, nhlSeasonsOf, onNhlContract, withTeamArticle } from '../utils/gameHelpers';
 import { rivalOf } from '../utils/peers';
-import { CAPTAIN_TASTE_LINE, captainMaterial, captainOf, captainRetires, captainTaste, lineFor, readyForTheC, roomFor } from '../utils/roster';
+import { captainTaste } from '../utils/letters';
+import { CAPTAIN_TASTE_LINE, captainMaterial, captainOf, captainRetires, lineFor, readyForTheC, roomFor } from '../utils/roster';
 import { parentOf } from '../utils/rosterMoves';
 import { boyhoodLine, boyhoodShortlist } from '../utils/boyhood';
 import { seasonYear } from '../utils/season';
@@ -249,11 +250,11 @@ export function runPostSeasonFlow(ctx, pAge, pOvr, currentLg, currentTeam, madeP
     // has given the C to somebody else unless it's the player who gets it.
     const myRoom = roomFor(player.rooms, currentTeam, currentLg);
     const oldCaptain = !player.isCaptain && captainOf(myRoom)?.age >= 33 ? captainOf(myRoom) : null;
-    const canBeCaptain = !!oldCaptain && captainMaterial(player, myRoom, currentLg) && readyForTheC(player);
+    const canBeCaptain = !!oldCaptain && captainMaterial(player, myRoom) && readyForTheC(player);
     const captainGoes = () => {
       const key = clubKey(currentTeam, currentLg);
       if (oldCaptain?.worldId) retireMan(player, oldCaptain.worldId);
-      setPlayer(p => ({ ...p, rooms: { ...p.rooms, [key]: captainRetires(p.rooms?.[key], currentLg) } }));
+      setPlayer(p => ({ ...p, rooms: { ...p.rooms, [key]: captainRetires(p.rooms?.[key]) } }));
     };
 
     // STAGE 2 / 3: THE RESOLUTION

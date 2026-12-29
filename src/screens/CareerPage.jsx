@@ -19,7 +19,8 @@ import { centralScouting } from '../utils/draftNight';
 import { classWord, flagFor, peerValue, playerCareerValue, rivalOf, rivalWhy } from '../utils/peers';
 import { isDefence } from '../utils/production';
 import { clock } from '../utils/recapStory';
-import { captainTaste, CAPTAIN_TASTE_LINE, coachFor, COACH_SYSTEMS, goaliePartner, lineFor, roomFor } from '../utils/roster';
+import { captainTaste } from '../utils/letters';
+import { CAPTAIN_TASTE_LINE, coachFor, COACH_SYSTEMS, goaliePartner, lineFor, roomFor } from '../utils/roster';
 import { seasonYear } from '../utils/season';
 
 /** Four men at most, by what they are to him: his line, the one ahead of him, and the captain. */

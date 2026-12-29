@@ -1,5 +1,5 @@
 // The men in front of the net, in the sweaters their clubs wear (utils/kits).
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { remoteImage } from '../../utils/images';
 import { FACES } from './faces';
 
@@ -17,6 +17,28 @@ export function Crest({ of, at, size = 1 }) {
   return <image href={all[n]} x={at[0] - w / 2} y={at[1] - h / 2} width={w} height={h} onError={() => setN(i => i + 1)} />;
 }
 
+/**
+ * The front of a national team's jersey, cut to the shape of the man in it: the
+ * chest off the drawing, and under it the hem, since he's shorter than it is. A
+ * goalie's padded wider, so all that fits on him is the chest.
+ * x is his left side, y the top of his chest, w how wide he is, h how tall.
+ */
+export function Front({ of, cut, x, y, w, h, chest = false }) {
+  const id = useId(), k = w / 206, hem = chest ? 0 : 45 * k;
+  const part = (top, at, high) => (
+    <svg x={x} y={at} width={w} height={high} viewBox={`68 ${top} 206 ${high / k}`}>
+      <image href={of.jersey} x="-17.5" y="-62" width="377" height="404" />
+    </svg>
+  );
+  return (
+    <g clipPath={`url(#${id})`}>
+      <clipPath id={id}><path d={cut} /></clipPath>
+      {part(chest ? 102 : 70, y, h - hem)}
+      {!chest && part(292, y + h - hem, hem)}
+    </g>
+  );
+}
+
 const GLOVE = '#2a2a2e';
 const mid = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 const to = (p) => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`;
@@ -28,6 +50,7 @@ function Arm({ of, x, elbow, hand }) {
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
       <path d={d} stroke={of.line} strokeWidth="4.9" />
       <path d={d} stroke={of.body} strokeWidth="4.2" />
+      {of.sleeve && <path d={`M ${to(top)} L ${to(mid(top, elbow, 0.45))}`} stroke={of.sleeve} strokeWidth="4.2" />}
       <g strokeWidth="4.2" strokeLinecap="butt">
         <path d={`M ${to(mid(top, elbow, 0.55))} L ${to(mid(top, elbow, 0.92))}`} stroke={of.trim} />
         <path d={`M ${to(mid(top, elbow, 0.66))} L ${to(mid(top, elbow, 0.8))}`} stroke={of.second} />
@@ -107,6 +130,8 @@ function TapedStick({ s, high, heel, tape }) {
   );
 }
 
+const TORSO = 'M -8.8 -35 Q -8.8 -38.2 -5.4 -38.4 L 5.4 -38.4 Q 8.8 -38.2 8.8 -35 L 7.8 -19.2 L -7.8 -19.2 Z';
+
 /**
  * A skater facing the play: his face, his crest, both hands on a stick that's
  * down in front of him. Drawn about his feet. side is the side his blade's on.
@@ -130,11 +155,15 @@ export function SkaterFront({ of, transform, side = 1, face = 0, look = 0, happy
       ))}
       {/* breezers, then the sweater over them */}
       <path d="M -7 -21.5 L 7 -21.5 L 7.6 -13.8 L 0.8 -13.8 L 0 -15.6 L -0.8 -13.8 L -7.6 -13.8 Z" fill={of.pants} stroke="rgba(255,255,255,0.2)" strokeWidth="0.4" />
-      <path d="M -8.8 -35 Q -8.8 -38.2 -5.4 -38.4 L 5.4 -38.4 Q 8.8 -38.2 8.8 -35 L 7.8 -19.2 L -7.8 -19.2 Z" fill={of.body} stroke={of.line} strokeWidth="0.5" />
-      <path d="M -8 -22.8 H 8 L 7.9 -20 H -7.9 Z" fill={of.trim} />
-      <path d="M -8 -21.9 H 8 V -20.9 H -8 Z" fill={of.second} />
-      <path d="M -2.8 -38.4 L 0 -35.8 L 2.8 -38.4" fill="none" stroke={of.trim} strokeWidth="0.9" />
-      <Crest of={of} at={[0, -29.6]} />
+      <path d={TORSO} fill={of.body} stroke={of.line} strokeWidth="0.5" />
+      {of.jersey ? <Front of={of} cut={TORSO} x={-8.8} y={-38.4} w={17.6} h={19.2} /> : (
+        <>
+          <path d="M -8 -22.8 H 8 L 7.9 -20 H -7.9 Z" fill={of.trim} />
+          <path d="M -8 -21.9 H 8 V -20.9 H -8 Z" fill={of.second} />
+          <path d="M -2.8 -38.4 L 0 -35.8 L 2.8 -38.4" fill="none" stroke={of.trim} strokeWidth="0.9" />
+          <Crest of={of} at={[0, -29.6]} />
+        </>
+      )}
       <Arm of={of} x={-s * 7.4} elbow={[-s * 10.6, -27.4]} hand={high} />
       <TapedStick s={s} high={high} heel={heel} tape={tape} />
       <Arm of={of} x={s * 7.4} elbow={[s * 11.4, -25]} hand={low} />

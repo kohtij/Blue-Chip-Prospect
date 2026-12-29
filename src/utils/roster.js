@@ -3,6 +3,7 @@ import { drawName, surnameOf } from '../data/names';
 import { gaussianNoise, isDefence } from './production';
 import { juniorLeagues, EXTRA_LEAGUES, LEAGUE_COUNTRY } from '../data/teams';
 import { clubKey, clubOf, hasPlayedFor } from './clubs';
+import { captainTaste, letterOrder } from './letters';
 import { archetypeTraits, archetypesFor } from '../data/archetypes';
 
 // HOW OLD A ROOM CAN BE.
@@ -114,18 +115,10 @@ export const archetypeOf = (pos, id = Math.floor(Math.random() * 12)) => (pos ==
 const LEAGUE_FLOOR = { NHL: 60, AHL: 52 };
 export const floorOf = (league) => LEAGUE_FLOOR[league] ?? 48;
 
-// The C goes to one of the club's real players: in the pro leagues a
-// captain who drops below this gives it up. Everywhere else it takes 60 to be
-// given it, and he keeps it.
-const CAPTAIN_FLOOR = { NHL: 70, AHL: 62 };
-const captainFloorOf = (league) => CAPTAIN_FLOOR[league] ?? 60;
-const keepsLetter = (m, league) => m.ovr >= (CAPTAIN_FLOOR[league] ?? 0);
-
 /**
  * Whether his room would give him the C. There is no one rule: every club and
  * every story is different, so there are several roads to it, and each club
- * leans its own way. Skill counts most everywhere. Never a goalie, and never
- * below the floor the room holds its own captain to.
+ * leans its own way. Never a goalie.
  *
  *   The best player in the room, from nineteen.
  *   A franchise pick (top ten, drafted by this club) who is already one of its
@@ -137,9 +130,6 @@ const keepsLetter = (m, league) => m.ovr >= (CAPTAIN_FLOOR[league] ?? 0);
  *   room trusts (80, or 70 at a club that picks its captain by the room),
  *   from twenty-four.
  */
-const CAPTAIN_TASTE = ['stars', 'veterans', 'room'];
-/** Which way this club leans when it hands out the C (see captainMaterial). */
-export const captainTaste = (team) => CAPTAIN_TASTE[[...String(team || '')].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % 3];
 export const CAPTAIN_TASTE_LINE = {
   stars: "The C here goes to the club's best player, however young he is.",
   veterans: 'The C here goes to someone who has been around a while.',
@@ -156,10 +146,9 @@ export const captainOf = (room) => (room?.men || []).find(m => m.captain && m.po
 export const readyForTheC = (player) => !!player.isAlternate
   || (player.seasonHistory || []).some(s => s.isAlternate || s.isCaptain) || Math.random() < 0.03;
 
-export function captainMaterial(player, room, league) {
+export function captainMaterial(player, room) {
   if (!player || player.pos === 'G') return false;
   const ovr = player.ovr || 0;
-  if (ovr < captainFloorOf(league)) return false;
   const skaters = (room?.men || []).filter(m => m.pos !== 'G');
   const above = skaters.filter(m => (m.ovr || 0) > ovr).length;
   const age = player.age || 0;
@@ -263,21 +252,16 @@ export const makeMan = (seed, { pos, strength, slot, size, league, age, avoid, t
 };
 
 /** Gives the C to somebody where nobody has it. */
-function appointCaptain(men, league) {
+function appointCaptain(men, team) {
   if (men.some(m => m.captain)) return;
-  const skaters = men.filter(m => m.pos !== 'G');
-  const eligible = skaters.filter(m => m.age >= 25 && m.ovr >= captainFloorOf(league));
-  // With nobody old and good enough, the best player takes it.
-  const next = eligible.length
-    ? [...eligible].sort((a, b) => (b.years - a.years) || (b.ovr - a.ovr))[0]
-    : [...skaters].sort((a, b) => b.ovr - a.ovr)[0];
+  const [next] = letterOrder(men, team);
   if (next) next.captain = true;
 }
 
 /** The room once its captain has retired, with the C on the next man. */
-export function captainRetires(room, league) {
+export function captainRetires(room) {
   const men = (room?.men || []).filter(m => !m.captain).map(m => ({ ...m }));
-  appointCaptain(men, league);
+  appointCaptain(men, room?.teamId);
   return { ...room, men };
 }
 
@@ -325,18 +309,14 @@ export function advanceRoom(room, { strength = 0.5, league = 'NHL', find = null 
     }
   }
 
-  // The captaincy follows the room. If the captain left, the longest-serving
-  // man with something left takes it. Never a goaltender: the league does not
-  // let one wear the C, and older saves can have one.
-  //
-  // A captain who has aged out of being one of the club's real players hands
-  // it on.
+  // The captain keeps the C for as long as he's here, and then the club picks
+  // the next one its own way. Never a goaltender: the league does not let one
+  // wear the C, and older saves can have one.
   for (const m of men) if (m.pos === 'G') m.captain = false;
-  for (const m of men) if (m.captain && !keepsLetter(m, league)) m.captain = false;
   // Whose C it was, when he has left: the summer the player can be given it (summer/letters).
   const was = captainOf(room);
   const captainLeft = was && !men.some(m => m.id === was.id) ? was.name : null;
-  appointCaptain(men, league);
+  appointCaptain(men, room.teamId);
 
   // The men who have gone are not forgotten. The ones he actually shared ice
   // with are kept, so the retirement screen can still name the man he played
@@ -394,14 +374,7 @@ export function makeRoom({ teamId, league = 'NHL', playerPos = 'C', playerAge = 
     names.add(surnameOf(men.at(-1).name));
   });
 
-  // The best man old enough to wear it, and failing that simply the best man.
-  // Sorted on ability rather than age, or a room of twenty-two-year-olds hands
-  // the letter to whichever fringe player happened to be drawn at twenty-eight.
-  // Never a goaltender, who cannot wear the C in this league.
-  const skaters = men.filter(m => m.pos !== 'G');
-  const senior = skaters.filter(m => m.age >= 25 && m.ovr >= captainFloorOf(league));
-  const cap = [...(senior.length ? senior : skaters)].sort((a, b) => b.ovr - a.ovr)[0];
-  if (cap) cap.captain = true;
+  appointCaptain(men, teamId);
 
   return { teamId, league, men, seed: size };
 }

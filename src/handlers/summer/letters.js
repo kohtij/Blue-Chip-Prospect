@@ -77,7 +77,7 @@ export function letters({
     const hist = player.seasonHistory || [], last = hist.at(-1);
     const here = hist.filter(s => s.team === player.team && s.league === 'NHL').length;
     if (last?.team === player.team && (last.games || 0) >= 30 && here >= (best ? 1 : 3)
-        && (player.relationships?.coach ?? 50) >= 45 && captainMaterial(player, room, 'NHL')
+        && (player.relationships?.coach ?? 50) >= 45 && captainMaterial(player, room)
         && readyForTheC(player) && Math.random() < (best ? 0.9 : 0.4)) {
       setActiveEvent({
         title: '👑 THE CAPTAINCY',

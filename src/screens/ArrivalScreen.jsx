@@ -9,7 +9,6 @@ import Sweater from '../home/Sweater';
 import { surnameOf } from '../data/names';
 import { getFullTeamName, goesBy, inPlace, placeOf } from '../utils/appHelpers';
 import { clubLook } from '../utils/clubLook';
-import { isImageRetry } from '../utils/images';
 import { capFanStatus, formatMoney3, ordinal, withTeamArticle } from '../utils/gameHelpers';
 import { roomFor } from '../utils/roster';
 import { seasonYear } from '../utils/season';
@@ -166,16 +165,22 @@ export function SignedScreen({ player, next, onDone }) {
 
 /** The day the letter goes on, the club's or his country's: who he is, and the front of the sweater. */
 export function LetterScreen({ player, letter, country = null, next, onDone }) {
-  const [noCrest, setNoCrest] = useState(false);
   const { team, league } = player;
   const look = country ? country.look : clubLook(team, league), captain = letter === 'C';
   const whose = country ? country.name : withTeamArticle(getFullTeamName(team, league), league);
   const art = (
     <div className="relative w-[250px] web:w-[540px]">
-      <Sweater letter={letter} look={look} className="w-full h-auto" />
-      {country && (noCrest || !look.badge) ? <img src={look.flag} alt="" className="absolute left-1/2 -translate-x-1/2 top-[42%] w-[27%] border-2 border-white" />
-        : country ? <img src={look.badge} alt="" onError={e => isImageRetry(e) || setNoCrest(true)} className={`absolute left-1/2 -translate-x-1/2 top-[41%] w-[33%] h-[23%] object-contain ${look.boxed ? 'mix-blend-multiply' : ''}`} />
-        : <Crest team={team} league={league} on={look} alt="" className="absolute left-1/2 -translate-x-1/2 top-[41%] w-[33%] h-[23%]" />}
+      {country ? (
+        <svg viewBox="-17.5 -62 377 404" role="img" aria-label={`${country.name}'s home jersey with the ${letter} on the front`} className="block w-full h-auto">
+          <image href={look.jersey} x="-17.5" y="-62" width="377" height="404" />
+          <text x="241" y="75" textAnchor="middle" fill={look.ink} style={{ fontSize: 38, fontWeight: 900 }}>{letter}</text>
+        </svg>
+      ) : (
+        <>
+          <Sweater letter={letter} look={look} className="w-full h-auto" />
+          <Crest team={team} league={league} on={look} alt="" className="absolute left-1/2 -translate-x-1/2 top-[41%] w-[33%] h-[23%]" />
+        </>
+      )}
     </div>
   );
   return (

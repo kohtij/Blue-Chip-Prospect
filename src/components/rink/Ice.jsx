@@ -24,7 +24,7 @@ import {
 } from './geometry';
 import { along, easeOut, mix } from '../../utils/play';
 import { Sides } from './sides';
-import { Crest } from './Sweaters';
+import { Crest, Front } from './Sweaters';
 import Arena from './Arena';
 import { Game } from '../minigame/frame';
 
@@ -275,11 +275,18 @@ export function Goalie({ shift = 0, down = false, reach = null, wears = null, cr
       <path d={`M ${cx + sw - 1.6} ${shoulderY + 2} L ${bx - 1.2} ${by + 0.8}`}
             stroke={c.sweater} strokeWidth="4.4" strokeLinecap="round" />
       <path d={sweater} fill={c.sweater} stroke={c.line} strokeWidth="0.5" />
-      {/* the stripe at the hem, and the shoulder yoke */}
-      <path d={`M ${cx - sw + 0.6} ${hem - 3.6} L ${cx + sw - 0.6} ${hem - 3.6} L ${cx + sw - 0.7} ${hem - 2.2} L ${cx - sw + 0.7} ${hem - 2.2} Z`}
-            fill={c.stripe} />
-      <path d={`M ${cx - sw + 2.2} ${shoulderY + 1.6} Q ${cx} ${shoulderY + 3.4} ${cx + sw - 2.2} ${shoulderY + 1.6}`}
-            fill="none" stroke={c.stripe} strokeWidth="0.7" />
+      {/* a national team's is drawn already, crest and all */}
+      {wears?.jersey ? (
+        <g transform={mirrored ? `translate(${2 * cx} 0) scale(-1 1)` : undefined}><Front of={wears} cut={sweater} x={cx - sw} y={shoulderY} w={sw * 2} h={hem - shoulderY} chest /></g>
+      ) : (
+        <>
+          {/* the stripe at the hem, and the shoulder yoke */}
+          <path d={`M ${cx - sw + 0.6} ${hem - 3.6} L ${cx + sw - 0.6} ${hem - 3.6} L ${cx + sw - 0.7} ${hem - 2.2} L ${cx - sw + 0.7} ${hem - 2.2} Z`}
+                fill={c.stripe} />
+          <path d={`M ${cx - sw + 2.2} ${shoulderY + 1.6} Q ${cx} ${shoulderY + 3.4} ${cx + sw - 2.2} ${shoulderY + 1.6}`}
+                fill="none" stroke={c.stripe} strokeWidth="0.7" />
+        </>
+      )}
 
       {crest && <g transform={`translate(${cx} ${shoulderY + 6.3}) scale(${mirrored ? -1 : 1} 1)`}>{crest}</g>}
 

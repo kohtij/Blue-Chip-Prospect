@@ -65,13 +65,17 @@ console.log(`\n${wanted.size} images in the game, ${wanted.size - todo.length} a
 
 const failed = [];
 let done = 0;
+const TRIES = 6;
 async function get(p) {
   const url = remoteOf(p);
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= TRIES; attempt++) {
+    let wait = 800 * attempt;
     try {
       // Wikipedia turns away requests that don't say who's asking.
       const res = await fetch(url, { headers: { 'User-Agent': 'BlueChipProspect/1.0 (image download for a hockey game)' } });
       if (res.status === 404) throw new Error('not found (404)');
+      // Wikipedia asks for a pause after a few at once, and says how long.
+      if (res.status === 429) wait = Math.min(60, +res.headers.get('retry-after') || 5 * attempt) * 1000;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const file = fileOf(p);
       fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -80,15 +84,15 @@ async function get(p) {
       if (done % 25 === 0) console.log(`  ${done} of ${todo.length}`);
       return;
     } catch (e) {
-      if (attempt === 3 || /404/.test(e.message)) { failed.push(`${p}  (${e.message})`); return; }
-      await new Promise(r => setTimeout(r, 800 * attempt));
+      if (attempt === TRIES || /404/.test(e.message)) { failed.push(`${p}  (${e.message})`); return; }
+      await new Promise(r => setTimeout(r, wait));
     }
   }
 }
 
 // A few at a time, to be polite to the servers.
 const queue = [...todo];
-await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length) await get(queue.shift()); }));
+await Promise.all(Array.from({ length: 3 }, async () => { while (queue.length) await get(queue.shift()); }));
 
 console.log(`\nDownloaded ${done}. ${failed.length ? `${failed.length} couldn't be downloaded:` : 'Nothing failed.'}`);
 failed.forEach(f => console.log(`  • ${f}`));
