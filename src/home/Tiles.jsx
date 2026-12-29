@@ -54,9 +54,9 @@ const YearTile = ({ n, label, big, img, crest, line, look, won, half, end }) => 
   return (
     <li className={`flex items-center gap-4 web:block web:min-h-[200px] web:grow min-w-0 px-4 py-3.5 web:px-6 web:py-[22px] ${half ? 'web:basis-[45%]' : 'web:basis-[31%]'} ${end ? 'web:bleed-right web:!pr-10' : ''}`} style={ground(won ? look : { bg: n % 2 ? '#E3EAF2' : '#FFFFFF', fg: '#14120E' })}>
       {mark && (
-        <div className="max-web:w-[84px] shrink-0 web:h-[72px] web:mb-3 flex items-center">
+        <div className="max-web:w-[84px] max-web:justify-center max-web:text-center shrink-0 web:h-[72px] web:mb-3 flex items-center">
           {crest ? <Crest {...crest} on={won ? look : 'light'} className="w-[56px] h-[56px] web:w-[74px] web:h-[70px]" />
-            : img ? <img src={img} alt="" className="h-[62px] max-w-[70px] web:h-[74px] object-contain object-left" />
+            : img ? <img src={img} alt="" className="h-[62px] max-w-[70px] web:h-[74px] object-contain web:object-left" />
               : <b className={`wide leading-none ${String(big).length > 5 ? 'text-[18px] web:text-[34px]' : String(big).length > 4 ? 'text-[21px] web:text-[42px] whitespace-nowrap' : String(big).length > 3 ? 'text-[27px] web:text-[42px] whitespace-nowrap' : 'text-[36px] web:text-[54px] whitespace-nowrap'}`}>{big}</b>}
         </div>
       )}

@@ -217,7 +217,7 @@ export default function ZoneBattleGame({ player, onComplete, difficulty = 0 }) {
                says that now. */
             <div className="hi-row"><b>Tip</b><span className="hi-bar"><i className={inLane ? 'good' : ''} style={{ width: `${hold}%` }} /></span><strong>{Math.round(hold)}%</strong></div>
           }
-          right={status === 'live' ? <Clock msLeft={msLeft} msTotal={RUN_MS} /> : null}
+          right={<Clock msLeft={msLeft} msTotal={RUN_MS} />}
         />
       }
       verdict={

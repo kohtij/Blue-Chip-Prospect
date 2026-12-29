@@ -250,7 +250,7 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
   .hi .hi-panel { padding: 18px 16px 18px; }
   .hi .hi-head { display: flex; align-items: center; gap: 12px; }
   .hi .hi-head img { width: 62px; height: 48px; flex-shrink: 0; }
-  .hi .hi-sides { gap: 8px; font-size: 15px; }
+  .hi .hi-sides { gap: 8px; font-size: 15px; flex-shrink: 0; }
   .hi .hi-sides.two img { width: 50px; height: 42px; }
   .hi .hi-head .hi-sides img.hi-flag { width: 48px; height: auto; }
   .hi .hi-when { display: block; margin-top: 4px; font-size: 15px; }
@@ -291,7 +291,8 @@ button.hi-btn:active:enabled, .hi-scrub [aria-current=true] { background: var(--
   .hi .hi-event span { display: block; margin-top: 6px; }
   .hi .hi-event strong { font-size: 44px; white-space: nowrap; }
   .hi .hi-event span { font-size: 16px; }
-  .hi .hi-key strong { margin-left: auto; font-size: 19px; }
+  .hi .hi-key { gap: 8px; flex-wrap: nowrap; white-space: nowrap; }
+  .hi .hi-key strong { margin-left: auto; font-size: 16px; line-height: 26px; }
   .hi .hi-shots i { height: 18px; }
   .hi .hi-meter { padding: 14px 16px 0; }
   .hi .hi-tries div { padding: 0 8px; font-size: 14px; }

@@ -396,7 +396,8 @@ export default function PlayoffsScreen() {
             </div>
             <div data-still className="flex-1 min-w-0" aria-live="polite">
               <Title size={54} phone={27}>{heading}</Title>
-              <p className="mt-1.5 web:mt-2.5 text-[16px] web:text-[20px] leading-[1.42] font-semibold">{say(line)}</p>
+              {/* On a phone it's over the cards, so it always has room for three lines and they stay where they are. */}
+              <p className="mt-1.5 web:mt-2.5 max-web:min-h-[3lh] text-[16px] web:text-[20px] leading-[1.42] font-semibold">{say(line)}</p>
               <div className="max-web:hidden">{under(action)}</div>
             </div>
           </Band>

@@ -120,7 +120,7 @@ export default function AllStarHardestShot({ onComplete, strategy }) {
       caption="Either side of the green leaks power."
     >
       <Surface view={MOUTH_FAR_VIEW}>
-        <g transform={`translate(${jolt} ${jolt * 0.5})`}>
+        <g transform={`translate(0 ${jolt})`}>
           <AllStarIce size={SIZE} top={TOP} circles hit={shot && landed > 0 ? [...aim, netGive(landed) * mix(0.8, 2, span(speed, 82, 106))] : null}>
             {shot && landed > 0 && <Puck at={[aim[0], mix(aim[1], MOUTH.yBot - 2.4, easeBoth(landed) ** 2)]} r={2} />}
           </AllStarIce>

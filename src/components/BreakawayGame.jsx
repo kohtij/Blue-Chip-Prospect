@@ -156,9 +156,8 @@ function OneBreakaway({ tally,  player, onComplete, difficulty = 0 }) {
             {phase === 'setup' ? "He's over the line" : lean ? 'Cheating a side' : 'Square to the shooter'}
           </span>}
           right={phase === 'setup' ? <Clock msLeft={setupLeft} msTotal={setupMs} /> : (
-            <span className="hi-say">
-              {over ? null : phase === 'deking' ? 'He has moved' : 'Closing'}
-            </span>
+            // A row like the clock it takes over from, so the panel keeps its height.
+            <div className="hi-row"><span>{over ? null : phase === 'deking' ? 'He has moved' : 'Closing'}</span></div>
           )}
         />
       }

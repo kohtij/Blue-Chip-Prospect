@@ -21,6 +21,8 @@ export function Stage({ hud, above, children, verdict, caption, ask, keys, how, 
   // The last line keeps its room once the result is in, so nothing moves.
   const [kept, setKept] = useState(caption);
   if (caption && caption !== kept) setKept(caption);
+  // What to do, as it was at the start. Hidden after that, it keeps its height, so nothing under it moves.
+  const [opening] = useState(how || caption);
   const ice = useRef(null);
   // Once it's under way, the page moves only as far as it takes to have the ice
   // and the buttons on screen.
@@ -36,7 +38,7 @@ export function Stage({ hud, above, children, verdict, caption, ask, keys, how, 
     <div className={`hi-gate ${at}`}><button type="button" data-play onClick={g.go}>{g.still ? g.start : 'Carry On'} <Arrow /></button></div>
   );
   // On a phone what to do stands in the panel, on the rows that wait for the start.
-  const before = !ask && (how || caption) && <p className="hi-before" style={{ visibility: g.still ? 'visible' : 'hidden' }}>{how || caption}</p>;
+  const before = !ask && opening && <p className="hi-before" style={{ visibility: g.still ? 'visible' : 'hidden' }}>{opening}</p>;
   return (
     <div className={`hi ${g.still ? 'wait' : ''} ${g.club.fg === '#FFFFFF' ? 'dark' : ''}`} style={{ '--club': g.club.bg, '--on': g.club.fg }}>
       <div className="hi-panel">

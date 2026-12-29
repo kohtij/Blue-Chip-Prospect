@@ -22,7 +22,7 @@ export const SHAPES = {
   fastestSkater: { narrow: 0.5, start: 'On the Clock' },
   accuracy: { start: 'On the Clock', below: 0 },
   saveStreak: { start: 'In the Net', below: 0 },
-  hardestShot: { narrow: 0.74, below: 240 },
+  hardestShot: { narrow: 0.74, tall: true, below: 240 },
   deflect: { start: 'Get Set' },
   challenge: { narrow: 0.66, below: 180, start: 'See the Replay' },
   whiteboard: { narrow: 0.7, wide: 0.675, below: 74, also: 0.33, start: 'Take the Timeout' },
