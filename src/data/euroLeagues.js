@@ -94,7 +94,7 @@ export const j18Teams = [
   { id: 'SSK-J18', place: 'Södertälje', name: 'Södertälje SK J18', bg: '#002653', color: '#016FBB', conf: 'North', seniorId: 'SSK', logo: T + 's%C3%B6dert%C3%A4lje_sk_j18.png' },
   { id: 'ALM-J18', place: 'Uppsala', name: 'Almtuna IS J18', bg: '#DC002D', color: '#FDEA00', conf: 'North', seniorId: 'ALM', logo: T + 'almtuna_is_j18.png' },
   { id: 'FBK-J18', place: 'Karlstad', name: 'Färjestad BK J18', bg: '#009C5F', color: '#FDD324', conf: 'South', seniorId: 'FBK', logo: T + 'f%C3%A4rjestads_bk_j18.png' },
-  { id: 'FHC-J18', place: 'Gothenburg', name: 'Frölunda HC J18', bg: '#0D1712', color: '#586B5B', conf: 'South', seniorId: 'FHC', logo: T + 'fr%C3%B6lunda_hc_j18.png' },
+  { id: 'FHC-J18', place: 'Gothenburg', name: 'Frölunda HC J18', bg: '#0D1712', color: '#586B5B', conf: 'South', seniorId: 'FHC', logo: '/img/crests/frolunda.png' },
   { id: 'HV71-J18', place: 'Jönköping', name: 'HV71 J18', bg: '#F2D643', color: '#02367A', conf: 'South', seniorId: 'HV71', logo: T + 'hv71_j18.png' },
   { id: 'LHC-J18', place: 'Linköping', name: 'Linköping HC J18', bg: '#742049', color: '#DBDADE', conf: 'South', seniorId: 'LHC', logo: T + 'link%C3%B6ping_hc_j18.png' },
   { id: 'VHK-J18', place: 'Växjö', name: 'Växjö Lakers J18', bg: '#EA7337', color: '#D2A46B', conf: 'South', seniorId: 'VHK', logo: T + 'v%C3%A4xj%C3%B6_lakers_hc_j18.png' },

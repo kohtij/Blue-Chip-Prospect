@@ -203,7 +203,7 @@ export const AHL_CLUB_RECORDS = {
  *
  * QuantHockey keeps a club's seasons under the name it plays as now, with some
  * of its old names folded in and some not: Gatineau's book has the Hull years
- * in it, and Charlottetown's has the PEI Rocket's, but Acadie-Bathurst's starts
+ * in it, and Charlottetown's has the PEI Rocket's, but Newfoundland's starts
  * in Bathurst, without the Laval years that make Mario Lemieux's 282 points a
  * franchise record. Lemieux is in the league book either way.
  *

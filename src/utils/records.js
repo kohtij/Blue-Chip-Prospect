@@ -23,7 +23,7 @@ import { CLUB_RECORDS, LEAGUE_RECORDS } from '../data/hockeyRecords';
 //      is ninety and Edmonton's is two hundred and fifteen. Where he signs
 //      decides whether his name can ever go on that wall, which is a more
 //      interesting fact about a career than a uniform bar would have been.
-//      Junior is where this bites hardest: Mississauga's club record is
+//      Junior is where this bites hardest: Brampton's club record is
 //      eighty-two points and Windsor's is a hundred and fifty-three, and a
 //      sixteen-year-old does not choose which one drafts him.
 //

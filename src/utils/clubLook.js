@@ -61,8 +61,8 @@ export function nationLook(id, flag) {
   return { ...ground(...(NATION[id] || ['#1f3a68', '#FFFFFF'])), flag, badge: JERSEYS[id]?.crest, jersey: jerseyOf(id), ink: JERSEYS[id]?.ink };
 }
 
-/** A club's crest, for a dark ground or a light one. Only the NHL's come in both. */
+/** A club's crest, for a dark ground or a light one. The NHL's come in both, and so does any with a logoDark in data/teams. */
 export function crestOn(teamId, league, dark) {
-  if (league !== 'NHL' || !nhlTeams.some(t => t.id === teamId)) return getTeamData(teamId, league)?.logo || null;
+  if (league !== 'NHL' || !nhlTeams.some(t => t.id === teamId)) { const t = getTeamData(teamId, league); return (dark && t?.logoDark) || t?.logo || null; }
   return `/img/nhl/logos/nhl/svg/${teamId}_${dark ? 'dark' : 'light'}.svg${BOX[teamId] ? `#svgView(viewBox(${BOX[teamId]}))` : ''}`;
 }

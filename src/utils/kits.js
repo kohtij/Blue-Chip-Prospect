@@ -44,7 +44,7 @@ export function clubKit(teamId, league, home) {
   const team = getTeamData(teamId, league);
   // NHL.com draws every crest twice, one for dark cloth and one for light.
   const nhl = league === 'NHL' && nhlTeams.some(t => t.id === teamId);
-  const crests = [nhl && `/img/nhl/logos/nhl/svg/${teamId}_${home ? 'dark' : 'light'}.svg`, team?.logo].filter(Boolean);
+  const crests = [nhl && `/img/nhl/logos/nhl/svg/${teamId}_${home ? 'dark' : 'light'}.svg`, (home && team?.logoDark) || team?.logo].filter(Boolean);
   return { ...kit(team?.bg, team?.color, home, crests), nhl };
 }
 
