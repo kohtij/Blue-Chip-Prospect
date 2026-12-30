@@ -1,5 +1,23 @@
-/** The back of a sweater on its hanger, in a club's colours, with a name and a number. With a letter it's the front, and the crest is laid over it (LetterScreen). A national team's is a drawing of its own (data/jerseys). */
-export default function Sweater({ name, number, letter, look, className = '' }) {
+import { clubJersey } from '../utils/jersey';
+import JerseyArt from './Jersey';
+
+/** The back of a club's home sweater on its hanger, with a name and a number, or the front of it with a letter. A club without a real one (data/clubJerseys) has its colours, and its crest is laid over the front (LetterScreen). A national team's is a drawing of its own (data/jerseys). */
+export default function Sweater({ team, league, name, number, letter, look, className = '' }) {
+  const real = clubJersey(team, league, true, !letter);
+  if (real) {
+    const sewn = (of, width) => ({ textAnchor: 'middle', fill: of.fill, stroke: of.edge, strokeWidth: width, strokeLinejoin: 'round' });
+    return (
+      <svg viewBox="-17.5 -62 377 404" role="img" aria-label={letter ? `A sweater with the ${letter} on the front` : `A sweater with ${name}, number ${number}, on the back`} className={className}>
+        <JerseyArt art={real.art} patch={real.patch} />
+        {letter ? <text x="241" y="75" {...sewn(real.letter, 5)} style={{ fontSize: 38, fontWeight: 900, paintOrder: 'stroke' }}>{letter}</text> : (
+          <>
+            <text x="171" y="99" {...sewn(real.number, 6)} textLength={name.length > 11 ? 156 : undefined} lengthAdjust="spacingAndGlyphs" className="head" style={{ fontSize: 28, letterSpacing: '.02em', paintOrder: 'stroke' }}>{name}</text>
+            <text x="171" y="208" {...sewn(real.number, 12)} style={{ fontSize: 112, fontWeight: 900, fontStretch: '104%', letterSpacing: '-.045em', paintOrder: 'stroke' }}>{number}</text>
+          </>
+        )}
+      </svg>
+    );
+  }
   const cut = 'M152 92L112 108Q84 118 74 148L36 300L92 318L116 226V392H284V226L308 318L364 300L326 148Q316 118 288 108L248 92Q200 116 152 92Z';
   const body = look.bg, trim = look.edge, stripe = look.fg === '#FFFFFF' ? '#FFFFFF' : '#14120E';
   return (

@@ -13,6 +13,7 @@ import { capFanStatus, formatMoney3, ordinal, withTeamArticle } from '../utils/g
 import { roomFor } from '../utils/roster';
 import { seasonYear } from '../utils/season';
 import { freeNumber, numbersLike, withNumber } from '../utils/sweater';
+import { CLUB_JERSEYS } from '../data/clubJerseys';
 import { bannersOf, retiredFor } from '../data/retiredNumbers';
 
 const WATCH = 40000, SALE = 60000;
@@ -93,7 +94,7 @@ export function NumberScreen({ player, issue, onDone }) {
     setWent(yes ? 'his' : 'kept');
   };
   const wear = (n) => onDone(withNumber(now, n));
-  const shirt = (name, n) => <Sweater name={name} number={n} look={look} className="mx-auto w-[200px] h-[210px] web:w-[310px] web:h-[325px]" />;
+  const shirt = (name, n) => <Sweater team={team} league={league} name={name} number={n} look={look} className="mx-auto w-[200px] h-[210px] web:w-[310px] web:h-[325px]" />;
   const page = (art, title, text, right) => (
     <Page alone>
       <Split look={panel} story={<>{art}<Title size={68} phone={38} className="mt-3 web:mt-5">{title}</Title><Lead className="web:!mt-4 web:!text-[20px]">{text}</Lead></>}>{right}</Split>
@@ -177,8 +178,8 @@ export function LetterScreen({ player, letter, country = null, next, onDone }) {
         </svg>
       ) : (
         <>
-          <Sweater letter={letter} look={look} className="w-full h-auto" />
-          <Crest team={team} league={league} on={look} alt="" className="absolute left-1/2 -translate-x-1/2 top-[41%] w-[33%] h-[23%]" />
+          <Sweater team={team} league={league} letter={letter} look={look} className="w-full h-auto" />
+          {!CLUB_JERSEYS[league]?.[team] && <Crest team={team} league={league} on={look} alt="" className="absolute left-1/2 -translate-x-1/2 top-[41%] w-[33%] h-[23%]" />}
         </>
       )}
     </div>

@@ -1,5 +1,6 @@
 // The men in front of the net, in the sweaters their clubs wear (utils/kits).
 import { useId, useState } from 'react';
+import JerseyArt from '../../home/Jersey';
 import { remoteImage } from '../../utils/images';
 import { FACES } from './faces';
 
@@ -18,7 +19,7 @@ export function Crest({ of, at, size = 1 }) {
 }
 
 /**
- * The front of a national team's jersey, cut to the shape of the man in it: the
+ * The front of a real jersey, cut to the shape of the man in it: the
  * chest off the drawing, and under it the hem, since he's shorter than it is. A
  * goalie's padded wider, so all that fits on him is the chest.
  * x is his left side, y the top of his chest, w how wide he is, h how tall.
@@ -27,7 +28,7 @@ export function Front({ of, cut, x, y, w, h, chest = false }) {
   const id = useId(), k = w / 206, hem = chest ? 0 : 45 * k;
   const part = (top, at, high) => (
     <svg x={x} y={at} width={w} height={high} viewBox={`68 ${top} 206 ${high / k}`}>
-      <image href={of.jersey} x="-17.5" y="-62" width="377" height="404" />
+      <JerseyArt art={of.jersey} patch={of.patch} />
     </svg>
   );
   return (
@@ -49,7 +50,7 @@ function Arm({ of, x, elbow, hand }) {
   return (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
       <path d={d} stroke={of.line} strokeWidth="4.9" />
-      <path d={d} stroke={of.body} strokeWidth="4.2" />
+      <path d={d} stroke={of.arms || of.body} strokeWidth="4.2" />
       {of.sleeve && <path d={`M ${to(top)} L ${to(mid(top, elbow, 0.45))}`} stroke={of.sleeve} strokeWidth="4.2" />}
       <g strokeWidth="4.2" strokeLinecap="butt">
         <path d={`M ${to(mid(top, elbow, 0.55))} L ${to(mid(top, elbow, 0.92))}`} stroke={of.trim} />

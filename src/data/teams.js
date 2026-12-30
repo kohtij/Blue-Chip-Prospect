@@ -528,7 +528,7 @@ export const ahlTeams = [
   { id: 'COL_AHL', conf: 'West', div: 'Pacific', city: 'Colorado', name: 'Eagles', bg: '#12368B', color: '#FFD457', rival: 'TUC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/colorado_eagles.png' },
   { id: 'HSK', conf: 'West', div: 'Pacific', city: 'Henderson', name: 'Silver Knights', bg: '#333F48', color: '#B3A369', rival: 'COL_AHL', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/henderson_silver_knights.png' },
   { id: 'SJS_AHL', conf: 'West', div: 'Pacific', city: 'San Jose', name: 'Barracuda', bg: '#006D75', color: '#EA6D13', rival: 'ONT', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/San_Jose_Barracuda.png' },
-  { id: 'TUC', conf: 'West', div: 'Pacific', city: 'Tucson', name: 'Roadrunners', bg: '#8C2633', color: '#382888', rival: 'COL_AHL', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/Tucson_Roadrunners.png' }
+  { id: 'TUC', conf: 'West', div: 'Pacific', city: 'Tucson', name: 'Roadrunners', bg: '#8C2633', color: '#B07548', rival: 'COL_AHL', logo: '/img/crests/tucson_roadrunners.png' }
 ];
 
 // ==========================================
@@ -540,11 +540,11 @@ export const ncaaTeams = [
   { id: 'BU', ncaaConf: 'Hockey East', name: 'Boston University Terriers', bg: '#CC0000', color: '#FFFFFF', rival: 'BC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/boston_university_terriers.png' },
   { id: 'UCONN', ncaaConf: 'Hockey East', name: 'UConn Huskies', bg: '#000E2F', color: '#FFFFFF', rival: 'UMASS', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/connecticut_huskies.png' },
   { id: 'MAINE', ncaaConf: 'Hockey East', name: 'Maine Black Bears', bg: '#003263', color: '#B0D7FF', rival: 'UNH', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/maine_black_bears.png' },
-  { id: 'UMASS', ncaaConf: 'Hockey East', name: 'UMass Minutemen', bg: '#881C1C', color: '#FFFFFF', rival: 'UML', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/umass_minutemen.png' },
+  { id: 'UMASS', ncaaConf: 'Hockey East', name: 'UMass Minutemen', bg: '#881C1C', color: '#FFFFFF', rival: 'UML', logo: '/img/crests/umass_minutemen.png' },
   { id: 'UML', ncaaConf: 'Hockey East', name: 'UMass Lowell River Hawks', bg: '#003E7E', color: '#C8102E', rival: 'UMASS', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/umass_lowell_river_hawks.png' },
   { id: 'MER', ncaaConf: 'Hockey East', name: 'Merrimack Warriors', bg: '#002855', color: '#F3A900', rival: 'UML', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/merrimack_warriors.png' },
   { id: 'UNH', ncaaConf: 'Hockey East', name: 'New Hampshire Wildcats', bg: '#041E42', color: '#FFFFFF', rival: 'MAINE', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/new_hampshire_wildcats.png' },
-  { id: 'NU', ncaaConf: 'Hockey East', name: 'Northeastern Huskies', bg: '#CC0000', color: '#000000', rival: 'BU', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/northeastern_huskies.png' },
+  { id: 'NU', ncaaConf: 'Hockey East', name: 'Northeastern Huskies', bg: '#CC0000', color: '#000000', rival: 'BU', logo: '/img/crests/northeastern_huskies.png' },
   { id: 'PROV', ncaaConf: 'Hockey East', name: 'Providence Friars', bg: '#000000', color: '#FFFFFF', rival: 'BC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/providence_friars.png' },
   { id: 'UVM', ncaaConf: 'Hockey East', name: 'Vermont Catamounts', bg: '#005710', color: '#FFC72C', rival: 'UNH', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/vermont_catamounts.png' },
 
@@ -558,58 +558,58 @@ export const ncaaTeams = [
   { id: 'WIS', ncaaConf: 'Big Ten', name: 'Wisconsin Badgers', bg: '#C5050C', color: '#FFFFFF', rival: 'MINN', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/wisconsin_badgers.png' },
 
   // NCHC
-  { id: 'CC', ncaaConf: 'NCHC', name: 'Colorado College Tigers', bg: '#000000', color: '#F3A900', rival: 'DU', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/colorado_college_tigers.png' },
-  { id: 'DU', ncaaConf: 'NCHC', name: 'Denver Pioneers', bg: '#8B2332', color: '#8B6F4E', rival: 'CC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/denver_pioneers.png' },
+  { id: 'CC', ncaaConf: 'NCHC', name: 'Colorado College Tigers', bg: '#000000', color: '#F3A900', rival: 'DU', logo: '/img/crests/colorado_college_tigers.png' },
+  { id: 'DU', ncaaConf: 'NCHC', name: 'Denver Pioneers', bg: '#8B2332', color: '#8B6F4E', rival: 'CC', logo: '/img/crests/denver_pioneers.png' },
   { id: 'MIA', ncaaConf: 'NCHC', name: 'Miami RedHawks', bg: '#B61E2E', color: '#000000', rival: 'WMU', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/miami_redhawks.png' },
   { id: 'UMD', ncaaConf: 'NCHC', name: 'Minnesota Duluth Bulldogs', bg: '#7A0019', color: '#FFCC33', rival: 'MINN', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/minnesota-duluth_bulldogs.png' },
   { id: 'UND', ncaaConf: 'NCHC', name: 'North Dakota Fighting Hawks', bg: '#009A44', color: '#000000', rival: 'MINN', logo: '/img/crests/north_dakota.png' },
   { id: 'OMA', ncaaConf: 'NCHC', name: 'Omaha Mavericks', bg: '#000000', color: '#D71920', rival: 'UND', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/nebraska-omaha_mavericks.png' },
   { id: 'SCSU', ncaaConf: 'NCHC', name: 'St. Cloud State Huskies', bg: '#A10214', color: '#000000', rival: 'UMD', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/st__cloud_state_huskies.png' },
-  { id: 'WMU', ncaaConf: 'NCHC', name: 'Western Michigan Broncos', bg: '#532E1C', color: '#F1B82D', rival: 'MIA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/western_michigan_broncos.png' },
+  { id: 'WMU', ncaaConf: 'NCHC', name: 'Western Michigan Broncos', bg: '#532E1C', color: '#F1B82D', rival: 'MIA', logo: '/img/crests/western_michigan_broncos.png' },
 
   // ECAC
-  { id: 'BRN', ncaaConf: 'ECAC', name: 'Brown Bears', bg: '#4E3629', color: '#C00404', rival: 'YALE', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/brown_bears.png' },
+  { id: 'BRN', ncaaConf: 'ECAC', name: 'Brown Bears', bg: '#4E3629', color: '#C00404', rival: 'YALE', logo: '/img/crests/brown_bears.png' },
   { id: 'CLK', ncaaConf: 'ECAC', name: 'Clarkson Golden Knights', bg: '#00553F', color: '#FFD204', rival: 'SLU', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/clarkson_golden_knights.png' },
-  { id: 'COLG', ncaaConf: 'ECAC', name: 'Colgate Raiders', bg: '#821019', color: '#FFFFFF', rival: 'COR', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/colgate_raiders.png' },
+  { id: 'COLG', ncaaConf: 'ECAC', name: 'Colgate Raiders', bg: '#821019', color: '#FFFFFF', rival: 'COR', logo: '/img/crests/colgate_raiders.png' },
   { id: 'COR', ncaaConf: 'ECAC', name: 'Cornell Big Red', bg: '#B31B1B', color: '#FFFFFF', rival: 'HAR', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/cornell_big_red.png' },
   { id: 'DAR', ncaaConf: 'ECAC', name: 'Dartmouth Big Green', bg: '#00693E', color: '#FFFFFF', rival: 'HAR', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/dartmouth_big_green.png' },
   { id: 'HAR', ncaaConf: 'ECAC', name: 'Harvard Crimson', bg: '#A51C30', color: '#FFFFFF', rival: 'YALE', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/harvard_crimson.png' },
   { id: 'PRI', ncaaConf: 'ECAC', name: 'Princeton Tigers', bg: '#FF6000', color: '#000000', rival: 'COR', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/princeton_tigers.png' },
-  { id: 'QU', ncaaConf: 'ECAC', name: 'Quinnipiac Bobcats', bg: '#0A2240', color: '#EAAA00', rival: 'YALE', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/quinnipiac_bobcats.png' },
+  { id: 'QU', ncaaConf: 'ECAC', name: 'Quinnipiac Bobcats', bg: '#0A2240', color: '#EAAA00', rival: 'YALE', logo: '/img/crests/quinnipiac_bobcats.png' },
   { id: 'RPI', ncaaConf: 'ECAC', name: 'RPI Engineers', bg: '#E2231A', color: '#000000', rival: 'UNI', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/rpi_engineers.png' },
   { id: 'SLU', ncaaConf: 'ECAC', name: 'St. Lawrence Saints', bg: '#AF1E2D', color: '#41273B', rival: 'CLK', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/st__lawrence_saints.png' },
-  { id: 'UNI', ncaaConf: 'ECAC', name: 'Union Garnet Chargers', bg: '#822433', color: '#FFFFFF', rival: 'RPI', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/union_garnet_chargers.png' },
-  { id: 'YALE', ncaaConf: 'ECAC', name: 'Yale Bulldogs', bg: '#0F4D92', color: '#FFFFFF', rival: 'HAR', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/yale_bulldogs.png' },
+  { id: 'UNI', ncaaConf: 'ECAC', name: 'Union Garnet Chargers', bg: '#822433', color: '#FFFFFF', rival: 'RPI', logo: '/img/crests/union_garnet_chargers.png' },
+  { id: 'YALE', ncaaConf: 'ECAC', name: 'Yale Bulldogs', bg: '#0F4D92', color: '#FFFFFF', rival: 'HAR', logo: '/img/crests/yale_bulldogs.png' },
 
   // CCHA
-  { id: 'AUG', ncaaConf: 'CCHA', name: 'Augustana Vikings', bg: '#002D62', color: '#FFC72C', rival: 'BSU', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/augustana_vikings.png' },
+  { id: 'AUG', ncaaConf: 'CCHA', name: 'Augustana Vikings', bg: '#002D62', color: '#FFC72C', rival: 'BSU', logo: '/img/crests/augustana_vikings.png' },
   { id: 'BSU', ncaaConf: 'CCHA', name: 'Bemidji State Beavers', bg: '#004D44', color: '#FFFFFF', rival: 'MSU', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/bemidji_state_beavers.png' },
   { id: 'BGSU', ncaaConf: 'CCHA', name: 'Bowling Green Falcons', bg: '#4F2C1D', color: '#FF7300', rival: 'MIA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/bowling_green_falcons.png' },
   { id: 'FSU', ncaaConf: 'CCHA', name: 'Ferris State Bulldogs', bg: '#BA0C2F', color: '#FFD100', rival: 'LSSU', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/ferris_state_bulldogs.png' },
   { id: 'LSSU', ncaaConf: 'CCHA', name: 'Lake Superior State Lakers', bg: '#003F87', color: '#FFC61E', rival: 'MTU', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/lake_superior_lakers.png' },
-  { id: 'MTU', ncaaConf: 'CCHA', name: 'Michigan Tech Huskies', bg: '#000000', color: '#FFCD00', rival: 'NMU', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/michigan_tech_huskies.png' },
+  { id: 'MTU', ncaaConf: 'CCHA', name: 'Michigan Tech Huskies', bg: '#000000', color: '#FFCD00', rival: 'NMU', logo: '/img/crests/michigan_tech_huskies.png' },
   { id: 'MSUM', ncaaConf: 'CCHA', name: 'Minnesota State Mavericks', bg: '#480059', color: '#F1E6B2', rival: 'BSU', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/minnesota_state_mavericks.png' },
-  { id: 'NMU', ncaaConf: 'CCHA', name: 'Northern Michigan Wildcats', bg: '#005A3B', color: '#FFC72A', rival: 'MTU', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/northern_michigan_wildcats.png' },
+  { id: 'NMU', ncaaConf: 'CCHA', name: 'Northern Michigan Wildcats', bg: '#005A3B', color: '#FFC72A', rival: 'MTU', logo: '/img/crests/northern_michigan_wildcats.png' },
   { id: 'STT', ncaaConf: 'CCHA', name: 'St. Thomas Tommies', bg: '#3F2883', color: '#9A9DA3', rival: 'MSUM', logo: '/img/crests/st_thomas_tommies.png' },
 
   // Atlantic Hockey
   { id: 'AFA', ncaaConf: 'Atlantic Hockey America', name: 'Air Force Falcons', bg: '#003087', color: '#8A8D8F', rival: 'ARMY', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/air_force_falcons.png' },
   { id: 'AIC', ncaaConf: 'Atlantic Hockey America', name: 'AIC Yellow Jackets', bg: '#000000', color: '#F2A900', rival: 'HC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/american_international_yellowjackets.png' },
-  { id: 'ARMY', ncaaConf: 'Atlantic Hockey America', name: 'Army Black Knights', bg: '#000000', color: '#D4BF91', rival: 'AFA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/army_black_knights.png' },
-  { id: 'BEN', ncaaConf: 'Atlantic Hockey America', name: 'Bentley Falcons', bg: '#005A8B', color: '#FFFFFF', rival: 'HC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/bentley_falcons.png' },
-  { id: 'CAN', ncaaConf: 'Atlantic Hockey America', name: 'Canisius Golden Griffins', bg: '#00274C', color: '#F2A900', rival: 'NIAE', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/canisius_golden_griffins.png' },
-  { id: 'HC', ncaaConf: 'Atlantic Hockey America', name: 'Holy Cross Crusaders', bg: '#602D89', color: '#FFFFFF', rival: 'BEN', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/holy_cross_crusaders.png' },
+  { id: 'ARMY', ncaaConf: 'Atlantic Hockey America', name: 'Army Black Knights', bg: '#000000', color: '#D4BF91', rival: 'AFA', logo: '/img/crests/army_black_knights.png' },
+  { id: 'BEN', ncaaConf: 'Atlantic Hockey America', name: 'Bentley Falcons', bg: '#005A8B', color: '#FFFFFF', rival: 'HC', logo: '/img/crests/bentley_falcons.png' },
+  { id: 'CAN', ncaaConf: 'Atlantic Hockey America', name: 'Canisius Golden Griffins', bg: '#00274C', color: '#F2A900', rival: 'NIAE', logo: '/img/crests/canisius_golden_griffins.png', logoDark: '/img/crests/canisius_golden_griffins_dark.png' },
+  { id: 'HC', ncaaConf: 'Atlantic Hockey America', name: 'Holy Cross Crusaders', bg: '#602D89', color: '#FFFFFF', rival: 'BEN', logo: '/img/crests/holy_cross_crusaders.png' },
   { id: 'MERC', ncaaConf: 'Atlantic Hockey America', name: 'Mercyhurst Lakers', bg: '#005A3B', color: '#FFFFFF', rival: 'CAN', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/mercyhurst_lakers.png' },
-  { id: 'NIAE', ncaaConf: 'Atlantic Hockey America', name: 'Niagara Purple Eagles', bg: '#582C83', color: '#FFFFFF', rival: 'CAN', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/niagara_purple_eagles.png' },
+  { id: 'NIAE', ncaaConf: 'Atlantic Hockey America', name: 'Niagara Purple Eagles', bg: '#582C83', color: '#FFFFFF', rival: 'CAN', logo: '/img/crests/niagara_purple_eagles.png' },
   { id: 'RIT', ncaaConf: 'Atlantic Hockey America', name: 'RIT Tigers', bg: '#F36E21', color: '#000000', rival: 'NIAE', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/rit_tigers.png' },
-  { id: 'RMU', ncaaConf: 'Atlantic Hockey America', name: 'Robert Morris Colonials', bg: '#001E41', color: '#AA182C', rival: 'MERC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/robert_morris_colonials.png' },
-  { id: 'SHU', ncaaConf: 'Atlantic Hockey America', name: 'Sacred Heart Pioneers', bg: '#C8102E', color: '#C1C6C8', rival: 'QU', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/sacred_heart_pioneers.png' },
+  { id: 'RMU', ncaaConf: 'Atlantic Hockey America', name: 'Robert Morris Colonials', bg: '#001E41', color: '#AA182C', rival: 'MERC', logo: '/img/crests/robert_morris_colonials.png' },
+  { id: 'SHU', ncaaConf: 'Atlantic Hockey America', name: 'Sacred Heart Pioneers', bg: '#C8102E', color: '#C1C6C8', rival: 'QU', logo: '/img/crests/sacred_heart_pioneers.png' },
 
   // Independents
   { id: 'UAF', ncaaConf: 'Independent', name: 'Alaska Nanooks', bg: '#0047AB', color: '#F3D54E', rival: 'UAA', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/alaska_nanooks.png' },
   { id: 'UAA', ncaaConf: 'Independent', name: 'Alaska Anchorage Seawolves', bg: '#00583D', color: '#FFC425', rival: 'UAF', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/alaska-anchorage_seawolves.png' },
   { id: 'LIND', ncaaConf: 'Independent', name: 'Lindenwood Lions', bg: '#000000', color: '#B5A36A', rival: 'SHU', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/lindenwood_lions.png' },
-  { id: 'STO', ncaaConf: 'Independent', name: 'Stonehill Skyhawks', bg: '#4B2682', color: '#FFFFFF', rival: 'MERC', logo: '/img/gh/JacobC6799/FHM12-Logo-Pack/main/quickstart_games/OpeningDay.quick/graphics/logo_teams/stonehill_skyhawks.png' }
+  { id: 'STO', ncaaConf: 'Independent', name: 'Stonehill Skyhawks', bg: '#4B2682', color: '#FFFFFF', rival: 'MERC', logo: '/img/crests/stonehill_skyhawks.png' }
 ];
 
 // ==========================================

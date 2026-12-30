@@ -202,12 +202,12 @@ export function NetMouth({ children, hit = null, depth = 72, bare = false }) {
 // has pushed to. `wears` is a real sweater (utils/kits) with its crest, in
 // place of the plain blue one, and `crest` is something else to put on the chest.
 // `mirrored` is for a caller that has flipped him, so the crest still reads.
-const GEAR = { gear: '#e8edf3', shade: '#b9c3d0', line: '#1b2533', sweater: '#34568c', stripe: '#e8edf3', pants: '#24324a', pantsLine: '#5d6d88', accent: '#34568c', cage: '#2a3342', skate: '#0f151d' };
+const GEAR = { gear: '#e8edf3', shade: '#b9c3d0', line: '#1b2533', sweater: '#34568c', sleeve: '#34568c', stripe: '#e8edf3', pants: '#24324a', pantsLine: '#5d6d88', accent: '#34568c', cage: '#2a3342', skate: '#0f151d' };
 
 export function Goalie({ shift = 0, down = false, reach = null, wears = null, crest = wears?.crests?.length ? <Crest of={wears} at={[0, 0]} size={0.95} /> : null, mirrored = false }) {
   const d = Number(down);
   const cx = 50 + shift * 17;
-  const c = wears ? { ...GEAR, line: '#3b4a60', sweater: wears.body, stripe: wears.trim, accent: wears.mark, pants: wears.pants } : GEAR;
+  const c = wears ? { ...GEAR, line: '#3b4a60', sweater: wears.body, sleeve: wears.arms || wears.body, stripe: wears.trim, accent: wears.mark, pants: wears.pants } : GEAR;
   const ice = MOUTH.yBot;
 
   // Everything hangs off the hips, since they move least between the two
@@ -271,11 +271,11 @@ export function Goalie({ shift = 0, down = false, reach = null, wears = null, cr
 
       {/* sleeves out to the hands, under the sweater's shoulders */}
       <path d={`M ${cx - sw + 1.6} ${shoulderY + 2} L ${gx + 1.2} ${gy + 0.5}`}
-            stroke={c.sweater} strokeWidth="4.4" strokeLinecap="round" />
+            stroke={c.sleeve} strokeWidth="4.4" strokeLinecap="round" />
       <path d={`M ${cx + sw - 1.6} ${shoulderY + 2} L ${bx - 1.2} ${by + 0.8}`}
-            stroke={c.sweater} strokeWidth="4.4" strokeLinecap="round" />
+            stroke={c.sleeve} strokeWidth="4.4" strokeLinecap="round" />
       <path d={sweater} fill={c.sweater} stroke={c.line} strokeWidth="0.5" />
-      {/* a national team's is drawn already, crest and all */}
+      {/* a real jersey is drawn already, crest and all */}
       {wears?.jersey ? (
         <g transform={mirrored ? `translate(${2 * cx} 0) scale(-1 1)` : undefined}><Front of={wears} cut={sweater} x={cx - sw} y={shoulderY} w={sw * 2} h={hem - shoulderY} chest /></g>
       ) : (

@@ -1,11 +1,12 @@
 // REAL SWEATERS.
 //
-// What a club wears: its own colour at home and white on the road, its two
-// colours in the stripes and its crest on the chest. Everything comes off the
-// club itself (data/teams), so any club in the game has one. A national team
-// wears its flag. rink/Sweaters draws them.
+// What a club wears: its real jersey, if it's in the list (data/clubJerseys).
+// If not, its own colour at home and white on the road, its two colours in the
+// stripes and its crest on the chest, all off the club itself (data/teams), so
+// any club in the game has one. rink/Sweaters draws them.
 import { JERSEYS, jerseyOf } from '../data/jerseys';
 import { getOpponentPool, getTeamData, nhlTeams } from '../data/teams';
+import { clubJersey } from './jersey';
 
 const WHITE = '#f4f6fa';
 const luminance = (hex) => {
@@ -17,6 +18,9 @@ const lit = (hex) => [0.2126, 0.7152, 0.0722].reduce((sum, w, i) => sum + w * (p
 const isHex = (c) => /^#[0-9a-f]{6}$/i.test(c || '');
 // Too close to white to tell from the other side's road sweater.
 const pale = (hex) => Math.hypot(...[1, 3, 5].map(i => 255 - parseInt(hex.slice(i, i + 2), 16))) < 150;
+
+// How far two sweaters' colours are from each other.
+const apart = (a, b) => Math.hypot(...[1, 3, 5].map(i => parseInt(a.body.slice(i, i + 2), 16) - parseInt(b.body.slice(i, i + 2), 16)));
 
 function kit(bg, color, home, crests, flag = false) {
   let main = isHex(bg) ? bg : '#1f3a68';
@@ -41,7 +45,12 @@ function kit(bg, color, home, crests, flag = false) {
 
 /** A club's sweater, home or road. */
 export function clubKit(teamId, league, home) {
-  const team = getTeamData(teamId, league);
+  const team = getTeamData(teamId, league), real = clubJersey(teamId, league, home);
+  if (real) {
+    const { body, arms, sleeve, trim, second, art, patch } = real;
+    // The colleges wear white at home, so the rest of his gear goes by the jersey.
+    return { ...kit(team?.bg, team?.color, !pale(body), []), body, arms, sleeve, trim, second, jersey: art, patch, line: luminance(body) < 0.06 ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.6)' };
+  }
   // NHL.com draws every crest twice, one for dark cloth and one for light.
   const nhl = league === 'NHL' && nhlTeams.some(t => t.id === teamId);
   const crests = [nhl && `/img/nhl/logos/nhl/svg/${teamId}_${home ? 'dark' : 'light'}.svg`, (home && team?.logoDark) || team?.logo].filter(Boolean);
@@ -51,7 +60,9 @@ export function clubKit(teamId, league, home) {
 /** Both clubs in a game. Where nobody's named across from him, it's a club from his own league. */
 export function matchKits(team, league, opp, home) {
   const pool = getOpponentPool(league).map(t => t.id).filter(id => id !== team);
-  return { mine: clubKit(team, league, home), theirs: clubKit(opp || pool[Math.floor(Math.random() * pool.length)], league, !home) };
+  const other = opp || pool[Math.floor(Math.random() * pool.length)], mine = clubKit(team, league, home), theirs = clubKit(other, league, !home);
+  // Two dark jerseys, or two light ones, and the other side changes.
+  return { mine, theirs: apart(mine, theirs) < 120 ? [theirs, clubKit(other, league, home)].sort((a, b) => apart(mine, b) - apart(mine, a))[0] : theirs };
 }
 
 /** The two sweaters at the All-Star weekend. */
@@ -87,6 +98,5 @@ export function nationKit(id, flag, home) {
 export function nationKits(mine, theirs) {
   const both = (t) => [nationKit(t.id, t.flag, true), nationKit(t.id, t.flag, false)];
   const his = both(mine).sort((a, b) => luminance(a.body) - luminance(b.body))[0];
-  const far = (k) => Math.hypot(...[1, 3, 5].map(i => parseInt(his.body.slice(i, i + 2), 16) - parseInt(k.body.slice(i, i + 2), 16)));
-  return { mine: his, theirs: both(theirs).sort((a, b) => far(b) - far(a))[0] };
+  return { mine: his, theirs: both(theirs).sort((a, b) => apart(his, b) - apart(his, a))[0] };
 }
